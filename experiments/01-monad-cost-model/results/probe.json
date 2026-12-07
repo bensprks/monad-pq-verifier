@@ -1,0 +1,480 @@
+{
+  "provenance": {
+    "date": "2026-12-07T09:07:02Z",
+    "git_commit": "86809f7ee0086fa59e2703a434d9f2e8fec22958",
+    "git_dirty": true,
+    "host": {
+      "os": "macOS-27.2.1-arm64-arm-64bit",
+      "machine": "arm64",
+      "cpus": 16,
+      "cpu": "Apple M3 Max",
+      "memory_bytes": 51539607552
+    },
+    "tools": {
+      "anvil": "anvil Version: 1.9.0",
+      "forge": "forge Version: 1.9.0",
+      "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+      "node": "v26.13.1"
+    }
+  },
+  "networks": [
+    {
+      "network": "monad",
+      "node": {
+        "hardfork": "MonadTen",
+        "network": "monad",
+        "environment": {
+          "baseFee": "0x3b9aca00",
+          "chainId": 31337,
+          "gasLimit": "0x1c9c380",
+          "gasPrice": "0x77359400"
+        }
+      },
+      "overhead": 2,
+      "memory": [
+        {
+          "end_bytes": 1024,
+          "measured": 24,
+          "expected": 18,
+          "residual": 6
+        },
+        {
+          "end_bytes": 65536,
+          "measured": 1032,
+          "expected": 1026,
+          "residual": 6
+        },
+        {
+          "end_bytes": 524288,
+          "measured": 8200,
+          "expected": 8194,
+          "residual": 6
+        },
+        {
+          "end_bytes": 1048576,
+          "measured": 16392,
+          "expected": 16386,
+          "residual": 6
+        },
+        {
+          "end_bytes": 4194304,
+          "measured": 65544,
+          "expected": 65538,
+          "residual": 6
+        },
+        {
+          "end_bytes": 8384512,
+          "measured": 131016,
+          "expected": 131010,
+          "residual": 6
+        },
+        {
+          "end_bytes": 8388608,
+          "measured": 131080,
+          "expected": 131074,
+          "residual": 6
+        },
+        {
+          "end_bytes": 8388640,
+          "measured": {
+            "error": "{\"code\": -32003, \"message\": \"EVM error MemoryLimitOOG\"}"
+          },
+          "expected": 131074,
+          "residual": null
+        }
+      ],
+      "keccak": [
+        {
+          "bytes": 32,
+          "measured": 42,
+          "expected": 36,
+          "residual": 6
+        },
+        {
+          "bytes": 64,
+          "measured": 48,
+          "expected": 42,
+          "residual": 6
+        },
+        {
+          "bytes": 128,
+          "measured": 60,
+          "expected": 54,
+          "residual": 6
+        },
+        {
+          "bytes": 136,
+          "measured": 66,
+          "expected": 60,
+          "residual": 6
+        },
+        {
+          "bytes": 1024,
+          "measured": 228,
+          "expected": 222,
+          "residual": 6
+        },
+        {
+          "bytes": 4096,
+          "measured": 804,
+          "expected": 798,
+          "residual": 6
+        }
+      ],
+      "modarith": {
+        "mulmod": 17,
+        "addmod": 17,
+        "expected": 8
+      },
+      "copies": [
+        {
+          "bytes": 1024,
+          "mcopy": 114,
+          "codecopy": 107,
+          "expected": 99
+        },
+        {
+          "bytes": 32768,
+          "mcopy": 3090,
+          "codecopy": 3083,
+          "expected": 3075
+        }
+      ],
+      "precompiles": {
+        "call_overhead": 128,
+        "results": [
+          {
+            "precompile": "ecrecover (0x01)",
+            "ok": true,
+            "gas": 6000
+          },
+          {
+            "precompile": "sha256, 64 B (0x02)",
+            "ok": true,
+            "gas": 84
+          },
+          {
+            "precompile": "modexp, RSA-2048 e=65537 (0x05)",
+            "ok": true,
+            "gas": 32768
+          },
+          {
+            "precompile": "ecAdd (0x06)",
+            "ok": true,
+            "gas": 300
+          },
+          {
+            "precompile": "ecMul (0x07)",
+            "ok": true,
+            "gas": 30000
+          },
+          {
+            "precompile": "ecPairing, 0 pairs (0x08)",
+            "ok": true,
+            "gas": 225000
+          },
+          {
+            "precompile": "ecPairing, 2 pairs (0x08)",
+            "ok": true,
+            "gas": 565000
+          },
+          {
+            "precompile": "blake2f, 12 rounds (0x09)",
+            "ok": true,
+            "gas": 24
+          },
+          {
+            "precompile": "p256verify (0x0100)",
+            "ok": true,
+            "gas": 6900
+          }
+        ]
+      },
+      "account_access": {
+        "cold": 10103,
+        "warm": 103
+      },
+      "sload": [
+        {
+          "a": 0,
+          "b": 1,
+          "relation": "same page",
+          "first": 8103,
+          "second": 103,
+          "again": 103
+        },
+        {
+          "a": 0,
+          "b": 128,
+          "relation": "next page",
+          "first": 8103,
+          "second": 8103,
+          "again": 103
+        },
+        {
+          "a": 5,
+          "b": 6,
+          "relation": "same page, mid-page",
+          "first": 8103,
+          "second": 103,
+          "again": 103
+        }
+      ],
+      "fresh_sstore": [
+        {
+          "a": 10,
+          "b": 11,
+          "relation": "same page",
+          "first": 27906,
+          "second": 17106
+        },
+        {
+          "a": 10,
+          "b": 300,
+          "relation": "different page",
+          "first": 27906,
+          "second": 27906
+        }
+      ]
+    },
+    {
+      "network": "ethereum",
+      "node": {
+        "hardfork": "Osaka",
+        "network": "ethereum",
+        "environment": {
+          "baseFee": "0x3b9aca00",
+          "chainId": 31337,
+          "gasLimit": "0x1c9c380",
+          "gasPrice": "0x77359400"
+        }
+      },
+      "overhead": 2,
+      "memory": [
+        {
+          "end_bytes": 1024,
+          "measured": 98,
+          "expected": 92,
+          "residual": 6
+        },
+        {
+          "end_bytes": 65536,
+          "measured": 14336,
+          "expected": 14330,
+          "residual": 6
+        },
+        {
+          "end_bytes": 524288,
+          "measured": 573440,
+          "expected": 573434,
+          "residual": 6
+        },
+        {
+          "end_bytes": 1048576,
+          "measured": 2195456,
+          "expected": 2195450,
+          "residual": 6
+        },
+        {
+          "end_bytes": 4194304,
+          "measured": {
+            "error": "{\"code\": -32003, \"message\": \"EVM error MemoryOOG\"}"
+          },
+          "expected": 33947642,
+          "residual": null
+        },
+        {
+          "end_bytes": 8384512,
+          "measured": {
+            "error": "{\"code\": -32003, \"message\": \"EVM error MemoryOOG\"}"
+          },
+          "expected": 134872730,
+          "residual": null
+        },
+        {
+          "end_bytes": 8388608,
+          "measured": {
+            "error": "{\"code\": -32003, \"message\": \"EVM error MemoryOOG\"}"
+          },
+          "expected": 135004154,
+          "residual": null
+        },
+        {
+          "end_bytes": 8388640,
+          "measured": {
+            "error": "{\"code\": -32003, \"message\": \"EVM error MemoryOOG\"}"
+          },
+          "expected": 135005181,
+          "residual": null
+        }
+      ],
+      "keccak": [
+        {
+          "bytes": 32,
+          "measured": 42,
+          "expected": 36,
+          "residual": 6
+        },
+        {
+          "bytes": 64,
+          "measured": 48,
+          "expected": 42,
+          "residual": 6
+        },
+        {
+          "bytes": 128,
+          "measured": 60,
+          "expected": 54,
+          "residual": 6
+        },
+        {
+          "bytes": 136,
+          "measured": 66,
+          "expected": 60,
+          "residual": 6
+        },
+        {
+          "bytes": 1024,
+          "measured": 228,
+          "expected": 222,
+          "residual": 6
+        },
+        {
+          "bytes": 4096,
+          "measured": 804,
+          "expected": 798,
+          "residual": 6
+        }
+      ],
+      "modarith": {
+        "mulmod": 17,
+        "addmod": 17,
+        "expected": 8
+      },
+      "copies": [
+        {
+          "bytes": 1024,
+          "mcopy": 114,
+          "codecopy": 107,
+          "expected": 99
+        },
+        {
+          "bytes": 32768,
+          "mcopy": 3090,
+          "codecopy": 3083,
+          "expected": 3075
+        }
+      ],
+      "precompiles": {
+        "call_overhead": 128,
+        "results": [
+          {
+            "precompile": "ecrecover (0x01)",
+            "ok": true,
+            "gas": 3000
+          },
+          {
+            "precompile": "sha256, 64 B (0x02)",
+            "ok": true,
+            "gas": 84
+          },
+          {
+            "precompile": "modexp, RSA-2048 e=65537 (0x05)",
+            "ok": true,
+            "gas": 32768
+          },
+          {
+            "precompile": "ecAdd (0x06)",
+            "ok": true,
+            "gas": 150
+          },
+          {
+            "precompile": "ecMul (0x07)",
+            "ok": true,
+            "gas": 6000
+          },
+          {
+            "precompile": "ecPairing, 0 pairs (0x08)",
+            "ok": true,
+            "gas": 45000
+          },
+          {
+            "precompile": "ecPairing, 2 pairs (0x08)",
+            "ok": true,
+            "gas": 113000
+          },
+          {
+            "precompile": "blake2f, 12 rounds (0x09)",
+            "ok": true,
+            "gas": 12
+          },
+          {
+            "precompile": "p256verify (0x0100)",
+            "ok": true,
+            "gas": 6900
+          }
+        ]
+      },
+      "account_access": {
+        "cold": 2603,
+        "warm": 103
+      },
+      "sload": [
+        {
+          "a": 0,
+          "b": 1,
+          "relation": "same page",
+          "first": 2103,
+          "second": 2103,
+          "again": 103
+        },
+        {
+          "a": 0,
+          "b": 128,
+          "relation": "next page",
+          "first": 2103,
+          "second": 2103,
+          "again": 103
+        },
+        {
+          "a": 5,
+          "b": 6,
+          "relation": "same page, mid-page",
+          "first": 2103,
+          "second": 2103,
+          "again": 103
+        }
+      ],
+      "fresh_sstore": [
+        {
+          "a": 10,
+          "b": 11,
+          "relation": "same page",
+          "first": 22106,
+          "second": 22106
+        },
+        {
+          "a": 10,
+          "b": 300,
+          "relation": "different page",
+          "first": 22106,
+          "second": 22106
+        }
+      ]
+    }
+  ],
+  "monad_limits": {
+    "runtime 24,577 B": "deployed (24,577 B runtime, 4,968,875 gas)",
+    "runtime 131,072 B": "deployed (131,072 B runtime, 26,269,527 gas)",
+    "runtime 131,073 B": "reverted after 29,900,000 gas",
+    "initcode 262,144 B": "deployed (1 B runtime, 2,642,560 gas)",
+    "initcode 262,145 B": "rejected: {\"code\": -32003, \"message\": \"max initcode size exceeded\"}",
+    "realistic runtime 98,304 B (nonzero, in initcode)": "deployed (98,304 B runtime, 21,303,778 gas)",
+    "realistic runtime 114,688 B (nonzero, in initcode)": "deployed (114,688 B runtime, 24,845,538 gas)",
+    "realistic runtime 122,880 B (nonzero, in initcode)": "deployed (122,880 B runtime, 26,616,418 gas)",
+    "realistic runtime 126,976 B (nonzero, in initcode)": "deployed (126,976 B runtime, 27,501,858 gas)",
+    "realistic runtime 131,072 B (nonzero, in initcode)": "deployed (131,072 B runtime, 28,387,274 gas)",
+    "tx gas limit 30,000,000 (block limit 200M)": true,
+    "tx gas limit 30,000,001 (block limit 200M)": "rejected: {\"code\": -32000, \"message\": \"intrinsic gas too high -- tx.gas_limit > resolved tx gas limit cap\"}"
+  }
+}
