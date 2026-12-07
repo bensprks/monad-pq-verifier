@@ -118,7 +118,7 @@ Do not write a Solidity verifier for classic Spartan with separate SPARK commitm
 
 ### 08 · Passport through ProveKit
 
-**Question.** Does ProveKit (Noir → R1CS → Spartan–WHIR) prove `passport-enrol-v0` within 30 s and 4 GB, and can its proof be verified directly without its Groth16 wrapper?
+**Question.** Does ProveKit (Noir → R1CS → Spartan–WHIR) prove `passport-enrol-v0` within 30 s and 4 GB, and can its proof be verified directly, without its Groth16 wrapper, inside Passport's 12M-gas budget?
 
 ### 09 · Precompile variants
 

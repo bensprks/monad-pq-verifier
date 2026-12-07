@@ -9,7 +9,7 @@ A general post-quantum verifier for Monad: hash-based, fully zero-knowledge proo
 | | Quantum Pools withdrawal | Community Passport enrollment |
 |---|---|---|
 | Proof | ≤100 KB | — |
-| Gas, whole transaction on Monad | ≤8.85M | under the 30M cap |
+| Gas, whole transaction on Monad | ≤8.85M | ≤12M |
 | Client | ≤5 s in the browser | ≤30 s, ≤4 GB laptop |
 | Security profile | 128 bits proven | 100 bits proven |
 
