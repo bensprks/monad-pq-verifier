@@ -158,12 +158,12 @@ class Node:
 
 
 @contextlib.contextmanager
-def local_node(network: str) -> Iterator[Node]:
+def local_node(network: str, extra_args: tuple = ()) -> Iterator[Node]:
     """Start a disposable anvil node for `network` and stop it afterwards."""
     if network not in NETWORKS:
         raise ValueError(f"unknown network {network!r}; choose from {sorted(NETWORKS)}")
     port = _free_port()
-    cmd = ["anvil", "--silent", "--port", str(port), *NETWORKS[network]["anvil_args"]]
+    cmd = ["anvil", "--silent", "--port", str(port), *NETWORKS[network]["anvil_args"], *extra_args]
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     url = f"http://127.0.0.1:{port}"
     try:
