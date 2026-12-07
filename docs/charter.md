@@ -20,7 +20,7 @@ The repository's job is to produce a small set of measured, reviewed options and
 | Statement | Private withdrawal: note in the pool tree, label in the matured set and optional curated set, unspent nullifier, 112-bit value conservation into a change note, binding payout, relayer and fee | A DKIM-signed email from an approved provider authorises enrolling one specific passkey; checks signer key policy, challenge, expiry and replay; the email stays private |
 | Today | Poseidon2 over KoalaBear, Plonky3 hiding FRI with Keccak commitments: 110–114 KB proof, 5.59M verifier gas, 8.85M gas per withdrawal, 0.37 s browser proving (M3 Max) | Spartan–WHIR + LeanVM recursion: 98 KB, 9.87M gas, but 72 s and 15 GB to recurse |
 | Proof and gas target | ≤100 KB and ≤8.85M gas for the whole withdrawal transaction | Under Monad's 30M transaction cap; no tighter budget set yet |
-| Client target | Browser; no hard bar set yet (today 0.37 s) | ≤30 s and ≤4 GB on a laptop |
+| Client target | ≤5 s in the browser on an M3-class laptop (today 0.37 s) | ≤30 s and ≤4 GB on a laptop |
 | Security profile | 128 bits proven | 100 bits proven |
 | Hashes in the statement | Keccak-256 for long-lived notes, nullifiers and Merkle trees | SHA-256 (DKIM), RSA-2048 |
 | Repository | `bensprks/quantum-pools` (private), PR #1 | `bensprks/community-passport`, PR #4 |
@@ -42,6 +42,13 @@ Agreed on 2026-12-07.
    - Each application pins its profile: Quantum Pools 128 bits, Passport 100 bits.
 4. **Precompiles.** Every option must work on Monad as it is today. Where a new precompile would help, it is prototyped in a local Monad fork and reported as an extra variant, which builds the evidence a MIP would need.
 5. **External claims.** The research memo that started this work was written by a model that ran nothing. Every figure an experiment relies on goes through [claims.md](claims.md) with its source and status.
+
+Added on 2026-12-07, after review of #1 and #2:
+
+6. **Quantum soundness.** No minimum. Every candidate still states it, with its model.
+7. **Quantum Pools proving time.** A withdrawal must prove in under 5 s in the browser on an M3-class laptop. This sets the stop criteria for grinding, rate and witness size.
+8. **Quantum Pools workload.** The benchmark withdrawal assumes a 4-ary Keccak-256 tree of depth 16 (4.29 billion notes, one permutation per node) with a single membership path, about 20 permutations in all. A second, curated-set path is measured as a variant. Adopting that tree is a change for the Quantum Pools repository; here it only fixes what candidates prove.
+9. **Verifiers reject non-canonical encodings,** and every candidate is measured over at least 20 proofs.
 
 ## Out of scope for now
 

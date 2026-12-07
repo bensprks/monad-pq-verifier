@@ -30,6 +30,13 @@ def _mgas(n) -> str:
     return "—" if n is None else f"{n / 1e6:.2f}M"
 
 
+def _spread(monad: dict) -> str:
+    n, spread = monad.get("proofs_measured"), monad.get("gas_spread")
+    if spread is None:
+        return "—"
+    return f"{spread:,} ({n} proofs)" if n else f"{spread:,}"
+
+
 def _bits(sec: dict) -> str:
     c, q = sec.get("classical_bits_proven"), sec.get("quantum_bits")
     return f"{'—' if c is None else c} / {'—' if q is None else q}"
@@ -54,15 +61,15 @@ def render(records: list) -> str:
         lines.append("No candidate has been measured yet.")
     else:
         lines += [
-            "| Experiment | Candidate | Workload | Profile | Proven bits (classical / quantum) | ZK | Proof | Monad charged gas | Execution gas | Prover: median, peak RAM | Qualifies | Status |",
-            "|---|---|---|---|---|---|---:|---:|---:|---|---|---|",
+            "| Experiment | Candidate | Workload | Profile | Proven bits (classical / quantum) | ZK | Proof | Monad charged gas | Gas spread | Execution gas | Prover: median, peak RAM | Qualifies | Status |",
+            "|---|---|---|---|---|---|---:|---:|---:|---:|---|---|---|",
         ]
         for r in sorted(candidates, key=lambda r: (r["experiment"], r["workload"], r["candidate"])):
             sec = r.get("security") or {}
             monad = r.get("monad") or {}
             ok, why = results.qualification(r)
             lines.append(
-                "| {exp} | {cand} | {work} | {prof} | {bits} | {zk} | {proof} | {charged} | {exe} | {prover} | {q} | {status} |".format(
+                "| {exp} | {cand} | {work} | {prof} | {bits} | {zk} | {proof} | {charged} | {spread} | {exe} | {prover} | {q} | {status} |".format(
                     exp=f"[{r['experiment']}]({os.path.dirname(os.path.dirname(r['_path']))})",
                     cand=r["candidate"],
                     work=r["workload"],
@@ -71,6 +78,7 @@ def render(records: list) -> str:
                     zk=r.get("zk"),
                     proof=_kb(monad.get("proof_bytes", monad.get("calldata_bytes"))),
                     charged=_mgas(monad.get("charged_gas")),
+                    spread=_spread(monad),
                     exe=_mgas(monad.get("execution_gas")),
                     prover=_prover(r),
                     q="yes" if ok else "no: " + "; ".join(why),

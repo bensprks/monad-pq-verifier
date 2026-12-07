@@ -9,6 +9,10 @@ Checks:
   charging    with 10% headroom, Monad charges the gas limit and Ethereum the gas used
   mutations   a hash-commitment contract rejects every mutated input and a no-op
               contract rejects none, so the mutation check can tell them apart
+  spread      a contract whose cost depends on its input reports exactly the
+              expected gas spread across proofs; a fixed-cost one reports none
+  canonical   a field check without `x < p` accepts x + p, and one with it rejects
+              it, so the non-canonical check catches a missing range check
 """
 
 from __future__ import annotations
@@ -29,6 +33,29 @@ LOOP_N = 10_000
 # PUSH2 N; JUMPDEST; PUSH1 1; SWAP1; SUB; DUP1; PUSH1 3; JUMPI; STOP
 LOOP = bytes([0x61, LOOP_N >> 8, LOOP_N & 0xFF, 0x5B, 0x60, 0x01, 0x90, 0x03, 0x80, 0x60, 0x03, 0x57, 0x00])
 LOOP_EXEC_GAS = 3 + 26 * LOOP_N  # PUSH2, then JUMPDEST+PUSH1+SWAP1+SUB+DUP1+PUSH1+JUMPI per iteration
+# The same loop, with the iteration count read from calldata word 0.
+LOOP_FROM_CALLDATA = bytes([0x5F, 0x35, 0x5B, 0x60, 0x01, 0x90, 0x03, 0x80, 0x60, 0x02, 0x57, 0x00])
+
+BN254_FR = 21888242871839275222246405745257275088548364400416034343698204186575808495617
+
+
+def _with_jump(body: bytes, accept_tail: bytes = bytes([0x5B, 0x00])) -> bytes:
+    """body leaves a condition on the stack; jump to STOP if true, else REVERT."""
+    dest = len(body) + 2 + 1 + 3  # PUSH1 dest, JUMPI, PUSH0 PUSH0 REVERT
+    return body + bytes([0x60, dest, 0x57, 0x5F, 0x5F, 0xFD]) + accept_tail
+
+
+def field_check(p: int, expected: int, range_check: bool) -> bytes:
+    """Accepts calldata word w iff w mod p == expected (and, with range_check, w < p)."""
+    push_p = bytes([0x7F]) + p.to_bytes(32, "big")
+    body = b""
+    if range_check:
+        body += push_p + bytes([0x5F, 0x35, 0x10])  # w < p
+    body += push_p + bytes([0x5F, 0x5F, 0x35, 0x08])  # ADDMOD(w, 0, p)
+    body += bytes([0x7F]) + expected.to_bytes(32, "big") + bytes([0x14])  # == expected
+    if range_check:
+        body += bytes([0x16])  # AND
+    return _with_jump(body)
 
 
 def commitment_contract(expected_hash: bytes) -> bytes:
@@ -83,6 +110,25 @@ def run(network: str) -> list:
     check("mutations: commitment contract rejects all", m["mutations"]["rejected"] == 32, str(m["mutations"]))
     m = evm.measure(network, evm.runtime_to_initcode(SINK), data, mutation_count=8)
     check("mutations: no-op contract rejects none", m["mutations"]["rejected"] == 0, str(m["mutations"]))
+
+    counts = [100, 150, 200]  # one nonzero calldata byte each, so calldata gas is equal
+    proofs = [n.to_bytes(32, "big") for n in counts]
+    m = evm.measure(network, evm.runtime_to_initcode(LOOP_FROM_CALLDATA), proofs)
+    expected_spread = 26 * (max(counts) - min(counts))
+    check("spread: input-dependent loop", m["gas_spread"]["spread"] == expected_spread,
+          f"spread={m['gas_spread']['spread']} expected={expected_spread} max={m['gas_spread']['gas_used_max']:,}")
+    fixed = [bytes([0xAA]) * 64, bytes([0xBB]) * 64, bytes([0xCC]) * 64]
+    m = evm.measure(network, evm.runtime_to_initcode(LOOP), fixed)
+    check("spread: fixed-cost contract", m["gas_spread"]["spread"] == 0, str(m["gas_spread"]))
+
+    w = 123456789
+    layout = [{"offset": 0, "size": 32, "modulus": BN254_FR}]
+    m = evm.measure(network, evm.runtime_to_initcode(field_check(BN254_FR, w, False)), w.to_bytes(32, "big"),
+                    field_layout=layout)
+    check("canonical: no range check accepts x + p", m["noncanonical"] == {"tried": 1, "rejected": 0}, str(m["noncanonical"]))
+    m = evm.measure(network, evm.runtime_to_initcode(field_check(BN254_FR, w, True)), w.to_bytes(32, "big"),
+                    field_layout=layout)
+    check("canonical: range check rejects x + p", m["noncanonical"] == {"tried": 1, "rejected": 1}, str(m["noncanonical"]))
     return checks
 
 

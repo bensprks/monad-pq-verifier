@@ -7,7 +7,11 @@
 | `100` | ≥100 bits | Community Passport. Enrollment is rate-limited and low value per proof. |
 | `128` | ≥128 bits | Quantum Pools. It is an immutable, high-value pool and already has 127 proven bits today. |
 
+There is no minimum for quantum soundness: every candidate states it (item 5 below), and the comparison table shows it, but it does not decide qualification.
+
 A candidate **qualifies** at the `100` profile. Every candidate still reports both profiles, so the cost of moving from 100 to 128 bits is visible. If the 128-bit profile needs a larger field or extension (for example KoalaBear degree 5 to a higher degree), say so and measure that configuration. The cost can jump, not grow smoothly with query count. Benchmarking only at 100 bits would hide that jump.
+
+The jump depends on the domain, not just the field. In the proven (Johnson) regime, the proximity-gap error grows roughly with |L|² times a polynomial factor, divided by |F|. So the bits lost grow with about twice log₂ of the evaluation domain, and a field that reaches 128 bits for a small witness may not for a large one. State the domain size with every soundness figure.
 
 "Proven" means each error term has a published proof behind it. These do not count, whether or not they turn out to hold:
 
@@ -34,7 +38,8 @@ Use the Johnson-bound (or another proven) regime.
 
    Show the arithmetic. A rule of thumb that is not backed by a cited bound must be labelled as one. (The exact form of the bound is tracked in [claims.md](claims.md).)
 6. **Zero-knowledge.** Name the mechanism: for example, an honest-verifier ZK IOP compiled with Fiat–Shamir, with hiding (salted) Merkle leaves and masking polynomials. Say whether the ZK is statistical or perfect, and how much salt each leaf carries. Blinding randomness must come from a CSPRNG and never be reused across retries.
-7. **Assumptions.** Everything else, for example "Keccak-256 modelled as a random oracle".
+7. **Canonical encodings.** The verifier must reject every field element (and every extension coefficient) that is not reduced: x ≥ p. It must also reject any other non-unique encoding of proof data. `MULMOD` and `ADDMOD` accept unreduced inputs, so a verifier without the range check lets a prover alter the transcript without altering the field values. Experiments test this with the harness's `--field-layout` check, which re-encodes each listed element as x + p.
+8. **Assumptions.** Everything else, for example "Keccak-256 modelled as a random oracle".
 
 ## Application data
 

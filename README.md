@@ -10,7 +10,7 @@ A general post-quantum verifier for Monad: hash-based, fully zero-knowledge proo
 |---|---|---|
 | Proof | ≤100 KB | — |
 | Gas, whole transaction on Monad | ≤8.85M | under the 30M cap |
-| Client | browser | ≤30 s, ≤4 GB laptop |
+| Client | ≤5 s in the browser | ≤30 s, ≤4 GB laptop |
 | Security profile | 128 bits proven | 100 bits proven |
 
 A candidate qualifies at 100 bits of proven soundness with no conjectures, must be zero-knowledge, must state its quantum soundness and must run on Monad as it is today. The [charter](docs/charter.md) has the goals and decisions behind these targets, and [security](docs/security.md) has the rules.

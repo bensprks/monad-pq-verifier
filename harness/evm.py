@@ -199,48 +199,116 @@ def mutations(data: bytes, count: int, skip_prefix: int = 4, seed: int = 0) -> I
         yield bytes(flipped)
 
 
+def noncanonical_mutations(data: bytes, layout: list, limit: Optional[int] = None) -> Iterator[bytes]:
+    """Copies of `data` with one field element replaced by a non-canonical encoding.
+
+    `layout` lists where field elements sit in the calldata, as dicts with
+    `offset` and `size` (bytes, big-endian) and `modulus`. Each copy adds the
+    modulus to one element, which leaves its value mod p unchanged. A verifier
+    that does arithmetic with MULMOD/ADDMOD but forgets the range check `x < p`
+    accepts the copy, letting a prover change the transcript without changing
+    the field values. Elements where x + p does not fit in `size` bytes are skipped.
+    """
+    produced = 0
+    for f in layout:
+        off, size, mod = f["offset"], f["size"], f["modulus"]
+        if isinstance(mod, str):
+            mod = int(mod, 0)
+        x = int.from_bytes(data[off:off + size], "big")
+        y = x + mod
+        if y >= 1 << (8 * size):
+            continue
+        out = bytearray(data)
+        out[off:off + size] = y.to_bytes(size, "big")
+        yield bytes(out)
+        produced += 1
+        if limit is not None and produced >= limit:
+            return
+
+
+def _verification(tx: dict, stats: dict, cfg: dict, headroom_pct: float) -> dict:
+    floor_binds = tx["gas_used"] == stats["floor_gas"]
+    return {
+        **{k: tx[k] for k in ("gas_estimate", "gas_limit", "gas_used", "charged_gas", "fee_wei", "effective_gas_price_wei")},
+        "headroom_pct": headroom_pct,
+        "floor_binds": floor_binds,
+        # Gas spent executing the contract. Unknown when the EIP-7623
+        # floor binds, because the floor then replaces execution gas.
+        "execution_gas": None if floor_binds else tx["gas_used"] - stats["standard_intrinsic_gas"],
+        "exceeds_tx_gas_cap": tx["gas_limit"] > cfg["tx_gas_cap"],
+    }
+
+
 def measure(
     network: str,
     initcode: bytes,
-    calldata: bytes,
+    calldata,
     *,
     headroom_pct: float = 0.0,
     mutation_count: int = 0,
+    field_layout: Optional[list] = None,
+    noncanonical_limit: Optional[int] = None,
     expect_success: bool = True,
 ) -> dict:
-    """Deploy `initcode`, submit `calldata` to it and report the costs.
+    """Deploy `initcode`, submit each proof to it and report the costs.
 
-    With `mutation_count`, also checks that that many single-byte changes to the
-    calldata are rejected (an eth_call that reverts).
+    `calldata` is one proof (bytes) or a list of proofs for the same circuit.
+    With several, `gas_spread` reports how much receipt and charged gas vary;
+    Monad charges the gas limit, so a wallet must cover the maximum.
+
+    Rejection checks run against the first proof: `mutation_count` random
+    one-byte changes, and, with `field_layout`, one non-canonical encoding per
+    listed field element (see noncanonical_mutations).
     """
     cfg = NETWORKS[network]
+    proofs = [calldata] if isinstance(calldata, (bytes, bytearray)) else list(calldata)
+    if not proofs:
+        raise ValueError("no calldata to measure")
     with local_node(network) as node:
         deployment = node.deploy(initcode)
         address = deployment["contract_address"]
-        if expect_success and not node.call_ok(address, calldata):
-            raise RuntimeError("the unmodified calldata is rejected by the contract")
-        rejected = sum(1 for m in mutations(calldata, mutation_count) if not node.call_ok(address, m))
-        tx = node.transact(address, calldata, headroom_pct)
-        stats = calldata_stats(calldata)
-        floor_binds = tx["gas_used"] == stats["floor_gas"]
+        if expect_success:
+            for i, data in enumerate(proofs):
+                if not node.call_ok(address, data):
+                    raise RuntimeError(f"proof {i} (unmodified) is rejected by the contract")
+        first = proofs[0]
+        rejected = sum(1 for m in mutations(first, mutation_count) if not node.call_ok(address, m))
+        noncanonical = None
+        if field_layout:
+            variants = list(noncanonical_mutations(first, field_layout, noncanonical_limit))
+            noncanonical = {
+                "tried": len(variants),
+                "rejected": sum(1 for v in variants if not node.call_ok(address, v)),
+            }
+        results = []
+        for data in proofs:
+            tx = node.transact(address, data, headroom_pct)
+            stats = calldata_stats(data)
+            results.append({"calldata": stats, "verification": _verification(tx, stats, cfg, headroom_pct)})
+        used = sorted(r["verification"]["gas_used"] for r in results)
+        charged = [r["verification"]["charged_gas"] for r in results]
+        mid = len(used) // 2
         return {
             "network": network,
             "node": node.info(),
-            "calldata": stats,
             "deployment": {
                 "gas_used": deployment["gas_used"],
                 "initcode_bytes": len(initcode),
                 "runtime_bytes": deployment["runtime_bytes"],
                 "exceeds_code_size_limit": deployment["runtime_bytes"] > cfg["code_size_limit"],
             },
-            "verification": {
-                **{k: tx[k] for k in ("gas_estimate", "gas_limit", "gas_used", "charged_gas", "fee_wei", "effective_gas_price_wei")},
-                "headroom_pct": headroom_pct,
-                "floor_binds": floor_binds,
-                # Gas spent executing the contract. Unknown when the EIP-7623
-                # floor binds, because the floor then replaces execution gas.
-                "execution_gas": None if floor_binds else tx["gas_used"] - stats["standard_intrinsic_gas"],
-                "exceeds_tx_gas_cap": tx["gas_limit"] > cfg["tx_gas_cap"],
+            # The first proof, for single-proof use.
+            "calldata": results[0]["calldata"],
+            "verification": results[0]["verification"],
+            "proofs": results,
+            "gas_spread": {
+                "proofs": len(used),
+                "gas_used_min": used[0],
+                "gas_used_median": used[mid] if len(used) % 2 else (used[mid - 1] + used[mid]) // 2,
+                "gas_used_max": used[-1],
+                "spread": used[-1] - used[0],
+                "charged_gas_max": max(charged),
             },
             "mutations": {"tried": mutation_count, "rejected": rejected},
+            "noncanonical": noncanonical,
         }

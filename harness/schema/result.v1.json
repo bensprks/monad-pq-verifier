@@ -36,12 +36,14 @@
         "proof_bytes": {"type": ["integer", "null"]},
         "calldata_bytes": {"type": "integer"},
         "gas_used": {"type": "integer"},
-        "charged_gas": {"type": "integer"},
+        "charged_gas": {"type": "integer", "description": "The maximum over the proofs measured, at the exact estimate"},
         "execution_gas": {"type": ["integer", "null"]},
-        "gas_spread": {"type": ["integer", "null"]},
+        "gas_spread": {"type": ["integer", "null"], "description": "Max minus min receipt gas over proofs_measured valid proofs"},
+        "proofs_measured": {"type": ["integer", "null"], "description": "Valid proofs measured; at least 20 for a candidate"},
         "runtime_bytes": {"type": "integer"},
         "deploy_gas": {"type": ["integer", "null"]},
-        "mutations": {"type": ["string", "null"], "description": "rejected/tried, e.g. 32/32"}
+        "mutations": {"type": ["string", "null"], "description": "Random one-byte changes rejected/tried, e.g. 32/32"},
+        "noncanonical": {"type": ["string", "null"], "description": "Field elements re-encoded as x + p, rejected/tried"}
       }
     },
     "prover": {

@@ -21,5 +21,6 @@ A reviewer should be able to answer yes to each of these:
 
 - Does `run.sh` reproduce the numbers?
 - Is every security figure derived in the README, not asserted?
-- Do mutated proofs fail?
+- Do mutated proofs fail, and does every field element re-encoded as x + p fail?
+- Were at least 20 independent proofs measured, and is the gas spread reported?
 - Are projections labelled `"status": "projected"` and kept out of qualification?

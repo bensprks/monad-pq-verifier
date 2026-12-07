@@ -30,6 +30,14 @@ def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def _ratio(v):
+    """'12/12' -> (12, 12); anything else -> None."""
+    if not isinstance(v, str) or v.count("/") != 1:
+        return None
+    a, b = v.split("/")
+    return (int(a), int(b)) if a.isdigit() and b.isdigit() and int(a) <= int(b) else None
+
+
 def validate(rec: dict) -> list:
     """Return a list of problems; empty means the record is well formed."""
     e: list = []
@@ -57,8 +65,11 @@ def validate(rec: dict) -> list:
     if monad is not None:
         for key in ("calldata_bytes", "gas_used", "charged_gas", "runtime_bytes"):
             _check(_is_int(monad.get(key)), e, f"monad.{key} must be an integer")
-        for key in ("proof_bytes", "execution_gas", "deploy_gas"):
+        for key in ("proof_bytes", "execution_gas", "deploy_gas", "gas_spread", "proofs_measured"):
             _check(monad.get(key) is None or _is_int(monad.get(key)), e, f"monad.{key} must be an integer or null")
+        for key in ("mutations", "noncanonical"):
+            v = monad.get(key)
+            _check(v is None or _ratio(v) is not None, e, f"monad.{key} must be 'rejected/tried' or null")
 
     provers = rec.get("prover", [])
     _check(isinstance(provers, list), e, "prover must be a list (empty if not measured)")
@@ -92,8 +103,13 @@ def qualification(rec: dict) -> tuple:
     monad = rec.get("monad")
     if not monad:
         reasons.append("not measured on Monad")
-    elif monad.get("charged_gas", 0) > MONAD_TX_GAS_CAP:
-        reasons.append("exceeds Monad's 30M transaction gas cap")
+    else:
+        if monad.get("charged_gas", 0) > MONAD_TX_GAS_CAP:
+            reasons.append("exceeds Monad's 30M transaction gas cap")
+        for key, what in (("mutations", "accepts a mutated proof"), ("noncanonical", "accepts a non-canonical field element")):
+            r = _ratio(monad.get(key)) if monad.get(key) else None
+            if r and r[0] < r[1]:
+                reasons.append(what)
     return (not reasons, reasons)
 
 

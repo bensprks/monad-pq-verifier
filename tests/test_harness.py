@@ -37,6 +37,10 @@ GOOD = {
         "execution_gas": 3_800_000,
         "runtime_bytes": 40_000,
         "deploy_gas": 9_000_000,
+        "gas_spread": 0,
+        "proofs_measured": 20,
+        "mutations": "32/32",
+        "noncanonical": "40/40",
     },
     "prover": [{"env": "native-4t", "time_ms_median": 850.0, "peak_rss_bytes": 600 * 2**20}],
     "sources": [],
@@ -61,6 +65,16 @@ class CalldataTest(unittest.TestCase):
     def test_initcode_rejects_oversized_runtime(self):
         with self.assertRaises(ValueError):
             evm.runtime_to_initcode(bytes(0x10000))
+
+    def test_noncanonical_adds_modulus_and_skips_overflow(self):
+        p = 97
+        data = (5).to_bytes(4, "big") + (2**32 - 10).to_bytes(4, "big")
+        layout = [{"offset": 0, "size": 4, "modulus": p}, {"offset": 4, "size": 4, "modulus": hex(p)}]
+        out = list(evm.noncanonical_mutations(data, layout))
+        self.assertEqual(len(out), 1)  # the second element would overflow 4 bytes
+        self.assertEqual(int.from_bytes(out[0][:4], "big"), 5 + p)
+        self.assertEqual(out[0][4:], data[4:])
+        self.assertEqual(len(list(evm.noncanonical_mutations(data, layout * 3, limit=2))), 2)
 
     def test_mutations_skip_selector_and_change_one_byte(self):
         data = bytes(range(64))
@@ -101,6 +115,20 @@ class RecordTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(len(why), 2)
 
+    def test_accepting_bad_proofs_disqualifies(self):
+        rec = copy.deepcopy(GOOD)
+        rec["monad"]["mutations"] = "31/32"
+        rec["monad"]["noncanonical"] = "39/40"
+        ok, why = results.qualification(rec)
+        self.assertFalse(ok)
+        self.assertIn("accepts a mutated proof", why)
+        self.assertIn("accepts a non-canonical field element", why)
+
+    def test_bad_ratio_rejected(self):
+        rec = copy.deepcopy(GOOD)
+        rec["monad"]["noncanonical"] = "41/40"
+        self.assertEqual(len(results.validate(rec)), 1)
+
     def test_tx_cap_disqualifies(self):
         rec = copy.deepcopy(GOOD)
         rec["monad"]["charged_gas"] = 30_000_001
@@ -126,7 +154,7 @@ class RenderTest(unittest.TestCase):
 
     def test_row(self):
         table = compare.render([GOOD])
-        self.assertIn("| whir-kb5 | keccak-x16 | 128 | 128 / 64 | zk | 70.0 KB | 5.00M | 3.80M |", table)
+        self.assertIn("| whir-kb5 | keccak-x16 | 128 | 128 / 64 | zk | 70.0 KB | 5.00M | 0 (20 proofs) | 3.80M |", table)
         self.assertIn("native-4t: 850 ms, 600 MB", table)
         self.assertIn("| yes |", table)
 
