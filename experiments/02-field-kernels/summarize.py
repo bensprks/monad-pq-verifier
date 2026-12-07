@@ -198,13 +198,15 @@ def main():
         S = reach["summary"]
         w("### Reach: proven bits of one fold's proximity-gap term, n = 2^24, m = 3\n")
         w("Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2 … 1/16 (worst first). "
-          "'Largest n' is the largest domain 2^16 … 2^24 that reaches the target at every rate in that range; — means none.\n")
-        w("| Field | log₂\\|F\\| | BCGM26 (n²) bits | largest n for 100 / 128 | BCHKS25 (n) bits | largest n for 100 / 128 | DKT26 (n) bits | largest n for 100 / 128 |")
+          "'Largest n' is the largest domain 2^16 … 2^24 that reaches the target at every rate in that range; — means none. "
+          "DKT26 and BCHKS25 are the proven bounds, and DKT26 gives the most bits. "
+          "BCGM26 is the conservative, peer-reviewed figure, shown alongside.\n")
+        w("| Field | log₂\\|F\\| | DKT26 (n) bits | largest n for 100 / 128 | BCHKS25 (n) bits | largest n for 100 / 128 | BCGM26 (n², conservative) bits | largest n for 100 / 128 |")
         w("|---|---:|---:|---|---:|---|---:|---|")
         for f in FIELDS:
             r = S[f.name]
             cells = []
-            for b in ("bcgm26", "bchks25", "dkt26"):
+            for b in ("dkt26", "bchks25", "bcgm26"):
                 lo, hi = r[f"{b}_bits_n24_m3"], r[f"{b}_bits_n24_m3_best_rate"]
                 a, c = r[f"{b}_max_log_n_100"], r[f"{b}_max_log_n_128"]
                 cells.append(f"{lo:.1f}–{hi:.1f}")

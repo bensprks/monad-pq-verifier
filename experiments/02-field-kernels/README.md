@@ -1,6 +1,6 @@
 # 02 · Field arithmetic kernels
 
-**Verdict.** On Monad a large prime field multiplies for 21 gas (one `MULMOD`), 17–118× less than any extension that reaches 100 proven bits, and under the O(n) proven bounds it reaches 128 bits up to 2^24 with no extension jump. But it is only 2.2× cheaper per addition and dearer per inversion, and sending one of its elements at the calldata floor costs 46× more than multiplying it. **Carry KoalaBear (degree 5; at 128 bits, degree 6 or degree 5 with fold grinding) and P191 = 2^191 − 193·2^96 + 1 into 03.** Whether the preprint bounds count as proven is a decision for the maintainers (see [Security](#security)).
+**Verdict.** On Monad a large prime field multiplies for 21 gas (one `MULMOD`), 17–118× less than any extension that reaches 100 proven bits at 2^24, and it reaches 128 proven bits at every domain up to 2^24 with no extension jump. But it is only 2.2× cheaper per addition and dearer per inversion, and sending one of its elements at the calldata floor costs 46× more than multiplying it. **Carry KoalaBear (degree 5; at 128 bits, degree 6 or degree 5 with 5–8 bits of fold grinding) and P191 = 2^191 − 193·2^96 + 1 into 03.** Proven bits are DKT26's and BCHKS25's, the bounds the charter counts as proven. The conservative, peer-reviewed BCGM26 bound is shown alongside, and leaves P191 2.1 bits short of 128 at 2^24 (see [Security](#security)).
 
 ## Question
 
@@ -30,7 +30,7 @@ Stop/choose: carry at most two fields into 03.
 | Goldilocks³ | X^3 − X − 1 | Plonky3 |
 | Mersenne-31⁴ | u^4 − 4u^2 + 5 | the power basis of Plonky3's QM31 = M31[i][u]/(u² − 2 − i); the same field |
 | P191 | 2^191 − 193·2^96 + 1 | this experiment (see below) |
-| BN254 Fr | BN254's scalar field, as a prime field only | — |
+| BN254 Fr | BN254's scalar field, as a prime field only | measured as a reference point; the charter drops it from the candidates |
 | GF(2^128) | x^128 + x^7 + x^2 + x + 1 | GHASH's polynomial |
 
 *Why P191.* It is the smallest c ≥ 1 such that p = 2^191 − c·2^96 + 1 is prime. It was chosen for four properties:
@@ -180,22 +180,22 @@ Floor = 10 gas per zero byte, 40 per nonzero byte (EIP-7623, applies on Monad); 
 
 ### Reach: proven bits of one fold's proximity-gap term, n = 2^24, m = 3
 
-Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2 … 1/16 (worst first). 'Largest n' is the largest domain 2^16 … 2^24 that reaches the target at every rate in that range; — means none.
+Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2 … 1/16 (worst first). 'Largest n' is the largest domain 2^16 … 2^24 that reaches the target at every rate in that range; — means none. DKT26 and BCHKS25 are the proven bounds, and DKT26 gives the most bits. BCGM26 is the conservative, peer-reviewed figure, shown alongside.
 
-| Field | log₂\|F\| | BCGM26 (n²) bits | largest n for 100 / 128 | BCHKS25 (n) bits | largest n for 100 / 128 | DKT26 (n) bits | largest n for 100 / 128 |
+| Field | log₂\|F\| | DKT26 (n) bits | largest n for 100 / 128 | BCHKS25 (n) bits | largest n for 100 / 128 | BCGM26 (n², conservative) bits | largest n for 100 / 128 |
 |---|---:|---:|---|---:|---|---:|---|
-| KoalaBear⁴ | 124.0 | 58.9–63.4 | — / — | 85.5–90.0 | — / — | 89.1–92.1 | — / — |
-| KoalaBear⁵ | 154.9 | 89.9–94.4 | 2^18 / — | 116.5–121.0 | 2^24 / — | 120.1–123.1 | 2^24 / 2^16 |
-| KoalaBear⁶ | 185.9 | 120.9–125.4 | 2^24 / 2^20 | 147.5–152.0 | 2^24 / 2^24 | 151.1–154.1 | 2^24 / 2^24 |
-| KoalaBear⁸ | 247.9 | 182.8–187.3 | 2^24 / 2^24 | 209.5–214.0 | 2^24 / 2^24 | 213.1–216.1 | 2^24 / 2^24 |
-| BabyBear⁴ | 123.6 | 58.6–63.1 | — / — | 85.2–89.7 | — / — | 88.8–91.8 | — / — |
-| BabyBear⁵ | 154.5 | 89.5–94.0 | 2^18 / — | 116.1–120.6 | 2^24 / — | 119.7–122.7 | 2^24 / — |
-| Goldilocks² | 128.0 | 62.9–67.4 | — / — | 89.5–94.0 | — / — | 93.2–96.2 | 2^17 / — |
-| Goldilocks³ | 192.0 | 126.9–131.4 | 2^24 / 2^23 | 153.5–158.0 | 2^24 / 2^24 | 157.2–160.2 | 2^24 / 2^24 |
-| Mersenne-31⁴ | 124.0 | 58.9–63.4 | — / — | 85.5–90.0 | — / — | 89.2–92.2 | — / — |
-| P191 | 191.0 | 125.9–130.4 | 2^24 / 2^22 | 152.5–157.0 | 2^24 / 2^24 | 156.2–159.2 | 2^24 / 2^24 |
-| BN254 Fr | 253.6 | 188.5–193.0 | 2^24 / 2^24 | 215.1–219.6 | 2^24 / 2^24 | 218.8–221.8 | 2^24 / 2^24 |
-| GF(2^128) | 128.0 | 62.9–67.4 | — / — | 89.5–94.0 | — / — | 93.2–96.2 | 2^17 / — |
+| KoalaBear⁴ | 124.0 | 89.1–92.1 | — / — | 85.5–90.0 | — / — | 58.9–63.4 | — / — |
+| KoalaBear⁵ | 154.9 | 120.1–123.1 | 2^24 / 2^16 | 116.5–121.0 | 2^24 / — | 89.9–94.4 | 2^18 / — |
+| KoalaBear⁶ | 185.9 | 151.1–154.1 | 2^24 / 2^24 | 147.5–152.0 | 2^24 / 2^24 | 120.9–125.4 | 2^24 / 2^20 |
+| KoalaBear⁸ | 247.9 | 213.1–216.1 | 2^24 / 2^24 | 209.5–214.0 | 2^24 / 2^24 | 182.8–187.3 | 2^24 / 2^24 |
+| BabyBear⁴ | 123.6 | 88.8–91.8 | — / — | 85.2–89.7 | — / — | 58.6–63.1 | — / — |
+| BabyBear⁵ | 154.5 | 119.7–122.7 | 2^24 / — | 116.1–120.6 | 2^24 / — | 89.5–94.0 | 2^18 / — |
+| Goldilocks² | 128.0 | 93.2–96.2 | 2^17 / — | 89.5–94.0 | — / — | 62.9–67.4 | — / — |
+| Goldilocks³ | 192.0 | 157.2–160.2 | 2^24 / 2^24 | 153.5–158.0 | 2^24 / 2^24 | 126.9–131.4 | 2^24 / 2^23 |
+| Mersenne-31⁴ | 124.0 | 89.2–92.2 | — / — | 85.5–90.0 | — / — | 58.9–63.4 | — / — |
+| P191 | 191.0 | 156.2–159.2 | 2^24 / 2^24 | 152.5–157.0 | 2^24 / 2^24 | 125.9–130.4 | 2^24 / 2^22 |
+| BN254 Fr | 253.6 | 218.8–221.8 | 2^24 / 2^24 | 215.1–219.6 | 2^24 / 2^24 | 188.5–193.0 | 2^24 / 2^24 |
+| GF(2^128) | 128.0 | 93.2–96.2 | 2^17 / — | 89.5–94.0 | — / — | 62.9–67.4 | — / — |
 
 ### Client: one operation, single thread, scalar code
 
@@ -226,14 +226,14 @@ One P191 multiplication takes 7.1 ns (21.0 ns in WASM), against 12.4 ns (42.8 ns
 **Per operation, the prime field wins where the extension multiplies, and loses where it does not.**
 
 *Multiplication.* P191 and BN254 Fr cost the same 20.8 gas, because both are one `MULMOD`.
-- That is 9.1× less than Goldilocks², the cheapest extension, and 16.8–118× less than every extension that can reach 100 proven bits (KoalaBear⁵ and up, BabyBear⁵, Goldilocks³).
+- That is 9.1× less than Goldilocks², the cheapest extension, and 16.8–118× less than every extension that reaches 100 proven bits at 2^24 (KoalaBear⁵ and up, BabyBear⁵, Goldilocks³).
 - The small-field kernels here are schoolbook. sol-whir-p3's tuned packed multiplier does BabyBear⁵ in 468 gas against 612 here (see claims). Even a 3× better KoalaBear⁶ would still be about 30× the prime field.
 
 *Addition.* Only 2.2× cheaper than in 31-bit extensions, where one SWAR addition handles every lane. It is 4.8–7.8× cheaper than in Goldilocks.
 
 *Inversion.* With `MODEXP`, a 191- or 254-bit inversion costs 3,233 or 4,241 gas (Fermat in the EVM costs more). That is dearer than the Frobenius-norm inversion of degree-4 extensions and of Goldilocks, and comparable to BabyBear⁵. Verifiers batch inversions, so this rarely matters.
 
-*Sumcheck round.* Keccak transcript work is the same in every field, so ratios shrink here: 3.5–4.9× against the degree-2 to 4 extensions, and 5.7–18.6× against the extensions that reach 100 bits.
+*Sumcheck round.* Keccak transcript work is the same in every field, so ratios shrink here: 3.5–4.9× against the degree-2 to 4 extensions, and 5.7–18.6× against the extensions that reach 100 bits at 2^24.
 
 *Range check.* 21–24 gas for prime fields, 38–42 for 31-bit extensions and 62–98 for Goldilocks.
 
@@ -243,11 +243,11 @@ One P191 multiplication takes 7.1 ns (21.0 ns in WASM), against 12.4 ns (42.8 ns
 - That gap widens further with Plonky3's SIMD packing, which a 191-bit prime cannot use.
 
 **The extension jump at 128 bits.**
-- *P191* avoids it under BCHKS25 and DKT26, reaching 152–159 bits at 2^24. Under BCGM26 it reaches 128 bits up to 2^22 and is 2.1 bits short at 2^24 with rate 1/16. BN254 Fr avoids it under every bound.
-- *31-bit fields* reach 100 bits at degree 5 at every n ≤ 2^24 under the O(n) bounds. Under BCGM26 that holds only up to 2^18.
-  - 128 bits needs degree 6 under the O(n) bounds, or degree 8 beyond 2^20 under BCGM26.
+- *P191* avoids it. Under the proven bounds it reaches 128 bits at every n ≤ 2^24, with 156.2–159.2 bits at 2^24 under DKT26 and 152.5–157.0 under BCHKS25. Under the conservative BCGM26 bound it reaches 128 bits up to 2^22, and at 2^24 falls 0.6 and 2.1 bits short at rates 1/8 and 1/16. BN254 Fr avoids it under every bound.
+- *31-bit fields* reach 100 bits at degree 5 at every n ≤ 2^24 under the proven bounds. Under BCGM26 that holds only up to 2^18.
+  - 128 bits needs degree 6; KoalaBear⁵ reaches it only at 2^16. Under BCGM26 it needs degree 8 beyond 2^20.
   - On chain the jump from KoalaBear⁵ to KoalaBear⁶ multiplies the cost of a multiplication by 2.8 (685 → 1,916 gas; KoalaBear⁶ is a trinomial). It also adds 20% to calldata per element.
-  - KoalaBear⁵ with fold-round grinding is the alternative. It needs 5–8 bits under DKT26, which is cheap, or 34–38 bits under BCGM26, which is impractical in a browser.
+  - KoalaBear⁵ with fold-round grinding is the alternative. At 2^24 it needs 5–8 bits under DKT26 (8–12 under BCHKS25), which is cheap. Under BCGM26 it would need 34–39 bits, which is impractical in a browser.
 
 **But per-operation arithmetic is not what Monad charges most for.** A P191 element costs 957 gas to send at the floor and 21 gas to multiply. Monad charges max(floor, standard calldata + execution), so a verifier whose execution stays below about 24 gas per nonzero byte sent pays only the floor, and its arithmetic is free ([metrics.md](../../docs/metrics.md)).
 - A large-prime verifier is likely to sit there.
@@ -260,40 +260,37 @@ So the two kinds compete on different terms:
 Only a whole opening (03) can compare them.
 
 **Verdict on the hypothesis:**
-- *Confirmed* for multiplication, and for sumcheck rounds against every extension that reaches 100 bits.
+- *Confirmed* for multiplication, and for sumcheck rounds against every extension that reaches 100 bits at 2^24.
 - *Refuted* for addition and inversion.
-- *Confirmed, under the O(n) bounds,* for avoiding the 128-bit jump. Under BCGM26 at 2^24 it needs 2.1 bits of grinding.
+- *Confirmed* for avoiding the 128-bit jump: P191 has at least 24 proven bits to spare at 2^24. Under the conservative BCGM26 bound it would need up to 3 bits of fold grinding there.
 
 ## Carried into 03
 
-1. **KoalaBear**, degree 5 at the `100` profile. At `128`: degree 6 (X^6 − X − 18), or degree 5 with fold-round grinding if DKT26 or BCHKS25 is accepted as proven.
+1. **KoalaBear**, degree 5 at the `100` profile. At `128`: degree 6 (X^6 − X − 18), or degree 5 with 5–8 bits of fold-round grinding (DKT26; 8–12 under BCHKS25).
    - It has the cheapest first-round openings: 4-byte base elements, 159 gas each at the floor.
    - It is the field of Quantum Pools today, Plonky3's WHIR and sol-whir-p3.
    - **BabyBear** is the close alternative. Its degree-5 binomial multiplies for 612 gas against KoalaBear⁵'s 685. Unlike KoalaBear it has a degree-6 binomial (3 | p − 1 = 2^27·15), which was not measured. If 03 lands on degree 6 for `128`, that is worth a kernel.
 2. **P191**, the large prime.
-   - It has the same on-chain arithmetic as BN254 Fr, a cheaper Fermat inversion, and 25% less calldata per element (24 B against 32 B).
-   - In the client it multiplies faster than BN254 Fr, natively and in WASM.
-   - It has more margin than any small field, and only BCGM26 at 2^24 leaves it 2.1 bits short.
-   - BN254 Fr remains the fallback if reusing existing prime-field tooling (ProveKit) matters more than calldata.
+   - It reaches 128 proven bits at every n ≤ 2^24, with at least 24 bits to spare at 2^24. Only the conservative BCGM26 bound leaves it short there, by up to 2.1 bits.
+   - Against BN254 Fr, the other large prime measured, it has the same on-chain arithmetic, a cheaper Fermat inversion and 25% less calldata per element (24 B against 32 B), and it multiplies faster in the client, natively and in WASM.
 
 Dropped:
 - Mersenne-31⁴ reaches 100 bits at no n ≤ 2^24 at every rate down to 1/16. Goldilocks² does so only for n ≤ 2^17, and only under DKT26.
 - KoalaBear⁴ and BabyBear⁴ reach 100 bits at no n.
 - Goldilocks³ reaches 128 bits but costs more to range-check and to hash per leaf than KoalaBear, with 8-byte base elements.
-- KoalaBear⁸ reaches 128 bits under every bound but is the most expensive extension per operation. It is the fallback if only BCGM26 counts and n > 2^20.
-- GF(2^128): its integer-emulated multiplication (642 gas) is a 31-bit extension's price for a field that reaches neither 100 nor 128 bits.
+- KoalaBear⁸ reaches 128 bits under every bound but is the most expensive extension per operation. Only the conservative BCGM26 bound would call for it, beyond 2^20.
+- GF(2^128): its integer-emulated multiplication (642 gas) is a 31-bit extension's price for a field that reaches 100 bits only up to 2^17, and 128 bits at no n.
+- BN254 Fr: the charter drops it from the candidate fields. Its figures stay in the tables as a reference point for a large prime.
 
 ## Security
 
 This experiment measures kernels, not a proof system, so no candidate has a full error vector yet. Three things carry over to 03 and 05.
 
-**1. Which bound counts as "proven" is a decision to make.** The table above shows how much it moves the answer:
-- **BCGM26** (CCC 2026, peer-reviewed) gives an O(n²) count. It is the conservative choice and this experiment's primary bound.
-- **BCHKS25** and **DKT26** give O(n) counts. Both are preprints that read as complete proofs, and DKT26 is what Plonky3 ships.
+**1. Which bounds count as proven.** The charter counts the complete preprints that Plonky3 relies on, DKT26 and BCHKS25, as proven, and conjectures never count. The reach table shows how much the bound moves the answer:
+- **DKT26** and **BCHKS25** give O(n) counts. DKT26 gives 2.1–3.6 more bits than BCHKS25 everywhere on the grid at m = 3, and it is what Plonky3 ships. This README's reach statements rest on these two.
+- **BCGM26** (CCC 2026, peer-reviewed) gives an O(n²) count, about 30 bits fewer than DKT26 at 2^24. It is shown alongside as the conservative figure. Under it KoalaBear⁵ reaches 100 bits only up to 2^18, 128 bits needs degree 8 beyond 2^20, and P191 falls 2.1 bits short at 2^24.
 
-The charter's "proven, no conjectures" is met by all three, since none is a conjecture. Whether a preprint counts is not settled, so this is flagged for the maintainers.
-
-**2. The fold term depends on the field.** The table gives the bits of one fold's proximity-gap term, on lines, at m = 3, i.e. radius 1 − (7/6)√ρ.
+**2. The fold term depends on the field.** The table gives the bits of one fold's proximity-gap term, on lines, at m = 3, i.e. radius 1 − (7/6)√ρ. The `128` profile asks for 128 bits of proven round-by-round soundness, so in every fold round this term alone must reach 128 bits.
 - A larger m, such as Plonky3's default m = 10 (radius 1 − 1.05√ρ), saves queries but costs bits: 4.8 bits under DKT26, 7.9 under BCHKS25 and 11.1 under BCGM26. Both m values are in `results/reach.json`.
 - A batched fold along a degree-l curve multiplies |E| by l.
 - The other field-size terms of a WHIR round are the fold sumcheck, the combination of initial claims and out-of-domain sampling. The first two are far smaller than the fold term.
