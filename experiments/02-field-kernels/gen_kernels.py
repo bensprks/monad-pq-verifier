@@ -759,10 +759,10 @@ def field_source(f) -> str:
     return yul_object(f"Kernels_{f.name}", cases, list(e.functions.values()), comment)
 
 
-MERKLE_LAYOUT = {"leaf": 32, "index": 64, "sib2": 96, "sib4": 96}
-
-
 def merkle_source() -> str:
+    """Keccak-256 Merkle steps. Calldata: the leaf digest at byte 32, the
+    position index at 64, and the sibling digests from 96 (one per 2-to-1
+    step, three per 4-to-1 step)."""
     tog2 = 96 ^ (96 + 32)
     tog4 = 96 ^ (96 + 96)
     empty = ["let x := calldataload(32)", "let idx := calldataload(64)", "let off := 96"] + loop([], tog2)

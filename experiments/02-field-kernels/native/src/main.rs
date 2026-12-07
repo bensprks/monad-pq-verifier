@@ -219,7 +219,6 @@ fn bench<E: Elem>(name: &str, runs: usize) -> String {
         assert!(x.m(x.i()) == E::one(), "{name}: inverse check failed");
     }
 
-    eprintln!("{name}: start");
     let mul_latency = time(
         |n| {
             let (mut x, y) = (black_box(x0), black_box(y));
@@ -231,7 +230,6 @@ fn bench<E: Elem>(name: &str, runs: usize) -> String {
         1,
         runs,
     );
-    eprintln!("{name}: mul_latency {mul_latency:.2} ns");
     let mul_throughput = time(
         |n| {
             let y = black_box(y);
@@ -250,7 +248,6 @@ fn bench<E: Elem>(name: &str, runs: usize) -> String {
     // pairs), so the addend cycles through 16 opaque values instead; the loads
     // are off the dependency chain.
     let ys: [E; 16] = core::array::from_fn(|_| E::sample(&mut r));
-    eprintln!("{name}: mul_throughput {mul_throughput:.2} ns");
     let add_latency = time(
         |n| {
             let ys = black_box(ys);
@@ -263,7 +260,6 @@ fn bench<E: Elem>(name: &str, runs: usize) -> String {
         1,
         runs,
     );
-    eprintln!("{name}: add_latency {add_latency:.2} ns");
     let inv_latency = time(
         |n| {
             let (mut x, y) = (black_box(x0), black_box(y));

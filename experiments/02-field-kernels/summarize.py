@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the README tables of experiment 02 from results/*.json.
 
-  python3 summarize.py            # print markdown, write results/summary.md
-  python3 summarize.py --readme   # also replace the tables in README.md
+  python3 summarize.py            # print the tables as markdown
+  python3 summarize.py --readme   # also replace the Results section of README.md
 """
 
 from __future__ import annotations
@@ -17,10 +17,11 @@ sys.path.insert(0, HERE)
 
 from fields import BY_NAME, FIELDS, BinaryField, ExtField  # noqa: E402
 
-RES = os.environ.get("RESULTS_DIR", os.path.join(HERE, "results"))
+RES = os.path.join(HERE, "results")
 ZERO, NONZERO = 10, 40            # EIP-7623 floor, per byte (Monad, experiment 01)
 STD_ZERO, STD_NONZERO = 4, 16     # standard calldata cost, per byte
 PRIME_REF = "p191"
+IDLE_LOAD = 3.0                   # 1-minute load average below which the client run counts as quiet
 
 
 def load(name):
@@ -54,13 +55,19 @@ def calldata(f, samples=20000, seed=2):
     }
 
 
+def floor_gas_uniform(nbytes):
+    """Floor gas of nbytes uniformly random bytes, e.g. Keccak digests."""
+    nz = nbytes * 255 / 256
+    return NONZERO * nz + ZERO * (nbytes - nz)
+
+
 def base_calldata(f):
     """Calldata of one base-field element (what a first-round leaf carries)."""
     if isinstance(f, ExtField):
         nb = f.coeff_bytes
         p = f.p
     elif isinstance(f, BinaryField):
-        return {"bytes": 16, "floor_gas": round(40 * 16 * 255 / 256 + 10 * 16 / 256, 1)}
+        return {"bytes": 16, "floor_gas": round(floor_gas_uniform(16), 1)}
     else:
         nb, p = f.elem_bytes, f.p
     rng = random.Random(3)
@@ -143,8 +150,8 @@ def main():
             w("### Keccak-256 Merkle steps (32-byte digests, path from calldata)\n")
             w("| Step | Execution gas per step | Per binary level | Calldata per step |")
             w("|---|---:|---:|---|")
-            w(f"| 2-to-1 | {fmt(g['merkle2'])} | {fmt(g['merkle2'])} | 1 sibling digest: 32 B, ≈1,278 gas at the floor |")
-            w(f"| 4-to-1 | {fmt(g['merkle4'])} | {fmt(g['merkle4'] / 2, 1)} | 3 sibling digests: 96 B, ≈3,835 gas at the floor |")
+            w(f"| 2-to-1 | {fmt(g['merkle2'])} | {fmt(g['merkle2'])} | 1 sibling digest: 32 B, ≈{fmt(floor_gas_uniform(32))} gas at the floor |")
+            w(f"| 4-to-1 | {fmt(g['merkle4'])} | {fmt(g['merkle4'] / 2, 1)} | 3 sibling digests: 96 B, ≈{fmt(floor_gas_uniform(96))} gas at the floor |")
             w("")
 
         w("### Calldata per element\n")
@@ -196,28 +203,49 @@ def main():
         w("")
 
     if native:
-        w("### Client: one operation, single thread, scalar code\n")
         nat = native.get("native", {})
         was = native.get("wasm", {})
-        w(f"Native: {native.get('rustc', '')}, {nat.get('target', '')}, best of {nat.get('runs', '')} runs; "
-          f"WASM: wasm32-wasip1 on Node {native.get('node', '—')} (V8). Latency is a dependent chain (x ← x·y); "
-          "throughput is 8 independent chains. "
-          f"Load average at the start: {nat.get('load_avg_1min_at_start', '—')} native, {was.get('load_avg_1min_at_start', '—')} WASM "
-          "(other experiments were running on this 16-core machine; one thread is measured). "
-          "KoalaBear⁶ is this experiment's own schoolbook code without delayed reduction, because Plonky3 has none, so it is an upper bound; "
-          "Plonky3's tuned KoalaBear⁸ shows what a tuned higher degree costs.\n")
+        host = native.get("provenance", {}).get("host", {})
+        mem = host.get("memory_bytes")
+        machine = f"{host.get('cpu') or host.get('machine', '?')}, {host.get('cpus', '?')} cores" + (f", {mem / 2**30:.0f} GB" if mem else "")
+
+        loads = [x[0] for r in (nat, was) for x in (r.get("load_avg_before"), r.get("load_avg_after")) if x]
+        if not loads:
+            quiet = "The load average was not recorded."
+        elif max(loads) < IDLE_LOAD:
+            quiet = f"Nothing else heavy was running: the 1-minute load average stayed between {min(loads):.1f} and {max(loads):.1f}."
+        else:
+            quiet = f"Other work was running: the 1-minute load average was {min(loads):.1f}–{max(loads):.1f}."
+
+        w("### Client: one operation, single thread, scalar code\n")
+        w(f"{machine}. {quiet} Native: {native.get('rustc', '')}, best of {nat.get('runs', '?')} runs. "
+          f"WASM: wasm32-wasip1 on Node {native.get('node', '—')} (V8). "
+          "Latency is a dependent chain (x ← x·y); throughput is 8 independent chains. "
+          "KoalaBear⁶ is this experiment's own schoolbook code without delayed reduction (Plonky3 has no degree-6 KoalaBear), "
+          "so it is an upper bound; Plonky3's tuned KoalaBear⁸ shows what a tuned higher degree costs.\n")
         w("| Field | mul latency (ns) | mul throughput (ns) | add (ns) | inverse (ns) | WASM mul latency (ns) | WASM mul throughput (ns) | WASM inverse (ns) |")
         w("|---|---:|---:|---:|---:|---:|---:|---:|")
         for name, r in nat.get("fields", {}).items():
             label = BY_NAME[name].label if name in BY_NAME else "KoalaBear (base field)"
             wr = was.get("fields", {}).get(name, {})
-            w(f"| {label} | {r['mul_latency_ns']:.2f} | {r['mul_throughput_ns']:.2f} | {r['add_latency_ns']:.2f} | {r['inv_latency_ns']:.0f} | "
+            w(f"| {label} | {r['mul_latency_ns']:.2f} | {r['mul_throughput_ns']:.2f} | {r['add_latency_ns']:.2f} | {fmt(r['inv_latency_ns'])} | "
               f"{fmt(wr.get('mul_latency_ns'), 2)} | {fmt(wr.get('mul_throughput_ns'), 2)} | {fmt(wr.get('inv_latency_ns'))} |")
         w("")
+        nf, wf = nat.get("fields", {}), was.get("fields", {})
+        if all(k in nf for k in ("p191", "bn254", "kb5", "koalabear_base")):
+            def pair(k, key):
+                n = nf[k][key]
+                v = wf.get(k, {}).get(key)
+                return f"{n:.1f} ns" + (f" ({v:.1f} ns in WASM)" if v else "")
+            kb, pp = "koalabear_base", "p191"
+            ratio_n = nf[pp]["mul_throughput_ns"] / nf[kb]["mul_throughput_ns"]
+            ratio_w = (wf[pp]["mul_throughput_ns"] / wf[kb]["mul_throughput_ns"]) if pp in wf and kb in wf else None
+            w(f"One P191 multiplication takes {pair('p191', 'mul_latency_ns')}, against {pair('bn254', 'mul_latency_ns')} for BN254 Fr "
+              f"and {pair('kb5', 'mul_latency_ns')} for KoalaBear⁵. A prover spends most of its time in the base field, where KoalaBear's "
+              f"multiplication throughput is {ratio_n:.0f}× P191's natively" + (f" and {ratio_w:.0f}× in WASM" if ratio_w else "")
+              + ", before any SIMD packing.\n")
 
     text = "\n".join(out)
-    with open(os.path.join(RES, "summary.md"), "w") as fh:
-        fh.write(text + "\n")
     print(text)
     if "--readme" in sys.argv:
         path = os.path.join(HERE, "README.md")

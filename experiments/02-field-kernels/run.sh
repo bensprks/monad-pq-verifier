@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Reproduce every number in this experiment's README.
-# Needs: Foundry 1.9.0 (anvil --network monad), solc 0.8.30 (svm; `forge build`
-# in experiments/01-monad-cost-model installs it, or set SOLC), Rust 1.96.0
-# (pinned in native/rust-toolchain.toml; first build fetches Plonky3 at
-# 0d80373 and arkworks 0.5.0 from crates.io), and Node >= 20 for the WASM run.
-# Optional: MEASURE_LOCK=<dir> to serialise timed runs with other experiments.
+# Reproduce every on-chain and soundness figure in this experiment's README,
+# and build the client benchmark. Client timings are a separate step: run
+# ./bench.sh afterwards, on an otherwise idle machine.
+#
+# Needs: Foundry 1.9.0 (anvil --network monad); solc 0.8.30 (svm's default
+# location, which `forge build` in experiments/01-monad-cost-model fills, or
+# set SOLC); Rust 1.96.0 with the wasm32-wasip1 target (pinned in
+# native/rust-toolchain.toml; the first build fetches Plonky3 at 0d80373 and
+# arkworks 0.5.0).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
@@ -16,20 +19,20 @@ python3 -I gen_kernels.py --check
 
 # 2. On-chain kernels, twice: solc's default Yul optimizer, and with its step
 #    sequence emptied (YUL_SEQ=":"), which avoids the stack-compressor
-#    rematerialisation that doubles some multiplies. The README reports the
-#    cheaper of the two per kernel. About 12 minutes each.
+#    rematerialisation that doubles some multiplications. The README reports
+#    the cheaper of the two per kernel. About 12 minutes each.
 python3 -I measure.py --out results/solc-default
 YUL_SEQ=":" python3 -I measure.py --out results/solc-no-yul-steps
 
-# Edge cases of the range check: p - 1 accepted, p and all-ones rejected, in
-# every coefficient position (seconds).
+# 3. Edge cases of the range check: p - 1 accepted, p and all-ones rejected,
+#    in every coefficient position.
 python3 -I boundary.py --out results/boundary.json
 
-# 3. Proven reach of each field (pure computation).
+# 4. Proven reach of each field (pure computation).
 python3 -I reach.py --out results/reach.json
 
-# 4. Client side: native and WASM (V8 via Node's WASI).
-python3 -I native_bench.py --out results/native.json
+# 5. Build the client benchmark, natively and for WASI.
+(cd native && cargo build --release --locked && cargo build --release --locked --target wasm32-wasip1)
 
-# 5. Tables (results/summary.md and the README's Results section).
+# 6. Tables in the README's Results section.
 python3 -I summarize.py --readme

@@ -109,7 +109,7 @@ The grid covers n = 2^16 … 2^24, rate 1/2 … 1/16 and m ∈ {3, 10}. Each fol
 - Plonky3's `Ghash128` for GF(2^128);
 - a small schoolbook KoalaBear⁶ of its own.
 
-It times one multiplication (latency, and throughput over 8 independent chains), one addition and one inversion, single-threaded and scalar, natively and as WASM (`wasm32-wasip1` on Node's WASI, i.e. V8). [`native_bench.py`](native_bench.py) builds and runs it with the shared measurement lock and records provenance.
+It times one multiplication (latency, and throughput over 8 independent chains), one addition and one inversion, single-threaded and scalar, natively and as WASM (`wasm32-wasip1` on Node's WASI, i.e. V8). [`bench.sh`](bench.sh) times the prebuilt binaries through [`native_bench.py`](native_bench.py), which records the host, the toolchain and the load average before and after each run.
 
 ## Results
 
@@ -142,8 +142,8 @@ Compiler configuration that gave each mul above (both raw outputs are in `result
 
 | Step | Execution gas per step | Per binary level | Calldata per step |
 |---|---:|---:|---|
-| 2-to-1 | 121 | 121 | 1 sibling digest: 32 B, ≈1,278 gas at the floor |
-| 4-to-1 | 157 | 78.5 | 3 sibling digests: 96 B, ≈3,835 gas at the floor |
+| 2-to-1 | 121 | 121 | 1 sibling digest: 32 B, ≈1,276 gas at the floor |
+| 4-to-1 | 157 | 78.5 | 3 sibling digests: 96 B, ≈3,829 gas at the floor |
 
 ### Calldata per element
 
@@ -197,26 +197,6 @@ Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2
 | BN254 Fr | 253.6 | 188.5–193.0 | 2^24 / 2^24 | 215.1–219.6 | 2^24 / 2^24 | 218.8–221.8 | 2^24 / 2^24 |
 | GF(2^128) | 128.0 | 62.9–67.4 | — / — | 89.5–94.0 | — / — | 93.2–96.2 | 2^17 / — |
 
-### Client: one operation, single thread, scalar code
-
-Native: rustc 1.96.0 (ac68faa20 2026-05-25), aarch64, best of 7 runs; WASM: wasm32-wasip1 on Node v26.13.1 (V8). Latency is a dependent chain (x ← x·y); throughput is 8 independent chains. Load average at the start: 11.93 native, 11.32 WASM (other experiments were running on this 16-core machine; one thread is measured). KoalaBear⁶ is this experiment's own schoolbook code without delayed reduction, because Plonky3 has none, so it is an upper bound; Plonky3's tuned KoalaBear⁸ shows what a tuned higher degree costs.
-
-| Field | mul latency (ns) | mul throughput (ns) | add (ns) | inverse (ns) | WASM mul latency (ns) | WASM mul throughput (ns) | WASM inverse (ns) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| KoalaBear⁴ | 8.96 | 2.15 | 1.69 | 170 | 7.54 | 5.71 | 178 |
-| KoalaBear⁵ | 11.51 | 2.56 | 1.65 | 214 | 17.07 | 9.22 | 215 |
-| KoalaBear⁶ | 58.88 | 29.83 | 1.68 | 462 | 39.30 | 34.57 | 484 |
-| KoalaBear⁸ | 12.51 | 5.83 | 1.61 | 205 | 23.09 | 20.99 | 199 |
-| BabyBear⁴ | 9.70 | 2.57 | 1.63 | 165 | 7.42 | 5.62 | 167 |
-| BabyBear⁵ | 12.46 | 2.48 | 1.63 | 193 | 15.85 | 8.32 | 193 |
-| Goldilocks² | 3.60 | 1.64 | 0.86 | 283 | 12.76 | 6.78 | 330 |
-| Goldilocks³ | 5.87 | 3.97 | 0.97 | 303 | 16.51 | 14.05 | 378 |
-| Mersenne-31⁴ | 7.38 | 4.90 | 1.64 | 163 | 12.58 | 7.34 | 165 |
-| P191 | 7.12 | 6.14 | 0.82 | 1702 | 21.17 | 20.57 | 2,115 |
-| BN254 Fr | 13.03 | 11.25 | 1.09 | 2652 | 42.73 | 42.73 | 3,506 |
-| GF(2^128) | 6.71 | 0.75 | 0.14 | 135 | 43.69 | 37.91 | 215 |
-| KoalaBear (base field) | 3.53 | 0.53 | 0.82 | 136 | 4.35 | 0.57 | 272 |
-
 <!-- /tables -->
 
 ## Hypothesis
@@ -235,9 +215,9 @@ Native: rustc 1.96.0 (ac68faa20 2026-05-25), aarch64, best of 7 runs; WASM: wasm
 
 *Range check.* 21–24 gas for prime fields, 38–42 for 31-bit extensions and 62–98 for Goldilocks.
 
-*Client.* The price the roadmap expected is real and larger than the on-chain gain suggests. On one thread, scalar:
-- A P191 multiplication takes 7.1 ns natively and 21 ns in WASM. That is about BN254 Fr's half (13 and 43 ns), and close to a KoalaBear⁵ multiplication's latency (11.5 ns native, 17 ns WASM).
-- But a prover spends most of its time in the base field. There KoalaBear multiplies at 0.53 ns per element natively and 0.57 ns in WASM, 12× and 36× faster than P191.
+*Client.* The price the roadmap expected is real, and larger than the on-chain gain suggests. On one thread, scalar (figures in the client table under Results):
+- P191, with three 64-bit limbs, multiplies faster than BN254 Fr with four, and its latency is of the same order as one KoalaBear⁵ multiplication.
+- But a prover spends most of its time in the base field, where one KoalaBear multiplication is a single 32-bit Montgomery product, about an order of magnitude cheaper than P191's.
 - That gap widens further with Plonky3's SIMD packing, which a 191-bit prime cannot use.
 
 **The extension jump at 128 bits.**
@@ -270,7 +250,7 @@ Only a whole opening (03) can compare them.
    - **BabyBear** is the close alternative. Its degree-5 binomial multiplies for 612 gas against KoalaBear⁵'s 685. Unlike KoalaBear it has a degree-6 binomial (3 | p − 1 = 2^27·15), which was not measured. If 03 lands on degree 6 for `128`, that is worth a kernel.
 2. **P191**, the large prime.
    - It has the same on-chain arithmetic as BN254 Fr, a cheaper Fermat inversion, and 25% less calldata per element (24 B against 32 B).
-   - In the client it multiplies in 7.1 ns against 13.0 ns for BN254 Fr, and 21 ns against 43 ns in WASM.
+   - In the client it multiplies faster than BN254 Fr, natively and in WASM.
    - It has more margin than any small field, and only BCGM26 at 2^24 leaves it 2.1 bits short.
    - BN254 Fr remains the fallback if reusing existing prime-field tooling (ProveKit) matters more than calldata.
 
@@ -318,9 +298,18 @@ The charter's "proven, no conjectures" is met by all three, since none is a conj
 
 It runs, in order:
 1. `fields.py` and `gen_kernels.py --check`;
-2. `measure.py` twice (about 12 minutes each);
-3. `reach.py`;
-4. `native_bench.py`, which builds `native/` with Rust 1.96.0 and fetches the pinned Plonky3 and arkworks crates on first build;
-5. `summarize.py`, which writes `results/summary.md` and the merged `results/kernels.json`.
+2. `measure.py` twice, once per compiler configuration (about 12 minutes each);
+3. `boundary.py`;
+4. `reach.py`;
+5. `cargo build` of `native/`, natively and for `wasm32-wasip1`, with Rust 1.96.0 (the first build fetches the pinned Plonky3 and arkworks crates);
+6. `summarize.py`, which writes the merged `results/kernels.json` and the tables above.
 
-Gas figures are deterministic. Client timings vary by machine. The reference is an Apple M3 Max, and `results/native.json` records the load average when the run started.
+Client timings are a separate step, because they need a quiet machine:
+
+```bash
+./bench.sh
+```
+
+It times the binaries `run.sh` built, writes `results/native.json` and regenerates the tables. It compiles nothing. `./bench.sh --runs 1` is a quick check that everything runs.
+
+Gas figures are deterministic: a re-run reproduces them exactly. Client timings depend on the machine; `results/native.json` records the host, the toolchain and the load average before and after each run.
