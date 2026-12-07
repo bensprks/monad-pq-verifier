@@ -1,0 +1,8 @@
+{
+ "calldata": "1_seed-1_dfs.hex",
+ "padding_bytes": 30,
+ "commitment_bytes_0_19_rejected": "20/20",
+ "commitment_bytes_20_31_rejected": "12/12",
+ "nonzero_padding_accepted": "30/30",
+ "trailing_32_bytes_accepted": true
+}

@@ -1,0 +1,341 @@
+{
+  "feasible": true,
+  "field": {
+    "extension_degree": 5,
+    "modulus": 2130706433,
+    "two_adic_generators": [
+      1,
+      2130706432,
+      2113994754,
+      1748172362,
+      148625052,
+      170455089,
+      1548376985,
+      699882112,
+      392596362,
+      665670555,
+      860702919,
+      2000983452,
+      1989134074,
+      809067698,
+      1047035213,
+      1168510561,
+      1848593786,
+      373019801,
+      1816824389,
+      339671193,
+      1364057261,
+      1213133211,
+      542991299,
+      1760025929,
+      1791270792
+    ]
+  },
+  "label": "k16_lir2_ff4_a2_d32_pow20_p100",
+  "merkle": {
+    "arity": 2,
+    "digest_bytes": 32,
+    "sites": [
+      {
+        "arity_schedule": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "height": 16384,
+        "width": 16
+      },
+      {
+        "arity_schedule": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "height": 8192,
+        "width": 16
+      },
+      {
+        "arity_schedule": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "height": 4096,
+        "width": 16
+      }
+    ]
+  },
+  "plonky3_prescribed_bits": 100.05492517560414,
+  "schedule": {
+    "commitment_ood_samples": 1,
+    "final": {
+      "domain_size": 65536,
+      "log_folded_domain_size": 12,
+      "log_inv_rate": 8,
+      "num_queries": 21,
+      "num_variables": 4,
+      "pow_bits": 19
+    },
+    "final_folding_pow_bits": 0,
+    "final_sumcheck_rounds": 4,
+    "folding_schedule": [
+      4,
+      4,
+      4
+    ],
+    "max_pow_bits": 20,
+    "num_variables": 16,
+    "rounds": [
+      {
+        "domain_size": 262144,
+        "folding_factor": 4,
+        "folding_pow_bits": 0,
+        "log_folded_domain_size": 14,
+        "log_inv_rate": 5,
+        "num_queries": 88,
+        "num_variables": 12,
+        "ood_samples": 1,
+        "pow_bits": 20
+      },
+      {
+        "domain_size": 131072,
+        "folding_factor": 4,
+        "folding_pow_bits": 0,
+        "log_folded_domain_size": 13,
+        "log_inv_rate": 8,
+        "num_queries": 34,
+        "num_variables": 8,
+        "ood_samples": 1,
+        "pow_bits": 19
+      }
+    ],
+    "starting_domain_size": 262144,
+    "starting_folding_pow_bits": 0,
+    "starting_log_inv_rate": 2,
+    "stratified_queries": false
+  },
+  "security": {
+    "field_bits_lower_bound": 154,
+    "initial_list_size_bits": 5.321928094887362,
+    "terms": [
+      {
+        "bits": 148.67807190511263,
+        "name": "initial claim batching (2 claims)",
+        "pow_bits": 0
+      },
+      {
+        "bits": 128.35614381022526,
+        "name": "commitment: out-of-domain (1 samples, 2^16 coeffs, rate 2^-2)",
+        "pow_bits": 0
+      },
+      {
+        "bits": 121.40798821843761,
+        "name": "round 0: fold 0 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 147.67807190511263,
+        "name": "round 0: fold 0 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 121.40798821843761,
+        "name": "round 0: fold 1 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 147.67807190511263,
+        "name": "round 0: fold 1 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 121.40798821843761,
+        "name": "round 0: fold 2 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 147.67807190511263,
+        "name": "round 0: fold 2 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 121.40798821843761,
+        "name": "round 0: fold 3 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 147.67807190511263,
+        "name": "round 0: fold 3 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 126.35614381022528,
+        "name": "round 1: out-of-domain (1 samples, 2^12 coeffs, rate 2^-5)",
+        "pow_bits": 0
+      },
+      {
+        "bits": 101.80573914555698,
+        "name": "round 1: 88 queries at rate 2^-2",
+        "pow_bits": 20
+      },
+      {
+        "bits": 158.20233847414625,
+        "name": "round 1: query/OOD combination",
+        "pow_bits": 20
+      },
+      {
+        "bits": 119.40765796891324,
+        "name": "round 1: fold 0 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 144.67807190511263,
+        "name": "round 1: fold 0 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 119.40765796891324,
+        "name": "round 1: fold 1 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 144.67807190511263,
+        "name": "round 1: fold 1 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 119.40765796891324,
+        "name": "round 1: fold 2 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 144.67807190511263,
+        "name": "round 1: fold 2 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 119.40765796891324,
+        "name": "round 1: fold 3 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 144.67807190511263,
+        "name": "round 1: fold 3 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 124.35614381022528,
+        "name": "round 2: out-of-domain (1 samples, 2^8 coeffs, rate 2^-8)",
+        "pow_bits": 0
+      },
+      {
+        "bits": 101.60676285169247,
+        "name": "round 2: 34 queries at rate 2^-5",
+        "pow_bits": 19
+      },
+      {
+        "bits": 155.54878888816768,
+        "name": "round 2: query/OOD combination",
+        "pow_bits": 19
+      },
+      {
+        "bits": 117.40236366924373,
+        "name": "round 2: fold 0 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 141.67807190511263,
+        "name": "round 2: fold 0 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 117.40236366924373,
+        "name": "round 2: fold 1 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 141.67807190511263,
+        "name": "round 2: fold 1 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 117.40236366924373,
+        "name": "round 2: fold 2 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 141.67807190511263,
+        "name": "round 2: fold 2 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 117.40236366924373,
+        "name": "round 2: fold 3 proximity gap",
+        "pow_bits": 0
+      },
+      {
+        "bits": 141.67807190511263,
+        "name": "round 2: fold 3 sumcheck",
+        "pow_bits": 0
+      },
+      {
+        "bits": 101.52182411428063,
+        "name": "final: 21 queries at rate 2^-8",
+        "pow_bits": 19
+      },
+      {
+        "bits": 153.0,
+        "name": "final sumcheck round 0",
+        "pow_bits": 0
+      },
+      {
+        "bits": 153.0,
+        "name": "final sumcheck round 1",
+        "pow_bits": 0
+      },
+      {
+        "bits": 153.0,
+        "name": "final sumcheck round 2",
+        "pow_bits": 0
+      },
+      {
+        "bits": 153.0,
+        "name": "final sumcheck round 3",
+        "pow_bits": 0
+      }
+    ],
+    "union_bound_bits": 100.05492517560414,
+    "weakest_term_bits": 101.52182411428063
+  },
+  "security_level_requested": 101
+}
