@@ -75,9 +75,11 @@ def validate(rec: dict) -> list:
     _check(isinstance(provers, list), e, "prover must be a list (empty if not measured)")
     for i, pr in enumerate(provers if isinstance(provers, list) else []):
         _check(isinstance(pr.get("env"), str) and pr.get("env"), e, f"prover[{i}].env must name the environment")
-        for key in ("time_ms_median", "peak_rss_bytes"):
+        for key in ("time_ms_median", "peak_rss_bytes", "background_cores_max"):
             v = pr.get(key)
             _check(v is None or isinstance(v, (int, float)), e, f"prover[{i}].{key} must be a number or null")
+        _check(pr.get("quiet") is None or isinstance(pr.get("quiet"), bool), e,
+               f"prover[{i}].quiet must be true, false or null")
 
     _check(isinstance(rec.get("sources", []), list), e, "sources must be a list of paths")
     return e

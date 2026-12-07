@@ -2,15 +2,22 @@
 covered by harness/selftest.py, which needs anvil."""
 
 import copy
+import io
 import os
+import subprocess
 import sys
+import tempfile
+import time
 import unittest
+from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness"))
+HARNESS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "harness")
+sys.path.insert(0, HARNESS)
 
 import compare  # noqa: E402
 import evm  # noqa: E402
 import measure_prover  # noqa: E402
+import quiet  # noqa: E402
 import results  # noqa: E402
 
 GOOD = {
@@ -156,7 +163,114 @@ class RenderTest(unittest.TestCase):
         table = compare.render([GOOD])
         self.assertIn("| whir-kb5 | keccak-x16 | 128 | 128 / 64 | zk | 70.0 KB | 5.00M | 0 (20 proofs) | 3.80M |", table)
         self.assertIn("native-4t: 850 ms, 600 MB", table)
+        self.assertNotIn("busy machine", table)
         self.assertIn("| yes |", table)
+
+    def test_busy_timing_is_marked(self):
+        rec = copy.deepcopy(GOOD)
+        rec["prover"][0].update(quiet=False, background_cores_max=3.5)
+        self.assertEqual(results.validate(rec), [])
+        self.assertIn("native-4t: 850 ms, 600 MB (busy machine)", compare.render([rec]))
+        rec["prover"][0]["quiet"] = "no"
+        self.assertEqual(len(results.validate(rec)), 1)
+
+
+_LOCK_PROBE = """import sys
+sys.path.insert(0, {harness!r})
+import quiet
+try:
+    with quiet.lock("probe", timeout_s=0.5):
+        print("got")
+except TimeoutError:
+    print("blocked")
+"""
+
+
+def _spin(seconds):
+    t = time.perf_counter()
+    while time.perf_counter() - t < seconds:
+        pass
+
+
+class QuietTest(unittest.TestCase):
+    def test_background_subtracts_own_cpu(self):
+        # 16 CPUs half busy for 10 s is 8 cores; the command itself used 6.
+        self.assertAlmostEqual(quiet.background_cores(0.5, 16, 10.0, 60.0), 2.0)
+        self.assertEqual(quiet.background_cores(0.1, 16, 10.0, 30.0), 0.0)
+        self.assertIsNone(quiet.background_cores(None, 16, 1.0, 0.0))
+
+    def test_busy_fraction_survives_counter_wraparound(self):
+        mod = 2 ** 32
+        before = {"busy": (mod - 10, 0, 0), "idle": (mod - 30,), "mod": mod}
+        after = {"busy": (20, 0, 0), "idle": (60,), "mod": mod}
+        self.assertAlmostEqual(quiet.busy_fraction(before, after), 30 / 120)
+
+    def test_counters_advance_on_this_platform(self):
+        before = quiet.snapshot()
+        if before is None:
+            self.skipTest("no system CPU counters here")
+        _spin(0.3)
+        frac = quiet.busy_fraction(before, quiet.snapshot())
+        self.assertIsNotNone(frac)
+        self.assertGreater(frac, 0)
+        self.assertLessEqual(frac, 1)
+
+    def test_window_counts_the_child_as_its_own_work(self):
+        with quiet.Window() as w:
+            subprocess.run([sys.executable, "-c", "import time\nt = time.perf_counter()\n"
+                            "while time.perf_counter() - t < 0.5: pass"])
+        self.assertGreater(w.result["own_cores"], 0.5)
+
+    def test_lock_excludes_other_processes_but_not_its_children(self):
+        probe = _LOCK_PROBE.format(harness=HARNESS)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "bench.lock")
+            env = {k: v for k, v in os.environ.items() if k != quiet.HELD_ENV}
+            env[quiet.LOCK_ENV] = path
+
+            def run(extra=None):
+                out = subprocess.run([sys.executable, "-c", probe], env=dict(env, **(extra or {})),
+                                     capture_output=True, text=True)
+                return out.stdout.strip()
+
+            with quiet.lock("selftest", path=path):
+                self.assertEqual(quiet.holder(path)["what"], "selftest")
+                self.assertEqual(run(), "blocked")
+                self.assertEqual(run({quiet.HELD_ENV: "1"}), "got")
+            self.assertIsNone(quiet.holder(path))
+            self.assertEqual(run(), "got")
+
+
+def _run(bg):
+    return {"wall_ms": 100.0, "peak_rss_bytes": 1, "own_cores": 1.0, "background_cores": bg, "stdout_tail": ""}
+
+
+class TimedRunsTest(unittest.TestCase):
+    QUIET = {"quiet": True, "waited_s": 0.0, "background_cores": 0.1}
+    BUSY = {"quiet": False, "waited_s": 5.0, "background_cores": 9.0}
+
+    def test_busy_repetition_is_retried(self):
+        with mock.patch.object(quiet, "wait_quiet", return_value=self.QUIET), \
+             mock.patch.object(measure_prover, "time_once", side_effect=[_run(0.2), _run(4.0), _run(0.3)]):
+            t = measure_prover.timed_runs(["x"], 0, 2, 1.0, 10, 2, False, log=io.StringIO())
+        self.assertTrue(t["quiet"])
+        self.assertEqual(t["discarded_busy_runs"], 1)
+        self.assertEqual([r["background_cores"] for r in t["runs"]], [0.2, 0.3])
+
+    def test_still_busy_after_retries_is_flagged(self):
+        with mock.patch.object(quiet, "wait_quiet", return_value=self.QUIET), \
+             mock.patch.object(measure_prover, "time_once", side_effect=[_run(4.0), _run(5.0)]):
+            t = measure_prover.timed_runs(["x"], 0, 1, 1.0, 10, 1, False, log=io.StringIO())
+        self.assertFalse(t["quiet"])
+        self.assertEqual(t["background_cores_max"], 5.0)
+
+    def test_never_quiet_refuses_unless_allowed(self):
+        with mock.patch.object(quiet, "wait_quiet", return_value=self.BUSY), \
+             mock.patch.object(measure_prover, "time_once", side_effect=[_run(9.0)]):
+            with self.assertRaises(SystemExit):
+                measure_prover.timed_runs(["x"], 0, 1, 1.0, 10, 0, False, log=io.StringIO())
+            t = measure_prover.timed_runs(["x"], 0, 1, 1.0, 10, 0, True, log=io.StringIO())
+        self.assertFalse(t["quiet"])
 
 
 if __name__ == "__main__":

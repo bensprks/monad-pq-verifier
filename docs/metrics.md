@@ -41,6 +41,22 @@ Every prover measurement carries an environment label:
 
 The reference machine is an Apple M3 Max (16 cores, 48 GB). Phones are not measured yet.
 
+### Timing on a shared machine
+
+Several experiments share one laptop, and a build in one worktree slows a timing run in another. So timings are taken in two phases:
+
+1. **While an experiment is being built,** it measures only what load does not change: gas, sizes, counts and peak memory. Any timing it takes is a smoke test, labelled provisional, and no stop rule is applied on it unless it misses by more than 5×.
+2. **In a timing window,** each experiment runs its `bench.sh`: every timing measurement, from prebuilt artifacts, with no compiling inside it. Experiments take turns, and nothing else heavy runs.
+
+The harness enforces this. `measure_prover.py`, and `quiet.py run` for timings it cannot take itself (such as a proof timed inside a browser page):
+
+- **Holds a machine-wide lock,** so two timing runs never overlap, even from different worktrees. `python3 harness/quiet.py status` shows who holds it.
+- **Waits for a quiet machine** before each repetition: at most 1 core of other work by default (`--max-background-cores`). An idle laptop with a browser and chat open sits around half a core.
+- **Records the load for each repetition:** the cores its own command used, and the cores other work kept busy. Both come from the kernel's system-wide CPU counters, minus the command's own CPU time.
+- **Discards and re-runs** a repetition taken beside more than the limit. It refuses to time at all if the machine never gets quiet, unless `--allow-busy` is given (smoke tests only).
+
+A result record carries `quiet` and `background_cores_max` in each prover entry. The table marks a timing with `quiet: false` as "(busy machine)". Work that a command starts and does not wait for, such as a browser it leaves running, counts as background.
+
 ## Security
 
 Defined in [security.md](security.md). Each record carries:

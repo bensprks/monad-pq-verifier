@@ -54,5 +54,9 @@ python3 harness/measure_prover.py --reps 5 --warmup 1 --env native-4t -- ./prove
 ```
 
 ```bash
+python3 harness/quiet.py status
+```
+
+```bash
 python3 harness/compare.py --write
 ```

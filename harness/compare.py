@@ -49,7 +49,8 @@ def _prover(rec: dict) -> str:
         m = pr.get("peak_rss_bytes")
         t_s = "—" if t is None else (f"{t:.0f} ms" if t < 1000 else f"{t / 1000:.2f} s")
         m_s = "—" if m is None else f"{m / 2**30:.2f} GB" if m >= 2**30 else f"{m / 2**20:.0f} MB"
-        cells.append(f"{pr['env']}: {t_s}, {m_s}")
+        busy = " (busy machine)" if pr.get("quiet") is False else ""
+        cells.append(f"{pr['env']}: {t_s}, {m_s}{busy}")
     return "<br>".join(cells) or "—"
 
 

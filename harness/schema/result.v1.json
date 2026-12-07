@@ -59,7 +59,9 @@
           "grinding_ms": {"type": ["number", "null"]},
           "cold_download_bytes": {"type": ["integer", "null"]},
           "cold_download_gzip_bytes": {"type": ["integer", "null"]},
-          "includes_witness_generation": {"type": ["boolean", "null"]}
+          "includes_witness_generation": {"type": ["boolean", "null"]},
+          "quiet": {"type": ["boolean", "null"], "description": "true if every timed repetition ran with at most max_background_cores of other work (measure_prover.py); false marks a timing taken on a busy machine"},
+          "background_cores_max": {"type": ["number", "null"], "description": "the most cores other work kept busy during any timed repetition"}
         }
       }
     },
