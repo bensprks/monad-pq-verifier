@@ -31,7 +31,7 @@
     },
     "monad": {
       "type": ["object", "null"],
-      "required": ["calldata_bytes", "gas_used", "charged_gas", "runtime_bytes"],
+      "required": ["calldata_bytes", "gas_used", "charged_gas"],
       "properties": {
         "proof_bytes": {"type": ["integer", "null"]},
         "calldata_bytes": {"type": "integer"},
@@ -39,11 +39,11 @@
         "charged_gas": {"type": "integer", "description": "The maximum over the proofs measured, at the exact estimate"},
         "execution_gas": {"type": ["integer", "null"]},
         "gas_spread": {"type": ["integer", "null"], "description": "Max minus min receipt gas over proofs_measured valid proofs"},
-        "proofs_measured": {"type": ["integer", "null"], "description": "Valid proofs measured; at least 20 for a candidate"},
-        "runtime_bytes": {"type": "integer"},
+        "proofs_measured": {"type": ["integer", "null"], "description": "Valid proofs measured; at least 20 to qualify"},
+        "runtime_bytes": {"type": ["integer", "null"], "description": "Deployed code size; at most 131072 (Monad's 128 KiB limit) to qualify"},
         "deploy_gas": {"type": ["integer", "null"]},
-        "mutations": {"type": ["string", "null"], "description": "Random one-byte changes rejected/tried, e.g. 32/32"},
-        "noncanonical": {"type": ["string", "null"], "description": "Field elements re-encoded as x + p, rejected/tried"}
+        "mutations": {"type": ["string", "null"], "description": "Random one-byte changes rejected/tried, e.g. 32/32; null or 0 tried does not qualify"},
+        "noncanonical": {"type": ["string", "null"], "description": "Field elements re-encoded as x + p, rejected/tried; null or 0 tried does not qualify"}
       }
     },
     "prover": {
