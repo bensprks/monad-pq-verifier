@@ -11,7 +11,7 @@ Copy [`_template/`](_template/) to start one.
 - **`results/`.**
   - The raw output of the harness, from `harness/measure_onchain.py` and `harness/measure_prover.py`.
   - One `*.result.json` record per candidate, workload and profile (see [docs/metrics.md](../docs/metrics.md#result-records)).
-  - Calibration-only experiments set `"kind": "calibration"`.
+  - An experiment that measures no candidate, such as a cost model, keeps only its raw results.
 - **Updated [`docs/claims.md`](../docs/claims.md).** Add any external figure the experiment relied on, confirmed or refuted.
 - **Updated README table.** Run `python3 harness/compare.py --write`.
 
