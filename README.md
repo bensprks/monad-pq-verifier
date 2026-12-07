@@ -84,4 +84,4 @@ halmos --contract KoalaBear5SymbolicTest
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option, without warranty or liability.
+[MIT](LICENSE) — provided as-is, without warranty or liability.

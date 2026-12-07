@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
 /// @notice Packed quintic extension element in KoalaBear^5 = F_p[X] / (X^5 + X^2 - 1).
