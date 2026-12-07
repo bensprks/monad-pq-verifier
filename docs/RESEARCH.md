@@ -33,6 +33,8 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 ## 3. Alternatives Evaluated & Why Each Was Eliminated
 
+> **Note:** The figures for the chosen design below are Experiment 10 estimates. The verifier as built measures 79–103 KB and 6.7–8.7M gas; see [Results](../README.md#results) in the README.
+
 | Candidate | Experiment(s) | Measured / Audited Result | Verdict |
 |---|---|---|---|
 | **Plonky3 `HidingFriPcs` over `KoalaBear⁵` + Keccak-256** | 02, 04, 10 | **Chosen.** Full statistical ZK, proven Johnson-regime soundness, **105–117 KB / ~6.6–9.1M gas** at 100 proven bits and **137–152 KB / ~10.3–11.7M gas** at 128 proven bits (with fold grinding) on a narrow Keccak AIR; <1–8 s in browser. | **Selected** |
