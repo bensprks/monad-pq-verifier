@@ -197,6 +197,28 @@ Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2
 | BN254 Fr | 253.6 | 188.5–193.0 | 2^24 / 2^24 | 215.1–219.6 | 2^24 / 2^24 | 218.8–221.8 | 2^24 / 2^24 |
 | GF(2^128) | 128.0 | 62.9–67.4 | — / — | 89.5–94.0 | — / — | 93.2–96.2 | 2^17 / — |
 
+### Client: one operation, single thread, scalar code
+
+Apple M3 Max, 16 cores, 48 GB. Nothing else heavy was running: the 1-minute load average stayed between 3.3 and 4.4 on 16 cores, and the benchmark uses one thread. Native: rustc 1.96.0 (ac68faa20 2026-05-25), best of 7 runs. WASM: wasm32-wasip1 on Node v26.13.1 (V8). Latency is a dependent chain (x ← x·y); throughput is 8 independent chains. KoalaBear⁶ is this experiment's own schoolbook code without delayed reduction (Plonky3 has no degree-6 KoalaBear), so it is an upper bound; Plonky3's tuned KoalaBear⁸ shows what a tuned higher degree costs.
+
+| Field | mul latency (ns) | mul throughput (ns) | add (ns) | inverse (ns) | WASM mul latency (ns) | WASM mul throughput (ns) | WASM inverse (ns) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| KoalaBear⁴ | 8.28 | 2.09 | 1.54 | 158 | 7.36 | 5.87 | 168 |
+| KoalaBear⁵ | 10.67 | 2.53 | 1.57 | 197 | 16.80 | 9.06 | 209 |
+| KoalaBear⁶ | 55.86 | 28.83 | 1.56 | 454 | 38.58 | 33.92 | 464 |
+| KoalaBear⁸ | 12.08 | 5.71 | 1.51 | 190 | 22.27 | 20.26 | 188 |
+| BabyBear⁴ | 9.01 | 2.55 | 1.54 | 155 | 7.28 | 5.62 | 162 |
+| BabyBear⁵ | 11.22 | 2.43 | 1.49 | 178 | 15.82 | 8.25 | 194 |
+| Goldilocks² | 3.41 | 1.68 | 0.86 | 267 | 12.55 | 6.69 | 320 |
+| Goldilocks³ | 5.81 | 3.89 | 0.95 | 279 | 16.17 | 13.85 | 374 |
+| Mersenne-31⁴ | 7.51 | 4.80 | 1.56 | 162 | 12.86 | 7.10 | 164 |
+| P191 | 7.11 | 5.89 | 0.78 | 1,620 | 20.98 | 20.46 | 2,116 |
+| BN254 Fr | 12.39 | 10.73 | 1.07 | 2,536 | 42.77 | 43.36 | 3,586 |
+| GF(2^128) | 6.22 | 0.73 | 0.13 | 129 | 43.73 | 38.86 | 212 |
+| KoalaBear (base field) | 3.22 | 0.50 | 0.79 | 132 | 4.35 | 0.57 | 268 |
+
+One P191 multiplication takes 7.1 ns (21.0 ns in WASM), against 12.4 ns (42.8 ns in WASM) for BN254 Fr and 10.7 ns (16.8 ns in WASM) for KoalaBear⁵. A prover spends most of its time in the base field, where KoalaBear's multiplication throughput is 12× P191's natively and 36× in WASM, before any SIMD packing.
+
 <!-- /tables -->
 
 ## Hypothesis
@@ -217,7 +239,7 @@ Bits = log₂|F| − log₂|E| (lines, no grinding), as the range over rates 1/2
 
 *Client.* The price the roadmap expected is real, and larger than the on-chain gain suggests. On one thread, scalar (figures in the client table under Results):
 - P191, with three 64-bit limbs, multiplies faster than BN254 Fr with four, and its latency is of the same order as one KoalaBear⁵ multiplication.
-- But a prover spends most of its time in the base field, where one KoalaBear multiplication is a single 32-bit Montgomery product, about an order of magnitude cheaper than P191's.
+- But a prover spends most of its time in the base field, where one KoalaBear multiplication is a single 32-bit Montgomery product, at least an order of magnitude cheaper than P191's.
 - That gap widens further with Plonky3's SIMD packing, which a 191-bit prime cannot use.
 
 **The extension jump at 128 bits.**

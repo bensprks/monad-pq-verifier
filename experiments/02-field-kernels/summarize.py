@@ -21,7 +21,7 @@ RES = os.path.join(HERE, "results")
 ZERO, NONZERO = 10, 40            # EIP-7623 floor, per byte (Monad, experiment 01)
 STD_ZERO, STD_NONZERO = 4, 16     # standard calldata cost, per byte
 PRIME_REF = "p191"
-IDLE_LOAD = 3.0                   # 1-minute load average below which the client run counts as quiet
+IDLE_LOAD_PER_CORE = 1 / 3       # 1-minute load average per core below which the client run counts as quiet
 
 
 def load(name):
@@ -212,10 +212,11 @@ def main():
         loads = [x[0] for r in (nat, was) for x in (r.get("load_avg_before"), r.get("load_avg_after")) if x]
         if not loads:
             quiet = "The load average was not recorded."
-        elif max(loads) < IDLE_LOAD:
-            quiet = f"Nothing else heavy was running: the 1-minute load average stayed between {min(loads):.1f} and {max(loads):.1f}."
+        elif max(loads) < IDLE_LOAD_PER_CORE * host.get("cpus", 1):
+            quiet = (f"Nothing else heavy was running: the 1-minute load average stayed between {min(loads):.1f} and "
+                     f"{max(loads):.1f} on {host.get('cpus')} cores, and the benchmark uses one thread.")
         else:
-            quiet = f"Other work was running: the 1-minute load average was {min(loads):.1f}–{max(loads):.1f}."
+            quiet = f"Other work was running: the 1-minute load average was {min(loads):.1f}–{max(loads):.1f} on {host.get('cpus', '?')} cores."
 
         w("### Client: one operation, single thread, scalar code\n")
         w(f"{machine}. {quiet} Native: {native.get('rustc', '')}, best of {nat.get('runs', '?')} runs. "
