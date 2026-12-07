@@ -19,7 +19,9 @@ STATUSES = {"measured", "partial", "projected"}
 ZK = {"zk", "none", "n/a"}
 PROFILES = {"100", "128", None}
 MONAD_TX_GAS_CAP = 30_000_000
+MONAD_CODE_LIMIT = 128 * 1024  # bytes of deployed code (MAX_CODE_SIZE_MONAD_TWO)
 QUALIFYING_BITS = 100
+MIN_PROOFS = 20  # charter decision 5
 
 
 def _check(cond: bool, errors: list, msg: str) -> None:
@@ -64,9 +66,9 @@ def validate(rec: dict) -> list:
 
     monad = rec.get("monad")
     if monad is not None:
-        for key in ("calldata_bytes", "gas_used", "charged_gas", "runtime_bytes"):
+        for key in ("calldata_bytes", "gas_used", "charged_gas"):
             _check(_is_int(monad.get(key)), e, f"monad.{key} must be an integer")
-        for key in ("proof_bytes", "execution_gas", "deploy_gas", "gas_spread", "proofs_measured"):
+        for key in ("proof_bytes", "execution_gas", "runtime_bytes", "deploy_gas", "gas_spread", "proofs_measured"):
             _check(monad.get(key) is None or _is_int(monad.get(key)), e, f"monad.{key} must be an integer or null")
         for key in ("mutations", "noncanonical"):
             v = monad.get(key)
@@ -107,10 +109,23 @@ def qualification(rec: dict) -> tuple:
     else:
         if monad.get("charged_gas", 0) > MONAD_TX_GAS_CAP:
             reasons.append("exceeds Monad's 30M transaction gas cap")
-        for key, what in (("mutations", "accepts a mutated proof"), ("noncanonical", "accepts a non-canonical field element")):
-            r = _ratio(monad.get(key)) if monad.get(key) else None
-            if r and r[0] < r[1]:
-                reasons.append(what)
+        runtime = monad.get("runtime_bytes")
+        if runtime is None:
+            reasons.append("runtime size not measured")
+        elif runtime > MONAD_CODE_LIMIT:
+            reasons.append("runtime exceeds Monad's 128 KiB code limit")
+        proofs = monad.get("proofs_measured")
+        if proofs is None or proofs < MIN_PROOFS:
+            reasons.append(f"fewer than {MIN_PROOFS} proofs measured")
+        for key, check, accepts in (
+            ("mutations", "mutation check", "accepts a mutated proof"),
+            ("noncanonical", "non-canonical check", "accepts a non-canonical field element"),
+        ):
+            r = _ratio(monad.get(key))
+            if r is None or r[1] == 0:
+                reasons.append(f"{check} not run")
+            elif r[0] < r[1]:
+                reasons.append(accepts)
     return (not reasons, reasons)
 
 
