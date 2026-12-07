@@ -29,9 +29,11 @@ A workload is a pinned statement every candidate proves, so results compare like
 
 **Result.** See [experiment 01](../experiments/01-monad-cost-model/). anvil matches the client source on every cost measured: calldata floor and gas-limit charging, memory, code and initcode limits, the transaction cap, the opcodes verifiers lean on, cold access and storage pages, and precompile prices. Its README lists what each means for a verifier's design.
 
-### 02 · Field arithmetic kernels
+### 02 · Field arithmetic kernels (done)
 
 **Question.** What does one field multiplication, inversion, Merkle step and sumcheck round cost on Monad in each candidate field?
+
+**Result.** See [experiment 02](../experiments/02-field-kernels/). A large prime field multiplies for 21 gas (one `MULMOD`), 17–118× less than any extension that reaches 100 proven bits at 2^24, and reaches 128 proven bits at every domain up to 2^24 with no extension jump. It is dearer per inversion, and sending one of its elements at the calldata floor costs 46× more than multiplying it. KoalaBear (degree 5; at 128 bits, degree 6 or degree 5 with fold grinding) and P191 were carried into 03.
 
 **Candidates.**
 - KoalaBear degree 4, 5, 6 and 8 extensions,
@@ -41,7 +43,7 @@ A workload is a pinned statement every candidate proves, so results compare like
 - a ~192-bit NTT-friendly prime: 24-byte elements, three-limb client arithmetic, the same 8-gas `MULMOD`,
 - GF(2^128) (carry-less multiply emulated with integer multiplies, the Kronecker trick).
 
-BN254's scalar field was also listed here. It is no longer a candidate ([charter decision 11](charter.md#decisions)). [Experiment 02](https://github.com/bensprks/monad-pq-verifier/pull/6) measured it before that decision, and its figures stay only as a reference.
+BN254's scalar field was also listed here. It is no longer a candidate ([charter decision 11](charter.md#decisions)). [Experiment 02](../experiments/02-field-kernels/) measured it before that decision, and its figures stay only as a reference.
 
 For each field, state which domain sizes (2^16–2^24) reach 128 proven bits without a larger extension.
 
@@ -49,9 +51,11 @@ For each field, state which domain sizes (2^16–2^24) reach 128 proven bits wit
 
 **Stop/choose.** Carry at most two fields into 03.
 
-### 03 · WHIR baseline on Monad
+### 03 · WHIR baseline on Monad (done)
 
 **Question.** What does a standalone WHIR opening cost on Monad, once it is made safe for these goals?
+
+**Result.** See [experiment 03](../experiments/03-whir-baseline/). A safe opening verifies on Monad for 2.2M–7.1M gas. A browser prover should grind 24 bits per step: 28 bits saves only 2–5% gas but takes 5.7–9.0 s per proof on average, while the 24-bit configurations meet the 5 s stretch goal. Plonky3's hiding WHIR does not reach 100 proven bits on KoalaBear⁵ as analysed today; 11 takes that up.
 
 **Method.**
 - Reproduce the upstream `sol-whir-p3` / `sol-spartan-whir` figures first.
@@ -71,9 +75,11 @@ For each field, state which domain sizes (2^16–2^24) reach 128 proven bits wit
 
 **Depends on.** 02 for the field choice; it can start on the upstream configuration.
 
-### 04 · Keccak in the circuit
+### 04 · Keccak in the circuit (done)
 
 **Question.** What is the cheapest way to prove `keccak-xN` with private wiring, for the client and for proof size?
+
+**Result.** See [experiment 04](../experiments/04-keccak-circuit/). Keccak commits 2^21 field elements at N = 20, the witness 03 has to open. Every approach but ProveKit proves N = 20 within the 5 s stretch goal on one browser thread. Only Plonky3's `uni-stark` is also zero-knowledge at 128 proven bits, with a 1.6 MB proof. Without zero knowledge, `multi-stark` with WHIR gives 373 KB and Flock 98 KB. 10 asks whether a narrow AIR closes the gap.
 
 **Approaches.**
 - a Plonky3 AIR (`keccak-air`, with `uni-stark` or `multi-stark`),
@@ -97,9 +103,11 @@ Do not write a Solidity verifier for classic Spartan with separate SPARK commitm
 
 **Depends on.** 03 and 04, and the triage's outcome (10, 11, 06 and 07), which may change the commitment scheme and field above.
 
-### 06 · SmallWood+ paper audit (triage, Track C)
+### 06 · SmallWood+ paper audit (done: killed)
 
 **Question.** Does SmallWood+ meet the bar on paper: proven 128-bit bounds with no conjectures, full zero-knowledge, and an EVM verifier under 6M gas?
+
+**Result.** Killed, on gas. See [experiment 06](../experiments/06-smallwood-plus/). A SmallWood+ verifier for the withdrawal is estimated at 120M gas or more on Monad, 20 times the limit, because its Longfellow-style verifier evaluates the circuit's wiring in a 128-bit binary field. The estimate rests on the papers' abstracts, as their full text could not be read. The experiment lists what would reopen the line.
 
 **Method.**
 - Check every bound behind its parameter sets against [security](security.md#proven).
@@ -117,7 +125,7 @@ Do not write a Solidity verifier for classic Spartan with separate SPARK commitm
 **Question.** A follow-up to 02: can GF(2^192) arithmetic built on lookup tables in Monad's cheap memory make a binary-field verifier affordable without a carry-less multiply? And does a zero-knowledge binary-field PCS exist?
 
 **Why.**
-- 02 emulates GF(2^128) multiplication with integer multiplies, at 642 gas ([experiment 02](https://github.com/bensprks/monad-pq-verifier/pull/6)).
+- 02 emulates GF(2^128) multiplication with integer multiplies, at 642 gas ([experiment 02](../experiments/02-field-kernels/)).
 - Monad charges half a gas per word of memory, up to 8 MiB per transaction ([experiment 01](../experiments/01-monad-cost-model/)), so tables are cheap to hold.
 - A Binius64 Solidity verifier was measured at 2.48 billion gas, and Flock has no zero-knowledge ([claims](claims.md#proof-systems-and-verifiers)). The [leanPCS draft](https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md) plans a zero-knowledge WHIR over GF(2^128), but its prototype is not zero-knowledge yet.
 
@@ -143,7 +151,7 @@ The question was: does ProveKit (Noir → R1CS → Spartan–WHIR) prove `passpo
 
 **Why.**
 - A FRI proof opens every committed column at each query, so its size grows with the AIR's width, and only logarithmically with its height.
-- Plonky3's stock `keccak-air` has 2,633 columns. Under hiding FRI at 128 proven bits, it gives 1.63–3.01 MB proofs for N = 20 ([experiment 04](https://github.com/bensprks/monad-pq-verifier/pull/8)).
+- Plonky3's stock `keccak-air` has 2,633 columns. Under hiding FRI at 128 proven bits, it gives 1.63–3.01 MB proofs for N = 20 ([experiment 04](../experiments/04-keccak-circuit/)).
 - Quantum Pools already proves its Poseidon2 withdrawal with the same scheme in 110–114 KB ([charter](charter.md#first-applications)).
 
 **Method.** Prove `qp-withdraw-v0` at both profiles. Measure the prover in the browser and the verifier on Monad over at least 20 proofs.
