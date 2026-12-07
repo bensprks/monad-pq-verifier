@@ -1,0 +1,126 @@
+{
+ "schema": "monad-pq-verifier/result/v1",
+ "kind": "calibration",
+ "experiment": "03-whir-baseline",
+ "candidate": "whir-kb5-k16_lir5_ff4_a2_d32_pow28_p100",
+ "workload": "whir-open-2^16",
+ "status": "measured",
+ "zk": "none",
+ "security": {
+  "profile": "100",
+  "classical_bits_proven": 100.718,
+  "quantum_bits": 50.4,
+  "quantum_model": "QROM, Chiesa-Manohar-Spooner 2019 Thm 8.6(1) (BCS transform of a round-by-round sound IOP): log2 t at which t^2 eps + t^3 / 2^d reaches 1, constants taken as 1 (docs/security.md); with the constants of its proof, 6 (t^2 eps + 4 t^3 / 2^d), about 1.3 bits lower. See README, Security",
+  "conjectures": [],
+  "assumptions": [
+   "Keccak-256 modelled as a random oracle (Merkle trees and Fiat-Shamir)",
+   "Reed-Solomon proximity gaps and list decoding in the Johnson regime as proven in DKT26 (Plonky3 JohnsonBound)",
+   "WHIR round-by-round soundness (ACFY24) with the error terms as itemised by Plonky3 p3-whir at 0d80373"
+  ],
+  "field": "KoalaBear, quintic extension X^5 + X^2 - 1 (|EF| ~ 2^155)",
+  "hash": "Keccak-256 (32-byte digests)",
+  "digest_bytes": 32,
+  "grinding_bits": 28
+ },
+ "monad": {
+  "proof_bytes": 36860,
+  "calldata_bytes": 36892,
+  "gas_used": 2159162,
+  "charged_gas": 2159162,
+  "execution_gas": 1542650,
+  "gas_spread": 40108,
+  "proofs_measured": 20,
+  "runtime_bytes": 21959,
+  "deploy_gas": 4763878,
+  "mutations": "32/32",
+  "noncanonical": "3399/3399"
+ },
+ "prover": [
+  {
+   "env": "native-16t",
+   "time_ms_median": 3047.7,
+   "time_ms_p95": 7522.8,
+   "time_ms_mean": 3498.0,
+   "grinding_ms_mean": 3131.1,
+   "time_basis": "timed end to end",
+   "peak_rss_bytes": 70647808,
+   "cold_download_bytes": null,
+   "cold_download_gzip_bytes": null,
+   "includes_witness_generation": false,
+   "timed_proofs": 5,
+   "timed_ms_median": 3748.5
+  },
+  {
+   "env": "native-1t",
+   "time_ms_median": 26849.7,
+   "time_ms_p95": 71563.7,
+   "time_ms_mean": 31349.3,
+   "grinding_ms_mean": 31284.7,
+   "time_basis": "derived from the 16-bit-budget run",
+   "peak_rss_bytes": 58949632,
+   "cold_download_bytes": null,
+   "cold_download_gzip_bytes": null,
+   "includes_witness_generation": false
+  },
+  {
+   "env": "wasm-chromium-1t",
+   "time_ms_median": 39804.4,
+   "time_ms_p95": 104681.2,
+   "time_ms_mean": 46333.0,
+   "grinding_ms_mean": 45391.9,
+   "time_basis": "timed end to end",
+   "peak_rss_bytes": 54984704,
+   "cold_download_bytes": 792123,
+   "cold_download_gzip_bytes": 269097,
+   "includes_witness_generation": false,
+   "timed_proofs": 3,
+   "timed_ms_median": 56048.1
+  },
+  {
+   "env": "wasm-chromium-8t",
+   "time_ms_median": 6580.6,
+   "time_ms_p95": 16558.6,
+   "time_ms_mean": 7584.7,
+   "grinding_ms_mean": 6981.2,
+   "time_basis": "timed end to end",
+   "peak_rss_bytes": 72024064,
+   "cold_download_bytes": 1262464,
+   "cold_download_gzip_bytes": 370746,
+   "includes_witness_generation": false,
+   "timed_proofs": 5,
+   "timed_ms_median": 7883.9
+  },
+  {
+   "env": "wasm-node-1t",
+   "time_ms_median": 64243.7,
+   "time_ms_p95": 171166.8,
+   "time_ms_mean": 75003.4,
+   "grinding_ms_mean": 74810.2,
+   "time_basis": "derived from the 16-bit-budget run",
+   "peak_rss_bytes": 54984704,
+   "cold_download_bytes": 792123,
+   "cold_download_gzip_bytes": 269097,
+   "includes_witness_generation": false
+  },
+  {
+   "env": "wasm-node-8t",
+   "time_ms_median": 9931.5,
+   "time_ms_p95": 25512.3,
+   "time_ms_mean": 11499.4,
+   "grinding_ms_mean": 10901.3,
+   "time_basis": "timed end to end",
+   "peak_rss_bytes": 72024064,
+   "cold_download_bytes": 1262464,
+   "cold_download_gzip_bytes": 370746,
+   "includes_witness_generation": false,
+   "timed_proofs": 5,
+   "timed_ms_median": 11694.2
+  }
+ ],
+ "notes": "Fiat-Shamir figure (docs/security.md): 100.7 classical bits, compiled with 256-bit digests. The cheapest measured configuration whose mean client time in wasm-chromium-8t is within the 10 s target (7.58 s mean, 16.56 s p95, timed end to end). Within the 5 s stretch goal: k16_lir5_ff4_a2_d32_pow24_p100 (2,227,290 charged gas, 0.45 s). Single-threaded (wasm-chromium-1t): k16_lir5_ff4_a2_d32_pow24_p100 (2,227,290 charged gas, 2.69 s).",
+ "sources": [
+  "results/sweep.json",
+  "results/frontier.json",
+  "results/timing.json"
+ ]
+}

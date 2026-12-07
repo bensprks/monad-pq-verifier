@@ -1,6 +1,6 @@
 # Experiments
 
-One folder and one pull request per experiment, numbered in the order they were started: `experiments/01-monad-cost-model/`, `experiments/02-field-kernels/`, …
+One folder and one pull request per experiment, numbered as the [roadmap](../docs/roadmap.md) assigns them: `experiments/01-monad-cost-model/`, `experiments/02-field-kernels/`, …
 
 Copy [`_template/`](_template/) to start one.
 

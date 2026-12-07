@@ -1,0 +1,7 @@
+[package]
+name = "keccak_x16"
+type = "bin"
+authors = [""]
+
+[dependencies]
+keccak_xn = { path = "../keccak_xn" }
