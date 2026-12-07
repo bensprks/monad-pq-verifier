@@ -11,7 +11,8 @@ environment's timing, memory, load average and date.
 tables.md has four sections:
   1. what each variant proves and commits, its proof size and its memory,
   2. prover time in every environment,
-  3. the browser at N = 20 against the 5 s stop rule, with the download size,
+  3. the browser at N = 20, single-threaded, against the 10 s target and the 5 s stretch goal, with the
+     download size,
   4. the machine, the toolchains, and the 1-minute load average across the timed units.
 Sections 1 and 3's sizes do not depend on machine load; the times do.
 """
@@ -27,7 +28,8 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = re.compile(r"^(?P<id>.+)-n(?P<n>\d+)-(?P<env>native-\d+t|wasm-node-1t|wasm-chromium-1t)\.json$")
-STOP_MS = 5000
+TARGET_MS = 10_000
+STRETCH_MS = 5_000
 
 
 def load(reports):
@@ -156,8 +158,8 @@ def time_table(rows):
 
 
 def browser_table(rows):
-    out = ["| Variant | Prover time | Whole call | WASM memory | Download, gzip | 5 s stop rule |",
-           "|---|---:|---:|---:|---:|---|"]
+    out = ["| Variant | Prover time | Whole call | WASM memory | Download, gzip | 10 s target | 5 s stretch goal |",
+           "|---|---:|---:|---:|---:|---|---|"]
     for k in sorted(rows):
         r = rows[k]
         e = r["envs"].get("wasm-chromium-1t") or r["envs"].get("wasm-node-1t")
@@ -167,7 +169,7 @@ def browser_table(rows):
         where = "" if "wasm-chromium-1t" in r["envs"] else " (Node)"
         out.append(f"| `{r['id']}` | {ms(t)}{where} | {ms(e['call_wall_ms']['median'])} "
                    f"| {mib(e['peak_linear_memory_bytes'])} | {size(e['download']['gzip_bytes'])} "
-                   f"| {'within' if t <= STOP_MS else 'over'} |")
+                   f"| {'within' if t <= TARGET_MS else 'over'} | {'within' if t <= STRETCH_MS else 'over'} |")
     return out
 
 
@@ -228,7 +230,7 @@ def main(argv=None) -> int:
            "including setup and the prover's own check of its proof.", ""]
     out += ["## What each variant proves and commits", ""] + facts_table(rows)
     out += ["", "## Prover time", ""] + time_table(rows)
-    out += ["", "## In the browser at N = 20", ""] + browser_table(rows)
+    out += ["", "## In the browser at N = 20, one thread", ""] + browser_table(rows)
     out += ["", "## Machine", ""] + machine_lines(machine)
     text = "\n".join(out) + "\n"
     os.makedirs(args.out_dir, exist_ok=True)

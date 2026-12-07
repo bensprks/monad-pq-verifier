@@ -209,6 +209,8 @@ macro_rules! backend {
                         "commitment": postcard::to_allocvec(&proof.commitment).map(|v| v.len()).unwrap_or(0),
                         "zerocheck sumcheck": postcard::to_allocvec(&proof.sumcheck).map(|v| v.len()).unwrap_or(0),
                         "main opening (WHIR, incl. column evaluations)": postcard::to_allocvec(&proof.opening).map(|v| v.len()).unwrap_or(0),
+                        "of which column evaluations": postcard::to_allocvec(&proof.opening.evals).map(|v| v.len()).unwrap_or(0),
+                        "of which WHIR transcript": postcard::to_allocvec(&proof.opening.whir).map(|v| v.len()).unwrap_or(0),
                         "preprocessed opening (WHIR)": postcard::to_allocvec(&proof.preprocessed_opening).map(|v| v.len()).unwrap_or(0),
                     },
                     "zk": false,
