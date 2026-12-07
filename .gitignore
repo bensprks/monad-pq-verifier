@@ -9,3 +9,6 @@ cache/
 node_modules/
 scratch/
 pkg/
+
+# Raw per-transaction harness output; each experiment's run.sh regenerates it.
+experiments/*/results/raw/

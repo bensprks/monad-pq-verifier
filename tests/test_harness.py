@@ -124,6 +124,39 @@ class RecordTest(unittest.TestCase):
         self.assertIn("accepts a mutated proof", why)
         self.assertIn("accepts a non-canonical field element", why)
 
+    def test_mutation_check_not_run_disqualifies(self):
+        for value in (None, "0/0"):
+            rec = copy.deepcopy(GOOD)
+            rec["monad"]["mutations"] = value
+            self.assertEqual(results.validate(rec), [])
+            self.assertEqual(results.qualification(rec), (False, ["mutation check not run"]))
+
+    def test_noncanonical_check_not_run_disqualifies(self):
+        for value in (None, "0/0"):
+            rec = copy.deepcopy(GOOD)
+            rec["monad"]["noncanonical"] = value
+            self.assertEqual(results.validate(rec), [])
+            self.assertEqual(results.qualification(rec), (False, ["non-canonical check not run"]))
+
+    def test_runtime_not_measured_disqualifies(self):
+        rec = copy.deepcopy(GOOD)
+        rec["monad"]["runtime_bytes"] = None
+        self.assertEqual(results.validate(rec), [])
+        self.assertEqual(results.qualification(rec), (False, ["runtime size not measured"]))
+
+    def test_runtime_over_code_limit_disqualifies(self):
+        rec = copy.deepcopy(GOOD)
+        rec["monad"]["runtime_bytes"] = 128 * 1024
+        self.assertEqual(results.qualification(rec), (True, []))
+        rec["monad"]["runtime_bytes"] = 128 * 1024 + 1
+        self.assertEqual(results.qualification(rec), (False, ["runtime exceeds Monad's 128 KiB code limit"]))
+
+    def test_too_few_proofs_disqualify(self):
+        for value in (None, 19):
+            rec = copy.deepcopy(GOOD)
+            rec["monad"]["proofs_measured"] = value
+            self.assertEqual(results.qualification(rec), (False, ["fewer than 20 proofs measured"]))
+
     def test_bad_ratio_rejected(self):
         rec = copy.deepcopy(GOOD)
         rec["monad"]["noncanonical"] = "41/40"

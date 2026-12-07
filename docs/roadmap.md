@@ -1,6 +1,6 @@
 # Roadmap
 
-Each experiment is one pull request in `experiments/<id>-<name>/`. Each states its hypothesis, what it measures and what would stop it. Order matters only where noted; the rest can run in parallel.
+Each experiment is one pull request in `experiments/<id>-<name>/`, numbered as this roadmap assigns it. Each states its hypothesis, what it measures and what would stop it. Order matters only where noted; the rest can run in parallel.
 
 ## Workloads
 
@@ -15,21 +15,19 @@ A workload is a pinned statement every candidate proves, so results compare like
 
 ## Experiments
 
-### 01 · Monad cost model
+**Triage before 05.** Four lines are tested before 05 is built, and 05 builds on whichever survives.
+
+| Track | Experiments | In short |
+|---|---|---|
+| A | 10 | A narrow Keccak AIR under hiding FRI: does full ZK fit the withdrawal targets? |
+| B | 11 | Hiding WHIR with tuned masks over a larger field: does it reach the profiles? The long-term track, aligned with leanPCS ([charter decision 12](charter.md#decisions)). |
+| C | 06, 07 | Rescoped with kill criteria: a SmallWood+ paper audit, and binary fields with lookup tables. |
+
+### 01 · Monad cost model (done)
 
 **Question.** Which Monad EVM facts does a verifier's cost depend on, and does anvil's `MonadTen` mode match the Monad client?
 
-**Measures.**
-- the calldata floor and gas-limit charging (already confirmed by the harness self-test),
-- memory expansion pricing,
-- code-size and initcode limits, and the per-transaction gas cap,
-- the opcodes verifiers lean on (`KECCAK256`, `MULMOD`, `ADDMOD`, `CALLDATACOPY`, `CODECOPY`, `MCOPY`),
-- cold access and MIP-8 page pricing,
-- precompile prices: modexp, SHA-256, P-256, BN254 operations, blake2f.
-
-Each is checked against the `category-labs/monad` source as well as anvil.
-
-**Output.** `docs/monad-cost-model.md`, plus microbenchmarks the other experiments reuse.
+**Result.** See [experiment 01](../experiments/01-monad-cost-model/). anvil matches the client source on every cost measured: calldata floor and gas-limit charging, memory, code and initcode limits, the transaction cap, the opcodes verifiers lean on, cold access and storage pages, and precompile prices. Its README lists what each means for a verifier's design.
 
 ### 02 · Field arithmetic kernels
 
@@ -41,12 +39,13 @@ Each is checked against the `category-labs/monad` source as well as anvil.
 - Goldilocks degree 2 and 3,
 - Mersenne-31 degree 4,
 - a ~192-bit NTT-friendly prime: 24-byte elements, three-limb client arithmetic, the same 8-gas `MULMOD`,
-- a ~254-bit prime field (BN254's scalar field, which already has prover tooling),
 - GF(2^128) (carry-less multiply emulated with integer multiplies, the Kronecker trick).
+
+BN254's scalar field was also listed here. It is no longer a candidate ([charter decision 11](charter.md#decisions)). [Experiment 02](https://github.com/bensprks/monad-pq-verifier/pull/6) measured it before that decision, and its figures stay only as a reference.
 
 For each field, state which domain sizes (2^16–2^24) reach 128 proven bits without a larger extension.
 
-**Hypothesis.** A single large prime field is at least 5× cheaper per operation on chain than any small-field extension, and avoids the extension jump at 128 bits. That field is only a prime field here, with no curve or pairing, so the BN254 warning does not apply to it. The price is a slower client prover and larger first-round openings. Between 192 and 254 bits, the trade is 25% less calldata per element and faster client arithmetic against existing tooling and more soundness margin at large domains.
+**Hypothesis.** A single large prime field is at least 5× cheaper per operation on chain than any small-field extension, and avoids the extension jump at 128 bits. The price is a slower client prover and larger first-round openings.
 
 **Stop/choose.** Carry at most two fields into 03.
 
@@ -68,7 +67,7 @@ For each field, state which domain sizes (2^16–2^24) reach 128 proven bits wit
 
 **Why witness size matters here.** In the proven regime each query buys about ½·log₂(1/ρ) bits: one bit at rate 1/4, two at 1/16. A low rate cuts queries and proof size, but multiplies the prover's FFT. That is affordable for a 2^16 witness and not for a 2^22 one. So 04's witness size decides which rates 03 can use.
 
-**Stop.** Any configuration that cannot prove a withdrawal-sized witness in 5 s in the browser.
+**Stop.** Any configuration that cannot prove a withdrawal-sized witness in 10 s in the browser ([charter decision 6](charter.md#decisions)).
 
 **Depends on.** 02 for the field choice; it can start on the upstream configuration.
 
@@ -84,9 +83,9 @@ For each field, state which domain sizes (2^16–2^24) reach 128 proven bits wit
 
 **Measures.** Constraints or columns, committed field elements (this sets 03's witness size), prover time and memory (native and WASM), and proof size.
 
-**Stop.** Any approach over 5 s in the browser for N = 20.
+**Stop.** Any approach over 10 s in the browser for N = 20 ([charter decision 6](charter.md#decisions)).
 
-### 05 · First end-to-end candidate
+### 05 · First end-to-end candidate (after the triage)
 
 **Question.** Does Spartan + WHIR with Keccak commitments, full ZK and a Solidity verifier meet the targets on `qp-withdraw-v0` and `passport-enrol-v0`?
 
@@ -96,29 +95,39 @@ Do not write a Solidity verifier for classic Spartan with separate SPARK commitm
 - a SuperSpartan-style or multivariate AIR with lookups,
 - a stacked-commitment Spartan for Passport's R1CS.
 
-**Depends on.** 03 and 04.
+**Depends on.** 03 and 04, and the triage's outcome (10, 11, 06 and 07), which may change the commitment scheme and field above.
 
-### 06 · SmallWood+
+### 06 · SmallWood+ paper audit (triage, Track C)
 
-**Question.** Does SmallWood+'s reported proof size hold for the withdrawal witness, and what would its verifier cost on Monad?
+**Question.** Does SmallWood+ meet the bar on paper: proven 128-bit bounds with no conjectures, full zero-knowledge, and an EVM verifier under 6M gas?
 
 **Method.**
-- First check whether its parameter sets use proven bounds only; if not, it cannot qualify.
-- Start from the paper and any published code.
-- Count verifier operations and price them with the kernels from 02.
-- Build a prover only if the numbers justify it.
+- Check every bound behind its parameter sets against [security](security.md#proven).
+- Check how it achieves zero-knowledge.
+- Count verifier operations from the paper and any published code, and price them with the kernels from 02.
+- Build a prover only if it passes.
 
-**Stop.** Verifier execution over 6M gas, or no credible path to a client prover under 5 s.
+**Kill criteria.** The line stops if any of these holds:
+- no 128-bit parameter set rests on proven bounds alone, with no conjecture,
+- it is not fully zero-knowledge,
+- its verifier would execute for 6M gas or more.
 
-### 07 · Binary-field provers
+### 07 · Binary fields with lookup tables (triage, Track C)
 
-**Question.** Can Flock, BinarySpartan or a similar binary-field prover with a succinct verifier work on Monad without a carry-less multiply?
+**Question.** A follow-up to 02: can GF(2^192) arithmetic built on lookup tables in Monad's cheap memory make a binary-field verifier affordable without a carry-less multiply? And does a zero-knowledge binary-field PCS exist?
 
-**When.** Only if 02 puts GF(2^128) multiplication within reach. A Binius64 Solidity verifier was reported at billions of gas.
+**Why.**
+- 02 emulates GF(2^128) multiplication with integer multiplies, at 642 gas ([experiment 02](https://github.com/bensprks/monad-pq-verifier/pull/6)).
+- Monad charges half a gas per word of memory, up to 8 MiB per transaction ([experiment 01](../experiments/01-monad-cost-model/)), so tables are cheap to hold.
+- A Binius64 Solidity verifier was measured at 2.48 billion gas, and Flock has no zero-knowledge ([claims](claims.md#proof-systems-and-verifiers)). The [leanPCS draft](https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md) plans a zero-knowledge WHIR over GF(2^128), but its prototype is not zero-knowledge yet.
 
-### 08 · Passport through ProveKit
+**Stop.** If a binary-field verifier still costs too much for the gas targets without a carry-less-multiply precompile, binary-field proving is dropped for v1. The precompile stays a candidate for 09.
 
-**Question.** Does ProveKit (Noir → R1CS → Spartan–WHIR) prove `passport-enrol-v0` within 30 s and 4 GB, and can its proof be verified directly without its Groth16 wrapper?
+### 08 · Passport through ProveKit (de-scoped)
+
+**De-scoped** by [charter decision 14](charter.md#decisions). ProveKit proves over BN254's scalar field, which decision 11 drops, and reaches the chain only through a Groth16 wrapper. Passport's enrollment is measured in 05 instead.
+
+The question was: does ProveKit (Noir → R1CS → Spartan–WHIR) prove `passport-enrol-v0` within 30 s and 4 GB, and can its proof be verified directly, without its Groth16 wrapper, inside Passport's 12M-gas budget?
 
 ### 09 · Precompile variants
 
@@ -127,6 +136,33 @@ Do not write a Solidity verifier for classic Spartan with separate SPARK commitm
 **Candidates.** An extension-field multiply-accumulate, NTT, or carry-less multiply, prototyped in a local Monad fork. Results are reported as extra variants beside the today's-EVM numbers.
 
 **When.** After 03–05 produce real gas profiles.
+
+### 10 · Narrow Keccak AIR under hiding FRI (triage, Track A)
+
+**Question.** Can a Keccak-f[1600] AIR of about 64–128 columns, under Plonky3's hiding FRI (`HidingFriPcs`) with Keccak commitments, give a fully zero-knowledge withdrawal proof of about 100–140 KB, within 8.85M gas for the whole transaction?
+
+**Why.**
+- A FRI proof opens every committed column at each query, so its size grows with the AIR's width, and only logarithmically with its height.
+- Plonky3's stock `keccak-air` has 2,633 columns. Under hiding FRI at 128 proven bits, it gives 1.63–3.01 MB proofs for N = 20 ([experiment 04](https://github.com/bensprks/monad-pq-verifier/pull/8)).
+- Quantum Pools already proves its Poseidon2 withdrawal with the same scheme in 110–114 KB ([charter](charter.md#first-applications)).
+
+**Method.** Prove `qp-withdraw-v0` at both profiles. Measure the prover in the browser and the verifier on Monad over at least 20 proofs.
+
+**Stop.** Full zero-knowledge at the `128` profile does not fit about 140 KB and 8.85M gas, or proving takes over 10 s in the browser.
+
+### 11 · Hiding WHIR with tuned masks (triage, Track B)
+
+**Question.** Run Plonky3's hiding WHIR (`HidingWhirPcs`) with:
+- smaller masks: `ell_zk` of 3–4 and `mask_log_inv_rate` of 1–2,
+- a larger field for the `128` profile: Goldilocks³, KoalaBear⁶ or P191.
+
+Does the hiding analysis of [ePrint 2026/391](https://eprint.iacr.org/2026/391) then reach 100 and 128 proven bits, and at what proof size and gas?
+
+**Why.**
+- Plonky3's ZK benchmarks use `ell_zk` 16 and `mask_log_inv_rate` 5, after §2.7 of 2026/391 (`whir/benches/zk_overhead.rs`). This experiment asks whether much smaller masks keep the proven bits.
+- This is the long-term track. The [leanPCS draft](https://github.com/leanEthereum/leanPCS/blob/38432076ad4b8154f427f4e0eb851e8f799d8dc3/eip-draft_leanPCS.md)'s first PCS version is a zero-knowledge WHIR, and the verifier's PCS interface follows leanPCS ([charter decision 12](charter.md#decisions)).
+
+**Stop.** The hiding analysis reaches neither 100 nor 128 proven bits with these settings, in any of the three fields.
 
 ## Already known
 

@@ -9,11 +9,11 @@ A general post-quantum verifier for Monad: hash-based, fully zero-knowledge proo
 | | Quantum Pools withdrawal | Community Passport enrollment |
 |---|---|---|
 | Proof | ≤100 KB | — |
-| Gas, whole transaction on Monad | ≤8.85M | under the 30M cap |
-| Client | ≤5 s in the browser | ≤30 s, ≤4 GB laptop |
+| Gas, whole transaction on Monad | ≤8.85M | ≤12M |
+| Client | ≤10 s in the browser (5 s stretch) | ≤30 s, ≤4 GB laptop |
 | Security profile | 128 bits proven | 100 bits proven |
 
-A candidate qualifies at 100 bits of proven soundness with no conjectures, must be zero-knowledge, must state its quantum soundness and must run on Monad as it is today. The [charter](docs/charter.md) has the goals and decisions behind these targets, and [security](docs/security.md) has the rules.
+A candidate qualifies at 100 bits of proven soundness with no conjectures. It must be zero-knowledge, state its quantum soundness and run on Monad as it is today, within the 128 KiB code limit. Its verifier must be measured over at least 20 proofs and reject every mutated proof and non-canonical encoding it is given. The [charter](docs/charter.md) has the goals and decisions behind these targets, [security](docs/security.md) has the rules, and [metrics](docs/metrics.md#result-records) has the exact qualification test.
 
 ## Results
 
