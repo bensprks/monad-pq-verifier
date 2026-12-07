@@ -51,7 +51,7 @@ Agreed on 2026-12-07.
 9. **What counts as proven.** A bound counts as proven when a complete proof of it is published, in a peer-reviewed paper or in a complete preprint. This includes BCHKS25 and DKT26, the preprints behind Plonky3's proven proximity-gap bounds. Conjectures never count. See [security](security.md#proven).
 10. **The 128-bit profile.** At least 128 bits of proven IOP soundness, round by round, with 256-bit Keccak digests. The argument's soundness after Fiat–Shamir compilation is a little lower. It is shown alongside, but does not decide the profile. See [security](security.md#the-fiatshamir-figure).
 11. **BN254's scalar field is dropped.** It is no longer a candidate field, even as a plain prime field with no curve operations.
-    - [Experiment 02](https://github.com/bensprks/monad-pq-verifier/pull/6) measured it next to P191, a 191-bit prime. P191 multiplies on chain for the same cost (one `MULMOD`), inverts for less, takes 25% less calldata per element and multiplies faster on the client.
+    - [Experiment 02](../experiments/02-field-kernels/) measured it next to P191, a 191-bit prime. P191 multiplies on chain for the same cost (one `MULMOD`), inverts for less, takes 25% less calldata per element and multiplies faster on the client.
     - BN254's scalar field kept one advantage there: existing tooling, such as ProveKit (see decision 14).
 12. **A PCS-modular verifier.** The verifier is split in two.
     - The PIOP, the statement-specific part with its sumchecks and Fiat–Shamir transcript, reduces the statement to evaluation claims on committed polynomials: a commitment, a point and a value.
