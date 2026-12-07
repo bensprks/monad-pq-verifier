@@ -1,0 +1,1779 @@
+{
+ "object": "merkle",
+ "initcode_bytes": 255,
+ "kernels": {
+  "empty": {
+   "id": 0,
+   "unroll": 1,
+   "unit": "loop overhead",
+   "n": [
+    21405,
+    42810,
+    64215
+   ],
+   "execution_gas": [
+    1198802,
+    2397482,
+    3596162
+   ],
+   "gas_per_iteration": 56.0,
+   "linearity_residual": 0.0,
+   "spread_execution_gas_20_inputs": 0,
+   "spread_receipt_gas_20_inputs": 48,
+   "noncanonical": null,
+   "harness": {
+    "network": "monad",
+    "node": {
+     "hardfork": "MonadTen",
+     "network": "monad",
+     "environment": {
+      "baseFee": "0x4fe56d3",
+      "chainId": 31337,
+      "gasLimit": "0x1c9c380",
+      "gasPrice": "0x409920d3"
+     }
+    },
+    "deployment": {
+     "gas_used": 105916,
+     "initcode_bytes": 255,
+     "runtime_bytes": 244,
+     "exceeds_code_size_limit": false
+    },
+    "calldata": {
+     "bytes": 288,
+     "zero_bytes": 31,
+     "nonzero_bytes": 257,
+     "tokens": 1059,
+     "standard_intrinsic_gas": 25236,
+     "floor_gas": 31590
+    },
+    "verification": {
+     "gas_estimate": 1224038,
+     "gas_limit": 1224038,
+     "gas_used": 1224038,
+     "charged_gas": 1224038,
+     "fee_wei": 2296151627556092,
+     "effective_gas_price_wei": 1875882634,
+     "headroom_pct": 0.0,
+     "floor_binds": false,
+     "execution_gas": 1198802,
+     "exceeds_tx_gas_cap": false
+    },
+    "proofs": [
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 1224038,
+       "gas_limit": 1224038,
+       "gas_used": 1224038,
+       "charged_gas": 1224038,
+       "fee_wei": 2296151627556092,
+       "effective_gas_price_wei": 1875882634,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1198802,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 1224038,
+       "gas_limit": 1224038,
+       "gas_used": 1224038,
+       "charged_gas": 1224038,
+       "fee_wei": 2173073322640230,
+       "effective_gas_price_wei": 1775331585,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1198802,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 2422706,
+       "gas_limit": 2422706,
+       "gas_used": 2422706,
+       "charged_gas": 2422706,
+       "fee_wei": 4085466703408090,
+       "effective_gas_price_wei": 1686323765,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 2397482,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 5846308646437116,
+       "effective_gas_price_wei": 1614389634,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3621386,
+       "gas_limit": 3621386,
+       "gas_used": 3621386,
+       "charged_gas": 3621386,
+       "fee_wei": 5635354827264072,
+       "effective_gas_price_wei": 1556132052,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3621386,
+       "gas_limit": 3621386,
+       "gas_used": 3621386,
+       "charged_gas": 3621386,
+       "fee_wei": 5444386714887320,
+       "effective_gas_price_wei": 1503398620,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 34,
+       "nonzero_bytes": 254,
+       "tokens": 1050,
+       "standard_intrinsic_gas": 25200,
+       "floor_gas": 31500
+      },
+      "verification": {
+       "gas_estimate": 3621362,
+       "gas_limit": 3621362,
+       "gas_used": 3621362,
+       "charged_gas": 3621362,
+       "fee_wei": 5271491603284692,
+       "effective_gas_price_wei": 1455665466,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3621410,
+       "gas_limit": 3621410,
+       "gas_used": 3621410,
+       "charged_gas": 3621410,
+       "fee_wei": 5115090840351830,
+       "effective_gas_price_wei": 1412458363,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3621410,
+       "gas_limit": 3621410,
+       "gas_used": 3621410,
+       "charged_gas": 3621410,
+       "fee_wei": 4973457658215280,
+       "effective_gas_price_wei": 1373348408,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4845238303815558,
+       "effective_gas_price_wei": 1337946921,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4729191709431948,
+       "effective_gas_price_wei": 1305902226,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 4624118199629188,
+       "effective_gas_price_wei": 1276896062,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4529066121797888,
+       "effective_gas_price_wei": 1250640256,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4442999506148148,
+       "effective_gas_price_wei": 1226874126,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 4365064941555960,
+       "effective_gas_price_wei": 1205361540,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4294575230764654,
+       "effective_gas_price_wei": 1185888773,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4230743433896826,
+       "effective_gas_price_wei": 1168262487,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 4172936619680570,
+       "effective_gas_price_wei": 1152307555,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4120663722841468,
+       "effective_gas_price_wei": 1137865466,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 4073295513569794,
+       "effective_gas_price_wei": 1124792831,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 4030470176516520,
+       "effective_gas_price_wei": 1112959740,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3621398,
+       "gas_limit": 3621398,
+       "gas_used": 3621398,
+       "charged_gas": 3621398,
+       "fee_wei": 3991681266653784,
+       "effective_gas_price_wei": 1102248708,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 33,
+       "nonzero_bytes": 255,
+       "tokens": 1053,
+       "standard_intrinsic_gas": 25212,
+       "floor_gas": 31530
+      },
+      "verification": {
+       "gas_estimate": 3621374,
+       "gas_limit": 3621374,
+       "gas_used": 3621374,
+       "charged_gas": 3621374,
+       "fee_wei": 3956544164933436,
+       "effective_gas_price_wei": 1092553314,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3596162,
+       "exceeds_tx_gas_cap": false
+      }
+     }
+    ],
+    "gas_spread": {
+     "proofs": 23,
+     "gas_used_min": 1224038,
+     "gas_used_median": 3621386,
+     "gas_used_max": 3621410,
+     "spread": 2397372,
+     "charged_gas_max": 3621410
+    },
+    "mutations": {
+     "tried": 0,
+     "rejected": 0
+    },
+    "noncanonical": null
+   }
+  },
+  "merkle2": {
+   "id": 1,
+   "unroll": 1,
+   "unit": "one 2-to-1 Keccak-256 Merkle step, 32-byte digests",
+   "n": [
+    6776,
+    13552,
+    20328
+   ],
+   "execution_gas": [
+    1199506,
+    2398858,
+    3598210
+   ],
+   "gas_per_iteration": 177.0,
+   "linearity_residual": 0.0,
+   "spread_execution_gas_20_inputs": 0,
+   "spread_receipt_gas_20_inputs": 36,
+   "noncanonical": null,
+   "harness": {
+    "network": "monad",
+    "node": {
+     "hardfork": "MonadTen",
+     "network": "monad",
+     "environment": {
+      "baseFee": "0x4fedc0e",
+      "chainId": 31337,
+      "gasLimit": "0x1c9c380",
+      "gasPrice": "0x4099a60e"
+     }
+    },
+    "deployment": {
+     "gas_used": 105916,
+     "initcode_bytes": 255,
+     "runtime_bytes": 244,
+     "exceeds_code_size_limit": false
+    },
+    "calldata": {
+     "bytes": 288,
+     "zero_bytes": 29,
+     "nonzero_bytes": 259,
+     "tokens": 1065,
+     "standard_intrinsic_gas": 25260,
+     "floor_gas": 31650
+    },
+    "verification": {
+     "gas_estimate": 1224766,
+     "gas_limit": 1224766,
+     "gas_used": 1224766,
+     "charged_gas": 1224766,
+     "fee_wei": 2297517270113644,
+     "effective_gas_price_wei": 1875882634,
+     "headroom_pct": 0.0,
+     "floor_binds": false,
+     "execution_gas": 1199506,
+     "exceeds_tx_gas_cap": false
+    },
+    "proofs": [
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 1224766,
+       "gas_limit": 1224766,
+       "gas_used": 1224766,
+       "charged_gas": 1224766,
+       "fee_wei": 2297517270113644,
+       "effective_gas_price_wei": 1875882634,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1199506,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 1224742,
+       "gas_limit": 1224742,
+       "gas_used": 1224742,
+       "charged_gas": 1224742,
+       "fee_wei": 2174329664355058,
+       "effective_gas_price_wei": 1775336899,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1199506,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 2424118,
+       "gas_limit": 2424118,
+       "gas_used": 2424118,
+       "charged_gas": 2424118,
+       "fee_wei": 4087870222928124,
+       "effective_gas_price_wei": 1686333018,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 2398858,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 5849732310583794,
+       "effective_gas_price_wei": 1614405993,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 5638690125229100,
+       "effective_gas_price_wei": 1556157530,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 5447620316373720,
+       "effective_gas_price_wei": 1503431340,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3623446,
+       "gas_limit": 3623446,
+       "gas_used": 3623446,
+       "charged_gas": 3623446,
+       "fee_wei": 5274664024332096,
+       "effective_gas_price_wei": 1455703776,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 5118137885402390,
+       "effective_gas_price_wei": 1412500955,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3623446,
+       "gas_limit": 3623446,
+       "gas_used": 3623446,
+       "charged_gas": 3623446,
+       "fee_wei": 4976419002970892,
+       "effective_gas_price_wei": 1373394002,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3623446,
+       "gas_limit": 3623446,
+       "gas_used": 3623446,
+       "charged_gas": 3623446,
+       "fee_wei": 4848150916880042,
+       "effective_gas_price_wei": 1337994527,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 4732074581588420,
+       "effective_gas_price_wei": 1305951086,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 4626958648427976,
+       "effective_gas_price_wei": 1276945572,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 4531837263107070,
+       "effective_gas_price_wei": 1250689881,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3623434,
+       "gas_limit": 3623434,
+       "gas_used": 3623434,
+       "charged_gas": 3623434,
+       "fee_wei": 4445675868746316,
+       "effective_gas_price_wei": 1226923374,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 4367766856748960,
+       "effective_gas_price_wei": 1205409968,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3623446,
+       "gas_limit": 3623446,
+       "gas_used": 3623446,
+       "charged_gas": 3623446,
+       "fee_wei": 4297175765651416,
+       "effective_gas_price_wei": 1185936196,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 4233317096033846,
+       "effective_gas_price_wei": 1168308587,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3623434,
+       "gas_limit": 3623434,
+       "gas_used": 3623434,
+       "charged_gas": 3623434,
+       "fee_wei": 4175472043622082,
+       "effective_gas_price_wei": 1152352173,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3623446,
+       "gas_limit": 3623446,
+       "gas_used": 3623446,
+       "charged_gas": 3623446,
+       "fee_wei": 4123149890364174,
+       "effective_gas_price_wei": 1137908469,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 4075802652561700,
+       "effective_gas_price_wei": 1124834110,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3623470,
+       "gas_limit": 3623470,
+       "gas_used": 3623470,
+       "charged_gas": 3623470,
+       "fee_wei": 4032919522842420,
+       "effective_gas_price_wei": 1112999286,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3623434,
+       "gas_limit": 3623434,
+       "gas_used": 3623434,
+       "charged_gas": 3623434,
+       "fee_wei": 3994062218786470,
+       "effective_gas_price_wei": 1102286455,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3623458,
+       "gas_limit": 3623458,
+       "gas_used": 3623458,
+       "charged_gas": 3623458,
+       "fee_wei": 3958951139052386,
+       "effective_gas_price_wei": 1092589217,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3598210,
+       "exceeds_tx_gas_cap": false
+      }
+     }
+    ],
+    "gas_spread": {
+     "proofs": 23,
+     "gas_used_min": 1224742,
+     "gas_used_median": 3623458,
+     "gas_used_max": 3623470,
+     "spread": 2398728,
+     "charged_gas_max": 3623470
+    },
+    "mutations": {
+     "tried": 0,
+     "rejected": 0
+    },
+    "noncanonical": null
+   }
+  },
+  "merkle4": {
+   "id": 2,
+   "unroll": 1,
+   "unit": "one 4-to-1 Keccak-256 Merkle step, 32-byte digests",
+   "n": [
+    5624,
+    11248,
+    16872
+   ],
+   "execution_gas": [
+    1198083,
+    2395995,
+    3593907
+   ],
+   "gas_per_iteration": 213.0,
+   "linearity_residual": 0.0,
+   "spread_execution_gas_20_inputs": 0,
+   "spread_receipt_gas_20_inputs": 36,
+   "noncanonical": null,
+   "harness": {
+    "network": "monad",
+    "node": {
+     "hardfork": "MonadTen",
+     "network": "monad",
+     "environment": {
+      "baseFee": "0x4fdc753",
+      "chainId": 31337,
+      "gasLimit": "0x1c9c380",
+      "gasPrice": "0x40989153"
+     }
+    },
+    "deployment": {
+     "gas_used": 105916,
+     "initcode_bytes": 255,
+     "runtime_bytes": 244,
+     "exceeds_code_size_limit": false
+    },
+    "calldata": {
+     "bytes": 288,
+     "zero_bytes": 29,
+     "nonzero_bytes": 259,
+     "tokens": 1065,
+     "standard_intrinsic_gas": 25260,
+     "floor_gas": 31650
+    },
+    "verification": {
+     "gas_estimate": 1223343,
+     "gas_limit": 1223343,
+     "gas_used": 1223343,
+     "charged_gas": 1223343,
+     "fee_wei": 2294847889125462,
+     "effective_gas_price_wei": 1875882634,
+     "headroom_pct": 0.0,
+     "floor_binds": false,
+     "execution_gas": 1198083,
+     "exceeds_tx_gas_cap": false
+    },
+    "proofs": [
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 1223343,
+       "gas_limit": 1223343,
+       "gas_used": 1223343,
+       "charged_gas": 1223343,
+       "fee_wei": 2294847889125462,
+       "effective_gas_price_wei": 1875882634,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1198083,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 1223343,
+       "gas_limit": 1223343,
+       "gas_used": 1223343,
+       "charged_gas": 1223343,
+       "fee_wei": 2171833262392959,
+       "effective_gas_price_wei": 1775326513,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 1198083,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 2421243,
+       "gas_limit": 2421243,
+       "gas_used": 2421243,
+       "charged_gas": 2421243,
+       "fee_wei": 4082977868977755,
+       "effective_gas_price_wei": 1686314785,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 2395995,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 5842647567503604,
+       "effective_gas_price_wei": 1614373228,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 5631788014215900,
+       "effective_gas_price_wei": 1556105780,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 5440909146997500,
+       "effective_gas_price_wei": 1503364500,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 32,
+       "nonzero_bytes": 256,
+       "tokens": 1056,
+       "standard_intrinsic_gas": 25224,
+       "floor_gas": 31560
+      },
+      "verification": {
+       "gas_estimate": 3619131,
+       "gas_limit": 3619131,
+       "gas_used": 3619131,
+       "charged_gas": 3619131,
+       "fee_wei": 5268098368941213,
+       "effective_gas_price_wei": 1455625223,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 5111726304960495,
+       "effective_gas_price_wei": 1412413465,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3619167,
+       "gas_limit": 3619167,
+       "gas_used": 3619167,
+       "charged_gas": 3619167,
+       "fee_wei": 4970201957859159,
+       "effective_gas_price_wei": 1373299977,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 4842053377891275,
+       "effective_gas_price_wei": 1337896105,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 4726073238264360,
+       "effective_gas_price_wei": 1305849912,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4621077376595856,
+       "effective_gas_price_wei": 1276842992,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3619167,
+       "gas_limit": 3619167,
+       "gas_used": 3619167,
+       "charged_gas": 3619167,
+       "fee_wei": 4526083461609024,
+       "effective_gas_price_wei": 1250587072,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4440041814243618,
+       "effective_gas_price_wei": 1226821326,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4362187381852212,
+       "effective_gas_price_wei": 1205309484,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4291716703294548,
+       "effective_gas_price_wei": 1185837836,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3619167,
+       "gas_limit": 3619167,
+       "gas_used": 3619167,
+       "charged_gas": 3619167,
+       "fee_wei": 4227957533224296,
+       "effective_gas_price_wei": 1168212888,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3619167,
+       "gas_limit": 3619167,
+       "gas_used": 3619167,
+       "charged_gas": 3619167,
+       "fee_wei": 4170219673649844,
+       "effective_gas_price_wei": 1152259532,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4117930382088171,
+       "effective_gas_price_wei": 1137819197,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 31,
+       "nonzero_bytes": 257,
+       "tokens": 1059,
+       "standard_intrinsic_gas": 25236,
+       "floor_gas": 31590
+      },
+      "verification": {
+       "gas_estimate": 3619143,
+       "gas_limit": 3619143,
+       "gas_used": 3619143,
+       "charged_gas": 3619143,
+       "fee_wei": 4070625150236337,
+       "effective_gas_price_wei": 1124748359,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 4027819725914730,
+       "effective_gas_price_wei": 1112917166,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 29,
+       "nonzero_bytes": 259,
+       "tokens": 1065,
+       "standard_intrinsic_gas": 25260,
+       "floor_gas": 31650
+      },
+      "verification": {
+       "gas_estimate": 3619167,
+       "gas_limit": 3619167,
+       "gas_used": 3619167,
+       "charged_gas": 3619167,
+       "fee_wei": 3989075037886020,
+       "effective_gas_price_wei": 1102208060,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     },
+     {
+      "calldata": {
+       "bytes": 288,
+       "zero_bytes": 30,
+       "nonzero_bytes": 258,
+       "tokens": 1062,
+       "standard_intrinsic_gas": 25248,
+       "floor_gas": 31620
+      },
+      "verification": {
+       "gas_estimate": 3619155,
+       "gas_limit": 3619155,
+       "gas_used": 3619155,
+       "charged_gas": 3619155,
+       "fee_wei": 3953979749546100,
+       "effective_gas_price_wei": 1092514620,
+       "headroom_pct": 0.0,
+       "floor_binds": false,
+       "execution_gas": 3593907,
+       "exceeds_tx_gas_cap": false
+      }
+     }
+    ],
+    "gas_spread": {
+     "proofs": 23,
+     "gas_used_min": 1223343,
+     "gas_used_median": 3619143,
+     "gas_used_max": 3619167,
+     "spread": 2395824,
+     "charged_gas_max": 3619167
+    },
+    "mutations": {
+     "tried": 0,
+     "rejected": 0
+    },
+    "noncanonical": null
+   }
+  }
+ },
+ "runtime_bytes": 244,
+ "deploy_gas": 105916,
+ "provenance": {
+  "date": "2026-12-07T10:44:41Z",
+  "git_commit": "1ab33bf01356244ad8016746d35d979ffa5f52a1",
+  "git_dirty": false,
+  "host": {
+   "os": "macOS-27.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "cpus": 16,
+   "cpu": "Apple M3 Max",
+   "memory_bytes": 51539607552
+  },
+  "tools": {
+   "anvil": "anvil Version: 1.9.0",
+   "forge": "forge Version: 1.9.0",
+   "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+   "node": "v26.13.1",
+   "solc": "Version: 0.8.30+commit.73712a01.Darwin.appleclang"
+  }
+ },
+ "compiler": {
+  "solc": "Version: 0.8.30+commit.73712a01.Darwin.appleclang",
+  "args": [
+   "--strict-assembly",
+   "--optimize",
+   "--optimize-runs",
+   "1000000",
+   "--evm-version",
+   "prague",
+   "--bin"
+  ]
+ }
+}

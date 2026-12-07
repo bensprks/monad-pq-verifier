@@ -1,0 +1,852 @@
+{
+ "provenance": {
+  "date": "2026-12-07T10:44:41Z",
+  "git_commit": "1ab33bf01356244ad8016746d35d979ffa5f52a1",
+  "git_dirty": false,
+  "host": {
+   "os": "macOS-27.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "cpus": 16,
+   "cpu": "Apple M3 Max",
+   "memory_bytes": 51539607552
+  },
+  "tools": {
+   "anvil": "anvil Version: 1.9.0",
+   "forge": "forge Version: 1.9.0",
+   "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+   "node": "v26.13.1",
+   "solc": "Version: 0.8.30+commit.73712a01.Darwin.appleclang"
+  }
+ },
+ "fields": {
+  "kb4": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 433.75,
+    "mul_base": 150.5,
+    "inv": 2255.0,
+    "inv_modexp": 2350.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 488.0,
+    "sumcheck2": 1442.0,
+    "sumcheck3": 2042.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 14650,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul_base": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "inv": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "inv_modexp": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "load_nocheck": {
+     "tried": 64,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 64,
+     "rejected": 64
+    },
+    "add_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "mul_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "sumcheck2": {
+     "tried": 20,
+     "rejected": 20
+    },
+    "sumcheck3": {
+     "tried": 28,
+     "rejected": 28
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "kb5": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 684.75,
+    "mul_base": 191.5,
+    "inv": 4857.0,
+    "inv_modexp": 4952.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 739.0,
+    "sumcheck2": 2040.0,
+    "sumcheck3": 2879.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 19448,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 10,
+     "rejected": 10
+    },
+    "mul": {
+     "tried": 10,
+     "rejected": 10
+    },
+    "mul_base": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "inv": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "inv_modexp": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "load_nocheck": {
+     "tried": 80,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 80,
+     "rejected": 80
+    },
+    "add_cd": {
+     "tried": 85,
+     "rejected": 85
+    },
+    "mul_cd": {
+     "tried": 85,
+     "rejected": 85
+    },
+    "sumcheck2": {
+     "tried": 25,
+     "rejected": 25
+    },
+    "sumcheck3": {
+     "tried": 35,
+     "rejected": 35
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "kb6": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 1915.75,
+    "mul_base": 232.5,
+    "inv": 11835.0,
+    "inv_modexp": 11930.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 1970.0,
+    "sumcheck2": 4552.0,
+    "sumcheck3": 6631.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 37975,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 12,
+     "rejected": 12
+    },
+    "mul": {
+     "tried": 12,
+     "rejected": 12
+    },
+    "mul_base": {
+     "tried": 7,
+     "rejected": 7
+    },
+    "inv": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "inv_modexp": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "load_nocheck": {
+     "tried": 96,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 96,
+     "rejected": 96
+    },
+    "add_cd": {
+     "tried": 102,
+     "rejected": 102
+    },
+    "mul_cd": {
+     "tried": 102,
+     "rejected": 102
+    },
+    "sumcheck2": {
+     "tried": 30,
+     "rejected": 30
+    },
+    "sumcheck3": {
+     "tried": 42,
+     "rejected": 42
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "kb8": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 2447.75,
+    "mul_base": 302.5,
+    "inv": 18258.0,
+    "inv_modexp": 18353.0,
+    "load_nocheck": 15.0,
+    "load": 58.375,
+    "add_cd": 93.375,
+    "mul_cd": 2496.0,
+    "sumcheck2": 5695.0,
+    "sumcheck3": 8300.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 54228,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 16,
+     "rejected": 16
+    },
+    "mul": {
+     "tried": 16,
+     "rejected": 16
+    },
+    "mul_base": {
+     "tried": 9,
+     "rejected": 9
+    },
+    "inv": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "inv_modexp": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "load_nocheck": {
+     "tried": 128,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 128,
+     "rejected": 128
+    },
+    "add_cd": {
+     "tried": 136,
+     "rejected": 136
+    },
+    "mul_cd": {
+     "tried": 136,
+     "rejected": 136
+    },
+    "sumcheck2": {
+     "tried": 40,
+     "rejected": 40
+    },
+    "sumcheck3": {
+     "tried": 56,
+     "rejected": 56
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "bb4": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 433.75,
+    "mul_base": 150.5,
+    "inv": 2255.0,
+    "inv_modexp": 2350.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 488.0,
+    "sumcheck2": 1442.0,
+    "sumcheck3": 2042.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 14723,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul_base": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "inv": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "inv_modexp": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "load_nocheck": {
+     "tried": 64,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 64,
+     "rejected": 64
+    },
+    "add_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "mul_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "sumcheck2": {
+     "tried": 20,
+     "rejected": 20
+    },
+    "sumcheck3": {
+     "tried": 28,
+     "rejected": 28
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "bb5": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 611.75,
+    "mul_base": 191.5,
+    "inv": 3612.0,
+    "inv_modexp": 3707.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 666.0,
+    "sumcheck2": 1894.0,
+    "sumcheck3": 2660.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 16859,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 10,
+     "rejected": 10
+    },
+    "mul": {
+     "tried": 10,
+     "rejected": 10
+    },
+    "mul_base": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "inv": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "inv_modexp": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "load_nocheck": {
+     "tried": 80,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 80,
+     "rejected": 80
+    },
+    "add_cd": {
+     "tried": 85,
+     "rejected": 85
+    },
+    "mul_cd": {
+     "tried": 85,
+     "rejected": 85
+    },
+    "sumcheck2": {
+     "tried": 25,
+     "rejected": 25
+    },
+    "sumcheck3": {
+     "tried": 35,
+     "rejected": 35
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "gl2": {
+   "per_op_gas": {
+    "add": 115.0,
+    "mul": 191.75,
+    "mul_base": 81.625,
+    "inv": 1797.0,
+    "inv_modexp": 1512.0,
+    "load_nocheck": 21.0,
+    "load": 88.375,
+    "add_cd": 193.625,
+    "mul_cd": 270.0,
+    "sumcheck2": 1273.0,
+    "sumcheck3": 1818.0,
+    "leaf16": 575.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 9045,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "mul": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "mul_base": {
+     "tried": 3,
+     "rejected": 3
+    },
+    "inv": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "inv_modexp": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "load_nocheck": {
+     "tried": 32,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 32,
+     "rejected": 32
+    },
+    "add_cd": {
+     "tried": 34,
+     "rejected": 34
+    },
+    "mul_cd": {
+     "tried": 34,
+     "rejected": 34
+    },
+    "sumcheck2": {
+     "tried": 10,
+     "rejected": 10
+    },
+    "sumcheck3": {
+     "tried": 14,
+     "rejected": 14
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "gl3": {
+   "per_op_gas": {
+    "add": 192.75,
+    "mul": 348.75,
+    "mul_base": 133.5,
+    "inv": 2553.0,
+    "inv_modexp": 2268.0,
+    "load_nocheck": 21.0,
+    "load": 124.375,
+    "add_cd": 298.75,
+    "mul_cd": 463.0,
+    "sumcheck2": 2140.0,
+    "sumcheck3": 3026.0,
+    "leaf16": 575.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 13008,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "mul": {
+     "tried": 6,
+     "rejected": 6
+    },
+    "mul_base": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "inv": {
+     "tried": 3,
+     "rejected": 3
+    },
+    "inv_modexp": {
+     "tried": 3,
+     "rejected": 3
+    },
+    "load_nocheck": {
+     "tried": 48,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 48,
+     "rejected": 48
+    },
+    "add_cd": {
+     "tried": 51,
+     "rejected": 51
+    },
+    "mul_cd": {
+     "tried": 51,
+     "rejected": 51
+    },
+    "sumcheck2": {
+     "tried": 15,
+     "rejected": 15
+    },
+    "sumcheck3": {
+     "tried": 21,
+     "rejected": 21
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "m31_4": {
+   "per_op_gas": {
+    "add": 44.75,
+    "mul": 523.75,
+    "mul_base": 150.5,
+    "inv": 2654.0,
+    "inv_modexp": 2738.0,
+    "load_nocheck": 21.0,
+    "load": 64.375,
+    "add_cd": 99.375,
+    "mul_cd": 578.0,
+    "sumcheck2": 1622.0,
+    "sumcheck3": 2312.0,
+    "leaf16": 164.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 11487,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul": {
+     "tried": 8,
+     "rejected": 8
+    },
+    "mul_base": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "inv": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "inv_modexp": {
+     "tried": 4,
+     "rejected": 4
+    },
+    "load_nocheck": {
+     "tried": 64,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 64,
+     "rejected": 64
+    },
+    "add_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "mul_cd": {
+     "tried": 68,
+     "rejected": 68
+    },
+    "sumcheck2": {
+     "tried": 20,
+     "rejected": 20
+    },
+    "sumcheck3": {
+     "tried": 28,
+     "rejected": 28
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "p191": {
+   "per_op_gas": {
+    "add": 20.75,
+    "mul": 20.75,
+    "mul_base": 18.5,
+    "inv": 4125.0,
+    "inv_modexp": 3263.0,
+    "load_nocheck": 21.0,
+    "load": 46.375,
+    "add_cd": 54.375,
+    "mul_cd": 54.375,
+    "sumcheck2": 331.0,
+    "sumcheck3": 443.0,
+    "leaf16": 617.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 11683,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "mul": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "mul_base": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "inv": {
+     "tried": 1,
+     "rejected": 1
+    },
+    "inv_modexp": {
+     "tried": 1,
+     "rejected": 1
+    },
+    "load_nocheck": {
+     "tried": 16,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 16,
+     "rejected": 16
+    },
+    "add_cd": {
+     "tried": 17,
+     "rejected": 17
+    },
+    "mul_cd": {
+     "tried": 17,
+     "rejected": 17
+    },
+    "sumcheck2": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "sumcheck3": {
+     "tried": 7,
+     "rejected": 7
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "bn254": {
+   "per_op_gas": {
+    "add": 20.75,
+    "mul": 20.75,
+    "mul_base": 18.5,
+    "inv": 5307.0,
+    "inv_modexp": 4271.0,
+    "load_nocheck": 15.0,
+    "load": 40.375,
+    "add_cd": 48.375,
+    "mul_cd": 48.375,
+    "sumcheck2": 319.0,
+    "sumcheck3": 425.0,
+    "leaf16": 557.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 16900,
+   "noncanonical": {
+    "empty": null,
+    "add": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "mul": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "mul_base": {
+     "tried": 2,
+     "rejected": 2
+    },
+    "inv": {
+     "tried": 1,
+     "rejected": 1
+    },
+    "inv_modexp": {
+     "tried": 1,
+     "rejected": 1
+    },
+    "load_nocheck": {
+     "tried": 16,
+     "rejected": 0
+    },
+    "load": {
+     "tried": 16,
+     "rejected": 16
+    },
+    "add_cd": {
+     "tried": 17,
+     "rejected": 17
+    },
+    "mul_cd": {
+     "tried": 17,
+     "rejected": 17
+    },
+    "sumcheck2": {
+     "tried": 5,
+     "rejected": 5
+    },
+    "sumcheck3": {
+     "tried": 7,
+     "rejected": 7
+    },
+    "leaf16": {
+     "tried": 32,
+     "rejected": 32
+    }
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "gf2_128": {
+   "per_op_gas": {
+    "add": 2.25,
+    "mul": 641.75,
+    "mul_base": 639.875,
+    "inv": 52142.0,
+    "load_nocheck": 21.0,
+    "load": 21.0,
+    "add_cd": 21.0,
+    "mul_cd": 656.0,
+    "sumcheck2": 1427.0,
+    "sumcheck3": 2113.0,
+    "leaf16": 127.0,
+    "loop_overhead": 62.0
+   },
+   "runtime_bytes": 2536,
+   "noncanonical": {
+    "empty": null,
+    "add": null,
+    "mul": null,
+    "mul_base": null,
+    "inv": null,
+    "load_nocheck": null,
+    "load": null,
+    "add_cd": null,
+    "mul_cd": null,
+    "sumcheck2": null,
+    "sumcheck3": null,
+    "leaf16": null
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  },
+  "merkle": {
+   "per_op_gas": {
+    "merkle2": 122.0,
+    "merkle4": 157.0,
+    "loop_overhead": 56.0
+   },
+   "runtime_bytes": 251,
+   "noncanonical": {
+    "empty": null,
+    "merkle2": null,
+    "merkle4": null
+   },
+   "max_spread_execution_gas": 0,
+   "max_linearity_residual": 0.0
+  }
+ }
+}

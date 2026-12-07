@@ -21,11 +21,15 @@ python3 -I gen_kernels.py --check
 python3 -I measure.py --out results/solc-default
 YUL_SEQ=":" python3 -I measure.py --out results/solc-no-yul-steps
 
+# Edge cases of the range check: p - 1 accepted, p and all-ones rejected, in
+# every coefficient position (seconds).
+python3 -I boundary.py --out results/boundary.json
+
 # 3. Proven reach of each field (pure computation).
 python3 -I reach.py --out results/reach.json
 
 # 4. Client side: native and WASM (V8 via Node's WASI).
 python3 -I native_bench.py --out results/native.json
 
-# 5. Tables.
-python3 -I summarize.py
+# 5. Tables (results/summary.md and the README's Results section).
+python3 -I summarize.py --readme

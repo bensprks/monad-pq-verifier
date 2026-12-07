@@ -1,0 +1,220 @@
+{
+ "provenance": {
+  "date": "2026-12-07T10:55:14Z",
+  "git_commit": "1ab33bf01356244ad8016746d35d979ffa5f52a1",
+  "git_dirty": true,
+  "host": {
+   "os": "macOS-27.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "cpus": 16,
+   "cpu": "Apple M3 Max",
+   "memory_bytes": 51539607552
+  },
+  "tools": {
+   "anvil": "anvil Version: 1.9.0",
+   "forge": "forge Version: 1.9.0",
+   "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+   "node": "v26.13.1"
+  }
+ },
+ "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+ "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+ "method": "single thread, scalar (no SIMD packing); best of N runs; see native/src/main.rs",
+ "native": {
+  "target": "aarch64",
+  "runs": 7,
+  "fields": {
+   "kb4": {
+    "mul_latency_ns": 8.965,
+    "mul_throughput_ns": 2.152,
+    "add_latency_ns": 1.689,
+    "inv_latency_ns": 169.571,
+    "elem_size_bytes": 16
+   },
+   "kb5": {
+    "mul_latency_ns": 11.509,
+    "mul_throughput_ns": 2.565,
+    "add_latency_ns": 1.646,
+    "inv_latency_ns": 213.521,
+    "elem_size_bytes": 20
+   },
+   "kb6": {
+    "mul_latency_ns": 58.883,
+    "mul_throughput_ns": 29.828,
+    "add_latency_ns": 1.68,
+    "inv_latency_ns": 462.45,
+    "elem_size_bytes": 24
+   },
+   "kb8": {
+    "mul_latency_ns": 12.509,
+    "mul_throughput_ns": 5.831,
+    "add_latency_ns": 1.609,
+    "inv_latency_ns": 205.381,
+    "elem_size_bytes": 32
+   },
+   "bb4": {
+    "mul_latency_ns": 9.696,
+    "mul_throughput_ns": 2.574,
+    "add_latency_ns": 1.63,
+    "inv_latency_ns": 165.48,
+    "elem_size_bytes": 16
+   },
+   "bb5": {
+    "mul_latency_ns": 12.461,
+    "mul_throughput_ns": 2.482,
+    "add_latency_ns": 1.626,
+    "inv_latency_ns": 192.829,
+    "elem_size_bytes": 20
+   },
+   "gl2": {
+    "mul_latency_ns": 3.602,
+    "mul_throughput_ns": 1.644,
+    "add_latency_ns": 0.859,
+    "inv_latency_ns": 282.692,
+    "elem_size_bytes": 16
+   },
+   "gl3": {
+    "mul_latency_ns": 5.874,
+    "mul_throughput_ns": 3.969,
+    "add_latency_ns": 0.97,
+    "inv_latency_ns": 302.688,
+    "elem_size_bytes": 24
+   },
+   "m31_4": {
+    "mul_latency_ns": 7.384,
+    "mul_throughput_ns": 4.897,
+    "add_latency_ns": 1.643,
+    "inv_latency_ns": 163.27,
+    "elem_size_bytes": 16
+   },
+   "p191": {
+    "mul_latency_ns": 7.121,
+    "mul_throughput_ns": 6.137,
+    "add_latency_ns": 0.824,
+    "inv_latency_ns": 1701.694,
+    "elem_size_bytes": 24
+   },
+   "bn254": {
+    "mul_latency_ns": 13.031,
+    "mul_throughput_ns": 11.247,
+    "add_latency_ns": 1.094,
+    "inv_latency_ns": 2651.975,
+    "elem_size_bytes": 32
+   },
+   "gf2_128": {
+    "mul_latency_ns": 6.713,
+    "mul_throughput_ns": 0.75,
+    "add_latency_ns": 0.138,
+    "inv_latency_ns": 135.135,
+    "elem_size_bytes": 16
+   },
+   "koalabear_base": {
+    "mul_latency_ns": 3.531,
+    "mul_throughput_ns": 0.525,
+    "add_latency_ns": 0.819,
+    "inv_latency_ns": 136.063,
+    "elem_size_bytes": 4
+   }
+  },
+  "load_avg_1min_at_start": 11.93
+ },
+ "node": "v26.13.1",
+ "wasm": {
+  "target": "wasm32",
+  "runs": 7,
+  "fields": {
+   "kb4": {
+    "mul_latency_ns": 7.544,
+    "mul_throughput_ns": 5.714,
+    "add_latency_ns": 2.012,
+    "inv_latency_ns": 177.563,
+    "elem_size_bytes": 16
+   },
+   "kb5": {
+    "mul_latency_ns": 17.067,
+    "mul_throughput_ns": 9.217,
+    "add_latency_ns": 1.535,
+    "inv_latency_ns": 215.334,
+    "elem_size_bytes": 20
+   },
+   "kb6": {
+    "mul_latency_ns": 39.298,
+    "mul_throughput_ns": 34.57,
+    "add_latency_ns": 1.536,
+    "inv_latency_ns": 483.95,
+    "elem_size_bytes": 24
+   },
+   "kb8": {
+    "mul_latency_ns": 23.085,
+    "mul_throughput_ns": 20.99,
+    "add_latency_ns": 2.035,
+    "inv_latency_ns": 198.506,
+    "elem_size_bytes": 32
+   },
+   "bb4": {
+    "mul_latency_ns": 7.425,
+    "mul_throughput_ns": 5.622,
+    "add_latency_ns": 2.023,
+    "inv_latency_ns": 167.146,
+    "elem_size_bytes": 16
+   },
+   "bb5": {
+    "mul_latency_ns": 15.847,
+    "mul_throughput_ns": 8.324,
+    "add_latency_ns": 1.429,
+    "inv_latency_ns": 193.074,
+    "elem_size_bytes": 20
+   },
+   "gl2": {
+    "mul_latency_ns": 12.755,
+    "mul_throughput_ns": 6.779,
+    "add_latency_ns": 3.161,
+    "inv_latency_ns": 329.922,
+    "elem_size_bytes": 16
+   },
+   "gl3": {
+    "mul_latency_ns": 16.51,
+    "mul_throughput_ns": 14.051,
+    "add_latency_ns": 3.411,
+    "inv_latency_ns": 378.163,
+    "elem_size_bytes": 24
+   },
+   "m31_4": {
+    "mul_latency_ns": 12.58,
+    "mul_throughput_ns": 7.336,
+    "add_latency_ns": 4.424,
+    "inv_latency_ns": 164.613,
+    "elem_size_bytes": 16
+   },
+   "p191": {
+    "mul_latency_ns": 21.168,
+    "mul_throughput_ns": 20.567,
+    "add_latency_ns": 3.073,
+    "inv_latency_ns": 2114.595,
+    "elem_size_bytes": 24
+   },
+   "bn254": {
+    "mul_latency_ns": 42.731,
+    "mul_throughput_ns": 42.725,
+    "add_latency_ns": 3.996,
+    "inv_latency_ns": 3505.938,
+    "elem_size_bytes": 32
+   },
+   "gf2_128": {
+    "mul_latency_ns": 43.69,
+    "mul_throughput_ns": 37.908,
+    "add_latency_ns": 0.633,
+    "inv_latency_ns": 214.614,
+    "elem_size_bytes": 16
+   },
+   "koalabear_base": {
+    "mul_latency_ns": 4.35,
+    "mul_throughput_ns": 0.571,
+    "add_latency_ns": 1.358,
+    "inv_latency_ns": 271.982,
+    "elem_size_bytes": 4
+   }
+  },
+  "load_avg_1min_at_start": 11.32
+ }
+}
