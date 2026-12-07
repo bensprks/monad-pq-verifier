@@ -1,0 +1,189 @@
+{
+ "provenance": {
+  "date": "2026-12-07T15:11:48Z",
+  "git_commit": "c315b950e3a100671fe205ec08c9b2b9278c69b4",
+  "git_dirty": false,
+  "host": {
+   "os": "macOS-27.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "cpus": 16,
+   "cpu": "Apple M3 Max",
+   "memory_bytes": 51539607552
+  },
+  "tools": {
+   "anvil": "anvil Version: 1.9.0",
+   "forge": "forge Version: 1.9.0",
+   "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+   "node": "v26.13.1",
+   "solc": "Version: 0.8.30+commit.73712a01.Darwin.appleclang"
+  }
+ },
+ "unroll": 8,
+ "transactions_per_kernel": 22,
+ "fields": {
+  "gf128": {
+   "solc-default": {
+    "per_op_gas": {
+     "kron": 767.75,
+     "c4": 1365.75,
+     "c4f": 1131.75,
+     "c8f": 699.75,
+     "t8": 14319.75,
+     "reduce": 238.125
+    },
+    "setup_gas": {
+     "c4f": {
+      "gen": 231,
+      "codecopy": 78
+     },
+     "c8f": {
+      "gen": 4337,
+      "codecopy": 918
+     },
+     "t8": {
+      "gen": 134439,
+      "extcodecopy": 24461
+     }
+    },
+    "runtime_bytes": 23860,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0,
+    "max_setup_spread": 0,
+    "t8_table_contract": {
+     "runtime_bytes": 131072,
+     "deploy_gas_used": 28344266,
+     "code_size_limit": 131072
+    }
+   },
+   "solc-no-yul-steps": {
+    "per_op_gas": {
+     "kron": 641.75,
+     "c4": 1239.75,
+     "c4f": 1005.75,
+     "c8f": 573.75,
+     "t8": 10424.75,
+     "reduce": 130.5
+    },
+    "setup_gas": {
+     "c4f": {
+      "gen": 231,
+      "codecopy": 78
+     },
+     "c8f": {
+      "gen": 4332,
+      "codecopy": 918
+     },
+     "t8": {
+      "gen": 137499,
+      "extcodecopy": 24461
+     }
+    },
+    "runtime_bytes": 19253,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0,
+    "max_setup_spread": 0,
+    "t8_table_contract": {
+     "runtime_bytes": 131072,
+     "deploy_gas_used": 28344266,
+     "code_size_limit": 131072
+    }
+   }
+  },
+  "gf192": {
+   "solc-default": {
+    "per_op_gas": {
+     "kron": 1806.75,
+     "c4": 1764.75,
+     "c4f": 1530.75,
+     "c8f": 882.75,
+     "t8": 31692.75,
+     "reduce": 182.25
+    },
+    "setup_gas": {
+     "c4f": {
+      "gen": 231,
+      "codecopy": 78
+     },
+     "c8f": {
+      "gen": 4337,
+      "codecopy": 918
+     },
+     "t8": {
+      "gen": 134439,
+      "extcodecopy": 24461
+     }
+    },
+    "runtime_bytes": 34462,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0,
+    "max_setup_spread": 0,
+    "t8_table_contract": {
+     "runtime_bytes": 131072,
+     "deploy_gas_used": 28344266,
+     "code_size_limit": 131072
+    }
+   },
+   "solc-no-yul-steps": {
+    "per_op_gas": {
+     "kron": 1803.75,
+     "c4": 1716.75,
+     "c4f": 1482.75,
+     "c8f": 834.75,
+     "t8": 23127.75,
+     "reduce": 143.25
+    },
+    "setup_gas": {
+     "c4f": {
+      "gen": 231,
+      "codecopy": 78
+     },
+     "c8f": {
+      "gen": 4332,
+      "codecopy": 918
+     },
+     "t8": {
+      "gen": 137499,
+      "extcodecopy": 24461
+     }
+    },
+    "runtime_bytes": 26499,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0,
+    "max_setup_spread": 0,
+    "t8_table_contract": {
+     "runtime_bytes": 131072,
+     "deploy_gas_used": 28344266,
+     "code_size_limit": 131072
+    }
+   }
+  },
+  "tower192": {
+   "solc-default": {
+    "per_op_gas": {
+     "kron": 3262.75,
+     "mul_base": 1538.875
+    },
+    "setup_gas": {},
+    "runtime_bytes": 1984,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0
+   },
+   "solc-no-yul-steps": {
+    "per_op_gas": {
+     "kron": 3223.75,
+     "mul_base": 1466.875
+    },
+    "setup_gas": {},
+    "runtime_bytes": 1941,
+    "max_linearity_residual": 0.0,
+    "max_spread_execution_gas": 0,
+    "loop_overhead": 62.0
+   }
+  }
+ }
+}

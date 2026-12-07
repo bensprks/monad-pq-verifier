@@ -1,0 +1,20 @@
+[package]
+name = "flock-counts"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+description = "Gate counts and WHIR schedule of experiment 04's Flock keccak-xN circuits, for pricing a Flock verifier on Monad. Builds the circuits; never proves."
+publish = false
+
+[[bin]]
+name = "flock-counts"
+path = "src/main.rs"
+
+[dependencies]
+# Experiment 04's crate: its circuit builder and its soundness search, unchanged.
+keccak-xn-flock = { path = "../../04-keccak-circuit/provers/flock" }
+p3-flock = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
+serde_json = "1.0.150"
+
+[workspace]
+resolver = "2"

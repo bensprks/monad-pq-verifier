@@ -1,0 +1,18 @@
+{
+ "gf128": {
+  "modulus": "x^128 + x^7 + x^2 + x + 1",
+  "irreducible_rabin": true
+ },
+ "gf192": {
+  "modulus": "x^192 + x^7 + x^2 + x + 1",
+  "irreducible_rabin": true,
+  "search": "lexicographically first (a, b, c) with x^192 + x^a + x^b + x^c + 1 irreducible",
+  "irreducible_trinomials_of_degree_192": 0
+ },
+ "tower192": {
+  "modulus": "y^3 + y + 1 over GF(2^64) = GF(2)[x]/(x^64 + x^4 + x^3 + x + 1)",
+  "gf64_irreducible_rabin": true,
+  "cubic_has_no_root_in_gf64": true,
+  "source": "Plonky3 0d80373 binary-field/src/poly192.rs (y^3 = y + 1) over poly64.rs (x^64 + x^4 + x^3 + x + 1)"
+ }
+}
