@@ -1,9 +1,0 @@
-{
-  "name": "exp04-wasm-runner",
-  "private": true,
-  "type": "module",
-  "description": "Runs a keccak-xN prover's WASM build once under Node or headless Chromium",
-  "dependencies": {
-    "playwright-core": "1.64.1"
-  }
-}

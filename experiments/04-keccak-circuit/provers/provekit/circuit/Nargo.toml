@@ -1,2 +1,0 @@
-[workspace]
-members = ["keccak_xn", "keccak_x16", "keccak_x20", "keccak_x64"]

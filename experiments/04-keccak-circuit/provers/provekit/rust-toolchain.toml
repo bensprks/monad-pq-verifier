@@ -1,6 +1,0 @@
-# ProveKit's skyscraper and ntt crates use nightly features (portable_simd,
-# vec_split_at_spare, const_unsigned_bigint_helpers); this is the nightly
-# ProveKit pins (rustc 1.96.0-nightly).
-[toolchain]
-channel = "nightly-2026-03-04"
-targets = ["wasm32-unknown-unknown"]
