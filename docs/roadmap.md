@@ -15,21 +15,11 @@ A workload is a pinned statement every candidate proves, so results compare like
 
 ## Experiments
 
-### 01 · Monad cost model
+### 01 · Monad cost model (done)
 
 **Question.** Which Monad EVM facts does a verifier's cost depend on, and does anvil's `MonadTen` mode match the Monad client?
 
-**Measures.**
-- the calldata floor and gas-limit charging (already confirmed by the harness self-test),
-- memory expansion pricing,
-- code-size and initcode limits, and the per-transaction gas cap,
-- the opcodes verifiers lean on (`KECCAK256`, `MULMOD`, `ADDMOD`, `CALLDATACOPY`, `CODECOPY`, `MCOPY`),
-- cold access and MIP-8 page pricing,
-- precompile prices: modexp, SHA-256, P-256, BN254 operations, blake2f.
-
-Each is checked against the `category-labs/monad` source as well as anvil.
-
-**Output.** `docs/monad-cost-model.md`, plus microbenchmarks the other experiments reuse.
+**Result.** See [experiment 01](../experiments/01-monad-cost-model/). anvil matches the client source on every cost measured: calldata floor and gas-limit charging, memory, code and initcode limits, the transaction cap, the opcodes verifiers lean on, cold access and storage pages, and precompile prices. Its README lists what each means for a verifier's design.
 
 ### 02 · Field arithmetic kernels
 

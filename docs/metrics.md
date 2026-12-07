@@ -4,7 +4,7 @@ Every candidate is measured the same way, with the harness in `harness/`, so num
 
 ## On chain
 
-Measured on a disposable local node: `anvil --network monad --enable-tx-gas-limit` (Foundry 1.9.0, hardfork `MonadTen`). Ethereum (`--hardfork osaka`) is optional and for comparison only. Experiment 01 checks where anvil's Monad mode departs from the Monad client.
+Measured on a disposable local node: `anvil --network monad --enable-tx-gas-limit` (Foundry 1.9.0, hardfork `MonadTen`). Ethereum (`--hardfork osaka`) is optional and for comparison only. [Experiment 01](../experiments/01-monad-cost-model/) found that it matches the Monad client source on every cost a verifier depends on.
 
 | Metric | Definition |
 |---|---|
@@ -53,7 +53,7 @@ Defined in [security.md](security.md). Each record carries:
 
 ## Result records
 
-Each experiment writes one `*.result.json` per candidate, workload and profile under `experiments/<id>/results/`, plus the raw harness output it was built from. `harness/results.py` validates the records and `harness/compare.py --write` rebuilds the table in the README. [`harness/schema/result.v1.json`](../harness/schema/result.v1.json) describes the format.
+Each experiment writes one `*.result.json` per candidate, workload and profile under `experiments/<id>/results/`, next to the compact summaries it was built from. Raw per-transaction output goes to `results/raw/`, which is not committed ([what stays out](../experiments/README.md#what-stays-out)). `harness/results.py` validates the records and `harness/compare.py --write` rebuilds the table in the README. [`harness/schema/result.v1.json`](../harness/schema/result.v1.json) describes the format.
 
 A record qualifies only if all of these hold:
 
