@@ -66,7 +66,7 @@ Each report carries its soundness derivation. [Security](#security) summarises t
 
 ## Results
 
-All times are medians of five runs. [`results/tables.md`](results/tables.md) has every variant at every N in every environment, and [`results/summary.json`](results/summary.json) has the same figures as data. The 1-minute load average stayed between 1.9 and 7.8; its peaks come right after 16-thread units, whose own threads raise it. A brief single-core job ran for about 10 s at 11:26–11:28 UTC, overlapping the two single-threaded units of `plonky3-multi-r2-p100-d4` at N = 20. Their runs spread 1.7% and 2.5%, in line with neighbouring units, and the Node median is within 0.4% of the Chromium unit that followed.
+All times are medians of five runs. [`results/tables.md`](results/tables.md) has every variant at every N in every environment, and [`results/summary.json`](results/summary.json) has the same figures as data. The 1-minute load average stayed between 1.9 and 7.8; its peaks come right after 16-thread units, whose own threads raise it. A brief single-core job ran for about 10 s at 11:26–11:28 UTC on 2026-12-07, overlapping the two single-threaded units of `plonky3-multi-r2-p100-d4` at N = 20. Their runs spread 1.7% and 2.5%, in line with neighbouring units, and the Node median is within 0.4% of the Chromium unit that followed.
 
 ### N = 20, single-threaded in headless Chromium
 
@@ -93,7 +93,7 @@ Profile 128 unless noted. Prover time is witness plus proving; memory is the WAS
 
 Everything else is within budget. spartan-whir is closest: its prover takes 2.4 s, but the whole call, including R1CS construction and key setup, takes 4.8 s.
 
-**Profile 100.** The proof sizes fall to 1.60 MB (`uni-stark`, rate 1/4), 166 KB (Flock chain, rate 1/2), 1.02 MB (keccacheck) and 455 KB (ProveKit, native only), Prover times change little: `uni-stark` is about 18% faster, the others within 3%.
+**Profile 100.** The proof sizes fall to 1.60 MB (`uni-stark`, rate 1/4), 166 KB (Flock chain, rate 1/2), 1.02 MB (keccacheck) and 455 KB (ProveKit, native only). Prover times change little: `uni-stark` is about 18% faster, the others within 3%.
 
 ### Committed witness, for experiment 03
 
