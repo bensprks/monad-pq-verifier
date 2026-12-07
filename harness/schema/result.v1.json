@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "monad-pq-verifier/result/v1",
+  "title": "Result record",
+  "description": "One candidate proving one workload at one security profile. harness/results.py is the reference validator; keep the two in step.",
+  "type": "object",
+  "required": ["schema", "kind", "experiment", "candidate", "workload", "status", "zk", "security"],
+  "properties": {
+    "schema": {"const": "monad-pq-verifier/result/v1"},
+    "kind": {"enum": ["candidate", "calibration"]},
+    "experiment": {"type": "string", "minLength": 1, "description": "Folder name, e.g. 03-whir-baseline"},
+    "candidate": {"type": "string", "minLength": 1, "description": "Design under test, e.g. whir-kb5-d32-pow20"},
+    "workload": {"type": "string", "minLength": 1, "description": "Pinned statement, e.g. keccak-x20"},
+    "status": {"enum": ["measured", "partial", "projected"]},
+    "zk": {"enum": ["zk", "none", "n/a"]},
+    "security": {
+      "type": "object",
+      "required": ["profile", "classical_bits_proven", "quantum_bits", "conjectures", "assumptions"],
+      "properties": {
+        "profile": {"enum": ["100", "128", null]},
+        "classical_bits_proven": {"type": ["number", "null"]},
+        "quantum_bits": {"type": ["number", "null"]},
+        "quantum_model": {"type": ["string", "null"], "description": "Required when quantum_bits is set, e.g. 'QROM, Chiesa-Manohar-Spooner 2019'"},
+        "conjectures": {"type": "array", "items": {"type": "string"}, "description": "Must be empty to qualify"},
+        "assumptions": {"type": "array", "items": {"type": "string"}},
+        "field": {"type": ["string", "null"]},
+        "hash": {"type": ["string", "null"]},
+        "digest_bytes": {"type": ["integer", "null"]},
+        "grinding_bits": {"type": ["integer", "null"]}
+      }
+    },
+    "monad": {
+      "type": ["object", "null"],
+      "required": ["calldata_bytes", "gas_used", "charged_gas", "runtime_bytes"],
+      "properties": {
+        "proof_bytes": {"type": ["integer", "null"]},
+        "calldata_bytes": {"type": "integer"},
+        "gas_used": {"type": "integer"},
+        "charged_gas": {"type": "integer"},
+        "execution_gas": {"type": ["integer", "null"]},
+        "gas_spread": {"type": ["integer", "null"]},
+        "runtime_bytes": {"type": "integer"},
+        "deploy_gas": {"type": ["integer", "null"]},
+        "mutations": {"type": ["string", "null"], "description": "rejected/tried, e.g. 32/32"}
+      }
+    },
+    "prover": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["env"],
+        "properties": {
+          "env": {"type": "string", "description": "native-4t, wasm-chromium-1t, ..."},
+          "time_ms_median": {"type": ["number", "null"]},
+          "time_ms_p95": {"type": ["number", "null"]},
+          "peak_rss_bytes": {"type": ["number", "null"]},
+          "grinding_ms": {"type": ["number", "null"]},
+          "cold_download_bytes": {"type": ["integer", "null"]},
+          "cold_download_gzip_bytes": {"type": ["integer", "null"]},
+          "includes_witness_generation": {"type": ["boolean", "null"]}
+        }
+      }
+    },
+    "notes": {"type": "string"},
+    "sources": {"type": "array", "items": {"type": "string"}, "description": "Raw measurement files this record summarises, relative to the experiment folder"}
+  }
+}

@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.9.0
+      - name: Unit tests
+        run: python3 -I -m unittest discover -s tests -v
+      - name: Result records valid and README table current
+        run: python3 -I harness/compare.py --check
+      - name: Harness self-test on local Monad and Ethereum
+        run: python3 -I harness/selftest.py

@@ -1,0 +1,25 @@
+# Experiments
+
+One folder and one pull request per experiment, numbered in the order they were started: `experiments/01-monad-cost-model/`, `experiments/02-field-kernels/`, …
+
+Copy [`_template/`](_template/) to start one.
+
+## What a finished experiment contains
+
+- **`README.md`.** The question, the hypothesis, the method, the results and the verdict, in that order. Start with the verdict in one or two sentences. Say what was not measured.
+- **`run.sh` (or equivalent).** It reproduces every number from a clean checkout. Pin every external dependency to a commit, and clone into a scratch directory, not into this repository.
+- **`results/`.**
+  - The raw output of the harness, from `harness/measure_onchain.py` and `harness/measure_prover.py`.
+  - One `*.result.json` record per candidate, workload and profile (see [docs/metrics.md](../docs/metrics.md#result-records)).
+  - Calibration-only experiments set `"kind": "calibration"`.
+- **Updated [`docs/claims.md`](../docs/claims.md).** Add any external figure the experiment relied on, confirmed or refuted.
+- **Updated README table.** Run `python3 harness/compare.py --write`.
+
+## Reviewing an experiment
+
+A reviewer should be able to answer yes to each of these:
+
+- Does `run.sh` reproduce the numbers?
+- Is every security figure derived in the README, not asserted?
+- Do mutated proofs fail?
+- Are projections labelled `"status": "projected"` and kept out of qualification?

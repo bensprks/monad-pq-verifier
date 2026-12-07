@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# Build output and scratch clones stay out of the repository.
+target/
+out/
+cache/
+node_modules/
+scratch/
+pkg/
