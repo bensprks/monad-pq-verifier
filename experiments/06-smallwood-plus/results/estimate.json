@@ -1,0 +1,101 @@
+{
+ "status": "estimate",
+ "kill_gas": 6000000,
+ "proof_bytes": {
+  "qp-withdraw-v0": {
+   "linear": 26636,
+   "a + b·√n": 35361,
+   "power law": 40663
+  },
+  "qp-withdraw-v0, curated-set variant": {
+   "linear": 33909,
+   "a + b·√n": 43000,
+   "power law": 47713
+  }
+ },
+ "qp_calldata": {
+  "workload": "qp-withdraw-v0",
+  "proof_bytes": 35361,
+  "floor_gas": 1431283,
+  "standard_gas": 564113
+ },
+ "verifier": [
+  {
+   "scenario": "GKR wiring, floor",
+   "field": "GF(2^128)",
+   "multiplications": 185784,
+   "execution_gas": 119226882,
+   "charged_gas": 119811995,
+   "times_kill_gas": 20.0
+  },
+  {
+   "scenario": "GKR wiring, Longfellow-style layout",
+   "field": "GF(2^128)",
+   "multiplications": 1486272,
+   "execution_gas": 953815056,
+   "charged_gas": 954400169,
+   "times_kill_gas": 159.1
+  },
+  {
+   "scenario": "R1CS matrices, floor",
+   "field": "GF(2^128)",
+   "multiplications": 180735,
+   "execution_gas": 115986686,
+   "charged_gas": 116571800,
+   "times_kill_gas": 19.4
+  },
+  {
+   "scenario": "GKR wiring, floor, prime-field circuit",
+   "field": "254- or 191-bit prime",
+   "multiplications": 743136,
+   "execution_gas": 15420072,
+   "charged_gas": 16005185,
+   "times_kill_gas": 2.7
+  }
+ ],
+ "max_gas_per_mul_for_floor_to_fit": 29.1,
+ "passport_sha256_floor": {
+  "multiplications": 66944,
+  "execution_gas": 42961312,
+  "field": "GF(2^128)"
+ },
+ "inputs": {
+  "size_anchors": [
+   [
+    1,
+    18000
+   ],
+   [
+    100,
+    63000
+   ]
+  ],
+  "workloads": [
+   [
+    "qp-withdraw-v0",
+    20
+   ],
+   [
+    "qp-withdraw-v0, curated-set variant",
+    36
+   ]
+  ],
+  "mul_gas": {
+   "GF(2^128)": 641.75,
+   "254- or 191-bit prime": 20.75
+  },
+  "nonzero_share": 0.99609375,
+  "keccak": {
+   "rounds": 24,
+   "state_bits": 1600,
+   "parity_bits": 320,
+   "prime_products_per_round": 6400,
+   "prime_layers_per_round": 4
+  },
+  "sha256": {
+   "rounds": 64,
+   "state_bits": 256,
+   "ands_per_round": 281
+  }
+ }
+}
