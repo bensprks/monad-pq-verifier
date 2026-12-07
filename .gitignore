@@ -2,13 +2,11 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# Build output and scratch clones stay out of the repository.
-target/
+# Build artifacts
 out/
 cache/
+broadcast/
+target/
+pkg/
 node_modules/
 scratch/
-pkg/
-
-# Raw per-transaction harness output; each experiment's run.sh regenerates it.
-experiments/*/results/raw/
