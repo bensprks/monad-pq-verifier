@@ -1,0 +1,6 @@
+[package]
+name = "keccak_xn"
+type = "lib"
+authors = [""]
+
+[dependencies]
