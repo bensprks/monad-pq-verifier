@@ -84,4 +84,4 @@ halmos --contract KoalaBear5SymbolicTest
 
 ## License
 
-[MIT](LICENSE) — provided as-is, without warranty or liability.
+[MIT](LICENSE)
