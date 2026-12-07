@@ -53,6 +53,8 @@ The assumptions:
 
 The same arithmetic gives 99.3 bits at the `100` floor with 200-bit digests. With 256-bit digests the collision term is negligible there, and the figure is 100.0 bits.
 
+Other conventions give slightly different figures for the same bound. For example, using the exact birthday term t²/2^(d+1) and asking when the attacker's success probability reaches 1/2 gives u + u²/2 = 1/2, so u = √2 − 1 and λ ≈ 126.7 bits. This repository reads every bound at success probability 1, as above, so that classical and quantum figures compare like for like.
+
 ## What every candidate must state
 
 1. **Field.** The base field and extension used for each profile, with the extension's size in bits.
