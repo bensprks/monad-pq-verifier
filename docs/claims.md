@@ -1,6 +1,6 @@
 # Claims ledger
 
-Every external figure an experiment relies on, with its primary source and status. The starting list is the research memo that launched this repository, which ran nothing itself.
+Every external figure an experiment relies on, with its primary source and status. The first entries came from an unpublished survey of transparent proof systems that motivated this repository. Its figures were not measured, so each one is checked here against primary sources before anything relies on it.
 
 **Status:**
 - **verified**: the source says it.
@@ -13,7 +13,7 @@ First checked 2026-12-07 by reading the sources: repositories, ePrint abstracts,
 
 ## Proof systems and verifiers
 
-| Claim in the memo | Status | What the source says | Source |
+| Claim | Status | What the source says | Source |
 |---|---|---|---|
 | Standalone 2^22 KoalaBear-quintic WHIR verifies for 2.97M gas (2.08M execution), 54.7 KB, 35.7 KB code | verified, but not on Monad | 2,972,399 tx gas; 2,081,471 execution; 54,660 B calldata; 35,671 B runtime. Measured on anvil with Prague rules. "pow28" is a label; per-round grinding is 22–27 bits. | [ethereum/sol-whir-p3](https://github.com/ethereum/sol-whir-p3) |
 | That verifier masks Merkle digests to ~80 bits | verified | `EFFECTIVE_DIGEST_BYTES = 20` (160-bit digests), `merkle_security_bits: 80`. It fails both of our profiles until re-measured with 32-byte digests. | sol-whir-p3 `src/merkle/MerkleVerifier.sol` and its generated config |
@@ -29,7 +29,7 @@ First checked 2026-12-07 by reading the sources: repositories, ePrint abstracts,
 | ProveKit: Noir → R1CS → Spartan–WHIR; fits the 4 GB laptop budget | partly | **Field:** BN254 scalar field. **Hash:** selectable, default Skyscraper, Keccak available. **ZK:** hiding witness commitment. **Memory:** mmap allocator. **On chain:** only through a gnark Groth16 wrapper, which is not post-quantum. **WASM:** cross-verification noted as failing. **Benchmarks:** none published. | [worldfnd/provekit](https://github.com/worldfnd/provekit) |
 | Stwo Solidity verifier: ~20M gas for a 46-column withdrawal | partly, not comparable | UPD's Circle-STARK verifier docs give "~20M" for a 46-column withdrawal. Their own test logs 17,183,996 gas. The parameters are toy ones: 64 rows, blowup 2, 3 FRI queries, 10 bits of grinding. That is far below 100 bits of soundness, and the stated ~100 bits is conjectured. A verifier at our profiles would cost far more. | [upd.io Circle-STARK verifier](https://upd.io/docs/privacy/circle-stark-verifier) |
 | An extension-field MAC precompile cuts WHIR verification ~23% (~1.32M gas) | partly | 5,646,080 → 4,328,805 gas, but for all experimental extension-field precompiles together, against an older software baseline. Only EXT8_MUL and EXT8_SQUARE beat software after call overhead. EIP-7885 (NTT) is a draft. | [ethresear.ch post](https://ethresear.ch/t/evm-verification-of-whir-over-a-31-bit-field/24902), sol-whir-p3 `docs/precompile-experiment.md` |
-| Classic Spartan + SPARK lands at 155–210 KB and 10.5–13.5M gas; stacked Spartan-LC at 78–96 KB and 4.3–5.5M | unsourced | The memo's own projection; no implementation exists to measure. | — |
+| Classic Spartan + SPARK lands at 155–210 KB and 10.5–13.5M gas; stacked Spartan-LC at 78–96 KB and 4.3–5.5M | unsourced | A projection in the survey; no implementation exists to measure. | — |
 | A 4-ary Keccak tree hashes a node in one permutation | verified (arithmetic) | 4 × 32 B = 128 B fits Keccak-256's 136-byte rate with padding. Quantum Pools PR #1 already has a 4-ary sketch. | Keccak spec; quantum-pools PR #1 |
 | Plonky3 has multi-table STARK, GKR, WHIR and Flock crates | verified | Plonky3's top level includes `multi-stark`, `gkr`, `whir`, `flock`, `zk-codes`, `sumcheck`, `keccak-air` and `binary-pcs`. | [Plonky3/Plonky3](https://github.com/Plonky3/Plonky3) |
 | At 128 proven bits, KoalaBear degree 5 (155 bits) and Goldilocks degree 2 (128 bits) fall short, while degree 6 or 8, Goldilocks degree 3, or a ~192-bit prime suffice | to verify | From a review of #1. The loss grows with domain size, so a ~192-bit prime may be borderline at 2^24. Experiment 02 computes it. | — |
@@ -52,10 +52,10 @@ All verified in the client source as well as the docs, and measured on anvil's `
 | Memory expansion costs words/2, capped at 8 MB per transaction | verified, measured | MIP-3, active from `MONAD_NINE`: `memory_cost = word_count >> 1`; "8 MB transaction peak memory limit". | `category/vm/runtime/types.hpp`; [Monad opcode pricing](https://docs.monad.xyz/developer-essentials/opcode-pricing) |
 | 128 KB code limit, 256 KB initcode | verified, measured | `MAX_CODE_SIZE_MONAD_TWO = 128 * 1024`, initcode twice that from `MONAD_FOUR`. A 128 KiB verifier with nonzero code deploys for 28,387,274 gas, under the 30M cap. | `category/vm/evm/traits.hpp` |
 | 30M gas per transaction | verified, measured | `TFM_MAX_GAS_LIMIT = 30_000_000`. EIP-7825 (2^24) not adopted. | monad-bft `monad-eth-block-policy/src/validation.rs` |
-| EIP-7623 calldata floor (10/40) applies; EIP-7976 (64/64) would raise it | verified, measured | The floor applies (selftest). MIP-15 explicitly does not adopt EIP-7976, so the memo's "trap 3" does not apply to Monad today. EIP-7976 is scheduled for Ethereum's Glamsterdam. | [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976), [monad-xyz/MIPs](https://github.com/monad-xyz/MIPs) |
+| EIP-7623 calldata floor (10/40) applies; EIP-7976 (64/64) would raise it | verified, measured | The floor applies (selftest). MIP-15 explicitly does not adopt EIP-7976, so its higher floor does not apply to Monad today. EIP-7976 is scheduled for Ethereum's Glamsterdam. | [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976), [monad-xyz/MIPs](https://github.com/monad-xyz/MIPs) |
 | Precompile repricing: ecMul and ecPairing 5×, blake2f 2× | verified, measured | Pricing factors: ecrecover 2×, ecAdd 2×, ecMul 5×, ecPairing 5×, blake2f 2×, KZG point evaluation 4×. | `category/execution/monad/monad_precompiles_gas_cost_impl.cpp` |
 | Cold account 10,100, cold storage 8,100 | verified, measured | `cold_account_cost() = 10000`, `cold_storage_cost() = 8000` on top of the 100 warm charge. | `category/vm/evm/traits.hpp` |
-| MIP-8: storage warms in 128-slot pages | verified, measured | Final, active from `MONAD_TEN` (mainnet since 2026-09-02). A fresh SSTORE costs 27,900 on a cold page and 17,100 on a page already touched, so the memo's 27,900 per fresh nullifier holds. | `traits.hpp`, `monad_mainnet.cpp`, MIPs repo |
+| MIP-8: storage warms in 128-slot pages | verified, measured | Final, active from `MONAD_TEN` (mainnet since 2026-09-02). A fresh SSTORE costs 27,900 on a cold page and 17,100 on a page already touched, so a fresh nullifier costs 27,900 when it lands on a cold page. | `traits.hpp`, `monad_mainnet.cpp`, MIPs repo |
 | P-256 verification precompile at 0x0100 | verified, measured | EIP-7951 active from `MONAD_FOUR`; 6,900 gas. | `traits.hpp` |
 | MIP-24 (SLH-DSA precompile) and MIP-25 (0x1000–0x1fff reserved for Monad precompiles) | verified, both drafts | MIP-24: SLH-DSA-SHA2-128s at 0x1002, 36,000 gas. | [monad-xyz/MIPs](https://github.com/monad-xyz/MIPs/tree/main/MIPs) |
 

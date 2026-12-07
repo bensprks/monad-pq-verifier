@@ -1,9 +1,10 @@
 """Result records: the one summary format every experiment writes.
 
 A record describes one candidate design proving one workload at one security
-profile. Experiments keep their raw measurements next to it and list them in
-`sources`. docs/metrics.md defines each field; schema/result.v1.json mirrors
-this validator for other tools.
+profile. Experiments list the measurement files it summarises in `sources`;
+raw per-transaction output lives in results/raw/, which run.sh regenerates.
+docs/metrics.md defines each field; schema/result.v1.json mirrors this
+validator for other tools.
 """
 
 from __future__ import annotations
