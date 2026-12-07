@@ -1,6 +1,6 @@
 # 04 · Keccak in the circuit
 
-**Verdict.** Keccak in a KoalaBear AIR or R1CS commits 2^21 field elements at N = 20 (2^23 at N = 64), and that is the witness experiment 03 has to open. Every approach but ProveKit proves N = 20 within the 5 s browser budget, but only Plonky3's `uni-stark` is also zero-knowledge at 128 proven bits (0.54 s, with a 1.6 MB FRI proof); without ZK, `multi-stark` with WHIR gives 373 KB in 1.2 s and Flock 95 KB in 0.96 s.
+**Verdict.** Keccak in a KoalaBear AIR or R1CS commits 2^21 field elements at N = 20 (2^23 at N = 64), and that is the witness experiment 03 has to open. Every approach but ProveKit proves N = 20 on a single browser thread within the 10 s target, and within the 5 s stretch goal. Only Plonky3's `uni-stark` is also zero-knowledge at 128 proven bits (0.54 s, with a 1.6 MB FRI proof); without ZK, `multi-stark` with WHIR gives 373 KB in 1.2 s and Flock 98 KB in 0.96 s.
 
 ## Question
 
@@ -10,7 +10,9 @@ What is the cheapest way to prove [`keccak-xN`](../../workloads/keccak-xN.md) (N
 
 The roadmap expected the wide Keccak AIR to be fast but large (Quantum Pools measured 0.7–3 MB under FRI), and a GKR circuit that commits only input and output states to shrink the committed witness by one or two orders of magnitude. Flock is the reference for what a binary-field prover does without ZK.
 
-**Stop:** an approach over 5 s in the browser at N = 20 is dropped.
+**Browser target and stop rule.** The browser target is at most 10 s on an M3-class laptop, with 5 s as a stretch goal ([charter decision 6](../../docs/charter.md#decisions)). WASM SIMD and Web Workers are allowed, so multi-threaded Chromium is the primary environment and the single-threaded time is logged as the fallback ([metrics](../../docs/metrics.md#on-the-client)). An approach over the 10 s target in the browser at N = 20 is dropped.
+
+This experiment was planned against a 5 s limit and measured only the single-threaded fallback. Every approach that is kept meets the target, and the stretch goal, on that one thread.
 
 ## Method
 
@@ -37,7 +39,7 @@ Every prover takes its witness from [`common/keccak-xn`](common/keccak-xn) (seed
 
 The Plonky3 `gkr` crate at this revision is a product-tree GKR (grand products for lookups and permutation arguments). It has no layered-circuit GKR that could carry Keccak, so keccacheck is the only GKR approach measured.
 
-**Security settings.** Every configuration is sized for the profile in the proven regime (Johnson bound or unique decoding), with 256-bit Keccak digests wherever the approach allows. Where an upstream default relies on a conjecture, that default is replaced and the report says so. Field and extension per profile:
+**Security settings.** Every configuration is sized for the profile in the proven regime (Johnson bound or unique decoding), with 256-bit Keccak digests wherever the approach allows. The Johnson-regime bounds rest on BCHKS25 ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)) and DKT26 ([ePrint 2026/2056](https://eprint.iacr.org/2026/2056)), which count as proven ([security](../../docs/security.md#proven)). Profile 128 means at least 128 bits of proven IOP soundness; the Fiat–Shamir-compiled figure is given alongside it ([Security](#security)). Where an upstream default relies on a conjecture, that default is replaced and the report says so. Field and extension per profile:
 - Plonky3: KoalaBear, degree 8 (247 bits) at 128 and degree 4 (123 bits) at 100.
 - Flock: GF(2^64), challenges in GF(2^192).
 - keccacheck and ProveKit: BN254 Fr.
@@ -49,7 +51,7 @@ Each report carries its soundness derivation. [Security](#security) summarises t
 
 **Measurements.** [`bench.py`](bench.py) runs everything strictly one at a time on an Apple M3 Max (16 cores, 48 GB, macOS 27.2), on AC power with nothing else heavy running:
 - **Environments.** `native-16t`, `native-1t` and `wasm-node-1t` for every N, plus `wasm-chromium-1t` at N = 20 (and at N = 128 for Flock batch, to compare with Quantum Pools).
-- **Runs.** Each environment gets five runs after one warm-up. Every run is a fresh process or a fresh browser page.
+- **Runs.** Each environment gets five runs after one warm-up. The exception is ProveKit in WASM (Node and Chromium): two runs and no warm-up, since each run takes about 40 s. Every run is a fresh process or a fresh browser page.
 - **Prover time.** Witness generation plus proving, including proof serialization, from the prover's own clock. Circuit construction and key setup are excluded, since they happen once per N. The end-to-end time is recorded too: the whole process natively (`process_wall_ms`) and the whole exported call in WASM (`call_wall_ms`).
 - **Memory.** Native is peak RSS from `/usr/bin/time -l`. WASM is the module's linear-memory high-water mark: linear memory only grows, so its final size is the peak.
 - **Proof bytes.** The serialized proof alone, without public inputs.
@@ -66,11 +68,11 @@ Each report carries its soundness derivation. [Security](#security) summarises t
 
 ## Results
 
-All times are medians of five runs. [`results/tables.md`](results/tables.md) has every variant at every N in every environment, and [`results/summary.json`](results/summary.json) has the same figures as data. The 1-minute load average stayed between 1.9 and 7.8; its peaks come right after 16-thread units, whose own threads raise it. A brief single-core job ran for about 10 s at 11:26–11:28 UTC on 2026-12-07, overlapping the two single-threaded units of `plonky3-multi-r2-p100-d4` at N = 20. Their runs spread 1.7% and 2.5%, in line with neighbouring units, and the Node median is within 0.4% of the Chromium unit that followed.
+All times are medians of five runs, or of two for ProveKit in WASM. [`results/tables.md`](results/tables.md) has every variant at every N in every environment, and [`results/summary.json`](results/summary.json) has the same figures as data. Flock's units were re-timed at commit `ffc24d9`, once its bound counted the digest's collision term (see [Flock](#flock-not-zk)); every other unit ran at `2d97647`. The 1-minute load average stayed between 1.9 and 7.8; its peaks come right after 16-thread units, whose own threads raise it. A brief single-core job ran for about 10 s at 11:26–11:28 UTC on 2026-12-07, overlapping the two single-threaded units of `plonky3-multi-r2-p100-d4` at N = 20. Their runs spread 1.7% and 2.5%, in line with neighbouring units, and the Node median is within 0.4% of the Chromium unit that followed.
 
 ### N = 20, single-threaded in headless Chromium
 
-Profile 128 unless noted. Prover time is witness plus proving; memory is the WASM module's peak.
+Profile 128 unless noted. Proven bits are interactive figures. The Fiat–Shamir figure is 127.3 bits for a 128-bit IOP and 128.0 for `multi-stark` and Flock ([Security](#security)). Prover time is witness plus proving; memory is the WASM module's peak.
 
 | Approach (variant) | Statement | ZK | Proven bits | Committed witness | Proof | Prover time | WASM memory | Native, 16 threads |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -78,8 +80,8 @@ Profile 128 unless noted. Prover time is witness plus proving; memory is the WAS
 | Plonky3 `uni-stark`, rate 1/2 (`plonky3-uni-r2`) | C1–C5 | yes | 128 | 2^21.4 × 31 bit | 3.01 MB | 0.53 s | 88 MiB | 41 ms |
 | Plonky3 `multi-stark`, rate 1/2 (`plonky3-multi-r2`) | C1–C5 | no | 128.0 | 2^21 × 31 bit | 373 KB | 1.19 s | 139 MiB | 96 ms |
 | Plonky3 `multi-stark`, rate 1/4 (`plonky3-multi-r4`) | C1–C5 | no | 128.0 | 2^21 × 31 bit | 300 KB | 1.65 s | 237 MiB | 133 ms |
-| Flock, whole chain, rate 1/8 (`flock-chain-r8`) | C1–C5 | no | 128.3 | 2^14 × 64 bit | 95 KB | 0.96 s | 294 MiB | 70 ms |
-| Flock, 32 independent permutations, rate 1/8 (`flock-batch-r8`) | C1 only | no | 128.3 | 2^15 × 64 bit | 93 KB | 0.18 s | 22 MiB | 11 ms |
+| Flock, whole chain, rate 1/8 (`flock-chain-r8`) | C1–C5 | no | 128.0 | 2^14 × 64 bit | 98 KB | 0.96 s | 294 MiB | 70 ms |
+| Flock, 32 independent permutations, rate 1/8 (`flock-batch-r8`) | C1 only | no | 128.0 | 2^15 × 64 bit | 96 KB | 0.23 s | 22 MiB | 15 ms |
 | spartan-whir, profile 100 (`spartan-whir-p100`) | C1–C5 | no | 100 | 2^21 × 31 bit | 110 KB | 2.37 s | 1,419 MiB | 248 ms |
 | spartan-whir, best effort at 128 (`spartan-whir-p128`) | C1–C5 | no | 119 | 2^21 × 31 bit | 131 KB | 2.41 s | 1,419 MiB | 252 ms |
 | spartan-whir, full ZK, profile 100 (`spartan-whir-zk-p100`) | C1–C5 | yes | 100 | 2^21 × 31 bit | 884 KB | 2.80 s | 1,492 MiB | 285 ms |
@@ -87,13 +89,19 @@ Profile 128 unless noted. Prover time is witness plus proving; memory is the WAS
 | ProveKit (`provekit`) | C1–C5 | partial | 128 | 2^22 × 254 bit | 589 KB | **39.1 s** | 2,376 MiB | 1.47 s |
 | Plonky3 `multi-stark`, profile 100, degree 4 (`plonky3-multi-r2-p100-d4`) | C1–C5 | no | 100.2 | 2^21 × 31 bit | 215 KB | **26.7 s** | 96 MiB | 1.11 s |
 
-**Stop rule.** Two configurations are over 5 s and dropped:
-- **ProveKit**, at 39.1 s. Its browser build is also a 47 MB gzipped download (the N = 20 proving key is embedded) and needs 2.4 GB of memory.
+**Against the browser target.** These are single-threaded figures without SIMD, the fallback. Two configurations are over 10 s and dropped:
+- **ProveKit**, at 39.1 s, four times the target. Its browser build is also a 47 MB gzipped download (the N = 20 proving key is embedded), and it needs 2.4 GB of the 4 GiB wasm32 can address. Multi-threaded WASM was not measured; natively, 16 threads prove 5.1 times faster than one.
 - **Plonky3 `multi-stark` at profile 100 with the degree-4 field**, at 26.7 s. The 123-bit field forces 24 bits of grinding per WHIR round. With the degree-8 field, profile 100 needs only the 16 bits used at 128 and proves natively in 93 ms; that is the setting to use.
 
-Everything else is within budget. spartan-whir is closest: its prover takes 2.4 s, but the whole call, including R1CS construction and key setup, takes 4.8 s.
+Everything else is within the 10 s target and the 5 s stretch goal on one thread. spartan-whir is closest: its prover takes 2.4 s, but the whole call, including R1CS construction and key setup, takes 4.8 s.
 
-**Profile 100.** The proof sizes fall to 1.60 MB (`uni-stark`, rate 1/4), 166 KB (Flock chain, rate 1/2), 1.02 MB (keccacheck) and 455 KB (ProveKit, native only). Prover times change little: `uni-stark` is about 18% faster, the others within 3%.
+**Profile 100.** The proof sizes fall to 1.60 MB (`uni-stark`, rate 1/4), 166 KB (Flock chain, rate 1/2), 1.02 MB (keccacheck) and 455 KB (ProveKit, native only). Prover times change little: `uni-stark` is about 18% faster, the others within 6%.
+
+**Where `multi-stark`'s proof goes.** At rate 1/4 and N = 20, the 300 KB proof is a 253 KB main opening, a 45 KB preprocessed opening and a 1.2 KB zerocheck sumcheck. Two parts are avoidable, 137 KB together, or 46% of the proof:
+- **The preprocessed opening, 45 KB** (52 KB at rate 1/2). The three fixed columns (`chain`, `active`, `root`) get a WHIR opening of their own. They depend only on N, so they could be batched into the main opening or evaluated by the verifier.
+- **The column evaluations, 92 KB of the main opening**, the same at every rate and N. The prover sends every column's value at the sumcheck point, 2,637 at the current row and 228 at the next, each in the degree-8 extension. This grows with the AIR's width, so a narrower Keccak AIR would shrink it.
+
+The remaining 162 KB is WHIR's own transcript: queries, Merkle paths and sumcheck rounds. The split of the main opening comes from one later run of the same prover; proof sizes here are deterministic.
 
 ### Committed witness, for experiment 03
 
@@ -112,32 +120,41 @@ The hypothesis holds only in part. Committing just the input states (keccacheck)
 
 ### N = 64
 
-Single-threaded WASM in Node, prover time: `uni-stark` 2.0–2.1 s, Flock chain 3.4–3.9 s, `multi-stark` 4.7 s (rate 1/2) and 6.8 s (rate 1/4), keccacheck 6.2 s. spartan-whir was not run in WASM at N = 64: it needs about 8.7 GiB natively, past wasm32's 4 GiB. ProveKit takes 30 s natively on one thread and 10.5 GiB.
+Single-threaded WASM in Node, prover time: `uni-stark` 2.0–2.1 s, Flock chain 3.5–3.6 s, `multi-stark` 4.7 s (rate 1/2) and 6.8 s (rate 1/4), keccacheck 6.2 s. All are within the 10 s target on one thread; `multi-stark` at rate 1/4 and keccacheck miss the 5 s stretch goal. spartan-whir was not run in WASM at N = 64: it needs about 8.7 GiB natively, past wasm32's 4 GiB. ProveKit takes 30 s natively on one thread and 10.5 GiB.
 
 ### Quantum Pools baselines
 
 - **Wide AIR under FRI, 0.7–3 MB: reproduced.** `uni-stark` with hiding FRI at 128 proven bits gives 1.63 MB at rate 1/4 and 3.01 MB at rate 1/2 for N = 20.
-- **Flock, 128 permutations in 0.40 s in a browser, 101 KB: time reproduced, size not at 128 bits.** 128 independent permutations take 0.31 s at rate 1/2 and 0.33 s at rate 1/8 in Chromium. At 128 proven bits the proofs are 261 KB and 120 KB.
+- **Flock, 128 permutations in 0.40 s in a browser, 101 KB: time reproduced, size not at 128 bits.** 128 independent permutations take 0.32 s at rate 1/2 and 0.36 s at rate 1/8 in Chromium. At 128 proven bits the proofs are 271 KB and 123 KB.
 
 ### Recommendation
 
 - **For 03: size the sweep for 2^21–2^23 KoalaBear elements per Keccak block.** That is the AIR and R1CS witness for 16 to 64 chained permutations, before the rest of the withdrawal is added. At that size a lower rate is costly in the browser: `multi-stark` at rate 1/4 takes 1.4 times as long as at rate 1/2 for a proof 20% smaller.
-- **For 05: carry Keccak as an AIR in the multivariate prover, with one WHIR commitment.** `multi-stark` proves the full statement at 128 proven bits in 1.2 s at N = 20 and 4.7 s at N = 64 on one browser thread, in under 1 GB. Its gap is ZK. Plonky3 has HVZK WHIR ([Plonky3#1767](https://github.com/Plonky3/Plonky3/pull/1767)), but `multi-stark` does not use it at this revision. `uni-stark` shows that hiding this AIR costs little prover time; under FRI it costs proof size.
+- **For 05: carry Keccak as an AIR in the multivariate prover, with one WHIR commitment.** `multi-stark` proves the full statement at 128 proven bits in 1.2 s at N = 20 and 4.7 s at N = 64 on one browser thread, in under 1 GB. Its gap is ZK. Plonky3 has HVZK WHIR ([Plonky3#1767](https://github.com/Plonky3/Plonky3/pull/1767)), but `multi-stark` does not use it at this revision; hiding WHIR is the roadmap's experiment 11. `uni-stark` shows that hiding this AIR costs little prover time. Under FRI it costs proof size, because every query opens all 2,637 columns; a narrow Keccak AIR is the roadmap's experiment 10.
 - **R1CS with spartan-whir is the smaller-proof alternative, with limits.** It gives 110 KB at 100 bits, but takes twice the time and ten times the memory of `multi-stark`, cannot reach 128 bits at this revision, and its full ZK multiplies the proof eight-fold.
-- **ProveKit is out for `keccak-xN` in the browser.** It takes 39 s and a 47 MB download. Natively it proves N = 20 in 1.5 s, which matters for Passport (08).
-- **A binary field is worth pursuing only through 07.** Flock commits 62 times fewer bits and proves the chain in 95 KB, but it has no ZK, and its verifier cost on Monad depends on 02's GF(2^128) result.
-- **No GKR for Keccak can be built on yet.** keccacheck is not counted as sound, and Plonky3's `gkr` crate cannot express Keccak.
+- **ProveKit is out.** In the browser it takes 39 s and a 47 MB download, and it proves over BN254's scalar field, which is no longer a candidate field ([charter decision 11](../../docs/charter.md#decisions)). Natively it proves N = 20 in 1.5 s.
+- **A binary field is worth pursuing only through 07.** Flock commits 62 times fewer bits and proves the chain in 98 KB, but it has no ZK. Experiment 07 asks whether GF(2^192) arithmetic on lookup tables makes a binary-field verifier affordable on Monad, and whether a zero-knowledge binary-field PCS exists.
+- **No GKR for Keccak can be built on yet.** keccacheck is not counted as sound and works over BN254's scalar field, and Plonky3's `gkr` crate cannot express Keccak.
 
 ## Security
 
-**Classical bits** are the interactive figures: round by round, before the attacker's hash-query budget, grinding included. Experiment 03 derives the Fiat–Shamir compilation (Chiesa–Yogev, (t + k)·ε_rbr + 3.5t²/2^λ). That derivation caps any argument with 256-bit digests at about 127.1 bits once compiled, so a 128-bit IOP compiles to about 126.7. This applies to every 256-bit-hash approach here alike. We report the IOP figure, as 03 does.
+**Profile 128** means at least 128 bits of proven IOP soundness, round by round, with 256-bit Keccak digests ([charter decision 10](../../docs/charter.md#decisions)). "Proven" includes BCHKS25 and DKT26 ([security](../../docs/security.md#proven)). Plonky3 counts with DKT26's line-MCA bound and, for FRI, BCHKS25's list-decoding agreement; spartan-whir and ProveKit use BCHKS25's proximity gap.
+
+**Classical bits** are the interactive figures: round by round, grinding included, before the attacker's hash-query budget. `multi-stark` and Flock also add the digest's 2^−128 collision term to their union bound, which keeps them just under 128 (see [`multi-stark`](#plonky3-multi-stark-whir-not-zk)).
+
+**The Fiat–Shamir figure** follows [security](../../docs/security.md#the-fiatshamir-figure). The BCS bound t·ε + t²/2^d, with its constants taken as 1, is read at success probability 1. Here ε is the IOP's round-by-round error without any collision term, since the bound carries its own. With 256-bit digests:
+- a 128-bit IOP (`uni-stark`) gives 127.3 bits;
+- an IOP of about 133 bits (`multi-stark` and Flock) gives 128.0, the digest's cap;
+- at profile 100 the collision term is negligible, and the figure is 100.0.
+
+With Chiesa–Yogev's constants, (t + k)·ε + 3.5t²/2^d, experiment 03 gets about 126.7 bits for a 128-bit IOP.
 
 **Quantum bits** use experiment 03's reading of Chiesa–Manohar–Spooner Theorem 8.6(1), with its constants, 6(t²ε + 4t³/2^λ): quantum bits ≈ min{(κ − log₂6)/2, (λ − log₂24)/3}. That gives:
 - **κ = 128:** 62.7 bits.
 - **κ = 100:** 48.7 bits.
 - **Digest cap:** 83.8 bits for a 256-bit digest, 81.1 for a 248-bit Poseidon2 digest.
 
-Experiment 03's PR carries the citation and its claims row. Until that lands, the bound stays "to verify" in [claims.md](../../docs/claims.md).
+With the constants taken as 1, as [security](../../docs/security.md#what-every-candidate-must-state) reads it, the same bound gives 64 bits at κ = 128 and 50 at κ = 100, capped at 85.3 by a 256-bit digest. The exact statements of both bounds are still "to verify" in [claims.md](../../docs/claims.md#security).
 
 ### Plonky3 `uni-stark`, hiding FRI (ZK)
 
@@ -169,7 +186,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 - **Domain.** The trace is stacked into one multilinear of 2^(log₂ height + ⌈log₂ 2,637⌉) entries: 2^21 for N = 16 and 20, 2^23 for N = 64. With a starting rate of 1/2 the first codeword has 2^22 to 2^24 entries.
 - **Bound.** WHIR with `SecurityAssumption::JohnsonBound` (proven mutual correlated agreement up to the Johnson radius). Plonky3's own WHIR tests and examples use `CapacityBound`, which is disproven; it is replaced here.
   - **Per-term vs composite.** WHIR's `security_level` applies to each error term, not to their sum. So [`multi.rs`](provers/plonky3/src/multi.rs) raises the per-term target until `p3_multi_stark::security_report` reaches the profile. That report is the union bound over the zerocheck sumcheck, column batching, every WHIR round (OOD, sumcheck, proximity gaps, queries with PoW) and the 2^−128 Merkle collision term.
-  - **Why 127.97 counts.** The collision term alone is 2^−128, so with a 256-bit digest the composite can only approach 128 from below. We count a composite of at least profile − 0.05 as meeting the profile.
+  - **Why 127.97 counts.** Profile 128 is about the IOP, and the IOP terms alone come to 133.7 bits at rate 1/2 and 132.9 at rate 1/4. The composite also carries the 2^−128 collision term, so with a 256-bit digest it can only approach 128 from below. A composite within 0.05 bits of the profile counts as meeting it. This composite is the interactive, round-by-round figure. The Fiat–Shamir figure, computed from the IOP terms alone, is 128.0.
 - **Measured composites.**
   - Profile 128: 127.97 bits at rate 1/2 and 127.95 at rate 1/4, with 16 bits of PoW per round and per-term targets of 136 and 135.
   - Profile 100, degree 4: 100.19 bits. WHIR needs 24 bits of PoW per round to reach it in the 123-bit field, and that grinding shows in single-threaded WASM.
@@ -180,11 +197,21 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 
 - **Field.** Witness bits are packed 64 per GF(2^64) element. Challenges are in GF(2^192).
 - **Commitment.** WHIR over the additive binary Reed–Solomon code, opened through a bit ring switch. Upstream's `proven_list_decoding` profile applies (Johnson; the capacity regime is refused on binary domains). There is no out-of-domain sample at commit time, and Flock's own PoW is 0.
-- **Queries at profile 128, rate 1/2.** For N ≤ 64, 264 queries with 16-bit PoW plus 80 terminal queries with 15-bit PoW, giving a composed PCS bound of 128.39 bits. For N = 128, 266 + 80 + 39 queries, giving 128.71.
-- **PIOP terms.** The zerocheck and lincheck terms come from the bounds in Flock's doc comments, each multiplied by the opening's list size, over |E| = 2^192. Each is at least 180 bits.
+- **Union bound.** It has three kinds of term, composed as `multi-stark` composes its own:
+  - the commitment's opening bound, which upstream composes from its own terms;
+  - the PIOP terms;
+  - the 2^−128 collision term of the 256-bit digest.
+- **PIOP terms.** The zerocheck, lincheck and public-port terms come from the bounds in Flock's doc comments, each multiplied by the opening's list size, over |E| = 2^192. Each is at least 178 bits, so they barely move the union.
+- **The commitment's target.** The collision term alone keeps the union under 128. So, by `multi-stark`'s rule, [`security.rs`](provers/flock/src/security.rs) raises the commitment's own target above the profile until the union is within 0.05 bits of it. A union of 127.95 leaves the other terms 2^−128·(2^0.05 − 1) ≈ 2^−132.8 between them, so the opening needs about 133 bits. Like `multi-stark`'s, the union is the interactive, round-by-round figure, before the attacker's hash-query budget. Its Fiat–Shamir figure, from the IOP terms alone, is 128.0.
+  - **Profile 128.** The target is 133 bits (132 for the batch of 128 at rate 1/8). The opening bound is 132.9 to 133.5 bits, so the union is 127.95 to 127.96. Without the collision term, the IOP has 132.9 to 133.5 bits.
+  - **Profile 100.** The collision term is negligible there, and the target stays at 100.
+- **Queries at profile 128.**
+  - **Rate 1/2.** For N ≤ 64, 275 queries plus 83 terminal queries, all with 16-bit PoW. For N = 128, 277 + 84 + 41, with 16- and 15-bit PoW.
+  - **Rate 1/8.** For N ≤ 64, 83 queries with 16-bit PoW plus 49 terminal queries with 15-bit PoW. For N = 128, 83 + 49 + 31, with 16-, 15- and 13-bit PoW.
+  - **Cost.** The collision term costs 3–4% more queries and proof bytes than a target of 128: 97.9 KB against 94.6 KB for the chain at N = 20, rate 1/8.
 - **Method.** [`security.rs`](provers/flock/src/security.rs) re-derives the schedule exactly as `BitCommitment::new` does, checks it against the commitment Flock builds, and composes the terms by union bound.
 - **Digest and assumptions.** Keccak-256 Merkle and Keccak-256 Fiat–Shamir.
-- **Quantum.** 62.9 bits at 128.4 classical.
+- **Quantum.** About 62.7 bits at profile 128, as for `multi-stark`.
 - **ZK.** None. Flock has no hiding commitment or masking.
 
 ### keccacheck (not ZK, not counted as sound)
@@ -203,7 +230,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 - **Field.** KoalaBear, quintic extension (155 bits). At profile 100, quartic needs 18 bits of folding grinding; at 128 it would need 42, beyond the 30-bit limit of Plonky3's grinding challenger.
 - **Domain.** The witness is 2^21 entries at N = 16 and 20 and 2^23 at N = 64. At the compact schedule's starting rate of 1/4 the first codeword has 2^23 to 2^25 entries.
 - **Schedule.** We used a compact WHIR schedule: rate 1/4, fold 6 then 4, first domain reduction 4. Upstream's recommended schedule gave a 575 KB proof at N = 16, against 110 KB.
-- **Regime.** `SoundnessAssumption::JohnsonBound` for both the WHIR and Merkle components. **spartan-whir's default is `CapacityBound`, a disproven conjecture** (`src/security.rs:36-43`). The fork's p3-security uses the BCSS25 Theorem 1.5 proximity-gap bound. Its doc says the bound "requires mutual correlated agreement up to the Johnson bound"; upstream Plonky3 at `0d80373` cites that as proven (Hab25, BCGM26). That bound is looser than the one upstream now uses, so it errs on the safe side.
+- **Regime.** `SoundnessAssumption::JohnsonBound` for both the WHIR and Merkle components. **spartan-whir's default is `CapacityBound`, a disproven conjecture** (`src/security.rs:36-43`). The fork's p3-security uses the proximity-gap bound of BCHKS25 Theorem 1.5 (cited there as BCSS25). Its doc says the bound "requires mutual correlated agreement up to the Johnson bound"; upstream Plonky3 at `0d80373` cites that as proven (Hab25, BCGM26). That bound is looser than the one upstream now uses, so it errs on the safe side.
 - **Profile 100: met.** The budget is split three ways (algebraic, WHIR, Merkle): WHIR component 102 bits, Merkle 104. 16 bits of query grinding, no folding grinding. First round: 93 queries.
 - **Profile 128: out of reach.**
   - Upstream caps requests at `MAX_SECURITY_BITS = 123`, tied to the Poseidon2 digest.
@@ -220,7 +247,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 
 - **Field.** BN254 Fr, as a prime field only: no curve or pairing in the proof.
 - **Hash.** We set Keccak-256 for Merkle, proof of work and public-input hashing (ProveKit's default is Skyscraper), and checked the derived configuration for it.
-- **WHIR settings.** Rate 1/4, folding 3, Johnson regime (BCSS25) for both the witness and blinding commitments. ProveKit's capacity regime (STIR Conjecture 5.6) is not used.
+- **WHIR settings.** Rate 1/4, folding 3, Johnson regime (BCHKS25, cited there as BCSS25) for both the witness and blinding commitments. ProveKit's capacity regime (STIR Conjecture 5.6) is not used.
 - **Bound.**
   - **Profile 128.** ProveKit hard-codes 128 bits per round, made of analytic bits plus proof of work (10 bits per slot); the analytic minimum is 118.0 bits. The bound is per round, with no union bound over rounds, so a whole-proof figure would be a few bits lower.
   - **Profile 100.** ProveKit has no 100-bit setting. The wrapper rebuilds both configurations at 100 bits; rebuilding at 128 reproduces upstream's configuration exactly.
@@ -234,11 +261,17 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 
 ## Not measured
 
-- **No candidate result records.** Each approach here is one component of a candidate (its Keccak part), not a candidate, so no `*.result.json` is written and the repository's comparison table is unchanged. The review checks that concern a verifier (mutated proofs, field elements re-encoded as x + p, gas spread over 20 proofs) apply when a verifier is built.
+- **No candidate result records.** Each approach here is one component of a candidate (its Keccak part), not a candidate, so no `*.result.json` is written and the repository's comparison table is unchanged. A record would not qualify anyway: the [qualification test](../../docs/metrics.md#result-records) needs a verifier measured on Monad, with its runtime size within 131,072 bytes, at least 20 proofs, and the mutation and non-canonical checks run with every case rejected.
 - **No on-chain verifier**, by design. Proof bytes here are what a verifier would read, not what it would cost. Binary-field (Flock) and BN254 (keccacheck, ProveKit) proofs would cost very differently on Monad from KoalaBear ones; that is for 02 and 03.
-- **No multi-threaded WASM.** Every browser figure is a single thread. Native 16-thread figures show the headroom Web Workers could recover.
-- **No WASM SIMD.** One-off runs of Flock with `+simd128` showed no material change (`p3-binary-field` has no WASM SIMD path). Plonky3's KoalaBear has a WASM SIMD path that was not tried.
-- **Grinding time is not reported separately.** It is inside prover time. It matters only where the PoW is above 16 bits: Plonky3 `multi-stark` at profile 100 with degree 4 (24 bits).
+- **No multi-threaded WASM**, although it is the primary browser figure under the target. Every browser figure here is the single-threaded fallback. At N = 20, 16 native threads prove 1.5 to 9.7 times faster than one, a rough guide to what Web Workers could recover.
+- **No WASM SIMD**, which the target allows. One-off runs of Flock with `+simd128` showed no material change (`p3-binary-field` has no WASM SIMD path). Plonky3's KoalaBear has a WASM SIMD path that was not tried.
+- **Grinding time is not reported separately.** It is inside prover time, and it matters in two places:
+  - **Where the PoW is above 16 bits:** Plonky3 `multi-stark` at profile 100 with degree 4 (24 bits).
+  - **In Flock's smaller configurations.** Proofs here are deterministic, so a configuration's grinding takes the same number of attempts in every run, and five runs do not average it out. A change of parameters draws a different number. When Flock was re-timed after its target changed, the chain at N = 20 moved by under 3%. Some configurations of tens to hundreds of milliseconds moved by up to three times, in either direction:
+    - the batch at rate 1/2 and N = 64, on one thread, went from 49 to 157 ms;
+    - the chain at rate 1/2 and N = 64, on one thread, went from 673 to 357 ms.
+
+    On 16 threads each change shrinks about 16-fold, as a parallel proof-of-work search would.
 - **Other configurations.**
   - KoalaBear's quintic extension (155 bits) at profile 128 was not tried; field choice belongs to 02.
   - Other Merkle arities, folding factors and rates beyond the two per approach were not tried; that sweep is 03.
@@ -255,7 +288,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 - **The two Flock layouts are both reported.** One is the full statement in one instance (`chain`). The other is upstream's batch of independent permutations (`batch`), the layout the Quantum Pools figure used. They answer different questions.
 - **keccacheck was measured despite its soundness issue**, because it is the only Keccak GKR available. Its numbers show what the GKR route costs. Its soundness is reported as none.
 - **Disclosure.** The keccacheck issue is described here only by its consequence. The demonstration is kept outside the repository.
-- **A composite of 127.95–127.97 bits counts as profile 128**, for the reason given under `multi-stark` above: with 256-bit digests the 2^−128 collision term alone keeps the union bound just under 128. Compiled with Fiat–Shamir, every 256-bit-digest approach here lands near 126.7 (experiment 03). Whether the 128 profile means the IOP or the compiled argument is the maintainers' call, and 03 flags it too.
+- **Profile 128 is the IOP figure.** It means at least 128 bits of proven IOP soundness with 256-bit Keccak digests, and the Fiat–Shamir figure (127.3 to 128.0 bits) is shown alongside it. `multi-stark` and Flock also put the digest's 2^−128 collision term into their union bound, which keeps it just under 128. So a composite within 0.05 bits of the profile counts as meeting it; their IOP terms alone come to about 133 bits.
 - **Plonky3's `gkr` crate** was not used, because it cannot express Keccak (see Method).
 
 ## Reproduce
