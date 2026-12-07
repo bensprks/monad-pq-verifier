@@ -1,0 +1,102 @@
+Changes to reilabs/keccacheck at ec20ea40fe6be6260e3cdbb96dc5f9cae6bdca00
+(Apache License 2.0, https://github.com/reilabs/keccacheck/blob/ec20ea4/LICENSE),
+made for experiment 04: pin circuit_whir, make the WHIR security settings
+configurable, and drop a timer that panics on wasm32. setup.sh applies it.
+
+diff --git a/rust/gkr/Cargo.toml b/rust/gkr/Cargo.toml
+index f05e486..39a1dc3 100644
+--- a/rust/gkr/Cargo.toml
++++ b/rust/gkr/Cargo.toml
+@@ -15,7 +15,7 @@ keccak.workspace = true
+ rayon.workspace = true
+ tracing.workspace = true
+ tracing-forest.workspace = true
+-whir = { git = "https://github.com/reilabs/circuit_whir.git", optional = true }
++whir = { git = "https://github.com/reilabs/circuit_whir.git", rev = "a64f6dd2a3e086f290b763e5c6ba8ae4f0e48c24", optional = true }
+ 
+ [features]
+ default = ["whir"]
+diff --git a/rust/gkr/src/keccacheck_whir/mod.rs b/rust/gkr/src/keccacheck_whir/mod.rs
+index b551876..91ed763 100644
+--- a/rust/gkr/src/keccacheck_whir/mod.rs
++++ b/rust/gkr/src/keccacheck_whir/mod.rs
+@@ -6,6 +6,6 @@
+ //! The claims are combined via sumcheck.
+ //! The combined claim is then verified via the WHIR PCS.
+ 
+-pub(crate) mod protocol_utils;
++pub mod protocol_utils;
+ pub mod prover;
+ pub mod verifier;
+diff --git a/rust/gkr/src/keccacheck_whir/protocol_utils.rs b/rust/gkr/src/keccacheck_whir/protocol_utils.rs
+index ed74cf5..6dc3f2f 100644
+--- a/rust/gkr/src/keccacheck_whir/protocol_utils.rs
++++ b/rust/gkr/src/keccacheck_whir/protocol_utils.rs
+@@ -1,4 +1,5 @@
+ use std::sync::Once;
++use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+ 
+ use ark_bn254::Fr;
+ use whir::algebra::fields::Field256;
+@@ -11,6 +12,14 @@ use crate::poseidon::hash_engine::POSEIDON2;
+ 
+ static REGISTER_POSEIDON2: Once = Once::new();
+ 
++/// WHIR security level in bits (upstream hard-codes 100).
++pub static WHIR_SECURITY_LEVEL: AtomicUsize = AtomicUsize::new(100);
++/// WHIR query-phase proof-of-work bits (upstream hard-codes 10).
++pub static WHIR_POW_BITS: AtomicUsize = AtomicUsize::new(10);
++/// WHIR soundness type: 0 = ProvableList (upstream default), 1 = UniqueDecoding,
++/// 2 = ConjectureList.
++pub static WHIR_SOUNDNESS: AtomicU8 = AtomicU8::new(0);
++
+ pub(crate) fn change_type(f: Fr) -> Field256 {
+     Field256::new_unchecked(f.0)
+ }
+@@ -63,15 +72,19 @@ pub(crate) fn deserialize_whir_proof_flat(data: &[u8]) -> WhirProof {
+     }
+ }
+ 
+-pub(crate) fn whir_config(num_vars: usize) -> (Config<Field256>, DomainSeparator<'static, Empty>) {
++pub fn whir_config(num_vars: usize) -> (Config<Field256>, DomainSeparator<'static, Empty>) {
+     REGISTER_POSEIDON2.call_once(crate::poseidon::hash_engine::register);
+     let mv_parameters = MultivariateParameters::new(num_vars);
+     let whir_params = ProtocolParameters {
+         initial_statement: true,
+-        security_level: 100,
+-        pow_bits: 10,
++        security_level: WHIR_SECURITY_LEVEL.load(Ordering::Relaxed),
++        pow_bits: WHIR_POW_BITS.load(Ordering::Relaxed),
+         folding_factor: FoldingFactor::ConstantFromSecondRound(2, 4),
+-        soundness_type: SoundnessType::ProvableList,
++        soundness_type: match WHIR_SOUNDNESS.load(Ordering::Relaxed) {
++            1 => SoundnessType::UniqueDecoding,
++            2 => SoundnessType::ConjectureList,
++            _ => SoundnessType::ProvableList,
++        },
+         starting_log_inv_rate: 1,
+         batch_size: 25,
+         hash_id: POSEIDON2,
+diff --git a/rust/gkr/src/keccacheck_whir/prover.rs b/rust/gkr/src/keccacheck_whir/prover.rs
+index 0b4804b..ec22e83 100644
+--- a/rust/gkr/src/keccacheck_whir/prover.rs
++++ b/rust/gkr/src/keccacheck_whir/prover.rs
+@@ -30,7 +30,6 @@ use whir::transcript::ProverState;
+ 
+ #[instrument(skip_all, fields(num_vars=(6 + (data.len() / 25).ilog2())))]
+ pub fn prove(data: &[u64], output_alpha: Vec<Fr>) -> (Vec<Fr>, Vec<u8>, Vec<u64>, Vec<u64>) {
+-    let proving_start = std::time::Instant::now();
+     let instances = data.len() / 25;
+ 
+     let num_vars = 6 + instances.ilog2() as usize;
+@@ -89,10 +88,6 @@ pub fn prove(data: &[u64], output_alpha: Vec<Fr>) -> (Vec<Fr>, Vec<u8>, Vec<u64>
+ 
+     let proof = prover.finish();
+     span.exit();
+-    println!(
+-        "finished proving on rust side in {:?}",
+-        proving_start.elapsed()
+-    );
+     (
+         proof,
+         whir_proof,
