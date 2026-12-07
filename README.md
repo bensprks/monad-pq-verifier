@@ -56,7 +56,7 @@ import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
 import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 ```
 
-Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config` (trace height, blowup, queries, PoW bits, batch widths, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
+Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config` (trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
 ### Generate proofs
 
@@ -73,8 +73,8 @@ Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-f
 
 ## How it's built for Monad
 
-- **Calldata is the main cost.** Monad charges at least 40 gas per proof byte (the EIP-7623 floor). Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
-- **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so verification cost varies by under 2% between proofs and wallets don't overpay for padding.
+- **Proof bytes are expensive.** Under EIP-7623, every nonzero calldata byte adds 40 gas to a minimum transaction cost, so a 100 KiB proof costs roughly 4.1M gas at minimum, however cheap it is to verify. Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
+- **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so any headroom a wallet adds is paid for. Verification cost varies by under 2% between proofs, so that headroom can stay small.
 - **One contract.** All libraries are inlined into a single 21.9 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
 - **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
 - **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
