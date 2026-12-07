@@ -6,9 +6,10 @@ Each PLAN entry is one approach and variant. For each N it is timed natively
 also in headless Chromium. Every unit is five runs after one warm-up, each in a
 fresh process or browser. Nothing is compiled here: build first with
 `./run.sh --build-only`. Each unit's report goes to
-results/prover/<id>-n<N>-<env>.json, with the machine, the toolchain versions
-and the 1-minute load average at the start and end of the unit. Take timings
-on an otherwise idle machine.
+results/raw/<id>-n<N>-<env>.json (not committed), with the machine, the
+toolchain versions and the 1-minute load average at the start and end of the
+unit. summarize.py condenses them into results/summary.json. Take timings on an
+otherwise idle machine.
 
   python3 -I bench.py                       # the whole plan (about 40 minutes on an M3 Max)
   python3 -I bench.py --only plonky3        # entries whose id starts with this
@@ -26,7 +27,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = os.path.join(HERE, "provers")
-OUT = os.path.join(HERE, "results", "prover")
+OUT = os.path.join(HERE, "results", "raw")
 NS = (16, 20, 64)
 ALL_ENVS = ("native-16t", "native-1t", "wasm-node-1t", "wasm-chromium-1t")
 
@@ -174,7 +175,7 @@ def main(argv=None) -> int:
     p.add_argument("--list", action="store_true")
     p.add_argument("--reps", type=int, help="override every unit's repetitions")
     p.add_argument("--warmup", type=int, help="override every unit's warm-up runs")
-    p.add_argument("--out-dir", default=OUT, help="where unit reports go (default results/prover)")
+    p.add_argument("--out-dir", default=OUT, help="where unit reports go (default results/raw)")
     args = p.parse_args(argv)
     for e in PLAN:
         if not e["id"].startswith(args.only):

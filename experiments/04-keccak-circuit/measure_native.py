@@ -8,7 +8,7 @@ report whose internal timings (witness, proving) are what the README compares.
 So this records, per run, the process wall time, peak RSS and the report's
 `timings_ms`, and summarises both.
 
-  python3 -I measure_native.py --env native-16t --threads 16 --out results/prover/x.json \
+  python3 -I measure_native.py --env native-16t --threads 16 --out results/raw/x.json \
       -- provers/plonky3/target/release/prove --n 20
 """
 

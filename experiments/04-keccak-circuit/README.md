@@ -1,6 +1,6 @@
 # 04 · Keccak in the circuit
 
-**Verdict.** TBD
+**Verdict.** Keccak in a KoalaBear AIR or R1CS commits 2^21 field elements at N = 20 (2^23 at N = 64), and that is the witness experiment 03 has to open. Every approach but ProveKit proves N = 20 within the 5 s browser budget, but only Plonky3's `uni-stark` is also zero-knowledge at 128 proven bits (0.54 s, with a 1.6 MB FRI proof); without ZK, `multi-stark` with WHIR gives 373 KB in 1.2 s and Flock 95 KB in 0.96 s.
 
 ## Question
 
@@ -47,25 +47,86 @@ Each report carries its soundness derivation. [Security](#security) summarises t
 
 **Rates.** Each approach is measured at upstream's default rate, plus one lower rate where that buys proof size cheaply. Rate is the main proof-size lever, and 03 will tune it.
 
-**Measurements.** [`bench.py`](bench.py) runs everything strictly one at a time on an Apple M3 Max (16 cores, 48 GB, macOS):
+**Measurements.** [`bench.py`](bench.py) runs everything strictly one at a time on an Apple M3 Max (16 cores, 48 GB, macOS 27.2), on AC power with nothing else heavy running:
 - **Environments.** `native-16t`, `native-1t` and `wasm-node-1t` for every N, plus `wasm-chromium-1t` at N = 20 (and at N = 128 for Flock batch, to compare with Quantum Pools).
 - **Runs.** Each environment gets five runs after one warm-up. Every run is a fresh process or a fresh browser page.
-- **Prover time.** Witness generation plus proving, including proof serialization, from the prover's own clock. Circuit construction and key setup are excluded, since they happen once per N, but their time is in each unit's report (`process_wall_ms`, `run_wall_ms`).
+- **Prover time.** Witness generation plus proving, including proof serialization, from the prover's own clock. Circuit construction and key setup are excluded, since they happen once per N. The end-to-end time is recorded too: the whole process natively (`process_wall_ms`) and the whole exported call in WASM (`call_wall_ms`).
 - **Memory.** Native is peak RSS from `/usr/bin/time -l`. WASM is the module's linear-memory high-water mark: linear memory only grows, so its final size is the peak.
 - **Proof bytes.** The serialized proof alone, without public inputs.
 - **Committed elements.** Every committed polynomial or vector in base-field elements before Reed–Solomon encoding, summed over commitments. Public preprocessed columns are listed separately.
 - **Builds.** WASM builds are single-threaded `wasm32-unknown-unknown` (Rust 1.96.0, wasm-bindgen 0.2.130) without SIMD. Node is v26; Chromium is Playwright's headless shell 1248.
 - **Native timing script.** `harness/measure_prover.py` keeps only the last 2 KB of a command's output, and these reports are larger. So [`measure_native.py`](measure_native.py) applies the same method (fresh process, warm-up, median and p95, peak RSS) and keeps every run's report. [`wasm/measure_wasm.py`](wasm/measure_wasm.py) does the same for WASM, running [`wasm/run-once.mjs`](wasm/run-once.mjs) once per run.
-- **Reports.** Each unit (variant, N, environment) writes one report to [`results/prover/`](results/prover/), and [`summarize.py`](summarize.py) builds [`results/tables.md`](results/tables.md) from them. Every report records the machine, the commit and the 1-minute load average at the start and end of its unit. The harness's `tools.rustc` is the default toolchain; the toolchain the provers were built with is under `prover.build`.
+- **Results.** Each unit (variant, N, environment) writes a full report to `results/raw/`, which is not committed: `run.sh` regenerates it. [`summarize.py`](summarize.py) condenses the reports into [`results/summary.json`](results/summary.json), one record per variant and N with every environment's times, memory, load average and date, and into [`results/tables.md`](results/tables.md). The machine, commit and toolchains are listed at the end of `tables.md`.
 
-**Correctness checks.** Every measured proof is verified in the same run (`verified` in each unit's report).
+**Correctness checks.** Every measured proof is verified in the same run (`all_verified` for every environment in `summary.json`).
 - The Plonky3 crate's tests prove and verify an honest chain end to end under both backends. They also check that a wrong root and an unchained input are rejected: in release builds by the verifier, in debug builds by the prover's own constraint check.
 - AIR-level tests cover a wrong position, a missing selector and bad padding.
-- At this Plonky3 revision, the debug constraint builder panics when a constraint reads a next-row column that was not declared (#2585). The tests therefore also confirm the 228 next-row columns the AIR declares for `multi-stark`.
+- ProveKit was cross-checked once by hand with the crate's `prove-bytes` and `verify` subcommands and its WASM `verify_bytes`. A proof from the WASM build verifies natively and in upstream's `provekit-cli verify`, a native proof verifies in WASM, and a proof with one flipped byte is rejected. This needs the `provekit_ntt` feature on wasm32 too (see [`Cargo.toml`](provers/provekit/Cargo.toml)): without it the WASM build picks different WHIR codeword lengths and rejects keys prepared natively.
+- At this Plonky3 revision, the debug constraint builder panics when a constraint reads a next-row column that was not declared ([Plonky3#2585](https://github.com/Plonky3/Plonky3/pull/2585)). The tests therefore also confirm the 228 next-row columns the AIR declares for `multi-stark`.
 
 ## Results
 
-TBD
+All times are medians of five runs. [`results/tables.md`](results/tables.md) has every variant at every N in every environment, and [`results/summary.json`](results/summary.json) has the same figures as data. The 1-minute load average stayed between 1.9 and 7.8; its peaks come right after 16-thread units, whose own threads raise it. A brief single-core job ran for about 10 s at 11:26–11:28 UTC, overlapping the two single-threaded units of `plonky3-multi-r2-p100-d4` at N = 20. Their runs spread 1.7% and 2.5%, in line with neighbouring units, and the Node median is within 0.4% of the Chromium unit that followed.
+
+### N = 20, single-threaded in headless Chromium
+
+Profile 128 unless noted. Prover time is witness plus proving; memory is the WASM module's peak.
+
+| Approach (variant) | Statement | ZK | Proven bits | Committed witness | Proof | Prover time | WASM memory | Native, 16 threads |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| Plonky3 `uni-stark`, rate 1/4 (`plonky3-uni-r4`) | C1–C5 | yes | 128 | 2^21.4 × 31 bit | 1.63 MB | 0.54 s | 68 MiB | 41 ms |
+| Plonky3 `uni-stark`, rate 1/2 (`plonky3-uni-r2`) | C1–C5 | yes | 128 | 2^21.4 × 31 bit | 3.01 MB | 0.53 s | 88 MiB | 41 ms |
+| Plonky3 `multi-stark`, rate 1/2 (`plonky3-multi-r2`) | C1–C5 | no | 128.0 | 2^21 × 31 bit | 373 KB | 1.19 s | 139 MiB | 96 ms |
+| Plonky3 `multi-stark`, rate 1/4 (`plonky3-multi-r4`) | C1–C5 | no | 128.0 | 2^21 × 31 bit | 300 KB | 1.65 s | 237 MiB | 133 ms |
+| Flock, whole chain, rate 1/8 (`flock-chain-r8`) | C1–C5 | no | 128.3 | 2^14 × 64 bit | 95 KB | 0.96 s | 294 MiB | 70 ms |
+| Flock, 32 independent permutations, rate 1/8 (`flock-batch-r8`) | C1 only | no | 128.3 | 2^15 × 64 bit | 93 KB | 0.18 s | 22 MiB | 11 ms |
+| spartan-whir, profile 100 (`spartan-whir-p100`) | C1–C5 | no | 100 | 2^21 × 31 bit | 110 KB | 2.37 s | 1,419 MiB | 248 ms |
+| spartan-whir, best effort at 128 (`spartan-whir-p128`) | C1–C5 | no | 119 | 2^21 × 31 bit | 131 KB | 2.41 s | 1,419 MiB | 252 ms |
+| spartan-whir, full ZK, profile 100 (`spartan-whir-zk-p100`) | C1–C5 | yes | 100 | 2^21 × 31 bit | 884 KB | 2.80 s | 1,492 MiB | 285 ms |
+| keccacheck (`keccacheck`) | C1, C5 | no | none | 51,200 × 254 bit | 1.25 MB | 3.20 s | 14 MiB | 556 ms |
+| ProveKit (`provekit`) | C1–C5 | partial | 128 | 2^22 × 254 bit | 589 KB | **39.1 s** | 2,376 MiB | 1.47 s |
+| Plonky3 `multi-stark`, profile 100, degree 4 (`plonky3-multi-r2-p100-d4`) | C1–C5 | no | 100.2 | 2^21 × 31 bit | 215 KB | **26.7 s** | 96 MiB | 1.11 s |
+
+**Stop rule.** Two configurations are over 5 s and dropped:
+- **ProveKit**, at 39.1 s. Its browser build is also a 47 MB gzipped download (the N = 20 proving key is embedded) and needs 2.4 GB of memory.
+- **Plonky3 `multi-stark` at profile 100 with the degree-4 field**, at 26.7 s. The 123-bit field forces 24 bits of grinding per WHIR round. With the degree-8 field, profile 100 needs only the 16 bits used at 128 and proves natively in 93 ms; that is the setting to use.
+
+Everything else is within budget. spartan-whir is closest: its prover takes 2.4 s, but the whole call, including R1CS construction and key setup, takes 4.8 s.
+
+**Profile 100.** The proof sizes fall to 1.60 MB (`uni-stark`, rate 1/4), 166 KB (Flock chain, rate 1/2), 1.02 MB (keccacheck) and 455 KB (ProveKit, native only), Prover times change little: `uni-stark` is about 18% faster, the others within 3%.
+
+### Committed witness, for experiment 03
+
+Elements committed before Reed–Solomon encoding, summed over commitments. AIR and R1CS witnesses are padded to a power of two, so N = 16 and N = 20 commit the same.
+
+| Approach | N = 16 | N = 20 | N = 64 | Bits at N = 20 |
+|---|---:|---:|---:|---:|
+| Plonky3 `multi-stark` (trace stacked into one multilinear) | 2^21 | 2^21 | 2^23 | 65 Mbit |
+| Plonky3 `uni-stark` (with ZK rows and randomizer) | 2^21.4 | 2^21.4 | 2^23.4 | 85 Mbit |
+| spartan-whir (R1CS witness) | 2^21 | 2^21 | 2^23 | 65 Mbit |
+| ProveKit (R1CS witness, BN254) | 2^22 | 2^22 | 2^24 | 1,066 Mbit |
+| keccacheck (input bits, BN254) | 25,600 | 51,200 | 102,400 | 13 Mbit |
+| Flock chain (GF(2^64)) | 2^14 | 2^14 | 2^16 | 1 Mbit |
+
+The hypothesis holds only in part. Committing just the input states (keccacheck) cuts committed elements 41-fold against the AIR, but its 254-bit field leaves a five-fold cut in bits, and no sound implementation was available. The binary-field circuit (Flock) commits 62 times fewer bits than the AIR.
+
+### N = 64
+
+Single-threaded WASM in Node, prover time: `uni-stark` 2.0–2.1 s, Flock chain 3.4–3.9 s, `multi-stark` 4.7 s (rate 1/2) and 6.8 s (rate 1/4), keccacheck 6.2 s. spartan-whir was not run in WASM at N = 64: it needs about 8.7 GiB natively, past wasm32's 4 GiB. ProveKit takes 30 s natively on one thread and 10.5 GiB.
+
+### Quantum Pools baselines
+
+- **Wide AIR under FRI, 0.7–3 MB: reproduced.** `uni-stark` with hiding FRI at 128 proven bits gives 1.63 MB at rate 1/4 and 3.01 MB at rate 1/2 for N = 20.
+- **Flock, 128 permutations in 0.40 s in a browser, 101 KB: time reproduced, size not at 128 bits.** 128 independent permutations take 0.31 s at rate 1/2 and 0.33 s at rate 1/8 in Chromium. At 128 proven bits the proofs are 261 KB and 120 KB.
+
+### Recommendation
+
+- **For 03: size the sweep for 2^21–2^23 KoalaBear elements per Keccak block.** That is the AIR and R1CS witness for 16 to 64 chained permutations, before the rest of the withdrawal is added. At that size a lower rate is costly in the browser: `multi-stark` at rate 1/4 takes 1.4 times as long as at rate 1/2 for a proof 20% smaller.
+- **For 05: carry Keccak as an AIR in the multivariate prover, with one WHIR commitment.** `multi-stark` proves the full statement at 128 proven bits in 1.2 s at N = 20 and 4.7 s at N = 64 on one browser thread, in under 1 GB. Its gap is ZK. Plonky3 has HVZK WHIR ([Plonky3#1767](https://github.com/Plonky3/Plonky3/pull/1767)), but `multi-stark` does not use it at this revision. `uni-stark` shows that hiding this AIR costs little prover time; under FRI it costs proof size.
+- **R1CS with spartan-whir is the smaller-proof alternative, with limits.** It gives 110 KB at 100 bits, but takes twice the time and ten times the memory of `multi-stark`, cannot reach 128 bits at this revision, and its full ZK multiplies the proof eight-fold.
+- **ProveKit is out for `keccak-xN` in the browser.** It takes 39 s and a 47 MB download. Natively it proves N = 20 in 1.5 s, which matters for Passport (08).
+- **A binary field is worth pursuing only through 07.** Flock commits 62 times fewer bits and proves the chain in 95 KB, but it has no ZK, and its verifier cost on Monad depends on 02's GF(2^128) result.
+- **No GKR for Keccak can be built on yet.** keccacheck is not counted as sound, and Plonky3's `gkr` crate cannot express Keccak.
 
 ## Security
 
@@ -113,7 +174,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
   - Profile 128: 127.97 bits at rate 1/2 and 127.95 at rate 1/4, with 16 bits of PoW per round and per-term targets of 136 and 135.
   - Profile 100, degree 4: 100.19 bits. WHIR needs 24 bits of PoW per round to reach it in the 123-bit field, and that grinding shows in single-threaded WASM.
 - **Quantum.** About 62.7 bits at 128 and 48.8 at 100.
-- **ZK.** None. The zerocheck messages and WHIR openings are unmasked. Plonky3 merged HVZK WHIR (#1767), but `multi-stark` at this revision does not use it.
+- **ZK.** None. The zerocheck messages and WHIR openings are unmasked. Plonky3 merged HVZK WHIR ([Plonky3#1767](https://github.com/Plonky3/Plonky3/pull/1767)), but `multi-stark` at this revision does not use it.
 
 ### Flock (not ZK)
 
@@ -181,7 +242,7 @@ Experiment 03's PR carries the citation and its claims row. Until that lands, th
 - **Other configurations.**
   - KoalaBear's quintic extension (155 bits) at profile 128 was not tried; field choice belongs to 02.
   - Other Merkle arities, folding factors and rates beyond the two per approach were not tried; that sweep is 03.
-- **Phones.** Only the M3 Max was used. Peak memory is reported for every run. Against the ≤4 GB laptop budget in the [charter](../../docs/charter.md): at N = 20 every prover stays under it, ProveKit's native prover closest at about 3.6 GB. At N = 64 the two R1CS provers do not: spartan-whir needs about 9 GB natively and ProveKit about 11 GB.
+- **Phones.** Only the M3 Max was used. Peak memory is reported for every run. Against the ≤4 GB laptop budget in the [charter](../../docs/charter.md): at N = 20 every prover stays under it except ProveKit's native prover, which reaches 3,822 MiB (4.0 GB) with 16 threads and 3,645 MiB on one. At N = 64 the two R1CS provers are well over: spartan-whir needs 8.7 GiB natively and ProveKit 10.5 GiB.
 - **Wiring that an approach does not constrain is estimated, not built.** keccacheck's C2–C4 cost is an estimate (about +3–6 KB and +1–3% prover time, plus about −200 KB if padding lanes are no longer committed).
 - **The Groth16 wrapper of keccacheck and ProveKit** is out of scope: no pairings in the proof path.
 
