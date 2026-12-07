@@ -70,6 +70,9 @@ fn threads() -> usize {
     }
 }
 
+/// Flock's own grinding before the zerocheck challenge: none.
+const POW_BITS: usize = 0;
+
 /// A fresh Fiat-Shamir sponge (domain-separated per experiment).
 fn sponge() -> FlockChallenger {
     FlockChallenger::from_hasher(b"monad-pq-verifier/exp04/keccak-xn".to_vec(), Keccak256Hash)
@@ -98,12 +101,9 @@ pub fn prove_report_with(n: u32, profile: u32, variant: Variant, log_inv_rate: u
     assert!(n >= 1, "N must be at least 1");
     assert!(profile == 100 || profile == 128, "profile is 100 or 128");
     let n = n as usize;
-    let config = FlockConfig {
-        pcs: security::pcs_params(profile, log_inv_rate),
-        pow_bits: 0,
-    };
 
-    // Setup: the circuit is a function of N alone (prover and verifier both build it).
+    // Setup: the circuit is a function of N alone (prover and verifier both build it), and so is
+    // the commitment's target, raised until the whole union bound reaches the profile.
     let t = now_ms();
     let (circuit, counts, log_instances) = match variant {
         Variant::Chain => {
@@ -118,6 +118,12 @@ pub fn prove_report_with(n: u32, profile: u32, variant: Variant, log_inv_rate: u
     };
     let circuit_ms = now_ms() - t;
     let batch = Batch::new(&circuit, log_instances).expect("a batch the zerocheck takes");
+    let log_n = batch.log_n();
+    let shape = shape(&circuit, variant, log_n, log_instances);
+    let config = FlockConfig {
+        pcs: security::pcs_params(profile, log_inv_rate, &shape),
+        pow_bits: POW_BITS,
+    };
 
     // Witness: the shared reference witness, then Flock's packed z, A z, B z.
     let t = now_ms();
@@ -144,7 +150,6 @@ pub fn prove_report_with(n: u32, profile: u32, variant: Variant, log_inv_rate: u
         }
     };
     let witness_ms = now_ms() - t;
-    let log_n = batch.log_n();
     debug_assert_eq!(witness.z().len(), 1 << (log_n - 6));
 
     let t = now_ms();
@@ -165,8 +170,7 @@ pub fn prove_report_with(n: u32, profile: u32, variant: Variant, log_inv_rate: u
         variant,
         &circuit,
         counts,
-        log_instances,
-        log_n,
+        &shape,
         &config,
         bytes.len(),
         breakdown(&proof, &bytes),
@@ -174,6 +178,30 @@ pub fn prove_report_with(n: u32, profile: u32, variant: Variant, log_inv_rate: u
         [circuit_ms, witness_ms, prove_ms, verify_ms],
     );
     report.to_string()
+}
+
+/// What the soundness terms depend on. For the chain, the public root lies in the first `2^p` words.
+fn shape(
+    circuit: &Circuit,
+    variant: Variant,
+    log_n: usize,
+    log_instances: usize,
+) -> security::Shape {
+    let public_region_log_words = match variant {
+        Variant::Chain => Some(
+            (circuit.const_pos() / 64)
+                .next_power_of_two()
+                .trailing_zeros() as usize,
+        ),
+        Variant::Batch => None,
+    };
+    security::Shape {
+        log_n,
+        k_log: circuit.k_log(),
+        log_instances,
+        public_region_log_words,
+        zerocheck_pow_bits: POW_BITS,
+    }
 }
 
 /// The statement of the chain: the root as the public output port.
@@ -207,14 +235,14 @@ fn build_report(
     variant: Variant,
     circuit: &Circuit,
     counts: Option<circuit::GateCounts>,
-    log_instances: usize,
-    log_n: usize,
+    shape: &security::Shape,
     config: &FlockConfig,
     proof_bytes: usize,
     proof_breakdown: Value,
     verified: bool,
     [circuit_ms, witness_ms, prove_ms, verify_ms]: [f64; 4],
 ) -> String {
+    let (log_n, log_instances) = (shape.log_n, shape.log_instances);
     let instances = 1usize << log_instances;
     let k_log = circuit.k_log();
     let ands = circuit.num_ands();
@@ -240,22 +268,7 @@ fn build_report(
             json!({"C1": true, "C2": false, "C3": false, "C4": false, "C5": false}),
         ),
     };
-    let public_region = match variant {
-        Variant::Chain => Some(
-            (circuit.const_pos() / 64)
-                .next_power_of_two()
-                .trailing_zeros() as usize,
-        ),
-        Variant::Batch => None,
-    };
-    let soundness = security::report(
-        log_n,
-        k_log,
-        log_instances,
-        public_region,
-        &config.pcs,
-        config.pow_bits,
-    );
+    let soundness = security::report(shape, &config.pcs, profile);
     let gates = counts.map(|c| {
         json!({
             "and (committed)": ands,
@@ -348,8 +361,8 @@ mod tests {
         let range = c.port(Port::Output(0)).unwrap();
         assert_eq!(&w.z()[range.clone()], &inst.root);
         let config = FlockConfig {
-            pcs: security::pcs_params(100, 1),
-            pow_bits: 0,
+            pcs: security::pcs_params(100, 1, &shape(&c, Variant::Chain, batch.log_n(), 0)),
+            pow_bits: POW_BITS,
         };
         let st = root_statement(&batch, &c, &inst.root);
         let proof = prove(&config, &batch, &st, w, &mut sponge()).unwrap();
