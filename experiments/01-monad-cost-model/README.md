@@ -4,7 +4,7 @@
 
 1. **The calldata floor is the first cost a proof pays.** It is 40 gas per nonzero byte and 10 per zero byte. Standard calldata gas plus execution counts only once it exceeds the floor, so execution up to about 24 gas per proof byte costs nothing extra.
 2. **Memory is almost free.** It costs half a gas per word, up to an 8 MiB cap: 1 MiB is 16k gas on Monad against 2.2M on Ethereum.
-3. **Code can be up to 128 KB.** Deploying a full 128 KB verifier costs 26.3M gas and still fits in one transaction.
+3. **Code can be up to 128 KB.** Deploying a full 128 KiB verifier costs 28.4M gas, including the calldata that carries its code. That fits in one transaction with 1.6M to spare for constructor work.
 4. **Monad charges the gas limit,** so verification gas must not depend on the proof.
 5. **`KECCAK256` and `MULMOD` are cheap opcodes,** while every elliptic-curve precompile costs 2–5× Ethereum.
 
@@ -86,8 +86,20 @@ Figures exclude the 3-gas residual.
 | Limit | Result on Monad |
 |---|---|
 | 24,577 B runtime (one byte over Ethereum's limit) | deploys |
-| 131,072 B runtime (128 KiB) | deploys, for 26,269,527 gas |
+| 131,072 B runtime (128 KiB), zero bytes returned from memory | deploys, for 26,269,527 gas: the code-deposit cost alone |
 | 131,073 B runtime | fails |
+
+A real verifier's code is nonzero and travels in the initcode, so its deployment also pays calldata for it. Measured with random nonzero code, copied out by a 14-byte prologue:
+
+| Runtime size | Deployment gas | Left under the 30M cap |
+|---|---:|---:|
+| 96 KiB | 21,303,778 | 8.70M |
+| 112 KiB | 24,845,538 | 5.15M |
+| 120 KiB | 26,616,418 | 3.38M |
+| 124 KiB | 27,501,858 | 2.50M |
+| 128 KiB | 28,387,274 | 1.61M |
+
+Each KiB of code costs about 221k gas to deploy: 200 per byte of code deposit plus 16 per byte of calldata. A 128 KiB verifier deploys as long as its constructor needs less than 1.6M gas; one that stores constants or takes large arguments should stay a few KiB smaller.
 | 262,144 B initcode | accepted |
 | 262,145 B initcode | rejected: "max initcode size exceeded" |
 | Transaction gas limit 30,000,000 | accepted |
@@ -108,7 +120,7 @@ Figures exclude the 3-gas residual.
 3. **Make gas independent of the proof.**
    - Monad charges the limit, so any data-dependent work makes every user overpay: variable multiproof deduplication, rejection-sampling loops, early exits.
    - Fixed-cost loops cost the same on average and let wallets submit the exact estimate.
-4. **Keep the whole verifier in one contract.** 128 KB fits in one deployment transaction. Each additional contract touched costs 10,100 gas cold, and a `DELEGATECALL` split buys nothing here.
+4. **Keep the whole verifier in one contract.** Up to 128 KiB fits in one deployment transaction (28.4M gas, with 1.6M left for the constructor). Each additional contract touched costs 10,100 gas cold, and a `DELEGATECALL` split buys nothing here.
 5. **Prefer the `KECCAK256` opcode for the transcript and commitments.**
    - A 64-byte Keccak costs 42 gas.
    - SHA-256 through its precompile costs 84 + 128 call overhead.

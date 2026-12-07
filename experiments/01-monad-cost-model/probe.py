@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import subprocess
 import time
 import sys
@@ -179,6 +180,16 @@ def limits() -> dict:
             # PUSH1 1, PUSH0, RETURN, then padding: deploys 1 byte from initcode of `size` bytes.
             init = bytes([0x60, 0x01, 0x5F, 0xF3]) + bytes(size - 4)
             res[f"initcode {size:,} B"] = deploy_ok(node, init)
+    with evm.local_node("monad") as node:
+        # A realistic deployment: the runtime is carried in the initcode as
+        # nonzero bytes and copied out (PUSH3 n, PUSH1 14, PUSH0, CODECOPY,
+        # PUSH3 n, PUSH0, RETURN), so the transaction pays calldata for it too.
+        rng = random.Random(7)
+        for size in (96 * KIB, 112 * KIB, 120 * KIB, 124 * KIB, 128 * KIB):
+            n = size.to_bytes(3, "big")
+            prologue = bytes([0x62, *n, 0x60, 14, 0x5F, 0x39, 0x62, *n, 0x5F, 0xF3])
+            runtime = bytes(rng.randrange(1, 256) for _ in range(size))
+            res[f"realistic runtime {size:,} B (nonzero, in initcode)"] = deploy_ok(node, prologue + runtime)
     with evm.local_node("monad", ("--gas-limit", "200000000")) as node:
         for gas in (30_000_000, 30_000_001):
             try:

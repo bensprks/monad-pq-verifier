@@ -1,8 +1,8 @@
 {
   "provenance": {
-    "date": "2026-12-07T08:39:04Z",
-    "git_commit": "86344ccd3a95aa222ec0d82beddd30371f9fe0e9",
-    "git_dirty": false,
+    "date": "2026-12-07T09:07:02Z",
+    "git_commit": "86809f7ee0086fa59e2703a434d9f2e8fec22958",
+    "git_dirty": true,
     "host": {
       "os": "macOS-27.2.1-arm64-arm-64bit",
       "machine": "arm64",
@@ -469,6 +469,11 @@
     "runtime 131,073 B": "reverted after 29,900,000 gas",
     "initcode 262,144 B": "deployed (1 B runtime, 2,642,560 gas)",
     "initcode 262,145 B": "rejected: {\"code\": -32003, \"message\": \"max initcode size exceeded\"}",
+    "realistic runtime 98,304 B (nonzero, in initcode)": "deployed (98,304 B runtime, 21,303,778 gas)",
+    "realistic runtime 114,688 B (nonzero, in initcode)": "deployed (114,688 B runtime, 24,845,538 gas)",
+    "realistic runtime 122,880 B (nonzero, in initcode)": "deployed (122,880 B runtime, 26,616,418 gas)",
+    "realistic runtime 126,976 B (nonzero, in initcode)": "deployed (126,976 B runtime, 27,501,858 gas)",
+    "realistic runtime 131,072 B (nonzero, in initcode)": "deployed (131,072 B runtime, 28,387,274 gas)",
     "tx gas limit 30,000,000 (block limit 200M)": true,
     "tx gas limit 30,000,001 (block limit 200M)": "rejected: {\"code\": -32000, \"message\": \"intrinsic gas too high -- tx.gas_limit > resolved tx gas limit cap\"}"
   }
