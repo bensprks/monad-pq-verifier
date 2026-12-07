@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compile the kernels, check them against the Python reference, and measure gas on local Monad.
 
-  python3 measure.py [--fields kb5,bn254] [--out results/solc-default]
-  YUL_SEQ=":" python3 measure.py --out results/solc-no-yul-steps
+  python3 measure.py [--fields kb5,bn254] [--out results/raw/solc-default]
+  YUL_SEQ=":" python3 measure.py --out results/raw/solc-no-yul-steps
 
 For every field and kernel:
 1. Correctness: the kernel's return value must equal fields.py's reference
@@ -16,19 +16,18 @@ For every field and kernel:
    Per-iteration gas is the slope of execution gas in n. Per-operation gas
    subtracts the empty loop's slope and divides by the unroll factor.
 
-Writes one raw harness report per field to <out>/onchain/<field>.json and
-the derived per-operation table to <out>/kernels.json. YUL_SEQ, if set, is
-passed to solc as --yul-optimizations (summarize.py takes the cheaper of the
-two configurations per kernel).
+Writes one raw harness report per field, every transaction included, to
+<out>/onchain/<field>.json, and the per-field summary to <out>/kernels.json.
+Both stay out of git (results/raw/ is ignored); summarize.py merges the
+summaries of both compiler configurations into results/kernels.json, which
+is committed. YUL_SEQ, if set, is passed to solc as --yul-optimizations.
 """
 
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
-import platform
 import random
 import subprocess
 import sys
@@ -332,14 +331,24 @@ def derive(report):
     return out
 
 
+def summarize_report(rep) -> dict:
+    """What results/kernels.json keeps of one field's raw report."""
+    k = rep["kernels"].values()
+    return {"per_op_gas": derive(rep), "runtime_bytes": rep["runtime_bytes"],
+            "transactions_per_kernel": min(len(v["harness"]["proofs"]) for v in k),
+            "noncanonical": {name: v["noncanonical"] for name, v in rep["kernels"].items()},
+            "max_spread_execution_gas": max(v["spread_execution_gas_20_inputs"] for v in k),
+            "max_linearity_residual": max(abs(v["linearity_residual"]) for v in k)}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fields", help="comma-separated subset, plus 'merkle'")
-    ap.add_argument("--out", default=os.path.join(HERE, "results"))
+    ap.add_argument("--out", default=os.path.join(HERE, "results", "raw", "solc-default"))
     args = ap.parse_args(argv)
     names = args.fields.split(",") if args.fields else [f.name for f in FIELDS] + ["merkle"]
     os.makedirs(os.path.join(args.out, "onchain"), exist_ok=True)
-    G.main(["--check"]) == 0 or sys.exit("kernels/*.yul are stale; run gen_kernels.py")
+    kernel_dir = G.write_all()
     prov = provenance()
     prov["tools"]["solc"] = solc_version()
     summary_path = os.path.join(args.out, "kernels.json")
@@ -348,7 +357,7 @@ def main(argv=None) -> int:
         with open(summary_path) as fh:
             summary = json.load(fh).get("fields", {})
     for name in names:
-        path = os.path.join(HERE, "kernels", f"{name}.yul")
+        path = os.path.join(kernel_dir, f"{name}.yul")
         initcode = compile_yul(path)
         if name == "merkle":
             def fb_m(kid, kname, n, seed, small=False, expect=True):
@@ -365,10 +374,7 @@ def main(argv=None) -> int:
         with open(os.path.join(args.out, "onchain", f"{name}.json"), "w") as fh:
             json.dump(rep, fh, indent=1)
             fh.write("\n")
-        summary[name] = {"per_op_gas": derive(rep), "runtime_bytes": rep["runtime_bytes"],
-                         "noncanonical": {k: v["noncanonical"] for k, v in rep["kernels"].items()},
-                         "max_spread_execution_gas": max(v["spread_execution_gas_20_inputs"] for v in rep["kernels"].values()),
-                         "max_linearity_residual": max(abs(v["linearity_residual"]) for v in rep["kernels"].values())}
+        summary[name] = summarize_report(rep)
         with open(summary_path, "w") as fh:
             json.dump({"provenance": prov, "fields": summary}, fh, indent=1)
             fh.write("\n")

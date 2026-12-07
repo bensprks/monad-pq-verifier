@@ -14,7 +14,6 @@ GF(2^128) is skipped: every 16-byte string is canonical.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 
@@ -25,6 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "harness"))
 
 import evm  # noqa: E402
 import gen_kernels as G  # noqa: E402
+import jsonrows  # noqa: E402
 import measure as M  # noqa: E402
 from fields import FIELDS, BinaryField, ExtField  # noqa: E402
 
@@ -53,11 +53,12 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "results", "boundary.json"))
     args = ap.parse_args()
     report, bad = {}, 0
+    kernel_dir = G.write_all()
     with evm.local_node("monad") as node:
         for f in FIELDS:
             if isinstance(f, BinaryField):
                 continue
-            initcode = M.compile_yul(os.path.join(G.OUT, f"{f.name}.yul"))
+            initcode = M.compile_yul(os.path.join(kernel_dir, f"{f.name}.yul"))
             addr = node.deploy(initcode)["contract_address"]
             rows = []
             for kid, name, off, width, value, accept in cases(f):
@@ -68,9 +69,7 @@ def main():
                 bad += ok != accept
             report[f.name] = {"cases": len(rows), "wrong": sum(r["accepted"] != r["expected"] for r in rows), "rows": rows}
             print(f"  {f.name:8} {len(rows):3} edge cases, {report[f.name]['wrong']} wrong")
-    with open(args.out, "w") as fh:
-        json.dump(report, fh, indent=1)
-        fh.write("\n")
+    jsonrows.write(args.out, report)
     if bad:
         raise SystemExit(f"{bad} edge cases wrong")
 

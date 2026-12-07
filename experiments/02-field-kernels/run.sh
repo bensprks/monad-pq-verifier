@@ -12,17 +12,17 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
 
-# 1. Field definitions (irreducibility, inverses, Frobenius, the P191 proof)
-#    and the generated kernels are current.
+# 1. Field definitions: irreducibility, inverses, Frobenius, the P191 proof.
 python3 -I fields.py
-python3 -I gen_kernels.py --check
 
 # 2. On-chain kernels, twice: solc's default Yul optimizer, and with its step
 #    sequence emptied (YUL_SEQ=":"), which avoids the stack-compressor
 #    rematerialisation that doubles some multiplications. The README reports
-#    the cheaper of the two per kernel. About 12 minutes each.
-python3 -I measure.py --out results/solc-default
-YUL_SEQ=":" python3 -I measure.py --out results/solc-no-yul-steps
+#    the cheaper of the two per kernel. About 12 minutes each. measure.py
+#    regenerates the Yul (out/kernels/) first; every transaction goes to
+#    results/raw/, which git ignores.
+python3 -I measure.py --out results/raw/solc-default
+YUL_SEQ=":" python3 -I measure.py --out results/raw/solc-no-yul-steps
 
 # 3. Edge cases of the range check: p - 1 accepted, p and all-ones rejected,
 #    in every coefficient position.

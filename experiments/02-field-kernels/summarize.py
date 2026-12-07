@@ -3,6 +3,10 @@
 
   python3 summarize.py            # print the tables as markdown
   python3 summarize.py --readme   # also replace the Results section of README.md
+
+If measure.py has written results/raw/<config>/kernels.json (run.sh does),
+the two compiler configurations are first merged into results/kernels.json.
+Otherwise the committed results/kernels.json is used as it is.
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import jsonrows  # noqa: E402
 from fields import BY_NAME, FIELDS, BinaryField, ExtField  # noqa: E402
 
 RES = os.path.join(HERE, "results")
@@ -80,29 +85,29 @@ CONFIGS = [("solc-default", "solc 0.8.30, default Yul optimizer"),
 
 
 def merged_kernels():
-    """Per field and operation, the cheaper of the two compiler configurations."""
-    runs = {c: load(os.path.join(c, "kernels.json")) for c, _ in CONFIGS}
+    """Per field and operation, the cheaper of the two compiler configurations,
+    next to each configuration's own summary (results/kernels.json)."""
+    runs = {c: load(os.path.join("raw", c, "kernels.json")) for c, _ in CONFIGS}
     runs = {c: r for c, r in runs.items() if r}
     if not runs:
-        return None
-    out = {"configs": {c: d for c, d in CONFIGS if c in runs}, "fields": {}}
+        return load("kernels.json")
+    out = {"configs": {c: {"compiler": d, "provenance": runs[c]["provenance"]} for c, d in CONFIGS if c in runs},
+           "fields": {}}
     names = sorted({f for r in runs.values() for f in r["fields"]})
     for name in names:
-        per_op, which, by_config = {}, {}, {}
+        per_op, which = {}, {}
         for c, r in runs.items():
             fr = r["fields"].get(name)
             if not fr:
                 continue
-            by_config[c] = fr["per_op_gas"]
             for op, v in fr["per_op_gas"].items():
                 if v is None or op == "loop_overhead":
                     continue
                 if op not in per_op or v < per_op[op]:
                     per_op[op], which[op] = v, c
-        out["fields"][name] = {"per_op_gas": per_op, "config": which, "by_config": by_config}
-    with open(os.path.join(RES, "kernels.json"), "w") as fh:
-        json.dump(out, fh, indent=1)
-        fh.write("\n")
+        out["fields"][name] = {"per_op_gas": per_op, "config": which,
+                               "by_config": {c: r["fields"][name] for c, r in runs.items() if name in r["fields"]}}
+    jsonrows.write(os.path.join(RES, "kernels.json"), out)
     return out
 
 
@@ -123,9 +128,14 @@ def main():
 
     if k:
         F = k["fields"]
+        runs = [r for fr in F.values() for r in fr["by_config"].values()]
+        txs = min(r["transactions_per_kernel"] for r in runs)
+        spread = max(r["max_spread_execution_gas"] for r in runs)
+        residual = max(r["max_linearity_residual"] for r in runs)
         w("### On-chain cost per operation (execution gas, Monad rules)\n")
-        w("Each figure is (slope of gas in n for the kernel − slope of the empty loop) / unroll, over 23 transactions per kernel "
-          "(n₁, 2n₁ and 20 inputs at 3n₁, plus a non-canonical variant), with zero spread and zero residual from a line. "
+        w(f"Each figure is (slope of gas in n for the kernel − slope of the empty loop) / unroll, over {txs} transactions per kernel "
+          f"(n₁, 2n₁ and {txs - 3} inputs at 3n₁, plus a non-canonical variant). Across all kernels and both compiler "
+          f"configurations the gas spread over inputs is {spread:g} and the largest residual from a line is {residual:g}. "
           "Every input read from calldata is range-checked; operands already in registers are not.\n")
         w("| Field | Bytes | add | mul | mul by base | inverse (Fermat / MODEXP) | load + range check | range check alone | sumcheck round deg 2 / 3 | 16-element base leaf |")
         w("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
@@ -134,7 +144,7 @@ def main():
                 continue
             g = F[f.name]["per_op_gas"]
             # The check alone is a difference within one configuration: the one that gave `load`.
-            bc = F[f.name].get("by_config", {}).get(F[f.name].get("config", {}).get("load"), g)
+            bc = F[f.name]["by_config"][F[f.name]["config"]["load"]]["per_op_gas"]
             chk = bc["load"] - bc["load_nocheck"]
             inv = f"{fmt(g['inv'])} / {fmt(g.get('inv_modexp'))}"
             w(f"| {f.label} | {f.elem_bytes} | {fmt(g['add'], 1)} | {fmt(g['mul'], 1)} | {fmt(g['mul_base'], 1)} | {inv} | "
@@ -142,7 +152,7 @@ def main():
         w("")
         w("GF(2^128) addition is one XOR (3 gas plus stack work); its figure is below that because solc cancels part of the "
           "unrolled XOR chain, so read it as \"a few gas\". GF(2^128) has no subfield, so its multiplication by a base element is a full one.\n")
-        w("Compiler configuration that gave each mul above (both raw outputs are in `results/solc-*`): " + ", ".join(
+        w("Compiler configuration that gave each mul above (both are in `results/kernels.json`): " + ", ".join(
             f"{BY_NAME[n].label if n in BY_NAME else n} {F[n]['config'].get('mul', '').replace('solc-', '')}"
             for n in F if n != "merkle") + ".\n")
         if "merkle" in F:

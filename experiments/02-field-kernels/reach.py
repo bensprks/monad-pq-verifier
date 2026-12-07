@@ -8,7 +8,7 @@ proximity-gap error of one fold: a random challenge z drawn from the field F
 must avoid an exceptional set E of size |E|, so the error is |E| / |F|. No
 number of queries reduces it; only a larger field or grinding does. This
 script evaluates |E| under three proven Johnson-regime bounds (exact
-statements and citations in docs/claims.md, "Field kernels" section):
+statements and citations in docs/claims.md, "Field choice (experiment 02)"):
 
   bcgm26  (m + 1/2)^7 n^2 / (3 rho^(3/2))
           mutual correlated agreement (MCA) for every polynomial generator,
@@ -32,14 +32,13 @@ batching l + 1 words along a degree-l curve multiplies |E| by l.
 
 Bits = log2 |F| - log2 |E|. A field "reaches" lambda bits at (n, rho, m) if
 bits >= lambda with no grinding. Grinding of z bits multiplies a round's
-error by 2^-z (ethSTARK v1.2 Thm 6), so the shortfall is also reported as
+error by 2^-z (ethSTARK v1.2 Thm 6), so a shortfall of lambda - bits is
 the grinding a fold round would need.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import os
 import sys
@@ -47,6 +46,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import jsonrows  # noqa: E402
 from fields import FIELDS  # noqa: E402
 
 LOG_N = list(range(16, 25))          # evaluation domain 2^16 .. 2^24
@@ -83,51 +83,35 @@ def dkt26_plonky3(log_degree: int, log_inv_rate: int, m: int) -> float:
     return log2_count("dkt26", log_degree + log_inv_rate, log_inv_rate, m)
 
 
-def field_rows():
-    rows = []
-    for f in FIELDS:
-        # log2 |F|: d log2 p for extensions, log2 p for prime fields, 128 for GF(2^128).
-        rows.append((f.name, f.label, float(f.bits)))
-    return rows
-
-
 def compute():
-    out = {"bounds": BOUNDS, "log_n": LOG_N, "log_inv_rate": LOG_INV_RATE, "m": MS,
-           "targets": TARGETS, "fields": {}}
-    for name, label, log_q in field_rows():
-        grid = []
-        for bound in BOUNDS:
-            for m in MS:
-                for lir in LOG_INV_RATE:
-                    for ln in LOG_N:
-                        c = log2_count(bound, ln, lir, m)
-                        bits = log_q - c
-                        grid.append({
-                            "bound": bound, "m": m, "log_inv_rate": lir, "log_n": ln,
-                            "log2_count": round(c, 4), "bits": round(bits, 4),
-                            "grinding_for": {str(lam): round(max(0.0, lam - bits), 2) for lam in TARGETS},
-                        })
-        out["fields"][name] = {"label": label, "log2_field_size": round(log_q, 4), "grid": grid}
-    return out
+    """log2 |E| for every bound, m, rate and n (it does not depend on the field),
+    and log2 |F| for every field; bits = log2 |F| - log2 |E|."""
+    counts = {b: {str(m): {str(lir): [round(log2_count(b, ln, lir, m), 4) for ln in LOG_N]
+                           for lir in LOG_INV_RATE} for m in MS} for b in BOUNDS}
+    # log2 |F|: d log2 p for extensions, log2 p for prime fields, 128 for GF(2^128).
+    fields = {f.name: {"label": f.label, "log2_field_size": round(float(f.bits), 4)} for f in FIELDS}
+    return {"about": "log2_count[bound][m][log_inv_rate] lists log2 |E| for log_n in log_n; "
+                     "bits = log2_field_size - log2_count, lines, no grinding",
+            "bounds": BOUNDS, "log_n": LOG_N, "log_inv_rate": LOG_INV_RATE, "m": MS, "targets": TARGETS,
+            "log2_count": counts, "fields": fields}
 
 
-def summary(res):
+def summary(res, m=3):
     """Per field and bound: the largest n that reaches each target with no grinding,
     in the worst case over rates 1/2..1/16, at m = 3."""
     table = {}
     for name, fr in res["fields"].items():
-        row = {"log2_field_size": fr["log2_field_size"]}
+        log_q = fr["log2_field_size"]
+        row = {"log2_field_size": log_q}
         for bound in BOUNDS:
+            by_rate = res["log2_count"][bound][str(m)].values()
+            worst = [log_q - max(c[i] for c in by_rate) for i in range(len(LOG_N))]
+            best = [log_q - min(c[i] for c in by_rate) for i in range(len(LOG_N))]
             for lam in TARGETS:
-                best = None
-                for ln in LOG_N:
-                    cells = [g for g in fr["grid"] if g["bound"] == bound and g["m"] == 3 and g["log_n"] == ln]
-                    if min(g["bits"] for g in cells) >= lam:
-                        best = ln
-                row[f"{bound}_max_log_n_{lam}"] = best
-            cells24 = [g for g in fr["grid"] if g["bound"] == bound and g["m"] == 3 and g["log_n"] == 24]
-            row[f"{bound}_bits_n24_m3"] = round(min(g["bits"] for g in cells24), 1)
-            row[f"{bound}_bits_n24_m3_best_rate"] = round(max(g["bits"] for g in cells24), 1)
+                reach = [ln for ln, b in zip(LOG_N, worst) if b >= lam]
+                row[f"{bound}_max_log_n_{lam}"] = max(reach) if reach else None
+            row[f"{bound}_bits_n24_m3"] = round(worst[LOG_N.index(24)], 1)
+            row[f"{bound}_bits_n24_m3_best_rate"] = round(best[LOG_N.index(24)], 1)
         table[name] = row
     return table
 
@@ -139,9 +123,7 @@ def main():
     res = compute()
     res["summary"] = summary(res)
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w") as fh:
-        json.dump(res, fh, indent=1)
-        fh.write("\n")
+    jsonrows.write(args.out, res)
     hdr = f"{'field':8} {'log2|F|':>8} | " + " | ".join(f"{b:>7} n24 bits  max n 100/128" for b in BOUNDS)
     print(hdr)
     for name, row in res["summary"].items():

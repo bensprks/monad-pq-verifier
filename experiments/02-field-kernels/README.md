@@ -39,7 +39,7 @@ Stop/choose: carry at most two fields into 03.
 - **Two-adicity 96.** Domains far beyond 2^24 are available.
 - **A short deterministic primality proof.** Since 2^96 > √p, Pocklington with witness 3 proves primality, and 3 is also a non-residue.
 
-**Kernels.** [`gen_kernels.py`](gen_kernels.py) writes one Yul object per field into [`kernels/`](kernels/), plus one for Merkle steps. Every kernel loops n times, with n taken from calldata, and returns its result so nothing is dead code.
+**Kernels.** [`gen_kernels.py`](gen_kernels.py) writes one Yul object per field, plus one for Merkle steps, into `out/kernels/`. They are generated, not committed: `python3 gen_kernels.py` writes them in a second, with no dependencies, and `measure.py` regenerates them before every run. Every kernel loops n times, with n taken from calldata, and returns its result so nothing is dead code.
 
 *Representation.* One 256-bit word per element.
 - Extension coefficients sit in 32-bit lanes (64-bit for Goldilocks), coefficient i at bits [224 − 32i, 256 − 32i). That is exactly what `calldataload` returns for the big-endian encoding.
@@ -94,7 +94,7 @@ n₁ is sized so execution is about 1.2M gas, far above the calldata floor.
 - Solc's Yul optimizer rewrites wide lane masks into `SHL`/`SUB` expressions that it recomputes at every use, which doubled the range check. Wide constants are therefore emitted as opaque `PUSHn` through `verbatim`, which costs the same 3 gas as a literal.
 - Its stack compressor recomputes lane extractions and partial sums when an extension multiply needs more than 16 stack slots. That inflated KoalaBear⁵'s multiplication from 685 to 1,171 gas.
 
-So every field is measured twice, with the default optimizer and with its step sequence emptied (`--yul-optimizations ':'`). The tables report the cheaper of the two per kernel. Both raw outputs are in `results/solc-default/` and `results/solc-no-yul-steps/`.
+So every field is measured twice, with the default optimizer and with its step sequence emptied (`--yul-optimizations ':'`). The tables report the cheaper of the two per kernel. [`results/kernels.json`](results/kernels.json) keeps both configurations' summaries.
 
 **Reach.** [`reach.py`](reach.py) evaluates, per field, the exceptional-set count |E| of one fold under three proven Johnson-regime bounds. The exact statements and sources are in [claims.md](../../docs/claims.md#field-choice-experiment-02).
 - **BCGM26** (CCC 2026): (m+½)^7·n²/(3ρ^{3/2}). This is mutual correlated agreement (MCA), the same count as BCIKS20.
@@ -117,7 +117,7 @@ It times one multiplication (latency, and throughput over 8 independent chains),
 
 ### On-chain cost per operation (execution gas, Monad rules)
 
-Each figure is (slope of gas in n for the kernel − slope of the empty loop) / unroll, over 23 transactions per kernel (n₁, 2n₁ and 20 inputs at 3n₁, plus a non-canonical variant), with zero spread and zero residual from a line. Every input read from calldata is range-checked; operands already in registers are not.
+Each figure is (slope of gas in n for the kernel − slope of the empty loop) / unroll, over 23 transactions per kernel (n₁, 2n₁ and 20 inputs at 3n₁, plus a non-canonical variant). Across all kernels and both compiler configurations the gas spread over inputs is 0 and the largest residual from a line is 0. Every input read from calldata is range-checked; operands already in registers are not.
 
 | Field | Bytes | add | mul | mul by base | inverse (Fermat / MODEXP) | load + range check | range check alone | sumcheck round deg 2 / 3 | 16-element base leaf |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -136,7 +136,7 @@ Each figure is (slope of gas in n for the kernel − slope of the empty loop) / 
 
 GF(2^128) addition is one XOR (3 gas plus stack work); its figure is below that because solc cancels part of the unrolled XOR chain, so read it as "a few gas". GF(2^128) has no subfield, so its multiplication by a base element is a full one.
 
-Compiler configuration that gave each mul above (both raw outputs are in `results/solc-*`): BabyBear⁴ no-yul-steps, BabyBear⁵ no-yul-steps, BN254 Fr default, GF(2^128) no-yul-steps, Goldilocks² default, Goldilocks³ no-yul-steps, KoalaBear⁴ no-yul-steps, KoalaBear⁵ no-yul-steps, KoalaBear⁶ no-yul-steps, KoalaBear⁸ default, Mersenne-31⁴ no-yul-steps, P191 default.
+Compiler configuration that gave each mul above (both are in `results/kernels.json`): BabyBear⁴ no-yul-steps, BabyBear⁵ no-yul-steps, BN254 Fr default, GF(2^128) no-yul-steps, Goldilocks² default, Goldilocks³ no-yul-steps, KoalaBear⁴ no-yul-steps, KoalaBear⁵ no-yul-steps, KoalaBear⁶ no-yul-steps, KoalaBear⁸ default, Mersenne-31⁴ no-yul-steps, P191 default.
 
 ### Keccak-256 Merkle steps (32-byte digests, path from calldata)
 
@@ -319,12 +319,12 @@ The charter's "proven, no conjectures" is met by all three, since none is a conj
 ```
 
 It runs, in order:
-1. `fields.py` and `gen_kernels.py --check`;
-2. `measure.py` twice, once per compiler configuration (about 12 minutes each);
+1. `fields.py`, which checks the field definitions;
+2. `measure.py` twice, once per compiler configuration (about 12 minutes each). Every transaction goes to `results/raw/`, which git ignores;
 3. `boundary.py`;
 4. `reach.py`;
 5. `cargo build` of `native/`, natively and for `wasm32-wasip1`, with Rust 1.96.0 (the first build fetches the pinned Plonky3 and arkworks crates);
-6. `summarize.py`, which writes the merged `results/kernels.json` and the tables above.
+6. `summarize.py`, which merges the two configurations into `results/kernels.json` and writes the tables above.
 
 Client timings are a separate step, because they need a quiet machine:
 
@@ -334,4 +334,4 @@ Client timings are a separate step, because they need a quiet machine:
 
 It times the binaries `run.sh` built, writes `results/native.json` and regenerates the tables. It compiles nothing. `./bench.sh --runs 1` is a quick check that everything runs.
 
-Gas figures are deterministic: a re-run reproduces them exactly. Client timings depend on the machine; `results/native.json` records the host, the toolchain and the load average before and after each run.
+Gas figures are deterministic: a re-run reproduces them exactly, the per-transaction reports in `results/raw/` included. Client timings depend on the machine; `results/native.json` records the host, the toolchain and the load average before and after each run.

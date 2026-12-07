@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Generate the Yul kernels of experiment 02, one Yul object per field.
 
-  python3 gen_kernels.py            # write kernels/*.yul
-  python3 gen_kernels.py --check    # fail if kernels/*.yul are not current
+  python3 gen_kernels.py            # write out/kernels/*.yul
+
+The output is not committed: measure.py and boundary.py regenerate it before
+compiling, so what they measure always matches this generator.
 
 Every kernel runs a loop of n iterations (n from calldata) and returns two
 words, so gas can be fitted as a line in n. Extension and GF(2^128)
@@ -25,7 +27,6 @@ Element representation inside the kernels is one 256-bit word per element:
 from __future__ import annotations
 
 import argparse
-import math
 import os
 import sys
 
@@ -35,7 +36,7 @@ sys.path.insert(0, HERE)
 from fields import FIELDS, BinaryField, ExtField, PrimeField  # noqa: E402
 
 UNROLL = 8
-OUT = os.path.join(HERE, "kernels")
+OUT = os.path.join(HERE, "out", "kernels")
 
 # id, name, unroll, what one unit of work is
 KERNELS = [
@@ -797,27 +798,18 @@ def sources() -> dict:
     return out
 
 
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args(argv)
+def write_all() -> str:
+    """Write every kernel to OUT and return OUT."""
     os.makedirs(OUT, exist_ok=True)
-    stale = []
     for name, src in sources().items():
-        path = os.path.join(OUT, name)
-        if args.check:
-            try:
-                with open(path) as fh:
-                    if fh.read() != src:
-                        stale.append(name)
-            except FileNotFoundError:
-                stale.append(name)
-        else:
-            with open(path, "w") as fh:
-                fh.write(src)
-    if stale:
-        print("stale kernels: " + ", ".join(stale))
-        return 1
+        with open(os.path.join(OUT, name), "w") as fh:
+            fh.write(src)
+    return OUT
+
+
+def main(argv=None) -> int:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
+    print(os.path.relpath(write_all(), HERE))
     return 0
 
 
