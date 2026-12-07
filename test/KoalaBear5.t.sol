@@ -32,6 +32,24 @@ contract KoalaBear5Harness {
         return KoalaBear5.loadCalldataMont(off);
     }
 
+    function loadCalldataMontLE(bytes calldata data) external pure returns (EF5) {
+        uint256 off;
+        assembly ("memory-safe") {
+            off := data.offset
+        }
+        return KoalaBear5.loadCalldataMontLE(off);
+    }
+
+    function checkCalldataFieldsLE(bytes calldata data) external pure {
+        uint256 off;
+        uint256 len;
+        assembly ("memory-safe") {
+            off := data.offset
+            len := data.length
+        }
+        KoalaBear5.checkCalldataFieldsLE(off, len);
+    }
+
     function inv(EF5 a) external pure returns (EF5) {
         return KoalaBear5.inv(a);
     }
@@ -147,6 +165,36 @@ contract KoalaBear5Test is Test {
         );
         EF5 got = harness.loadCalldataMont(montBytes);
         assertEq(EF5.unwrap(got), EF5.unwrap(KoalaBear5.pack(c0, c1, c2, c3, c4)));
+
+        // Roundtrip canonical -> storeMontLE -> checkCalldataFieldsLE -> loadCalldataMontLE.
+        bytes memory leBuf = new bytes(32);
+        uint256 ptr;
+        assembly ("memory-safe") {
+            ptr := add(leBuf, 32)
+        }
+        KoalaBear5.storeMontLE(ptr, got);
+        bytes memory le20 = new bytes(20);
+        for (uint256 i = 0; i < 20; ++i) {
+            le20[i] = leBuf[i];
+        }
+        harness.checkCalldataFieldsLE(le20);
+        assertEq(EF5.unwrap(harness.loadCalldataMontLE(le20)), EF5.unwrap(got));
+    }
+
+    function testFuzz_BatchInv(uint256[5] memory s0, uint256[5] memory s1, uint256[5] memory s2) public pure {
+        EF5[] memory orig = new EF5[](3);
+        orig[0] = _boundEF5(s0[0] | 1, s0[1], s0[2], s0[3], s0[4]);
+        orig[1] = _boundEF5(s1[0] | 1, s1[1], s1[2], s1[3], s1[4]);
+        orig[2] = _boundEF5(s2[0] | 1, s2[1], s2[2], s2[3], s2[4]);
+
+        EF5[] memory invs = new EF5[](3);
+        for (uint256 i = 0; i < 3; ++i) {
+            invs[i] = orig[i];
+        }
+        KoalaBear5.batchInv(invs);
+        for (uint256 i = 0; i < 3; ++i) {
+            assertEq(EF5.unwrap(KoalaBear5.mul(orig[i], invs[i])), 1);
+        }
     }
 
     // -------------------------------------------------------------------------

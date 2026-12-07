@@ -17,8 +17,14 @@ library KoalaBear5 {
     /// @notice KoalaBear prime: p = 2^31 - 2^24 + 1 = 2,130,706,433.
     uint256 internal constant P = 0x7f000001;
 
+    /// @notice Montgomery radix R = 2^32 mod P (for encoding canonical values to Plonky3 wire format).
+    uint256 internal constant R = 0x01fffffe;
+
     /// @notice Inverse of Montgomery radix R = 2^32 mod P (for Plonky3 wire format).
     uint256 internal constant R_INV = 0x3f010000; // (2^32)^(-1) mod P
+
+    /// @notice Multiplicative generator of F_p* (`KoalaBear::GENERATOR = 3`).
+    uint256 internal constant GENERATOR = 3;
 
     /// @notice Multiplicative identity in EF5: 1 + 0*X + ... + 0*X^4.
     EF5 internal constant ONE = EF5.wrap(1);
@@ -37,6 +43,10 @@ library KoalaBear5 {
     uint256 private constant EM32 = 0x00000000ffffffff_00000000ffffffff_00000000ffffffff_00000000ffffffff;
     uint256 private constant CE32 = 0x0000000080ffffff_0000000080ffffff_0000000080ffffff_0000000080ffffff;
     uint256 private constant CM32 = 0x0000000100000000_0000000100000000_0000000100000000_0000000100000000;
+
+    // SWAR byte-swap masks for reversing byte order within each of 8 packed 32-bit lanes.
+    uint256 private constant BS8 = 0x00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff;
+    uint256 private constant BS16 = 0x0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff;
 
     /// @notice Packs five canonical base-field coefficients (< P) into an EF5 element.
     function pack(uint256 c0, uint256 c1, uint256 c2, uint256 c3, uint256 c4) internal pure returns (EF5 r) {
@@ -77,6 +87,99 @@ library KoalaBear5 {
         assembly ("memory-safe") {
             let bad := or(add(and(word, EM32), CE32), add(and(shr(32, word), EM32), CE32))
             ok := iszero(and(bad, CM32))
+        }
+    }
+
+    /// @notice Reverses byte order inside each of the 8 packed 32-bit lanes of `w`.
+    function bswap32Lanes(uint256 w) internal pure returns (uint256 r) {
+        assembly ("memory-safe") {
+            r := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            r := or(shl(16, and(r, BS16)), and(shr(16, r), BS16))
+        }
+    }
+
+    /// @notice Verifies every 4-byte little-endian KoalaBear element in `calldata[offset : offset + len]` is `< P`.
+    /// @dev Reverts with `NonCanonicalFieldElement()` if `len` is not a multiple of 4 or any lane is `>= P`.
+    function checkCalldataFieldsLE(uint256 offset, uint256 len) internal pure {
+        assembly ("memory-safe") {
+            if and(len, 3) {
+                mstore(0x00, 0xdacac2dd) // NonCanonicalFieldElement()
+                revert(0x1c, 0x04)
+            }
+            let bad := 0
+            for { let i := 0 } lt(i, len) { i := add(i, 32) } {
+                let w := calldataload(add(offset, i))
+                let left := sub(len, i)
+                if lt(left, 32) {
+                    w := and(w, not(shr(shl(3, left), not(0))))
+                }
+                // Swap each 32-bit lane from little-endian to big-endian, then SWAR range-check.
+                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+                bad := or(bad, or(add(and(w, EM32), CE32), add(and(shr(32, w), EM32), CE32)))
+            }
+            if and(bad, CM32) {
+                mstore(0x00, 0xdacac2dd) // NonCanonicalFieldElement()
+                revert(0x1c, 0x04)
+            }
+        }
+    }
+
+    /// @notice Reads one 4-byte little-endian Montgomery KoalaBear element from `calldata[offset]`,
+    ///         checks `m < P`, and returns its canonical value.
+    function loadBaseMontLE(uint256 offset) internal pure returns (uint256 v) {
+        assembly ("memory-safe") {
+            let w := shr(224, calldataload(offset))
+            // bswap32(w)
+            w := or(shl(8, and(w, 0x00ff00ff)), and(shr(8, w), 0x00ff00ff))
+            w := or(shl(16, and(w, 0x0000ffff)), shr(16, w))
+            if iszero(lt(w, P)) {
+                mstore(0x00, 0xdacac2dd) // NonCanonicalFieldElement()
+                revert(0x1c, 0x04)
+            }
+            v := mulmod(w, R_INV, P)
+        }
+    }
+
+    /// @notice Reads 20 bytes of little-endian Plonky3 Montgomery values from `calldata[offset]`,
+    ///         checks `m < P` on every coordinate, and converts to canonical EF5.
+    function loadCalldataMontLE(uint256 offset) internal pure returns (EF5 e) {
+        assembly ("memory-safe") {
+            let w := calldataload(offset)
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            let x0 := shr(224, w)
+            let x1 := and(shr(192, w), M32)
+            let x2 := and(shr(160, w), M32)
+            let x3 := and(shr(128, w), M32)
+            let x4 := and(shr(96, w), M32)
+            if iszero(and(and(and(lt(x0, P), lt(x1, P)), and(lt(x2, P), lt(x3, P))), lt(x4, P))) {
+                mstore(0x00, 0xdacac2dd) // NonCanonicalFieldElement()
+                revert(0x1c, 0x04)
+            }
+            e := or(
+                or(
+                    or(mulmod(x0, R_INV, P), shl(48, mulmod(x1, R_INV, P))),
+                    or(shl(96, mulmod(x2, R_INV, P)), shl(144, mulmod(x3, R_INV, P)))
+                ),
+                shl(192, mulmod(x4, R_INV, P))
+            )
+        }
+    }
+
+    /// @notice Encodes canonical `a` into 20 bytes of Plonky3 little-endian Montgomery form at `memPtr`.
+    /// @dev Writes 32 bytes (20 valid bytes + 12 trailing zero bytes); callers overwrite or stop at `+20`.
+    function storeMontLE(uint256 memPtr, EF5 a) internal pure {
+        assembly ("memory-safe") {
+            let m0 := mulmod(and(a, M48), R, P)
+            let m1 := mulmod(and(shr(48, a), M48), R, P)
+            let m2 := mulmod(and(shr(96, a), M48), R, P)
+            let m3 := mulmod(and(shr(144, a), M48), R, P)
+            let m4 := mulmod(shr(192, a), R, P)
+            let w := or(or(or(shl(224, m0), shl(192, m1)), or(shl(160, m2), shl(128, m3))), shl(96, m4))
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            mstore(memPtr, w)
         }
     }
 
@@ -337,5 +440,48 @@ library KoalaBear5 {
             norm := mod(add(add(mul(a0, b0), c5), sub(BIAS, c8)), P)
         }
         return mulBase(f, invBase(norm));
+    }
+
+    /// @notice Base-field exponentiation `base^e mod P`.
+    function powBase(uint256 base, uint256 e) internal pure returns (uint256 acc) {
+        assembly ("memory-safe") {
+            acc := 1
+            for {} e { e := shr(1, e) } {
+                if and(e, 1) { acc := mulmod(acc, base, P) }
+                base := mulmod(base, base, P)
+            }
+        }
+    }
+
+    /// @notice Subtracts a canonical base-field scalar `s < P` from coordinate 0 of `a`.
+    function subBase(EF5 a, uint256 s) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            let c0 := addmod(and(a, M48), sub(P, s), P)
+            r := or(and(a, not(M48)), c0)
+        }
+    }
+
+    /// @notice Batch-inverts `values` in place via Montgomery's trick (1 `inv` + 3(n-1) `mul`).
+    /// @dev Reverts with `DivisionByZero()` if any entry is zero.
+    function batchInv(EF5[] memory values) internal pure {
+        uint256 n = values.length;
+        if (n == 0) return;
+        EF5[] memory prefix = new EF5[](n);
+        EF5 acc = ONE;
+        for (uint256 i = 0; i < n; ++i) {
+            EF5 v = values[i];
+            if (EF5.unwrap(v) == 0) revert DivisionByZero();
+            prefix[i] = acc;
+            acc = mul(acc, v);
+        }
+        EF5 invAcc = inv(acc);
+        for (uint256 i = n; i > 0;) {
+            unchecked {
+                --i;
+            }
+            EF5 v = values[i];
+            values[i] = mul(invAcc, prefix[i]);
+            invAcc = mul(invAcc, v);
+        }
     }
 }

@@ -9,6 +9,7 @@ optimizer = true
 optimizer_runs = 1_000_000
 via_ir = true
 bytecode_hash = "none"
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
 
 [fuzz]
 runs = 1024
