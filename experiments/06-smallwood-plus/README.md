@@ -24,7 +24,7 @@ SmallWood+ is killed if any of these fails:
 | Zero knowledge | Zero-knowledge for the non-interactive proof, not only honest-verifier ZK of the interactive protocol | **Not determined** for SmallWood+. The original SmallWood passes, with statistical ZK in the random-oracle model. |
 | Gas | The whole verification transaction on Monad, calldata floor included, at most 6M gas | **Fails, by estimate**: at least 119.8M gas, 20× the limit. |
 
-The roadmap's other stop criterion, "no credible path to a client prover under 5 s", was not assessed: no code for SmallWood+ is public.
+Client proving time against the browser target (at most 10 s, [charter decision 6](../../docs/charter.md#decisions)) was not assessed: no code for SmallWood+ is public.
 
 ## Sources read
 
@@ -227,7 +227,7 @@ Any one of these would justify a new estimate, though not by itself a different 
 
 - **The SmallWood+ and 2026/2961 full texts.** Not read: their theorems, parameter sets, field and hash, their verifier algorithm, or the security level of their 18 KB and 63 KB figures.
 - **Most of the verifier.** Only the wiring was counted. The sum-check rounds, transcript hashing and SmallWood's opening checks would only add to the estimate.
-- **The prover.** None was built or timed, so the 5 s browser target was not assessed. The 2026/2961 abstract reports about 2 s for an ML-DSA proof from an unoptimised implementation partly in Python, which is not comparable.
+- **The prover.** None was built or timed, so the 10 s browser target was not assessed. The 2026/2961 abstract reports about 2 s for an ML-DSA proof from an unoptimised implementation partly in Python, which is not comparable.
 - **SmallWood's proofs.** Its theorem statements and proof outlines were read; the proofs were not re-derived step by step.
 - **Faster multipliers.** GF(2^128) multiplication was not re-optimised beyond experiment 02's kernel. It would have to become 22 times cheaper to change the verdict.
 - **Passport's RSA-2048 part.**
