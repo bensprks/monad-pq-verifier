@@ -1,83 +1,129 @@
 # monad-pq-verifier
 
-A transparent, post-quantum, full-zero-knowledge STARK verifier architecture optimized for **Monad**—built around **Plonky3 Hiding FRI**, **KoalaBear⁵** (`F_p[X] / (X^5 + X^2 - 1)`), and **Keccak-256** commitments, with zero pairings and zero elliptic curves in the proof path.
+An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
-Designed as a clean, `forge install`-able reference for Monad applications (starting with **Quantum Pools** and **Community Passport**) that need client-side proving and practical on-chain verification without BN254/BN256, BLS12-381, or Poseidon2 state assumptions.
+It verifies Plonky3 `HidingFriPcs` proofs over the KoalaBear⁵ field (`F_p[X] / (X^5 + X^2 - 1)`) with Keccak-256 commitments. Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup. It is a `forge install`-able reference for Monad apps that prove on the client, starting with Quantum Pools and Community Passport.
 
-> **Status:** Foundation & `KoalaBear⁵` field/interface package ready. The full `HidingFriPcs` Monad verifier + narrow Keccak AIR + Plonky3 differential test suite land in the next PR. All 11 prior architecture experiments are archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive) and summarized in [`docs/RESEARCH.md`](docs/RESEARCH.md).
-
----
-
-## Why This Design Won
-
-Across 11 experiments on local Monad (`anvil --network monad`), every alternative hit a hard barrier under **proven-only soundness + full zero-knowledge + browser proving**:
-
-| Approach | Why It Won / Lost on Monad |
-|---|---|
-| **Hiding FRI + `KoalaBear⁵` + Keccak-256** *(Selected)* | **Only system that clears every bar today:** full statistical ZK, proven Johnson-regime soundness at **both 100 bits (~105–117 KB, ~6.6–9.1M gas) and 128 bits (~137–152 KB, ~10.3–11.7M gas)** using one field (`KoalaBear⁵` with fold grinding), and fast browser WASM proving. |
-| **Hiding WHIR (`ePrint 2026/391`)** | Plain WHIR verifies cheaply (2.2–7.1M gas), but proven full ZK balloons proofs to **≥240 KB (9.6M floor)** at `2^16` and **458–563 KB** at `2^21`. |
-| **Binary fields / Flock (`GF(2^192)`)** | Even with Monad memory LUTs, `GF(2^192)` mul costs 1,717–3,224 gas; Flock's verifier costs **12.1B gas** and exceeds Monad's 8 MiB memory cap; no proven ZK binary PCS exists. |
-| **SmallWood+** | Linear-time `GF(2^128)` wiring evaluation costs **≥120M gas** on Monad; no public code or QROM proof. |
-| **Large primes (`P191`, `BN254 Fr`) / ProveKit** | Cheap `MULMOD` (21 gas) is overwhelmed by Monad's 40 gas/byte calldata floor (957 gas to send one 24 B element). ProveKit is 39 s in WASM and not full ZK. |
-
-See [`docs/RESEARCH.md`](docs/RESEARCH.md) for full benchmark tables, primary-source citations, and classical/QROM security assumptions.
+**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs. The application layer (`IStarkVerifier`, which checks an app's AIR constraints) is not implemented yet. **This code has not been audited.**
 
 ---
 
-## Monad-Specific Optimizations
+## Results
 
-1. **Monolithic single-contract verifier (128 KiB limit):** Exploits Monad's 128 KiB code limit (vs. 24 KiB on Ethereum) to deploy the entire verifier and precomputed domain constants in one contract—eliminating 10,100-gas cold `DELEGATECALL`s.
-2. **Linear-memory scratchpads (`words / 2` up to 8 MiB):** Expanding 1 MiB costs ~16k gas on Monad (vs. ~2.2M on Ethereum), enabling flat memory staging for Merkle multiproof deduplication and FRI folding.
-3. **Tuned for Monad's EIP-7623 40 gas/byte calldata floor & `gas_limit` billing:** Raw packed calldata (zero ABI padding), binary internal Merkle trees (10–15% cheaper than 4-ary due to sibling bytes), small final polynomials (`4–8`), and tightly bounded gas spread across proofs.
-4. **Branchless SWAR arithmetic & strict canonical checks:** 48-bit packed `KoalaBear⁵` lanes with branchless SWAR add/sub and 8-element-per-word `x < P` checks—rejecting non-canonical field elements, non-canonical PoW witnesses, and trailing bytes.
-5. **PCS-modular (`leanPCS`-aligned) interface:** `IPcsVerifier` cleanly separates polynomial opening checks from application constraints (`IStarkVerifier`), keeping the stack ready for future `leanPCS` (EIP-8288) or MIP-25 precompile upgrades.
+Measured on local Monad (`anvil --network monad`) with proofs shaped like the planned narrow Keccak AIR: 2^13 rows, 96 trace + 20 quotient columns.
 
----
+| Profile | Rate · queries · PoW | Proof size | Gas (max charged) | Gas spread |
+|---|---|---:|---:|---:|
+| 100-bit | 1/64 · 26 · 24b | 79.1 KB | 6.70M | 1.6% |
+| 100-bit, less prover RAM | 1/32 · 31 · 22b | 87.7 KB | 7.63M | 1.8% |
+| 128-bit | 1/64 · 35 · 22/20/22b | 102.5 KB | 8.68M | 0.9% |
 
-## Layout
-
-```text
-src/
-├── interfaces/
-│   ├── IPcsVerifier.sol      # PCS-modular opening verifier interface (leanPCS-ready)
-│   └── IStarkVerifier.sol    # Application-facing verifier interface
-└── fields/
-    └── KoalaBear5.sol        # KoalaBear + quintic (X^5 + X^2 - 1) SWAR arithmetic & canonical checks
-test/
-├── KoalaBear5.t.sol          # Foundry property fuzzing + surgical boundary/regression tests
-└── KoalaBear5.halmos.t.sol   # Halmos symbolic proofs for canonical range checks & SWAR add/sub
-scripts/
-└── monad_bench.py            # Local Monad (`anvil --network monad`) gas, spread & mutation harness
-docs/
-└── RESEARCH.md               # Concise record of all 11 experiments and design decisions
-```
+- Gas is the most charged for any proof in the sample, calldata included. Spread is how much that varies across 20 proofs (5 for 128-bit).
+- Every mutated proof was rejected (32 of 32 per profile).
+- The verifier contract is 21.9 KB and costs 5.08M gas to deploy.
 
 ---
 
 ## Quickstart
 
-Install into a Foundry project:
+### Run the tests
+
+Requires [Foundry](https://book.getfoundry.sh/) ≥ 1.9.0.
+
+```bash
+git clone --recursive https://github.com/bensprks/monad-pq-verifier
+cd monad-pq-verifier
+forge test
+```
+
+Optional extras:
+
+```bash
+python3 scripts/monad_bench.py --selftest   # check the Monad fee-model harness (needs anvil)
+halmos --contract KoalaBear5SymbolicTest    # symbolic proofs for field checks (needs Halmos)
+```
+
+### Use it in your project
 
 ```bash
 forge install bensprks/monad-pq-verifier
 ```
 
-Build and run tests locally (requires [Foundry](https://book.getfoundry.sh/) ≥ 1.9.0):
+Your `foundry.toml` needs Solidity ≥ 0.8.30 and `via_ir = true`; without it the verifier fails to compile with "stack too deep".
 
-```bash
-forge test
+```solidity
+import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
+import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 ```
 
-Run the local Monad fee-model & verifier benchmark self-test:
+Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config` (trace height, blowup, queries, PoW bits, batch widths, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
+
+### Generate proofs
+
+`prover/` is a Rust CLI pinned to Plonky3 `0d80373`. It generates a `HidingFriPcs` proof, checks it with Plonky3's own verifier, and exports it as a test fixture. This command reproduces `test/fixtures/arity_8_2/fixture.json` byte for byte:
 
 ```bash
-python3 scripts/monad_bench.py --selftest
+cd prover
+cargo run --release -- --log-height 8 --queries 8 --out-dir ../scratch/arity_8_2
 ```
 
-Optional symbolic verification with [Halmos](https://github.com/a16z/halmos):
+Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
 
-```bash
-halmos --contract KoalaBear5SymbolicTest
+---
+
+## How it's built for Monad
+
+- **Calldata is the main cost.** Monad charges at least 40 gas per proof byte (the EIP-7623 floor). Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
+- **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so verification cost varies by under 2% between proofs and wallets don't overpay for padding.
+- **One contract.** All libraries are inlined into a single 21.9 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
+- **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
+- **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
+- **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288) or a MIP-25 precompile.
+
+---
+
+## Why this design
+
+Eleven experiments (benchmarks on local Monad plus paper audits) tested the alternatives against the same requirements: proven soundness, full zero-knowledge, proving in a browser, and affordable verification on Monad. Each alternative failed at least one:
+
+- **Hiding WHIR:** cheap without zero-knowledge, but proven full ZK pushes proofs to 240 KB or more.
+- **Binary fields (Flock):** the verifier costs 12.1B gas and exceeds Monad's 8 MiB memory cap, and no proven-ZK binary-field PCS exists.
+- **SmallWood+:** evaluating circuit wiring alone costs at least 120M gas.
+- **Large prime fields (P191, BN254 Fr):** multiplication is cheap, but larger elements cost more in calldata than they save.
+- **ProveKit:** 39 s to prove in a browser, and not fully zero-knowledge.
+
+Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). The experiment code is preserved at tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive).
+
+---
+
+## Security
+
+| Profile | Classical soundness (proven) | Quantum soundness (QROM) |
+|---|---:|---:|
+| 100-bit | 100 bits | ~50 bits |
+| 128-bit | 127.3 bits | ~64 bits |
+
+- Soundness uses proven bounds only (Johnson regime), with no conjectures.
+- Zero-knowledge is statistical, so proofs stay private even against future quantum computers ("harvest now, decrypt later").
+- This code has not been audited.
+
+See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the full model.
+
+---
+
+## Repository layout
+
+```text
+src/
+├── pcs/HidingFriVerifier.sol   # The verifier (implements IPcsVerifier)
+├── crypto/KeccakSponge.sol     # Fiat–Shamir transcript matching Plonky3's Keccak challenger
+├── crypto/PrunedMerkle.sol     # Binary Keccak-256 Merkle multiproof checks
+├── fields/KoalaBear5.sol       # KoalaBear / KoalaBear⁵ arithmetic and canonical-encoding checks
+└── interfaces/                 # IPcsVerifier (openings), IStarkVerifier (app proofs)
+test/                           # Fuzz and differential tests, Halmos proofs, Plonky3 fixtures
+prover/                         # Rust CLI that generates Plonky3 proofs and fixtures
+scripts/monad_bench.py          # Gas, gas-spread and mutation benchmarks on local Monad
+docs/RESEARCH.md                # The 11 experiments and why this design was chosen
 ```
 
 ---
