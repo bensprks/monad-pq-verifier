@@ -30,7 +30,7 @@ Stop/choose: carry at most two fields into 03.
 | Goldilocks³ | X^3 − X − 1 | Plonky3 |
 | Mersenne-31⁴ | u^4 − 4u^2 + 5 | the power basis of Plonky3's QM31 = M31[i][u]/(u² − 2 − i); the same field |
 | P191 | 2^191 − 193·2^96 + 1 | this experiment (see below) |
-| BN254 Fr | BN254's scalar field, as a prime field only | measured as a reference point; the charter drops it from the candidates |
+| BN254 Fr | BN254's scalar field, as a prime field only | measured as a reference point; [charter decision 11](../../docs/charter.md#decisions) drops it from the candidates |
 | GF(2^128) | x^128 + x^7 + x^2 + x + 1 | GHASH's polynomial |
 
 *Why P191.* It is the smallest c ≥ 1 such that p = 2^191 − c·2^96 + 1 is prime. It was chosen for four properties:
@@ -272,7 +272,7 @@ Only a whole opening (03) can compare them.
    - **BabyBear** is the close alternative. Its degree-5 binomial multiplies for 612 gas against KoalaBear⁵'s 685. Unlike KoalaBear it has a degree-6 binomial (3 | p − 1 = 2^27·15), which was not measured. If 03 lands on degree 6 for `128`, that is worth a kernel.
 2. **P191**, the large prime.
    - It reaches 128 proven bits at every n ≤ 2^24, with at least 24 bits to spare at 2^24. Only the conservative BCGM26 bound leaves it short there, by up to 2.1 bits.
-   - Against BN254 Fr, the other large prime measured, it has the same on-chain arithmetic, a cheaper Fermat inversion and 25% less calldata per element (24 B against 32 B), and it multiplies faster in the client, natively and in WASM.
+   - Against BN254 Fr, the other large prime measured, it has the same on-chain arithmetic, a cheaper inversion and 25% less calldata per element (24 B against 32 B), and it multiplies faster in the client, natively and in WASM.
 
 Dropped:
 - Mersenne-31⁴ reaches 100 bits at no n ≤ 2^24 at every rate down to 1/16. Goldilocks² does so only for n ≤ 2^17, and only under DKT26.
@@ -280,17 +280,17 @@ Dropped:
 - Goldilocks³ reaches 128 bits but costs more to range-check and to hash per leaf than KoalaBear, with 8-byte base elements.
 - KoalaBear⁸ reaches 128 bits under every bound but is the most expensive extension per operation. Only the conservative BCGM26 bound would call for it, beyond 2^20.
 - GF(2^128): its integer-emulated multiplication (642 gas) is a 31-bit extension's price for a field that reaches 100 bits only up to 2^17, and 128 bits at no n.
-- BN254 Fr: the charter drops it from the candidate fields. Its figures stay in the tables as a reference point for a large prime.
+- BN254 Fr: [charter decision 11](../../docs/charter.md#decisions) drops it from the candidate fields. Its one advantage over P191 was existing tooling, such as ProveKit. Its figures stay in the tables as a reference point for a large prime.
 
 ## Security
 
 This experiment measures kernels, not a proof system, so no candidate has a full error vector yet. Three things carry over to 03 and 05.
 
-**1. Which bounds count as proven.** The charter counts the complete preprints that Plonky3 relies on, DKT26 and BCHKS25, as proven, and conjectures never count. The reach table shows how much the bound moves the answer:
+**1. Which bounds count as proven.** [Charter decision 9](../../docs/charter.md#decisions) counts the complete preprints that Plonky3 relies on, DKT26 and BCHKS25, as proven, and conjectures never count (see [security.md](../../docs/security.md#proven)). The reach table shows how much the bound moves the answer:
 - **DKT26** and **BCHKS25** give O(n) counts. DKT26 gives 2.1–3.6 more bits than BCHKS25 everywhere on the grid at m = 3, and it is what Plonky3 ships. This README's reach statements rest on these two.
 - **BCGM26** (CCC 2026, peer-reviewed) gives an O(n²) count, about 30 bits fewer than DKT26 at 2^24. It is shown alongside as the conservative figure. Under it KoalaBear⁵ reaches 100 bits only up to 2^18, 128 bits needs degree 8 beyond 2^20, and P191 falls 2.1 bits short at 2^24.
 
-**2. The fold term depends on the field.** The table gives the bits of one fold's proximity-gap term, on lines, at m = 3, i.e. radius 1 − (7/6)√ρ. The `128` profile asks for 128 bits of proven round-by-round soundness, so in every fold round this term alone must reach 128 bits.
+**2. The fold term depends on the field.** The table gives the bits of one fold's proximity-gap term, on lines, at m = 3, i.e. radius 1 − (7/6)√ρ. The `128` profile asks for 128 bits of proven round-by-round soundness ([charter decision 10](../../docs/charter.md#decisions)), so in every fold round this term alone must reach 128 bits.
 - A larger m, such as Plonky3's default m = 10 (radius 1 − 1.05√ρ), saves queries but costs bits: 4.8 bits under DKT26, 7.9 under BCHKS25 and 11.1 under BCGM26. Both m values are in `results/reach.json`.
 - A batched fold along a degree-l curve multiplies |E| by l.
 - The other field-size terms of a WHIR round are the fold sumcheck, the combination of initial claims and out-of-domain sampling. The first two are far smaller than the fold term.
