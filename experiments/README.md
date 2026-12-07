@@ -8,10 +8,13 @@ Copy [`_template/`](_template/) to start one.
 
 - **`README.md`.** The question, the hypothesis, the method, the results and the verdict, in that order. Start with the verdict in one or two sentences. Say what was not measured.
 - **`run.sh` (or equivalent).** It reproduces every number from a clean checkout. Pin every external dependency to a commit, and clone into a scratch directory, not into this repository.
-- **`results/`.**
-  - The raw output of the harness, from `harness/measure_onchain.py` and `harness/measure_prover.py`.
+- **`results/`.** What a reader needs to check the README, not every transaction.
   - One `*.result.json` record per candidate, workload and profile (see [docs/metrics.md](../docs/metrics.md#result-records)).
-  - An experiment that measures no candidate, such as a cost model, keeps only its raw results.
+  - Compact summaries: one aggregate per operation or kernel, with its gas spread, residual against the model, non-canonical elements tried and rejected, the number of transactions behind it, and the provenance.
+  - Every file the README's tables are generated from. An experiment that measures no candidate, such as a cost model, has no records and commits only these.
+  - Raw per-transaction output, such as `harness/measure_onchain.py` reports, goes to `results/raw/`. Git ignores that folder and `run.sh` regenerates it. Gas is deterministic for given calldata, so a re-run on the same inputs reproduces it exactly. Prover timings do not reproduce exactly, so keep the `harness/measure_prover.py` reports, which are small, in `results/`.
+  - A JSON file with more than a few hundred values holds one record per line or row, not one number per line.
+  - CI fails if any tracked file under `results/` is larger than 250 KB.
 - **Updated [`docs/claims.md`](../docs/claims.md).** Add any external figure the experiment relied on, confirmed or refuted.
 - **Updated README table.** Run `python3 harness/compare.py --write`.
 
