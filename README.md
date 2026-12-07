@@ -2,7 +2,7 @@
 
 An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
-It verifies Plonky3 `HidingFriPcs` proofs over the KoalaBear⁵ field (`F_p[X] / (X^5 + X^2 - 1)`) with Keccak-256 commitments. Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup. It is a `forge install`-able reference for Monad apps that prove on the client, starting with Quantum Pools and Community Passport.
+It verifies Plonky3 `HidingFriPcs` proofs over the KoalaBear⁵ field with Keccak-256 commitments. Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
 
 **Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs. The application layer (`IStarkVerifier`, which checks an app's AIR constraints) is not implemented yet. **This code has not been audited.**
 
@@ -78,7 +78,7 @@ Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-f
 - **One contract.** All libraries are inlined into a single 21.9 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
 - **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
 - **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
-- **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288) or a MIP-25 precompile.
+- **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288).
 
 ---
 
