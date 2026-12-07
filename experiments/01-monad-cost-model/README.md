@@ -10,7 +10,7 @@
 
 ## Question
 
-The founding memo built its design on claims about Monad's EVM: linear memory, the code limit, gas-limit charging, precompile repricing, storage pages and calldata pricing. Which are true, does local tooling model them, and what do they mean for a verifier's design?
+A verifier's design rests on facts about Monad's EVM: memory pricing, the code limit, gas-limit charging, precompile repricing, storage pages and calldata pricing. Which of the commonly cited ones hold, does local tooling model them, and what do they mean for a verifier's design?
 
 ## Method
 
@@ -88,6 +88,10 @@ Figures exclude the 3-gas residual.
 | 24,577 B runtime (one byte over Ethereum's limit) | deploys |
 | 131,072 B runtime (128 KiB), zero bytes returned from memory | deploys, for 26,269,527 gas: the code-deposit cost alone |
 | 131,073 B runtime | fails |
+| 262,144 B initcode | accepted |
+| 262,145 B initcode | rejected: "max initcode size exceeded" |
+| Transaction gas limit 30,000,000 | accepted |
+| Transaction gas limit 30,000,001, with a 200M block limit | rejected by the per-transaction cap |
 
 A real verifier's code is nonzero and travels in the initcode, so its deployment also pays calldata for it. Measured with random nonzero code, copied out by a 14-byte prologue:
 
@@ -100,10 +104,6 @@ A real verifier's code is nonzero and travels in the initcode, so its deployment
 | 128 KiB | 28,387,274 | 1.61M |
 
 Each KiB of code costs about 221k gas to deploy: 200 per byte of code deposit plus 16 per byte of calldata. A 128 KiB verifier deploys as long as its constructor needs less than 1.6M gas; one that stores constants or takes large arguments should stay a few KiB smaller.
-| 262,144 B initcode | accepted |
-| 262,145 B initcode | rejected: "max initcode size exceeded" |
-| Transaction gas limit 30,000,000 | accepted |
-| Transaction gas limit 30,000,001, with a 200M block limit | rejected by the per-transaction cap |
 
 ## What this means for a verifier on Monad
 
