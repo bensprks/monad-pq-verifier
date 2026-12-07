@@ -4,7 +4,7 @@ Every candidate is measured the same way, with the harness in `harness/`, so num
 
 ## On chain
 
-Measured on a disposable local node: `anvil --network monad --enable-tx-gas-limit` (Foundry 1.9.0, hardfork `MonadTen`). Ethereum (`--hardfork osaka`) is optional and for comparison only. Experiment 01 checks where anvil's Monad mode departs from the Monad client.
+Measured on a disposable local node: `anvil --network monad --enable-tx-gas-limit` (Foundry 1.9.0, hardfork `MonadTen`). Ethereum (`--hardfork osaka`) is optional and for comparison only. [Experiment 01](../experiments/01-monad-cost-model/) found that it matches the Monad client source on every cost a verifier depends on.
 
 | Metric | Definition |
 |---|---|
