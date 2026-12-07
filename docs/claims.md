@@ -44,17 +44,17 @@ First checked 2026-12-07 by reading the sources: repositories, ePrint abstracts,
 
 ## Monad
 
-All verified in the client source as well as the docs. Experiment 01 measures them.
+All verified in the client source as well as the docs, and measured on anvil's `MonadTen` mode in [experiment 01](../experiments/01-monad-cost-model/), which matched the source on every row.
 
 | Claim | Status | What the source says | Source |
 |---|---|---|---|
 | Monad charges the gas limit, not gas used | verified, measured | `charges_gas_limit()` from `MONAD_ONE`. Reproduced by `harness/selftest.py`. | `category/vm/evm/traits.hpp` |
-| Memory expansion costs words/2, capped at 8 MB per transaction | verified | MIP-3, active from `MONAD_NINE`: `memory_cost = word_count >> 1`; "8 MB transaction peak memory limit". | `category/vm/runtime/types.hpp`; [Monad opcode pricing](https://docs.monad.xyz/developer-essentials/opcode-pricing) |
-| 128 KB code limit, 256 KB initcode | verified | `MAX_CODE_SIZE_MONAD_TWO = 128 * 1024`, initcode twice that from `MONAD_FOUR`. | `category/vm/evm/traits.hpp` |
-| 30M gas per transaction | verified | `TFM_MAX_GAS_LIMIT = 30_000_000`. EIP-7825 (2^24) not adopted. | monad-bft `monad-eth-block-policy/src/validation.rs` |
+| Memory expansion costs words/2, capped at 8 MB per transaction | verified, measured | MIP-3, active from `MONAD_NINE`: `memory_cost = word_count >> 1`; "8 MB transaction peak memory limit". | `category/vm/runtime/types.hpp`; [Monad opcode pricing](https://docs.monad.xyz/developer-essentials/opcode-pricing) |
+| 128 KB code limit, 256 KB initcode | verified, measured | `MAX_CODE_SIZE_MONAD_TWO = 128 * 1024`, initcode twice that from `MONAD_FOUR`. | `category/vm/evm/traits.hpp` |
+| 30M gas per transaction | verified, measured | `TFM_MAX_GAS_LIMIT = 30_000_000`. EIP-7825 (2^24) not adopted. | monad-bft `monad-eth-block-policy/src/validation.rs` |
 | EIP-7623 calldata floor (10/40) applies; EIP-7976 (64/64) would raise it | verified, measured | The floor applies (selftest). MIP-15 explicitly does not adopt EIP-7976, so the memo's "trap 3" does not apply to Monad today. EIP-7976 is scheduled for Ethereum's Glamsterdam. | [EIP-7976](https://eips.ethereum.org/EIPS/eip-7976), [monad-xyz/MIPs](https://github.com/monad-xyz/MIPs) |
-| Precompile repricing: ecMul and ecPairing 5×, blake2f 2× | verified | Pricing factors: ecrecover 2×, ecAdd 2×, ecMul 5×, ecPairing 5×, blake2f 2×, KZG point evaluation 4×. | `category/execution/monad/monad_precompiles_gas_cost_impl.cpp` |
-| Cold account 10,100, cold storage 8,100 | verified | `cold_account_cost() = 10000`, `cold_storage_cost() = 8000` on top of the 100 warm charge. | `category/vm/evm/traits.hpp` |
-| MIP-8: storage warms in 128-slot pages | verified | Final, active from `MONAD_TEN` (mainnet since 2026-09-02). | `traits.hpp`, `monad_mainnet.cpp`, MIPs repo |
-| P-256 verification precompile at 0x0100 | verified | EIP-7951 active from `MONAD_FOUR`. | `traits.hpp` |
+| Precompile repricing: ecMul and ecPairing 5×, blake2f 2× | verified, measured | Pricing factors: ecrecover 2×, ecAdd 2×, ecMul 5×, ecPairing 5×, blake2f 2×, KZG point evaluation 4×. | `category/execution/monad/monad_precompiles_gas_cost_impl.cpp` |
+| Cold account 10,100, cold storage 8,100 | verified, measured | `cold_account_cost() = 10000`, `cold_storage_cost() = 8000` on top of the 100 warm charge. | `category/vm/evm/traits.hpp` |
+| MIP-8: storage warms in 128-slot pages | verified, measured | Final, active from `MONAD_TEN` (mainnet since 2026-09-02). A fresh SSTORE costs 27,900 on a cold page and 17,100 on a page already touched, so the memo's 27,900 per fresh nullifier holds. | `traits.hpp`, `monad_mainnet.cpp`, MIPs repo |
+| P-256 verification precompile at 0x0100 | verified, measured | EIP-7951 active from `MONAD_FOUR`; 6,900 gas. | `traits.hpp` |
 | MIP-24 (SLH-DSA precompile) and MIP-25 (0x1000–0x1fff reserved for Monad precompiles) | verified, both drafts | MIP-24: SLH-DSA-SHA2-128s at 0x1002, 36,000 gas. | [monad-xyz/MIPs](https://github.com/monad-xyz/MIPs/tree/main/MIPs) |
