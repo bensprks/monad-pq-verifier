@@ -86,4 +86,59 @@ contract KoalaBear5SymbolicTest is Test {
         assert(r3 == a2);
         assert(r4 == a3);
     }
+
+    /// @notice Proves `FriFold`'s unreduced butterfly subtraction biases (arities 2, 4, 8) never
+    ///         underflow, keep every lane `< 8P < 2^34` (no 48-bit cross-lane carry), and match
+    ///         exact mod-`P` values over all canonical lane inputs `< P`.
+    function check_friFold_butterflyBiases(
+        uint32 y0,
+        uint32 y1,
+        uint32 y2,
+        uint32 y3,
+        uint32 y4,
+        uint32 y5,
+        uint32 y6,
+        uint32 y7,
+        uint32 a3_0,
+        uint32 a3_1,
+        uint32 t1,
+        uint32 t2,
+        uint32 t3
+    ) public pure {
+        vm.assume(y0 < P && y1 < P && y2 < P && y3 < P && y4 < P && y5 < P && y6 < P && y7 < P);
+        vm.assume(a3_0 < P && a3_1 < P && t1 < P && t2 < P && t3 < P);
+
+        // First 4-point butterfly (`ifft4` on y0..y3, with `a3_0 < P` the reduced twiddle product).
+        uint256 a0 = uint256(y0) + uint256(y1);
+        uint256 a1 = uint256(y0) + P - uint256(y1);
+        uint256 a2 = uint256(y2) + uint256(y3);
+        uint256 b0 = a0 + a2;
+        uint256 b1 = a1 + uint256(a3_0);
+        uint256 b2 = a0 + 2 * P - a2;
+        uint256 b3 = a1 + P - uint256(a3_0);
+        assert(a1 >= 1 && b2 >= 2 && b3 >= 2);
+        assert(b0 < 4 * P && b1 < 3 * P && b2 < 4 * P && b3 < 3 * P);
+        assert(b0 % P == addmod(addmod(y0, y1, P), addmod(y2, y3, P), P));
+        assert(b1 % P == addmod(addmod(y0, P - y1, P), a3_0, P));
+        assert(b2 % P == addmod(addmod(y0, y1, P), P - addmod(y2, y3, P), P));
+        assert(b3 % P == addmod(addmod(y0, P - y1, P), P - a3_0, P));
+
+        // Second 4-point butterfly (`ifft4` on y4..y7) and 8-point recombination with `t1, t2, t3 < P`.
+        uint256 b4 = uint256(y4) + uint256(y5) + uint256(y6) + uint256(y7);
+        uint256 c0 = b0 + b4;
+        uint256 c1 = b1 + uint256(t1);
+        uint256 c2 = b2 + uint256(t2);
+        uint256 c3 = b3 + uint256(t3);
+        uint256 c4 = b0 + 4 * P - b4;
+        uint256 c5 = b1 + P - uint256(t1);
+        uint256 c6 = b2 + P - uint256(t2);
+        uint256 c7 = b3 + P - uint256(t3);
+        assert(c4 >= 4 && c5 >= 2 && c6 >= 3 && c7 >= 2);
+        assert(c0 < 8 * P && c1 < 4 * P && c2 < 5 * P && c3 < 4 * P);
+        assert(c4 < 8 * P && c5 < 4 * P && c6 < 5 * P && c7 < 4 * P);
+        assert(c4 % P == addmod(b0 % P, P - (b4 % P), P));
+        assert(c5 % P == addmod(b1 % P, P - t1, P));
+        assert(c6 % P == addmod(b2 % P, P - t2, P));
+        assert(c7 % P == addmod(b3 % P, P - t3, P));
+    }
 }

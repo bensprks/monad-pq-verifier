@@ -86,15 +86,20 @@ contract FriFoldTest is Test {
         }
     }
 
-    /// @param mode 0: random row, 1: all lanes `P - 1`, 2: alternating `0` / `P - 1` values.
+    /// @param mode 0: random row, 1: all lanes `P - 1`, 2: alternating `0` / `P - 1`,
+    ///             3: first half `0`, second half `P - 1` (worst-case arity-8 subtraction underflow).
     function testFuzz_FoldMatchesReference(uint256 seed, uint256 logArity, uint256 sRaw, uint8 mode) public pure {
         seed = bound(seed, 0, type(uint128).max);
         logArity = bound(logArity, 1, 3);
-        mode = uint8(bound(mode, 0, 2));
+        mode = uint8(bound(mode, 0, 3));
         uint256 arity = 1 << logArity;
         uint256 row = _alloc(0x100);
         for (uint256 i = 0; i < arity; ++i) {
-            EF5 v = mode == 0 ? _ef(seed + i) : mode == 1 ? MAX : (i % 2 == 0 ? KoalaBear5.ZERO : MAX);
+            EF5 v = mode == 0
+                ? _ef(seed + i)
+                : mode == 1
+                    ? MAX
+                    : mode == 2 ? (i % 2 == 0 ? KoalaBear5.ZERO : MAX) : (i < arity / 2 ? KoalaBear5.ZERO : MAX);
             KoalaBear5.writeMemMontLE(row + 20 * i, v);
         }
         EF5 beta = mode == 1 ? MAX : _ef(~seed);

@@ -38,7 +38,9 @@ library FriFold {
     ///      reduced once. The result is in Montgomery form because folding is F_p-linear in the row.
     ///      Bounds: butterflies skip reductions. Row lanes are `< P`; a subtraction adds a multiple of `P` per
     ///      lane at least the subtrahend's bound, so every `c_i` lane is `< 8P < 2^34` (no carry between 48-bit
-    ///      lanes). Scaled lanes are canonical, so each wide lane sums at most `8 * 5` products `< 2^62`.
+    ///      lanes). Scaled lanes are canonical, so each wide lane sums at most `7 * 5 = 35` products `< 2^62`
+    ///      plus one canonical `< P` term (`< 2^68 << 2^85`).
+    ///      Requires `logArity` in `{1, 2, 3}` (the `default` branch executes arity 8).
     function foldRow(uint256 rowPtr, uint256 logArity, uint256 mats, uint256 s, uint256 cb)
         internal
         pure
