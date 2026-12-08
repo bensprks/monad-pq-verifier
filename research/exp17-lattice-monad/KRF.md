@@ -114,9 +114,9 @@ at the cost of an integer-square test on-chain. We did not build it.
 **Fiat–Shamir.** The KRF step is one public-coin challenge with statistical soundness `ε`:
 
 - classical ROM: `Q` hash queries give at most `Q·ε`;
-- QROM: the generic Fiat–Shamir bound for one challenge round is `(2Q+1)^2·ε` (Don, Fehr, Majenz, Schaffner, CRYPTO 2019). With `ε = 2^-112`, a quantum adversary needs about `2^55` queries. That is in line with §5's ~50-bit QROM figure for the 100-bit profile.
+- QROM: the generic Fiat–Shamir bound for one challenge round is `(2Q+1)^2·ε` (Don, Fehr, Majenz, CRYPTO 2020, Thm 2; it tightens DFMS19). With `ε = 2^-112`, a quantum adversary needs about `2^55` queries. That is in line with §5's ~50-bit QROM figure for the 100-bit profile.
 
-When KRF is embedded in a multi-round lattice argument, the QROM accounting must cover the whole protocol. §11.4 of `RESEARCH.md` covers this.
+When KRF is embedded in a multi-round lattice argument, the QROM accounting must cover the whole protocol. Route F in `RESEARCH.md` §11.2 covers this.
 
 **Completeness failure.** Each candidate is prime with probability about `1/89`. So all 512 values
 of `off` fail with probability about `e^-5.8 ≈ 0.3%`. The prover then re-randomises (fresh ZK
@@ -172,8 +172,39 @@ about 2.3 KB, or roughly 94k gas of calldata.
 - **Verifier-random matrices.** JL projections, as in LaBRADOR and LNP22, are fresh per proof, so they cannot live in ROM. A fixed public projection has a kernel the prover can exploit.
 - **Proof size and zero knowledge.** KRF lowers execution gas only. Both are untouched, and §11 shows they are the binding limits.
 
-## 5. Open items
+## 5. End-to-end prototype (measured)
+
+[`kernels/KrfRowVerifier.sol`](kernels/KrfRowVerifier.sol) checks one lifted row at `d = 64`, `k = 64`. Its proof layout is `m + 3` ring elements as 64-bit slots, plus the Proth offset and witness. It does five things:
+
+1. checks the exact proof length;
+2. checks lane bounds with SWAR masks (`z + 2^15 < 2^16`, `t < q`, `g + 2^23 < 2^24`, `h + 2^55 < 2^56`);
+3. absorbs `rom || m || z || t || g || h` into Keccak-256;
+4. derives and certifies the Proth prime;
+5. fingerprints the ROM matrix and the prover's vectors, then compares both sides.
+
+[`scripts/test_krf_verifier.py`](scripts/test_krf_verifier.py) builds proofs with `krf.lift_row` and recomputes the transcript and prime exactly as the contract does. It then compares the contract's verdict with the reference across 66 cases:
+
+- honest proofs: all accept;
+- wrong `t`, `g`, `h` or `z`, or a lift against a different matrix: all reject. Each cheat re-derives the prime after the change, so the fingerprint identity itself is tested;
+- out-of-lane `z` or `h`, non-canonical `t`, a wrong length or a wrong Proth offset: all revert.
+
+One case of the 66 needed a re-randomised transcript because no prime existed among the 512 offsets.
+
+| Matrix ring elements `m` | Execution per verification | Proof bytes | Transaction gas (EIP-7623 floor binds) |
+|---:|---:|---:|---:|
+| 1 | 18,350 | 2,112 | 75,020 |
+| 4 | 29,817 | 3,648 | 101,870 |
+| 8 | 45,095 | 5,696 | 137,710 |
+
+**What the numbers show.**
+
+- Each extra matrix ring element costs about 3.8k gas of execution. That covers one ROM fingerprint, one prover fingerprint, the lane check, and hashing and copying 512 bytes.
+- The 64-bit slot layout is calldata-heavy for `z`: each 16-bit value carries six zero bytes. Packing lanes and spreading them, as the measured `lanesFingerprint16` kernel does, would cut calldata about 1.75×.
+
+Source data: `results/krf_verifier.json`.
+
+## 6. Open items
 
 - Lean 4 statements of Lemmas 1–2 and of the injectivity of the prime map, compiled in a pinned container.
-- An end-to-end Yul check of (1) against `krf.py`. Honest proofs plus the four cheat classes are already checked in Python.
 - The two-prime kernel at its opcode floor, about 2× one prime, instead of the measured 3×.
+- Packed prover lanes in the end-to-end verifier.

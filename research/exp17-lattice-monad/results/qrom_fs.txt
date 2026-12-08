@@ -1,0 +1,48 @@
+== DFM20 Cor.13 loss L(q,mu) = (2q+mu+1)^(2mu)/mu!  [bound: eps_FS <= L*(eps_Pi + mu!/|C|)]
+mu | log2 L @q=2^50 | log2 L @q=2^64 | (2q+1)^(2mu) @2^50 | @2^64
+  1 |    102.0 |    130.0 |    102.0 |    130.0
+  2 |    203.0 |    259.0 |    204.0 |    260.0
+  3 |    303.4 |    387.4 |    306.0 |    390.0
+  5 |    503.1 |    643.1 |    510.0 |    650.0
+ 10 |    998.2 |   1278.2 |   1020.0 |   1300.0
+ 20 |   1978.9 |   2538.9 |   2040.0 |   2600.0
+
+== Required -log2(eps_Pi): (i) parity convention: bound <= 1 at Q (repo's '~50/~64 bits');
+   (ii) strict: bound <= 2^-lam at Q=2^lam (advantage 2^-50 at 2^50 queries)
+mu= 1: (i) Q=2^50:   102.0  Q=2^64:   130.0 | (ii)   152.0   194.0 | per-round (eps_Pi/mu): +0.0
+mu= 3: (i) Q=2^50:   303.4  Q=2^64:   387.4 | (ii)   353.4   451.4 | per-round (eps_Pi/mu): +1.6
+mu= 5: (i) Q=2^50:   503.1  Q=2^64:   643.1 | (ii)   553.1   707.1 | per-round (eps_Pi/mu): +2.3
+mu=10: (i) Q=2^50:   998.2  Q=2^64:  1278.2 | (ii)  1048.2  1342.2 | per-round (eps_Pi/mu): +3.3
+
+== Implied QROM 'bits' lam_Q = log2 Q* with L(Q*)*eps = 1 (time/advantage convention), DFM20:
+eps | mu=1 | mu=3 | mu=5 | mu=10
+2^-100 |  49.0 |  16.1 |   9.7 |   5.1
+2^-128 |  63.0 |  20.8 |  12.5 |   6.5
+2^-192 |  95.0 |  31.4 |  18.9 |   9.7
+2^-256 | 127.0 |  42.1 |  25.3 |  12.9
+  (for comparison, a mu-independent CMS19-style c*Q^2*eps lifting gives lam_Q ~ e/2:  [50.0, 64.0, 96.0, 128.0] )
+
+== Unruh rewinding + DFMS19 (Don thesis Table 1, 2-s => NIZK-PoK rate O(eps^3/q^6)): Adv_ext >= eps^3/q^6 (constants dropped)
+q=2^50: eps_FS <= 2^57.3 given extractor-based MSIS advantage <= 2^-128 (vacuous if >= 0)
+q=2^64: eps_FS <= 2^85.3 given extractor-based MSIS advantage <= 2^-128 (vacuous if >= 0)
+
+== ZK in QROM: GHHM21 Prop.2: |diff| <= (3R/2) sqrt(q p_max). Required min-entropy H of the reprogrammed input:
+R=2^0 q=2^50 target 2^-50: H_min >= 151.2 bits
+R=2^0 q=2^64 target 2^-64: H_min >= 193.2 bits
+R=2^0 q=2^64 target 2^-128: H_min >= 321.2 bits
+R=2^20 q=2^50 target 2^-50: H_min >= 191.2 bits
+R=2^20 q=2^64 target 2^-64: H_min >= 233.2 bits
+R=2^20 q=2^64 target 2^-128: H_min >= 361.2 bits
+R=2^30 q=2^50 target 2^-50: H_min >= 211.2 bits
+R=2^30 q=2^64 target 2^-64: H_min >= 253.2 bits
+R=2^30 q=2^64 target 2^-128: H_min >= 381.2 bits
+
+== BBD+23 Thm 2 extra terms (signature CMA->NMA; INFERENCE: proof oracle ~ signing oracle), eps=2^-H, p=1-1/M
+H=256 qS=2^0 qH=2^64 M=4: term1=2^-93.0 term2=2^-62.0
+H=256 qS=2^30 qH=2^64 M=4: term1=2^-63.0 term2=2^-47.0
+H=320 qS=2^0 qH=2^64 M=4: term1=2^-125.0 term2=2^-94.0
+H=320 qS=2^30 qH=2^64 M=4: term1=2^-95.0 term2=2^-79.0
+H=512 qS=2^0 qH=2^64 M=4: term1=2^-221.0 term2=2^-190.0
+H=512 qS=2^30 qH=2^64 M=4: term1=2^-191.0 term2=2^-175.0
+H=1024 qS=2^0 qH=2^64 M=4: term1=2^-477.0 term2=2^-446.0
+H=1024 qS=2^30 qH=2^64 M=4: term1=2^-447.0 term2=2^-431.0
