@@ -49,9 +49,9 @@ Labels used throughout:
 
 | # | Statement | Status |
 |---|---|---|
-| L1 | The folded Wronskian of linearly independent polynomials of degree `< k` is nonzero whenever `ω^a ≠ ω^b` for `0 ≤ a < b < k`, for example `ord(ω) ≥ k`. | **[here]** (§3). [GR08], [KRSW23], [Tam24], [CZ25] and ArkLib assume `ω` generates `F^×`. |
-| C1 | `FRS(γ, s, k)` over a two-adic `D` is a `τ`-subspace design over `F`, with `τ(r) = (k − 1)/(n(s − r + 1))` for `1 ≤ r ≤ s`. | **[here]** from L1 and the [GK16] argument (§3). |
-| C2 | Hence FRS has MCA along lines at radius `1 − τ(2t) − 3/(2t)` with error `(t·n + 4t³)/|F|` (`2t ≤ s`). | **[lit]** [GG25] Thm 4.8; **[Lean]** ArkLib `subspace_design_mcaError_le`, given C1. |
+| L1 | The folded Wronskian of linearly independent polynomials of degree `< k` is nonzero whenever `ω^a ≠ ω^b` for `0 ≤ a < b < k`, for example `ord(ω) ≥ k`. | **[here]** (§3); **[Lean]** `Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`. [GR08], [KRSW23], [Tam24], [CZ25] and ArkLib assume `ω` generates `F^×`. |
+| C1 | `FRS(γ, s, k)` over a two-adic `D` is a `τ`-subspace design over `F`, with `τ(r) = (k − 1)/(n(s − r + 1))` for `1 ≤ r ≤ s`. | **[here]** from L1 and the [GK16] argument (§3); **[Lean]** `CodingTheory.isSubspaceDesign_frsCode_cyclic`. |
+| C2 | Hence FRS has MCA along lines at radius `1 − τ(2t) − 3/(2t)` with error `(t·n + 4t³)/|F|` (`2t ≤ s`). | **[lit]** [GG25] Thm 4.8; **[Lean]** end to end for this domain: `exp19_frsCode_cyclic_mcaError_le`, from C1 and ArkLib's `subspace_design_mcaError_le`. |
 | C3 | Univariate multiplicity codes over `D` (any domain, `char F ≥ k`) satisfy the same MCA bound. | **[Lean]** ArkLib `isSubspaceDesign_umCode` + `subspace_design_mcaError_le`. |
 | L2 | FRI folding maps `FRS(γ, s, k)` onto `FRS(γ², s, ⌈k/2⌉)`; each query-round must read every element of `2^a` symbols. | **[here]** (§4) |
 | L3 | No tester that reads part of a symbol, or a linear compression of it, keeps the symbol-metric soundness. | **[here]** (§4) |
@@ -113,7 +113,7 @@ first `t_i` columns vanish entirely: their entries are `f_j(γ^{si+e+i'})` with 
 distinct because `ord(γ) = sn`. Counting roots with multiplicity gives
 `Σ_i t_i(s − r + 1) ≤ deg W ≤ r(k − 1)`. ∎
 
-**Corollary 2 (MCA up to capacity)** [lit] given C1. [GG25] Thm 4.8 with `ℓ = 1` (lines), formalized
+**Corollary 2 (MCA up to capacity)** [lit] given C1; [Lean] for the cyclic domain. [GG25] Thm 4.8 with `ℓ = 1` (lines), formalized
 in ArkLib as `subspace_design_mcaError_le` for any `IsSubspaceDesign` code, gives
 
 ```text
@@ -121,13 +121,26 @@ mcaError(lines, FRS(γ, s, k), 1 − τ(2t) − 3/(2t)) ≤ (t·n + 4t³)/|F|,  
 ```
 
 At `|F| = p^5`, `n ≤ 2^24` and `t ≤ 64` the error is below `2^-110`, so the MCA error never binds;
-only the radius does. Lean status: ArkLib proves `IsSubspaceDesign` for FRS
+only the radius does. Lean status: upstream ArkLib proves `IsSubspaceDesign` for FRS
 (`isSubspaceDesign_frsCode_sub_one`) only under `orderOf ω = card F − 1`. Replacing that hypothesis
-by L1 is the one missing lemma; everything downstream consumes `IsSubspaceDesign` alone. A Lean
-patch against ArkLib `30b8a9bbe53b` states L1
-(`Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`) and C1 for the domain
-`i ↦ γ^{si}` with `orderOf γ = sn` (`CodingTheory.isSubspaceDesign_frsCode_cyclic`); it is in
-`lean/` on the research branch. It has not been compiled, so L1 and C1 are **not machine-checked**.
+by L1 was the one missing lemma, since everything downstream consumes `IsSubspaceDesign` alone.
+
+**Machine-checked** [Lean]: Lean `v4.36.0`, ArkLib `30b8a9bbe53b` plus the patch in `lean/` on the
+research branch. Each theorem's `#print axioms` lists only `propext`, `Classical.choice` and
+`Quot.sound`.
+
+- `Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn` is L1, over any field, assuming
+  only that `ω^a` (`a < k`) are pairwise distinct.
+- `CodingTheory.isSubspaceDesign_frsCode_sub_one_of_orderOf` is ArkLib's FRS subspace-design
+  theorem with the generator hypothesis replaced by `ω ≠ 0` and `s·n ≤ orderOf ω`.
+- `CodingTheory.isSubspaceDesign_frsCode_cyclic` is C1 for the domain `i ↦ γ^{si}` (`i < n`)
+  with `orderOf γ = s·n`, in ArkLib's profile `τ r = (s·ρ − 1/n)/(s − r + 1)`.
+- `exp19_frsCode_cyclic_mcaError_le` (`lean/Exp19Mca.lean`) is C2 for that code, for every finite
+  challenge field containing `γ`. It composes C1 with `subspace_design_mcaError_le`.
+
+What is checked is these statements over ArkLib's definitions of `frsCode`, `IsSubspaceDesign` and
+`mcaError`. Whether those definitions match the codes and the MCA notion that a FRI soundness proof
+consumes is a review question (§8).
 
 **Univariate multiplicity codes** [Lean]. ArkLib's `isSubspaceDesign_umCode` needs only
 `ringChar F = 0 ∨ k ≤ ringChar F` and any domain, so C2's bound already holds, machine-checked, for
@@ -270,17 +283,26 @@ accounting as well.
 exact PoW (Keccak-256 of the 32-byte sponge state and the 4-byte witness, low `g` bits of digest
 bytes 28–31 zero) on the GPU. It checks its kernel against a JavaScript Keccak-256 and known answers
 before timing, and checks every witness it finds on the CPU. `check_kernel.mjs` runs the same kernel
-logic in Node without a GPU. No device has been measured yet. A GPU rate one to two orders of
-magnitude above wasm would make 28-bit slots cost well under a second and remove grinding from the
-browser budget.
+logic in Node without a GPU.
+
+The page was run in headless Chromium 159 with SwiftShader's software WebGPU adapter [measured,
+correctness only]:
+
+- the self-test passed, with all 256 GPU digests equal to the JavaScript reference;
+- real 12- and 16-bit grinds returned witnesses below `P` that the CPU check accepted.
+
+SwiftShader's 1.1 MH/s is a CPU emulation, not a GPU rate, and no named device has been measured. A
+GPU rate one to two orders of magnitude above wasm would make 28-bit slots cost well under a second
+and remove grinding from the browser budget.
 
 ## 8. What an external reviewer should check
 
-1. Lemma 1 and Corollary 1, in particular that distinct root multiplicities at `γ^{si+e}` survive the
-   change of basis, and that `ord(γ) = sn` gives pairwise distinct points.
-2. That [GG25] Thm 4.8 (and ArkLib's `subspace_design_mcaError_le`) needs nothing beyond
-   `IsSubspaceDesign` over the challenge field. ArkLib's statement is over one field, so the FRS
-   code must be taken `F_{p^5}`-linear with points in `F_p`, which Corollary 1 covers.
+1. Lemma 1 and Corollaries 1–2 are machine-checked (§3). Check that the Lean statements say what
+   this note claims: the cyclic domain, the hypothesis `orderOf γ = s·n`, ArkLib's `τ` profile and
+   its `mcaError`. Also check that ArkLib's `frsCode` is the code that FRI over FRS commits to.
+2. That [GG25] Thm 4.8 matches ArkLib's `subspace_design_mcaError_le`. ArkLib's statement is over
+   one field, so the FRS code is taken `F_{p^5}`-linear with points in `F_p`, which the Lean
+   corollary covers (`γ ∈ F` of order `s·n`).
 3. The FRI-over-FRS reduction (Lemma 2 and the round-by-round argument). This only matters if the
    costs of §5 ever change, because the verdict does not rest on it.
 4. Lemma 3 and the §5 cost scaling. The verdict needs only the order of magnitude.
@@ -291,7 +313,7 @@ browser budget.
 
 - [AGG26] O. Alrabiah, R. Goyal, V. Guruswami. *Combinatorial limitations of list-decoding Reed–Solomon codes.* arXiv 2611.07607, 2026.
 - [AGG26b] O. Alrabiah, R. Goyal, V. Guruswami. *Explicit Reed–Solomon subspace designs: optimal list and line decoding.* ECCC TR26-262, 2026.
-- [ArkLib] Verified-zkEVM/ArkLib, commit `30b8a9bbe53b` (2026-12-07). Theorem names as cited; no `sorry`/`axiom` in the cited files, and the commit passes its `axiomsweep` CI gate.
+- [ArkLib] Verified-zkEVM/ArkLib, commit `30b8a9bbe53b` (2026-12-07). Theorem names as cited; no `sorry`/`axiom` in the cited files, and the commit passes its `axiomsweep` CI gate. The L1/C1/C2 theorems are this note's patch on top of that commit (`lean/` on the research branch).
 - [BCGM26] S. Bordage, A. Chiesa, Z. Guan, I. Manzur. *All polynomial generators preserve distance with mutual correlated agreement.* CCC 2026.
 - [BCP+26] J. Brakensiek, Y. Chen, A. Putterman, Z. Zhang, K. Z. Zheng. *Algorithmic list decoding of Reed–Solomon codes up to capacity.* arXiv 2609.08005, 2026.
 - [CGGGRZ26] A. Chatterjee, S. Ghosh, Z. Guo, R. Gurjar, R. Raj, Z. Zhang. *Deterministic constructions of Reed–Solomon codes beyond the Johnson bound.* arXiv 2610.31922, 2026.

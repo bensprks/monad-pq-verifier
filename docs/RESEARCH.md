@@ -374,9 +374,9 @@ Key findings:
 
 ## 13. Experiment 19: Capacity-Regime Codes
 
-Under proven Johnson-regime bounds, query openings and their Merkle paths dominate proof size. Experiment 19 asks whether proven proximity gaps beyond the Johnson radius can lower that floor, up to list-decoding capacity, for any code family the verifier can use over KoalaBear two-adic domains with `KoalaBear⁵` challenges. It also audits the published statistically zero-knowledge (ZK) layers and prices grinding. Proofs, the literature account and the cost model are in [`CAPACITY_PROXIMITY.md`](CAPACITY_PROXIMITY.md). Scripts, data, a Lean patch and a WebGPU grinding page are on branch [`research/exp19-capacity-codes`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp19-capacity-codes/research/exp19-capacity-codes).
+Under proven Johnson-regime bounds, query openings and their Merkle paths dominate proof size. Experiment 19 asks whether proven proximity gaps beyond the Johnson radius can lower that floor, up to list-decoding capacity, for any code family the verifier can use over KoalaBear two-adic domains with `KoalaBear⁵` challenges. It also audits the published statistically zero-knowledge (ZK) layers and prices grinding. Proofs, the literature account and the cost model are in [`CAPACITY_PROXIMITY.md`](CAPACITY_PROXIMITY.md). Scripts, data, the Lean formalization and a WebGPU grinding page are on branch [`research/exp19-capacity-codes`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp19-capacity-codes/research/exp19-capacity-codes).
 
-> **Status.** This is unreviewed research and changes nothing in `src/` or §5. Any bound beyond the Johnson radius departs from the "Johnson / unique-decoding regime" rule in `AGENTS.md`. Nothing here is adopted unless that rule is changed explicitly. No new on-chain or browser measurements were taken. Every gas figure is an **estimate** from the per-component model fitted to `HidingFriVerifier` after #24, whose held-out error is ≤ 2% on execution gas and ≤ 4.3% on charged gas.
+> **Status.** This is unreviewed research and changes nothing in `src/` or §5. Any bound beyond the Johnson radius departs from the "Johnson / unique-decoding regime" rule in `AGENTS.md`. Nothing here is adopted unless that rule is changed explicitly. No new on-chain measurements or device timings were taken. Every gas figure is an **estimate** from the per-component model fitted to `HidingFriVerifier` after #24, whose held-out error is ≤ 2% on execution gas and ≤ 4.3% on charged gas.
 
 Labels: **[lit]** proven in the cited paper; **[here]** proven in `CAPACITY_PROXIMITY.md`, unreviewed; **[Lean]** machine-checked (tool, commit and theorem named); **[estimate]** from the fitted gas model; **[conjecture]** not proven, never used for parameters.
 
@@ -397,7 +397,11 @@ Labels: **[lit]** proven in the cited paper; **[here]** proven in `CAPACITY_PROX
    - Lemma 1 [here]: the folded Wronskian of linearly independent polynomials of degree `< k` is nonzero whenever `ω^a`, `a < k`, are pairwise distinct. The literature and ArkLib assume that `ω` generates `F^×`. On KoalaBear's two-adic subgroups `ω` has order `N = sn` and never generates `F_{p^5}^×`.
    - Corollary 1 [here] then gives the subspace-design profile `τ(r) = (k − 1)/(n(s − r + 1))`.
    - From that profile, [GG25] Thm 4.8 gives mutual correlated agreement (MCA) along lines at radius `1 − τ(2t) − 3/(2t)` with error `(tn + 4t³)/|F| < 2^-110` [lit]. ArkLib formalizes this step as `subspace_design_mcaError_le` [Lean].
-   - A Lean patch against ArkLib `30b8a9bbe53b` (`lean/arklib-injon.patch` on the branch) states both results: `Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`, and `CodingTheory.isSubspaceDesign_frsCode_cyclic` for the domain `i ↦ γ^{si}` with `orderOf γ = s·n`. **It has not been compiled, so Lemma 1 and Corollary 1 are not machine-checked.**
+   - **Machine-checked** [Lean]: Lean 4.36.0 on ArkLib `30b8a9bbe53b` plus a patch (`lean/` on the branch), with only the standard axioms. The theorems are:
+     - `Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn` (Lemma 1);
+     - `CodingTheory.isSubspaceDesign_frsCode_cyclic` (Corollary 1, for the domain `i ↦ γ^{si}` with `orderOf γ = s·n`);
+     - `exp19_frsCode_cyclic_mcaError_le`, the resulting MCA bound for that code over any finite challenge field containing `γ`.
+   - The proof is checked against ArkLib's definitions of the code and of MCA. Whether those definitions match what a FRI soundness proof consumes is a review question.
 2. **Univariate multiplicity codes** reach the same MCA bound over any domain with `char F ≥ k`. Here this is machine-checked end to end [Lean]: ArkLib `isSubspaceDesign_umCode` with `subspace_design_mcaError_le`.
 3. **Every query must read whole symbols** [here].
    - FRI folding maps `FRS(γ, s, k)` onto `FRS(γ², s, ⌈k/2⌉)`, so each round's leaves hold `2^a` whole symbols.
@@ -464,7 +468,8 @@ To call `HidingFriPcs` complete statistical HVZK, its compiled-argument proof st
   - It checks its kernel against a JavaScript Keccak-256 and known answers, and checks every witness it finds on the CPU.
   - Open it from disk or from `localhost`. WebGPU needs a secure context, so a plain-http host will not work.
   - `check_kernel.mjs` checks the kernel logic in Node without a GPU.
-  - **No device has been measured.**
+  - In headless Chromium 159 on SwiftShader's software WebGPU adapter, the self-test passed (256 of 256 digests match), and real 12- and 16-bit grinds returned witnesses that the CPU check accepted [measured, correctness only].
+  - **No device rate has been measured.** SwiftShader's 1.1 MH/s is a CPU emulation, not a GPU rate.
 
 ### 13.5 Verdict against the target
 
@@ -497,4 +502,4 @@ Target: a withdrawal of 20 Keccak-f permutations at 100- and 128-bit proven soun
 
 `state-floor`, a narrower proxy, already sits at 3.3–4.0M PCS gas and 78–89 KB at 100 bits [estimate].
 
-**What an external reviewer should check:** `CAPACITY_PROXIMITY.md` §8 (Lemma 1, Corollary 1, the FRI-over-FRS reduction, the DKT26 numbers), and the Lean patch once compiled (`#print axioms` should list only `propext`, `Classical.choice`, `Quot.sound`). For the ZK layer: HAK Thm 8 against Plonky3's `HidingFriPcs`, the compiled-argument simulator, LeanZK's conditions C1–C6, the QROM salt bound, and a true CSPRNG per proof.
+**What an external reviewer should check:** `CAPACITY_PROXIMITY.md` §8. That covers whether the machine-checked Lean statements say what the note claims, the FRI-over-FRS reduction, and the DKT26 numbers. For the ZK layer: HAK Thm 8 against Plonky3's `HidingFriPcs`, the compiled-argument simulator, LeanZK's conditions C1–C6, the QROM salt bound, and a true CSPRNG per proof.
