@@ -6,9 +6,9 @@ expanded the same setup from a Keccak-256 seed at 101–110 gas per coefficient.
 
 Status labels follow `docs/RESEARCH.md` §11:
 
-- the construction and its soundness proof are **ours and unreviewed**;
+- the construction and its probability statement are **ours and unreviewed**;
 - the kernel costs are **measured** on `anvil --network monad`;
-- nothing here is formally verified yet.
+- the counting argument (Lemmas 1–2, injectivity of the prime map, and the bad-transcript count) is **formally verified** in Lean 4, in [`lean/KrfLemmas.lean`](lean/KrfLemmas.lean). The random-oracle step and Proth's theorem are not.
 
 The ingredients are classical: Kronecker substitution, fingerprinting modulo a random prime
 (Karp–Rabin) and Proth's primality certificate. We did not find this combination used for lattice
@@ -203,8 +203,23 @@ One case of the 66 needed a re-randomised transcript because no prime existed am
 
 Source data: `results/krf_verifier.json`.
 
-## 6. Open items
+## 6. Formal verification
 
-- Lean 4 statements of Lemmas 1–2 and of the injectivity of the prime map, compiled in a pinned container.
+[`lean/KrfLemmas.lean`](lean/KrfLemmas.lean) compiles under Lean `v4.37.0-rc2` with Mathlib `0c200c9b54fe785fbaeea52be8f47c60245788bc`. It uses no `sorry`, and `#print axioms` lists only `propext`, `Classical.choice` and `Quot.sound` (`results/lean_check.txt`).
+
+- **`kron_ne_zero`, `eval_two_pow_ne_zero`.** These are Lemma 1 for coefficient lists and for `ℤ[X]`. They need only `|D_i| < 2^k`, a weaker hypothesis than the `2^(k-1)` assumed above.
+- **`card_large_prime_factors`.** This is Lemma 2, in the form `255·#S < B`.
+- **`prothP_ge`, `prothP_injective`.** The prime map lands above `2^255` and is injective for `off < 512`.
+- **`card_bad_transcripts`.** Fewer than `B/255` transcript values `h` admit an offset whose Proth prime divides a nonzero `V` with `|V| < 2^B`.
+
+Not formalized:
+
+- Proth's theorem;
+- uniform `h` (the random oracle);
+- the reduction from the `R_q` relation to `D ≠ 0`, which is §1's lifting argument.
+
+## 7. Open items
+
+- Proth's theorem, and the random-oracle step of the theorem, in Lean.
 - The two-prime kernel at its opcode floor, about 2× one prime, instead of the measured 3×.
 - Packed prover lanes in the end-to-end verifier.

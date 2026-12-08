@@ -1,0 +1,5 @@
+'KRF.eval_two_pow_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'KRF.card_bad_transcripts' depends on axioms: [propext, Classical.choice, Quot.sound]
+real	0m2.878s
+user	0m1.545s
+sys	0m1.650s

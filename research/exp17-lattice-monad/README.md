@@ -15,6 +15,9 @@ Write-up: `docs/RESEARCH.md` §11. KRF construction and proofs: [`KRF.md`](KRF.m
 | `model/ajtai_merkle.py` | Smallest Ajtai compression node for 100/128-bit quantum core-SVP → `results/ajtai_merkle.json` |
 | `model/routes.py` | Route A re-gated with KRF (inputs: Experiment 16 `research/exp16-lattice-pcs@bb11284`), LaBRADOR JL count, native-pool sizes → `results/routes.json`, `results/routes.txt` |
 | `model/qrom_fs.py` | QROM Fiat–Shamir loss tables (DFM20, GHHM21) → `results/qrom_fs.txt` |
+| `lean/KrfLemmas.lean` | Lean 4 + Mathlib proofs of KRF's counting lemmas → `results/lean_check.txt` |
+| `model/estimator_check.py` | Lattice-estimator cross-check of `coresvp.py` (Sage) → `results/estimator_check.json` |
+| `results/box_environment.md` | Pinned tool versions of the box re-runs (gas, estimator, Lean) |
 | `results/kernels_anvil_local.json` | Measured gas (Foundry 1.9.0 `anvil --network monad --enable-tx-gas-limit`) |
 
 ## Reproduce
@@ -23,7 +26,8 @@ Write-up: `docs/RESEARCH.md` §11. KRF construction and proofs: [`KRF.md`](KRF.m
 python3 -I research/exp17-lattice-monad/ref/krf.py --selftest
 python3 -I research/exp17-lattice-monad/model/coresvp.py --selftest
 FOUNDRY_SRC=research/exp17-lattice-monad/kernels FOUNDRY_OUT=out-k forge build --skip test
-FOUNDRY_SRC=research/exp17-lattice-monad/kernels_straight FOUNDRY_OUT=out-s FOUNDRY_VIA_IR=true FOUNDRY_OPTIMIZER=false forge build --skip test
+mkdir -p /tmp/straight/src && cp research/exp17-lattice-monad/kernels_straight/Exp17Straight.sol /tmp/straight/src/
+(cd /tmp/straight && FOUNDRY_OUT="$OLDPWD/out-s" FOUNDRY_VIA_IR=true FOUNDRY_OPTIMIZER=false forge build)
 python3 -I research/exp17-lattice-monad/scripts/bench_kernels.py --artifact out-k/Exp17Kernels.sol/Exp17Kernels.json \
   --straight out-s/Exp17Straight.sol/Exp17Straight.json --out research/exp17-lattice-monad/results/kernels_anvil_local.json
 python3 -I research/exp17-lattice-monad/scripts/test_krf_verifier.py --artifact out-k/KrfRowVerifier.sol/KrfRowVerifier.json \
@@ -33,4 +37,18 @@ python3 -I research/exp17-lattice-monad/model/qrom_fs.py > research/exp17-lattic
 python3 -I research/exp17-lattice-monad/model/routes.py
 ```
 
-The straight-line kernels need via-IR without the optimizer: with the optimizer the stack scheduler fails ("too deep"), and the legacy pipeline fails the same way.
+The straight-line kernels need via-IR without the optimizer: with the optimizer the stack scheduler fails ("too deep"), and the legacy pipeline fails the same way. They are built outside the repository because the repository's own verifiers in `src/` need the optimizer.
+
+Lean (needs elan; Mathlib from its cache):
+
+```bash
+lake +leanprover-community/mathlib4:lean-toolchain new krf-lean math
+cp research/exp17-lattice-monad/lean/KrfLemmas.lean krf-lean/ && cd krf-lean && lake exe cache get && lake env lean KrfLemmas.lean
+```
+
+Estimator cross-check (SageMath, e.g. conda-forge `sage`):
+
+```bash
+git clone https://github.com/malb/lattice-estimator && git -C lattice-estimator checkout 67e4e7d7f658b572128c22698a0fb6226e1e8358
+python research/exp17-lattice-monad/model/estimator_check.py lattice-estimator research/exp17-lattice-monad/results/estimator_check.json
+```

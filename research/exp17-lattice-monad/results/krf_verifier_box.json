@@ -1,0 +1,37 @@
+{
+ "cases": {
+  "g:reject": 6,
+  "h:reject": 6,
+  "h_lane:revert": 6,
+  "honest:accept": 6,
+  "length:revert": 6,
+  "off:revert": 6,
+  "rom:reject": 6,
+  "t:reject": 6,
+  "t_noncanonical:revert": 6,
+  "z:reject": 6,
+  "z_lane:revert": 6
+ },
+ "gas": {
+  "1": {
+   "exec_per_verification": 18349.5,
+   "floor_binds_reps1": true,
+   "proof_bytes": 2112,
+   "tx_gas_used_reps1": 75020
+  },
+  "4": {
+   "exec_per_verification": 29817.0,
+   "floor_binds_reps1": true,
+   "proof_bytes": 3648,
+   "tx_gas_used_reps1": 101870
+  },
+  "8": {
+   "exec_per_verification": 45095.0,
+   "floor_binds_reps1": true,
+   "proof_bytes": 5696,
+   "tx_gas_used_reps1": 137710
+  }
+ },
+ "proth_retries": 1,
+ "runtime_bytes": 1932
+}

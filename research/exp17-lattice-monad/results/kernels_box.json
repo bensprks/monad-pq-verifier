@@ -1,0 +1,145 @@
+{
+ "fingerprint": {
+  "fp1_per_word_incl_load": 51.625,
+  "fp1_per_word_net": 48.125,
+  "fp1_total_16KiB": 37223,
+  "fp1_total_4x128KiB": 887278,
+  "fp1_total_64KiB": 116519,
+  "fp2_per_word_incl_load": 147.5,
+  "reference_match": true,
+  "rowcheck_per_ring_element_d64_k64": 1069.0,
+  "rowcheck_per_word_incl_load_stride512": 66.8125,
+  "seed_expand_fp_per_word": 105.5
+ },
+ "kernel_runtime_bytes": 4390,
+ "kronecker_modexp_ring_mul_k64": {
+  "16": 8217.0,
+  "32": 23929.0,
+  "64": 79929.0
+ },
+ "modexp_square": {
+  "128": {
+   "eip2565_formula": 341,
+   "eip7883_formula": 2048,
+   "modulus_bytes": 256,
+   "per_call": 2267.0
+  },
+  "256": {
+   "eip2565_formula": 1365,
+   "eip7883_formula": 8192,
+   "modulus_bytes": 512,
+   "per_call": 8411.0
+  },
+  "32": {
+   "eip2565_formula": 200,
+   "eip7883_formula": 500,
+   "modulus_bytes": 64,
+   "per_call": 719.0
+  },
+  "512": {
+   "eip2565_formula": 5461,
+   "eip7883_formula": 32768,
+   "modulus_bytes": 1024,
+   "per_call": 32987.0
+  },
+  "64": {
+   "eip2565_formula": 200,
+   "eip7883_formula": 512,
+   "modulus_bytes": 128,
+   "per_call": 731.0
+  },
+  "cap_1024_bytes": true
+ },
+ "ntt_negacyclic_q32": {
+  "1024": {
+   "per_butterfly": 172.5814453125,
+   "per_ntt": 883617.0
+  },
+  "128": {
+   "per_butterfly": 185.14508928571428,
+   "per_ntt": 82945.0
+  },
+  "256": {
+   "per_butterfly": 179.7197265625,
+   "per_ntt": 184033.0
+  },
+  "512": {
+   "per_butterfly": 175.69487847222223,
+   "per_ntt": 404801.0
+  },
+  "64": {
+   "per_butterfly": 192.83854166666666,
+   "per_ntt": 37025.0
+  }
+ },
+ "proth_prime": {
+  "P_bits": 256,
+  "exec": 4784,
+  "offset": 345,
+  "witness": 3
+ },
+ "prover_vectors": {
+  "horner_per_coeff": 94.81640625,
+  "l2_exact_per_coeff": 59.115234375,
+  "reference_match": true,
+  "spread_fp_offset_removal_and_fixed": 3699.0,
+  "spread_fp_per_coeff": 43.81640625
+ },
+ "rom_deploy": {
+  "bytes": 131072,
+  "deploy_gas_used": 28380566
+ },
+ "rom_load": {
+  "load_k_full_roms": {
+   "1": 24968,
+   "2": 49502,
+   "3": 74035,
+   "4": 98569
+  },
+  "load_one_rom_by_len": {
+   "16384": 12428,
+   "32768": 14220,
+   "65536": 17804,
+   "131040": 24968
+  },
+  "load_per_byte_slope": 0.109375,
+  "load_per_extra_full_rom": 24533.666666666668
+ },
+ "schoolbook_negacyclic_q32": {
+  "128": {
+   "per_mac": 121.578369140625,
+   "per_product": 1991940
+  },
+  "16": {
+   "per_mac": 129.359375,
+   "per_product": 33116
+  },
+  "32": {
+   "per_mac": 124.86328125,
+   "per_product": 127860
+  },
+  "64": {
+   "per_mac": 122.6650390625,
+   "per_product": 502436
+  }
+ },
+ "straight_line": {
+  "horner_per_coeff": 63.25390625,
+  "l2_exact_per_coeff": 44.841796875,
+  "ntt": {
+   "16": {
+    "per_butterfly_incl_final_reduce": 100.625,
+    "per_ntt": 3220.0
+   },
+   "32": {
+    "per_butterfly_incl_final_reduce": 91.45,
+    "per_ntt": 7316.0
+   },
+   "64": {
+    "per_butterfly_incl_final_reduce": 85.6875,
+    "per_ntt": 16452.0
+   }
+  },
+  "runtime_bytes": 14859
+ }
+}

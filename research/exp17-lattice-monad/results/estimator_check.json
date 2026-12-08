@@ -1,0 +1,60 @@
+{
+ "Kyber512_primal_usvp_adps16": {
+  "beta": 406,
+  "log2_rop": 118.55199999999999
+ },
+ "Kyber768_primal_usvp_adps16": {
+  "beta": 624,
+  "log2_rop": 182.208
+ },
+ "ajtai_node_100_l2": {
+  "classical": {
+   "beta": 385,
+   "log2_rop": 112.41999999999999
+  },
+  "quantum": {
+   "beta": 385,
+   "log2_rop": 102.025
+  },
+  "default_model": {
+   "beta": 385,
+   "log2_rop": 135.38982301411917
+  }
+ },
+ "ajtai_node_100_linf": {
+  "classical": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  },
+  "quantum": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  },
+  "default_model": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  }
+ },
+ "ajtai_node_128_l2": {
+  "classical": {
+   "beta": 483,
+   "log2_rop": 141.036
+  },
+  "quantum": {
+   "beta": 483,
+   "log2_rop": 127.995
+  },
+  "default_model": {
+   "beta": 483,
+   "log2_rop": 162.64156769684573
+  }
+ },
+ "ajtai_node_128_linf": {
+  "classical": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  },
+  "quantum": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  },
+  "default_model": {
+   "error": "TypeError: Cannot convert gmpy2.mpz to sage.rings.integer.Integer"
+  }
+ }
+}
