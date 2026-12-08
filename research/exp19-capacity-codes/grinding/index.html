@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keccak PoW grinding benchmark (WebGPU)</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --muted: #6e6e73; --bg: #fff; --card: #f5f5f7; --ok: #1a7f37; --bad: #c62828; --line: #d2d2d7; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #f5f5f7; --muted: #a1a1a6; --bg: #111; --card: #1c1c1e; --line: #3a3a3c; } }
+  body { font: 15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color: var(--fg); background: var(--bg); margin: 0; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; margin: 0 6px 6px 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 5em; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, Menlo, monospace; margin: 0; }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+<h1>Keccak-256 proof-of-work grinding benchmark (WebGPU)</h1>
+<p class="sub">Measures how fast this device's GPU can grind the PoW checked by <code>KeccakSponge.checkPow</code>
+(Plonky3 <code>SerializingChallenger32</code> with Keccak-256). Everything runs locally; nothing is sent anywhere.</p>
+
+<section>
+  <h2>1. Device</h2>
+  <pre id="dev">Checking for WebGPU…</pre>
+</section>
+
+<section>
+  <h2>2. Self-test</h2>
+  <p class="muted">Checks a JavaScript Keccak-256 against known answers, then checks 256 GPU digests against it.</p>
+  <button id="btnTest">Run self-test</button>
+  <pre id="test"></pre>
+</section>
+
+<section>
+  <h2>3. Hash rate</h2>
+  <p class="muted">Runs the grinding kernel for the chosen time at each workgroup size and reports the best rate.
+  Keep this tab in front and the device on mains power.</p>
+  <label>Seconds per size <input id="secs" type="number" value="4" min="1" max="30"></label>
+  <button id="btnBench">Run benchmark</button>
+  <pre id="bench"></pre>
+  <table id="proj" hidden>
+    <thead><tr><th>PoW bits g</th><th>Expected attempts</th><th>Expected time</th><th>95th percentile</th><th>Witness space (&lt; P) suffices?</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>4. Real grind</h2>
+  <p class="muted">Finds an actual witness for a random 32-byte sponge state and checks it on the CPU. Timing is one sample of a random process.</p>
+  <label>Bits <input id="bits" type="number" value="24" min="1" max="30"></label>
+  <button id="btnGrind">Grind</button>
+  <pre id="grind"></pre>
+</section>
+
+<section>
+  <h2>What is hashed</h2>
+  <p>Each attempt is one Keccak-f[1600] call: Keccak-256 of the 32-byte sponge state followed by the 4-byte
+  little-endian witness <code>w &lt; P</code> (<code>P = 2^31 − 2^24 + 1</code>). The proof is valid when the
+  low <code>g</code> bits of the big-endian word formed by digest bytes 28–31 are zero. The witness is one KoalaBear
+  element, so one PoW slot offers fewer than 2^31 attempts: above about 29 bits a prover often has to restart
+  with a fresh transcript.</p>
+  <p class="muted">Reference rates from this repository's Experiment 15 (CPU, measured on other machines):
+  4.7 MH/s per WebAssembly thread in Chromium, 18 MH/s on 4 threads, 73 MH/s native on 4 cores.</p>
+  <p class="muted">Copy the text of sections 1, 3 and 4 when reporting a result, and name the device and browser.</p>
+</section>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- reference Keccak-256 (BigInt)
+const MASK64 = (1n << 64n) - 1n;
+const RC = [
+  0x0000000000000001n, 0x0000000000008082n, 0x800000000000808An, 0x8000000080008000n,
+  0x000000000000808Bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+  0x000000000000008An, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000An,
+  0x000000008000808Bn, 0x800000000000008Bn, 0x8000000000008089n, 0x8000000000008003n,
+  0x8000000000008002n, 0x8000000000000080n, 0x000000000000800An, 0x800000008000000An,
+  0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n];
+// rotation offset of lane i = x + 5y
+const ROT = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14];
+const rotl = (v, n) => n === 0 ? v : (((v << BigInt(n)) | (v >> BigInt(64 - n))) & MASK64);
+
+function keccakF(a) {
+  for (let r = 0; r < 24; r++) {
+    const c = [0, 1, 2, 3, 4].map(x => a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
+    for (let x = 0; x < 5; x++) {
+      const d = c[(x + 4) % 5] ^ rotl(c[(x + 1) % 5], 1);
+      for (let y = 0; y < 5; y++) a[x + 5 * y] ^= d;
+    }
+    const b = new Array(25);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++)
+      b[y + 5 * ((2 * x + 3 * y) % 5)] = rotl(a[x + 5 * y], ROT[x + 5 * y]);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++)
+      a[x + 5 * y] = b[x + 5 * y] ^ ((~b[(x + 1) % 5 + 5 * y] & MASK64) & b[(x + 2) % 5 + 5 * y]);
+    a[0] ^= RC[r];
+  }
+}
+
+function keccak256(bytes) {
+  const rate = 136;
+  const padded = new Uint8Array(Math.ceil((bytes.length + 1) / rate) * rate);
+  padded.set(bytes);
+  padded[bytes.length] ^= 0x01;
+  padded[padded.length - 1] ^= 0x80;
+  const a = new Array(25).fill(0n);
+  for (let off = 0; off < padded.length; off += rate) {
+    for (let i = 0; i < rate / 8; i++) {
+      let v = 0n;
+      for (let k = 7; k >= 0; k--) v = (v << 8n) | BigInt(padded[off + 8 * i + k]);
+      a[i] ^= v;
+    }
+    keccakF(a);
+  }
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) out[8 * i + k] = Number((a[i] >> BigInt(8 * k)) & 0xffn);
+  return out;
+}
+
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+const P = 2 ** 31 - 2 ** 24 + 1;
+
+function powInput(seed, w) {
+  const m = new Uint8Array(36);
+  m.set(seed);
+  m[32] = w & 0xff; m[33] = (w >>> 8) & 0xff; m[34] = (w >>> 16) & 0xff; m[35] = (w >>> 24) & 0xff;
+  return m;
+}
+// low `bits` of the big-endian u32 formed by digest bytes 28..31 (KeccakSponge.sampleBits after one squeeze)
+function powOk(digest, bits) {
+  const v = ((digest[28] << 24) | (digest[29] << 16) | (digest[30] << 8) | digest[31]) >>> 0;
+  return bits === 0 ? true : (v & ((2 ** bits) - 1)) === 0;
+}
+
+// ---------------------------------------------------------------- WGSL generation (unrolled Keccak-f, u32 pairs)
+function rotExpr(lo, hi, n) {
+  if (n === 0) return [lo, hi];
+  if (n === 32) return [hi, lo];
+  if (n < 32) return [`((${lo} << ${n}u) | (${hi} >> ${32 - n}u))`, `((${hi} << ${n}u) | (${lo} >> ${32 - n}u))`];
+  const m = n - 32;
+  return [`((${hi} << ${m}u) | (${lo} >> ${32 - m}u))`, `((${lo} << ${m}u) | (${hi} >> ${32 - m}u))`];
+}
+
+function genShader(wg) {
+  const L = [], H = [];
+  for (let i = 0; i < 25; i++) { L.push(`a${i}l`); H.push(`a${i}h`); }
+  let round = "";
+  for (let x = 0; x < 5; x++) {
+    round += `    let c${x}l = ${[0, 1, 2, 3, 4].map(y => L[x + 5 * y]).join(" ^ ")};\n`;
+    round += `    let c${x}h = ${[0, 1, 2, 3, 4].map(y => H[x + 5 * y]).join(" ^ ")};\n`;
+  }
+  for (let x = 0; x < 5; x++) {
+    const [rl, rh] = rotExpr(`c${(x + 1) % 5}l`, `c${(x + 1) % 5}h`, 1);
+    round += `    let d${x}l = c${(x + 4) % 5}l ^ ${rl};\n    let d${x}h = c${(x + 4) % 5}h ^ ${rh};\n`;
+  }
+  for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+    const i = x + 5 * y, j = y + 5 * ((2 * x + 3 * y) % 5);
+    const [rl, rh] = rotExpr(`(${L[i]} ^ d${x}l)`, `(${H[i]} ^ d${x}h)`, ROT[i]);
+    round += `    let b${j}l = ${rl};\n    let b${j}h = ${rh};\n`;
+  }
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+    const i = x + 5 * y, i1 = (x + 1) % 5 + 5 * y, i2 = (x + 2) % 5 + 5 * y;
+    round += `    ${L[i]} = b${i}l ^ ((~b${i1}l) & b${i2}l);\n    ${H[i]} = b${i}h ^ ((~b${i1}h) & b${i2}h);\n`;
+  }
+  round += `    a0l = a0l ^ RCL[r];\n    a0h = a0h ^ RCH[r];\n`;
+  const rcl = RC.map(v => `${Number(v & 0xffffffffn)}u`).join(", ");
+  const rch = RC.map(v => `${Number(v >> 32n)}u`).join(", ");
+  return `
+struct Params { seed: array<vec4<u32>, 2>, base: u32, iters: u32, mask: u32, mode: u32, stride: u32, limit: u32, pad0: u32, pad1: u32 };
+@group(0) @binding(0) var<uniform> prm: Params;
+@group(0) @binding(1) var<storage, read_write> res: array<atomic<u32>, 4>;
+@group(0) @binding(2) var<storage, read_write> dbg: array<u32>;
+const RCL = array<u32, 24>(${rcl});
+const RCH = array<u32, 24>(${rch});
+fn bswap(v: u32) -> u32 {
+  return (v << 24u) | ((v << 8u) & 0x00ff0000u) | ((v >> 8u) & 0x0000ff00u) | (v >> 24u);
+}
+@compute @workgroup_size(${wg})
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let idx = gid.x + gid.y * prm.stride;
+  let s0 = prm.seed[0];
+  let s1 = prm.seed[1];
+  var hits = 0u;
+  for (var j = 0u; j < prm.iters; j = j + 1u) {
+    let w = prm.base + idx * prm.iters + j;
+    var a0l = s0.x; var a0h = s0.y; var a1l = s0.z; var a1h = s0.w;
+    var a2l = s1.x; var a2h = s1.y; var a3l = s1.z; var a3h = s1.w;
+    var a4l = w; var a4h = 1u;
+    ${Array.from({ length: 20 }, (_, k) => `var a${k + 5}l = 0u; var a${k + 5}h = ${k + 5 === 16 ? "0x80000000u" : "0u"};`).join("\n    ")}
+    for (var r = 0u; r < 24u; r = r + 1u) {
+${round}    }
+    if (prm.mode == 1u) {
+      if (j == 0u) {
+        let o = idx * 8u;
+        dbg[o] = a0l; dbg[o + 1u] = a0h; dbg[o + 2u] = a1l; dbg[o + 3u] = a1h;
+        dbg[o + 4u] = a2l; dbg[o + 5u] = a2h; dbg[o + 6u] = a3l; dbg[o + 7u] = a3h;
+      }
+    }
+    if ((bswap(a3h) & prm.mask) == 0u && w < prm.limit) {
+      atomicMin(&res[0], w);
+      hits = hits + 1u;
+    }
+  }
+  if (hits > 0u) { atomicAdd(&res[1], hits); }
+}`;
+}
+
+// ---------------------------------------------------------------- WebGPU plumbing
+let device = null, adapterInfo = "";
+const pipelines = new Map();
+const $ = id => document.getElementById(id);
+const log = (id, s) => { $(id).textContent += s + "\n"; };
+
+async function initGpu() {
+  if (!("gpu" in navigator)) { $("dev").textContent = "WebGPU is not available in this browser."; return false; }
+  const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+  if (!adapter) { $("dev").textContent = "No WebGPU adapter."; return false; }
+  device = await adapter.requestDevice();
+  device.lost.then(i => log("dev", `Device lost: ${i.message}`));
+  const info = adapter.info || {};
+  adapterInfo = `vendor=${info.vendor || "?"} architecture=${info.architecture || "?"} device=${info.device || "?"} description=${info.description || "?"}`;
+  $("dev").textContent = `WebGPU adapter: ${adapterInfo}\nUser agent: ${navigator.userAgent}\n` +
+    `Logical cores reported: ${navigator.hardwareConcurrency || "?"}`;
+  return true;
+}
+
+function pipeline(wg) {
+  if (!pipelines.has(wg)) {
+    const module = device.createShaderModule({ code: genShader(wg) });
+    pipelines.set(wg, device.createComputePipeline({ layout: "auto", compute: { module, entryPoint: "main" } }));
+  }
+  return pipelines.get(wg);
+}
+
+function seedWords(seed) {
+  const u = new Uint32Array(8);
+  for (let i = 0; i < 8; i++) u[i] = seed[4 * i] | (seed[4 * i + 1] << 8) | (seed[4 * i + 2] << 16) | (seed[4 * i + 3] << 24);
+  return u;
+}
+
+// one dispatch: groupsX x groupsY workgroups, `iters` attempts per thread, starting at witness `base`
+async function dispatch({ wg, groupsX, groupsY = 1, iters, base, mask, mode = 0, seed, limit = 0xffffffff, dbgWords = 8 }) {
+  const pl = pipeline(wg);
+  const prm = new Uint32Array(16);
+  prm.set(seedWords(seed), 0);
+  prm[8] = base >>> 0; prm[9] = iters; prm[10] = mask >>> 0; prm[11] = mode; prm[12] = groupsX * wg; prm[13] = limit >>> 0;
+  const ub = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(ub, 0, prm);
+  const rb = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+  device.queue.writeBuffer(rb, 0, new Uint32Array([0xffffffff, 0, 0, 0]));
+  const db = device.createBuffer({ size: Math.max(16, dbgWords * 4), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  const bg = device.createBindGroup({ layout: pl.getBindGroupLayout(0), entries: [
+    { binding: 0, resource: { buffer: ub } }, { binding: 1, resource: { buffer: rb } }, { binding: 2, resource: { buffer: db } }] });
+  const rr = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const dr = mode === 1 ? device.createBuffer({ size: dbgWords * 4, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }) : null;
+  const enc = device.createCommandEncoder();
+  const pass = enc.beginComputePass();
+  pass.setPipeline(pl); pass.setBindGroup(0, bg); pass.dispatchWorkgroups(groupsX, groupsY); pass.end();
+  enc.copyBufferToBuffer(rb, 0, rr, 0, 16);
+  if (dr) enc.copyBufferToBuffer(db, 0, dr, 0, dbgWords * 4);
+  device.queue.submit([enc.finish()]);
+  await rr.mapAsync(GPUMapMode.READ);
+  const r = new Uint32Array(rr.getMappedRange().slice(0));
+  rr.unmap();
+  let d = null;
+  if (dr) { await dr.mapAsync(GPUMapMode.READ); d = new Uint32Array(dr.getMappedRange().slice(0)); dr.unmap(); }
+  for (const b of [ub, rb, db, rr, dr]) if (b) b.destroy();
+  return { minW: r[0], hits: r[1], dbg: d };
+}
+
+const randomSeed = () => crypto.getRandomValues(new Uint8Array(32));
+const fmtRate = h => h >= 1e9 ? `${(h / 1e9).toFixed(2)} GH/s` : `${(h / 1e6).toFixed(1)} MH/s`;
+const fmtTime = s => s < 1e-3 ? `${(s * 1e6).toFixed(0)} µs` : s < 1 ? `${(s * 1e3).toFixed(0)} ms` : s < 120 ? `${s.toFixed(1)} s` : s < 7200 ? `${(s / 60).toFixed(1)} min` : `${(s / 3600).toFixed(1)} h`;
+
+// ---------------------------------------------------------------- self-test
+async function selfTest() {
+  $("test").textContent = "";
+  const enc = new TextEncoder();
+  const kat = [["", "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470"],
+               ["abc", "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"]];
+  let ok = true;
+  for (const [m, want] of kat) {
+    const got = hex(keccak256(enc.encode(m)));
+    const pass = got === want; ok &&= pass;
+    log("test", `JS keccak256(${JSON.stringify(m)}) ${pass ? "matches" : "MISMATCH"} known answer`);
+  }
+  const n = 256, seed = randomSeed(), base = 123456789;
+  const { dbg } = await dispatch({ wg: 64, groupsX: n / 64, iters: 1, base, mask: 0, mode: 1, seed, dbgWords: n * 8 });
+  let bad = 0;
+  for (let i = 0; i < n; i++) {
+    const want = keccak256(powInput(seed, base + i));
+    const got = new Uint8Array(32);
+    for (let k = 0; k < 8; k++) { const v = dbg[8 * i + k]; got[4 * k] = v & 255; got[4 * k + 1] = (v >>> 8) & 255; got[4 * k + 2] = (v >>> 16) & 255; got[4 * k + 3] = v >>> 24; }
+    if (hex(got) !== hex(want)) bad++;
+  }
+  ok &&= bad === 0;
+  log("test", `GPU vs JS on ${n} PoW inputs (36 bytes): ${bad === 0 ? "all match" : bad + " MISMATCHES"}`);
+  log("test", ok ? "Self-test PASSED" : "Self-test FAILED");
+  $("test").className = ok ? "ok" : "bad";
+  return ok;
+}
+
+// ---------------------------------------------------------------- benchmark
+async function bench() {
+  $("bench").textContent = "";
+  const secs = Math.max(1, Math.min(30, +$("secs").value || 4));
+  const seed = randomSeed();
+  let best = { rate: 0 };
+  for (const wg of [64, 128, 256]) {
+    const iters = 32;
+    let groups = 256;
+    await dispatch({ wg, groupsX: groups, iters, base: 0, mask: 0xffffffff, seed }); // compile + warm up
+    // grow the dispatch until one takes >= 50 ms (keeps dispatches short enough to avoid GPU watchdogs)
+    for (;;) {
+      const t0 = performance.now();
+      await dispatch({ wg, groupsX: Math.min(groups, 65535), groupsY: Math.ceil(groups / 65535), iters, base: 0, mask: 0xffffffff, seed });
+      if (performance.now() - t0 >= 50 || groups >= 65535 * 8) break;
+      groups *= 2;
+    }
+    const gx = Math.min(groups, 65535), gy = Math.ceil(groups / 65535);
+    const perDispatch = gx * gy * wg * iters;
+    let done = 0, base = 0;
+    const t0 = performance.now();
+    while (performance.now() - t0 < secs * 1000) {
+      await dispatch({ wg, groupsX: gx, groupsY: gy, iters, base, mask: 0xffffffff, seed });
+      done += perDispatch; base = (base + perDispatch) >>> 0;
+    }
+    const dt = (performance.now() - t0) / 1000;
+    const rate = done / dt;
+    log("bench", `workgroup ${wg}: ${fmtRate(rate)} (${(done / 1e6).toFixed(0)}M attempts in ${dt.toFixed(2)} s, ${(perDispatch / 1e6).toFixed(1)}M per dispatch)`);
+    if (rate > best.rate) best = { rate, wg };
+  }
+  log("bench", `Best: ${fmtRate(best.rate)} at workgroup size ${best.wg}. Measured on this device.`);
+  const tb = $("proj").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const g of [16, 20, 24, 26, 28, 29, 30, 32]) {
+    const exp = 2 ** g, t = exp / best.rate, t95 = Math.log(20) * t;
+    const pNone = Math.exp(-(P - 1) / exp);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${g}</td><td>2^${g}</td><td>${fmtTime(t)}</td><td>${fmtTime(t95)}</td>` +
+      `<td>${pNone < 1e-3 ? "yes" : `no solution with prob. ${(100 * pNone).toFixed(pNone < 0.01 ? 2 : 0)}%`}</td>`;
+    tb.appendChild(tr);
+  }
+  $("proj").hidden = false;
+  return best;
+}
+
+// ---------------------------------------------------------------- real grind
+async function grind(best) {
+  $("grind").textContent = "";
+  const bits = Math.max(1, Math.min(30, Math.floor(+$("bits").value || 24)));
+  const mask = bits === 32 ? 0xffffffff : (2 ** bits) - 1;
+  const seed = randomSeed();
+  const wg = best?.wg || 256, iters = 32, gx = 4096;
+  const per = gx * wg * iters;
+  const t0 = performance.now();
+  let base = 0, found = null;
+  while (base < P) {
+    const r = await dispatch({ wg, groupsX: gx, iters, base, mask, seed, limit: P });
+    if (r.hits > 0) { found = r.minW; break; }
+    base += per;
+  }
+  const dt = (performance.now() - t0) / 1000;
+  if (found === null) { log("grind", `No witness < P exists for this seed at ${bits} bits (searched all ${P} values in ${fmtTime(dt)}).`); return; }
+  const d = keccak256(powInput(seed, found));
+  const ok = powOk(d, bits) && found < P;
+  log("grind", `seed ${hex(seed)}\nwitness ${found} (< P: ${found < P}), searched ~${(base + per) / 1e6 | 0}M candidates in ${fmtTime(dt)}`);
+  log("grind", `CPU check of keccak256(seed || witness_le): ${hex(d)} -> low ${bits} bits zero: ${ok ? "yes" : "NO"}`);
+  $("grind").className = ok ? "ok" : "bad";
+}
+
+let lastBest = null;
+const busy = on => ["btnTest", "btnBench", "btnGrind"].forEach(id => $(id).disabled = on);
+async function run(fn) { busy(true); try { return await fn(); } catch (e) { alert(e.message || e); console.error(e); } finally { busy(false); } }
+$("btnTest").onclick = () => run(selfTest);
+$("btnBench").onclick = () => run(async () => { lastBest = await bench(); });
+$("btnGrind").onclick = () => run(() => grind(lastBest));
+busy(true);
+initGpu().then(ok => busy(!ok));
+</script>
+</body>
+</html>
