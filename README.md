@@ -12,15 +12,15 @@ It verifies Plonky3 `HidingFriPcs` proofs over the KoalaBear⁵ field with Kecca
 
 Measured on local Monad (`anvil --network monad`) with proofs shaped like the planned narrow Keccak AIR: 2^13 rows, 96 trace + 20 quotient columns.
 
-| Profile | Rate · queries · PoW | Proof size | Gas (max charged) | Gas spread |
-|---|---|---:|---:|---:|
-| 100-bit | 1/64 · 26 · 24b | 79.1 KB | 6.70M | 1.6% |
-| 100-bit, less prover RAM | 1/32 · 31 · 22b | 87.7 KB | 7.63M | 1.8% |
-| 128-bit | 1/64 · 35 · 22/20/22b | 102.5 KB | 8.68M | 0.9% |
+| Profile | Rate · queries · PoW | Proof size | Gas (max charged) | Execution gas | Gas spread |
+|---|---|---:|---:|---:|---:|
+| 100-bit | 1/64 · 26 · 24b | 79.1 KB | 4.00M | 2.62M | 2.4% |
+| 100-bit, less prover RAM | 1/32 · 31 · 22b | 87.7 KB | 4.48M | 2.99M | 2.3% |
+| 128-bit | 1/64 · 35 · 22/20/22b | 102.5 KB | 5.08M | 3.36M | 1.1% |
 
-- Gas is the most charged for any proof in the sample, calldata included. Spread is how much that varies across 20 proofs (5 for 128-bit).
-- Every mutated proof was rejected (32 of 32 per profile).
-- The verifier contract is 21.9 KB and costs 5.08M gas to deploy.
+- Gas is the most charged for any proof in the sample, calldata included. Execution gas is the verifier's share of it, without the 21,000 base cost and calldata. Spread is how much charged gas varies across 20 proofs (5 for 128-bit).
+- Every mutated proof was rejected (32 of 32 per profile), as was every non-canonical `x + p` re-encoding of a field element (64 of 64).
+- The verifier contract is 32.7 KB and costs 7.38M gas to deploy.
 
 ---
 
@@ -74,8 +74,8 @@ Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-f
 ## How it's built for Monad
 
 - **Proof bytes are expensive.** Under EIP-7623, every nonzero calldata byte adds 40 gas to a minimum transaction cost, so a 100 KiB proof costs roughly 4.1M gas at minimum, however cheap it is to verify. Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
-- **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so any headroom a wallet adds is paid for. Verification cost varies by under 2% between proofs, so that headroom can stay small.
-- **One contract.** All libraries are inlined into a single 21.9 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
+- **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so any headroom a wallet adds is paid for. Verification cost varies by under 2.5% (about 0.1M gas) between proofs, so that headroom can stay small.
+- **One contract.** All libraries are inlined into a single 32.7 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
 - **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
 - **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
 - **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288).
@@ -92,7 +92,7 @@ Eleven experiments (benchmarks on local Monad plus paper audits) tested the alte
 - **Large prime fields (P191, BN254 Fr):** multiplication is cheap, but larger elements cost more in calldata than they save.
 - **ProveKit:** 39 s to prove in a browser, and not fully zero-knowledge.
 
-A twelfth experiment explored moving zero knowledge from the PCS into the STARK (LeanZK, [`docs/LEANZK.md`](docs/LEANZK.md)). Under modeled parameters, prototype benchmarks showed 25–40% less verification gas and 34–36% smaller proofs; it is kept out of `src/` as a documented research candidate until its zero-knowledge proof is formally established and compared end-to-end with `IStarkVerifier`.
+A twelfth experiment explored moving zero knowledge from the PCS into the STARK (LeanZK, [`docs/LEANZK.md`](docs/LEANZK.md)). Under modeled parameters, prototype benchmarks showed 25–40% less verification gas (vs. the pre-optimization verifier) and 34–36% smaller proofs; it is kept out of `src/` as a documented research candidate until its zero-knowledge proof is formally established and compared end-to-end with `IStarkVerifier`.
 
 Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). Experiment code is preserved at tags [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive) (experiments 01–11) and [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk) (experiment 12).
 
@@ -118,6 +118,7 @@ See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the ful
 ```text
 src/
 ├── pcs/HidingFriVerifier.sol   # The verifier (implements IPcsVerifier)
+├── pcs/FriFold.sol             # FRI folding kernel with lazy modular reduction
 ├── crypto/KeccakSponge.sol     # Fiat–Shamir transcript matching Plonky3's Keccak challenger
 ├── crypto/PrunedMerkle.sol     # Binary Keccak-256 Merkle multiproof checks
 ├── fields/KoalaBear5.sol       # KoalaBear / KoalaBear⁵ arithmetic and canonical-encoding checks
