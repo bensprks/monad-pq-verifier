@@ -1,0 +1,22 @@
+{
+  "about": "Execution gas of GKR verifier kernels built on this repository's KoalaBear5 and KeccakSponge libraries (src at commit 00809fb), measured with GkrKernels.t.sol under forge 1.9.0 (solc 0.8.30, via_ir, optimizer_runs 1,000,000, EVM prague). Per-operation figures are whole-loop differences divided by the iteration count, so they include loop and stack overhead. The kernels use under 8 KiB of memory, where Monad's and Ethereum's memory pricing differ by a few hundred gas per call.",
+  "command": "FOUNDRY_TEST=research/gkr-keccak forge test --match-path research/gkr-keccak/GkrKernels.t.sol -vv",
+  "measured": {
+    "ef5_mul": 725,
+    "ef5_mul_base": 266,
+    "ef5_add": 116,
+    "sumcheck_round_by_degree": {
+      "2": 3965,
+      "3": 5205,
+      "4": 6457,
+      "5": 7715,
+      "6": 8947,
+      "9": 12685
+    },
+    "eq_table_5_vars": 40720,
+    "eq_table_6_vars": 85119,
+    "ntt64": 280517,
+    "correlate64_all_lags": 877650
+  },
+  "sumcheck_round_definition": "One round of degree d: observe d KoalaBear^5 coefficients (20 bytes each) from calldata into the Keccak transcript, range-check and load them, derive the omitted coefficient from g(0) + g(1) = claim, sample the challenge, and evaluate g at it by Horner."
+}
