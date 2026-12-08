@@ -79,9 +79,13 @@ contract HidingFriVerifierDiffTest is Test {
         returns (bool okOpt)
     {
         bytes memory call = abi.encodeCall(IPcsVerifier.verifyOpening, (ts, com, claims, proof));
-        (okOpt,) = address(p.opt).staticcall(call);
-        (bool okRef,) = address(p.ref).staticcall(call);
+        bytes memory retOpt;
+        bytes memory retRef;
+        (okOpt, retOpt) = address(p.opt).staticcall(call);
+        (bool okRef, bytes memory refRet) = address(p.ref).staticcall(call);
+        retRef = refRet;
         assertEq(okOpt, okRef, "optimized and reference verifiers disagree");
+        if (!okOpt) assertEq(retOpt, retRef, "revert selectors disagree");
     }
 
     function _replace4(bytes memory buf, uint256 off, uint32 le) private pure returns (bytes memory out) {

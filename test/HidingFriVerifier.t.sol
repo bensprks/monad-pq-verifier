@@ -3,7 +3,9 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {stdJson} from "forge-std/StdJson.sol";
-import {KoalaBear5} from "../src/fields/KoalaBear5.sol";
+import {IPcsVerifier} from "../src/interfaces/IPcsVerifier.sol";
+import {KeccakSponge} from "../src/crypto/KeccakSponge.sol";
+import {EF5, KoalaBear5} from "../src/fields/KoalaBear5.sol";
 import {HidingFriVerifier} from "../src/pcs/HidingFriVerifier.sol";
 
 /// @title HidingFriVerifierTest
@@ -175,5 +177,67 @@ contract HidingFriVerifierTest is Test {
         badProof[f.secBatchPow[0]] = 0x01;
         vm.expectRevert();
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, badProof);
+    }
+
+    /// @notice Setting a claimed opening point `z_p` equal to a queried LDE point `x_q` triggers
+    ///         `D_p(x_q) == 0` in `_computeReducedOpenings` and must revert with `InvalidProof()`.
+    function test_RejectsClaimPointEqualToQueriedLdePoint() public {
+        string memory json = vm.readFile("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+
+        // Replay the transcript of `arity_4_2` (1 batch, 2 points, 12 public cols, 0 batch/commit PoW)
+        // to recover `indices[0]` and its coset evaluation point `x_0 = 3 * g_11^rev(indices[0])`.
+        // `openZ` is not absorbed into the sponge, so overwriting `claims[0..20]` preserves all queries
+        // and Merkle openings and reaches the `D_p(x) == 0` guard directly.
+        bytes memory pcsSeed = json.readBytes(".config.pcs_seed");
+        bytes memory friSeed = json.readBytes(".config.fri_seed");
+        KeccakSponge.State memory sp = KeccakSponge.init(f.transcriptState, 2048);
+        KeccakSponge.observeBytes(sp, pcsSeed);
+        // Point 0: claims[20..260], proof[0..100]; Point 1: claims[280..520], proof[100..200].
+        KeccakSponge.observeBytes(sp, _slice(f.claims, 20, 240));
+        KeccakSponge.observeBytes(sp, _slice(f.proof, 0, 100));
+        KeccakSponge.observeBytes(sp, _slice(f.claims, 280, 240));
+        KeccakSponge.observeBytes(sp, _slice(f.proof, 100, 100));
+        KeccakSponge.sampleEF5(sp); // alpha
+        KeccakSponge.observeBytes(sp, friSeed);
+        uint256 cur = f.secCommitPhase[0];
+        for (uint256 r = 0; r < 4; ++r) {
+            KeccakSponge.observeBytes(sp, _slice(f.proof, cur, 32));
+            cur += 36; // 32-byte root + 4-byte zero commit PoW
+            KeccakSponge.sampleEF5(sp); // beta_r
+        }
+        KeccakSponge.observeBytes(sp, _slice(f.proof, f.secFinalPoly[0], f.secFinalPoly[1] - f.secFinalPoly[0]));
+        // Query PoW (8 bits): squeeze 1 byte, absorb 4-byte witness, check low 8 bits == 0.
+        KeccakSponge.sampleByte(sp);
+        KeccakSponge.observeBytes(sp, _slice(f.proof, f.secQueryPow[0], 4));
+        assertEq(KeccakSponge.sampleBits(sp, 8), 0);
+
+        uint256 idx0 = KeccakSponge.sampleBits(sp, 11);
+        uint256 g11 = KoalaBear5.powBase(0x6ac49f88, 1 << 13); // g_24^(2^13) = g_11
+        uint256 x0 =
+            mulmod(KoalaBear5.GENERATOR, KoalaBear5.powBase(g11, KoalaBear5.reverseBits(idx0, 11)), KoalaBear5.P);
+
+        // Overwrite `openZ[0]` (`claims[0..20]`) with base-field `x0` in little-endian Montgomery form.
+        // Write into a scratch buffer first because `storeMontLE` writes a 32-byte word.
+        bytes memory x0Buf = new bytes(32);
+        uint256 x0Ptr;
+        assembly ("memory-safe") {
+            x0Ptr := add(x0Buf, 32)
+        }
+        KoalaBear5.storeMontLE(x0Ptr, EF5.wrap(x0));
+        bytes memory badClaims = bytes.concat(f.claims);
+        for (uint256 i = 0; i < 20; ++i) {
+            badClaims[i] = x0Buf[i];
+        }
+
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        f.verifier.verifyOpening(f.transcriptState, f.commitments, badClaims, f.proof);
+    }
+
+    function _slice(bytes memory data, uint256 start, uint256 len) private pure returns (bytes memory out) {
+        out = new bytes(len);
+        for (uint256 i = 0; i < len; ++i) {
+            out[i] = data[start + i];
+        }
     }
 }

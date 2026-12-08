@@ -15,6 +15,19 @@ contract KernelHarness {
         KoalaBear5.checkCalldataFieldsLE(off, data.length);
     }
 
+    function checkLEPrefix(bytes calldata data, uint256 len) external pure {
+        uint256 off;
+        assembly ("memory-safe") {
+            off := data.offset
+        }
+        KoalaBear5.checkCalldataFieldsLE(off, len);
+    }
+
+    function batchInvBaseCall(uint256[] memory v) external pure returns (uint256[] memory) {
+        KoalaBear5.batchInvBase(v);
+        return v;
+    }
+
     function checkLERef(bytes calldata data) external pure {
         uint256 off;
         assembly ("memory-safe") {
@@ -397,5 +410,62 @@ contract KoalaBear5KernelsTest is Test {
         (bool okRef,) = address(h).staticcall(abi.encodeCall(KernelHarness.checkLERef, (data)));
         assertEq(okNew, okRef);
         assertEq(okNew, canonical);
+    }
+
+    /// @notice Explicitly tests `x == z` (including `z = x = 0`), where `D(x)` must vanish.
+    function test_LinearInverseCoeffs_ZeroDenominator() public pure {
+        uint256[3] memory xs = [uint256(0), uint256(1), P - 1];
+        for (uint256 i = 0; i < xs.length; ++i) {
+            uint256 x = xs[i];
+            (,,,, uint256 d) = KoalaBear5.linearInverseCoeffs(EF5.wrap(x));
+            uint256 dx = 1;
+            for (uint256 k = 5; k > 0; --k) {
+                dx = addmod(mulmod(dx, x, P), (d >> (48 * (k - 1))) & 0xffffffffffff, P);
+            }
+            assertEq(dx, 0);
+        }
+    }
+
+    /// @notice Tests `batchInvBase` with `n == 0` and verifies `0` / `P` revert with `DivisionByZero`.
+    function test_BatchInvBase_EdgeCases() public {
+        uint256[] memory empty = h.batchInvBaseCall(new uint256[](0));
+        assertEq(empty.length, 0);
+
+        uint256[] memory withZero = new uint256[](3);
+        withZero[0] = 5;
+        withZero[1] = 0;
+        withZero[2] = 7;
+        vm.expectRevert(KoalaBear5.DivisionByZero.selector);
+        h.batchInvBaseCall(withZero);
+
+        withZero[1] = P;
+        vm.expectRevert(KoalaBear5.DivisionByZero.selector);
+        h.batchInvBaseCall(withZero);
+    }
+
+    /// @notice Tests tail-masking in `checkCalldataFieldsLE` when non-canonical `0xff` sentinel bytes
+    ///         immediately follow the checked slice in calldata (unlike standalone ABI-padded `bytes`).
+    function test_CheckCalldataFieldsLE_NonZeroTrailingBytes() public {
+        bytes memory sentinels = new bytes(32);
+        for (uint256 i = 0; i < 32; ++i) {
+            sentinels[i] = 0xff;
+        }
+        // Lengths 0..68 in steps of 4: canonical prefix followed by 0xff sentinels must pass.
+        for (uint256 len = 0; len <= 68; len += 4) {
+            bytes memory prefix = new bytes(len);
+            for (uint256 i = 0; i < len; i += 4) {
+                // Encode P - 1 = 0x7f000000 in little-endian: 00 00 00 7f
+                prefix[i + 3] = 0x7f;
+            }
+            bytes memory payload = bytes.concat(prefix, sentinels);
+            h.checkLEPrefix(payload, len);
+
+            // Flip last checked 4-byte lane to P = 0x7f000001 (LE: 01 00 00 7f): must revert.
+            if (len >= 4) {
+                payload[len - 4] = 0x01;
+                vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+                h.checkLEPrefix(payload, len);
+            }
+        }
     }
 }

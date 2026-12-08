@@ -21,6 +21,30 @@ contract MerkleHarness {
         PrunedMerkle.verify(indices, leaves, root, depth, off, numSiblings);
     }
 
+    function verifyFrontierDirect(
+        uint256[] calldata indices,
+        bytes32[] calldata leaves,
+        bytes32 root,
+        uint256 depth,
+        bytes calldata sibs,
+        uint256 numSiblings
+    ) external pure {
+        uint256 n = indices.length;
+        uint256 frontier;
+        uint256 off;
+        assembly ("memory-safe") {
+            frontier := mload(0x40)
+            mstore(0x40, add(frontier, shl(6, add(n, 1))))
+            for { let i := 0 } lt(i, n) { i := add(i, 1) } {
+                let e := add(frontier, shl(6, i))
+                mstore(e, calldataload(add(indices.offset, shl(5, i))))
+                mstore(add(e, 0x20), calldataload(add(leaves.offset, shl(5, i))))
+            }
+            off := sibs.offset
+        }
+        PrunedMerkle.verifyFrontier(frontier, n, root, depth, off, numSiblings);
+    }
+
     function verifyRef(
         uint256[] calldata indices,
         bytes32[] calldata leaves,
@@ -149,12 +173,74 @@ contract PrunedMerkleTest is Test {
         // Wrong leaf digest at one query (if that index is opened only there, the root changes).
         bytes32 saved = c.leaves[pick % q];
         c.leaves[pick % q] = bytes32(uint256(saved) ^ 1);
-        _agree(c, root, depth, c.sibs, nSibs);
+        assertFalse(_agree(c, root, depth, c.sibs, nSibs), "wrong leaf accepted");
         c.leaves[pick % q] = saved;
         // Out-of-range index.
         uint256 savedIdx = c.indices[pick % q];
         c.indices[pick % q] = savedIdx + (uint256(1) << depth);
-        _agree(c, root, depth, c.sibs, nSibs);
+        assertFalse(_agree(c, root, depth, c.sibs, nSibs), "out-of-range index accepted");
+    }
+
+    /// @notice Direct tests for `verifyFrontier` edge cases (`n == 0`, unsorted indices, `depth == 0`,
+    ///         index `>= 2^224`, sentinel `type(uint256).max - 1`, and `numSiblings` shift overflow).
+    function test_VerifyFrontier_EdgeCases() public {
+        bytes32 leaf = keccak256("leaf0");
+
+        // 1. Empty frontier (`n == 0`) reverts with InvalidMerkleProof().
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(new uint256[](0), new bytes32[](0), leaf, 0, hex"", 0);
+
+        // 2. Honest treeDepth == 0: single leaf and consistent duplicate leaf both accept.
+        uint256[] memory idx1 = new uint256[](1);
+        bytes32[] memory lh1 = new bytes32[](1);
+        idx1[0] = 0;
+        lh1[0] = leaf;
+        h.verifyFrontierDirect(idx1, lh1, leaf, 0, hex"", 0);
+        h.verifyNew(idx1, lh1, leaf, 0, hex"", 0);
+
+        uint256[] memory idx2 = new uint256[](2);
+        bytes32[] memory lh2 = new bytes32[](2);
+        idx2[0] = 0;
+        idx2[1] = 0;
+        lh2[0] = leaf;
+        lh2[1] = leaf;
+        h.verifyFrontierDirect(idx2, lh2, leaf, 0, hex"", 0);
+
+        // Inconsistent duplicate at depth 0 reverts.
+        lh2[1] = bytes32(uint256(leaf) ^ 1);
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx2, lh2, leaf, 0, hex"", 0);
+
+        // Non-zero index at depth 0 reverts.
+        idx1[0] = 1;
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx1, lh1, leaf, 0, hex"", 0);
+
+        // 3. Unsorted indices revert in verifyFrontier.
+        idx2[0] = 1;
+        idx2[1] = 0;
+        lh2[0] = leaf;
+        lh2[1] = leaf;
+        bytes32 root1 = keccak256(abi.encodePacked(leaf, leaf));
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx2, lh2, root1, 1, hex"", 0);
+
+        // 4. Index >= 2^224 must revert in both verify (no shl(32) truncation) and verifyFrontier.
+        idx1[0] = uint256(1) << 224;
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyNew(idx1, lh1, leaf, 0, hex"", 0);
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx1, lh1, leaf, 0, hex"", 0);
+
+        // 5. Sentinel collision index `type(uint256).max - 1` (`not(1)`) must revert in verifyFrontier.
+        idx1[0] = type(uint256).max - 1;
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx1, lh1, root1, 1, hex"", 0);
+
+        // 6. Overflowing `numSiblings` (`1 << 251`) must revert instead of wrapping `sibEnd`.
+        idx1[0] = 0;
+        vm.expectRevert(PrunedMerkle.InvalidMerkleProof.selector);
+        h.verifyFrontierDirect(idx1, lh1, leaf, 0, hex"", uint256(1) << 251);
     }
 
     /// @notice Arbitrary (mostly invalid) inputs: both walks must make the same decision.

@@ -39,7 +39,12 @@ library PrunedMerkle {
             let kPtr := add(keys, 32)
             let iPtr := add(indices, 32)
             for { let i := 0 } lt(i, q) { i := add(i, 1) } {
-                mstore(add(kPtr, shl(5, i)), or(shl(32, mload(add(iPtr, shl(5, i)))), i))
+                let idx := mload(add(iPtr, shl(5, i)))
+                if shr(224, idx) {
+                    mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
+                    revert(0x1c, 0x04)
+                }
+                mstore(add(kPtr, shl(5, i)), or(shl(32, idx), i))
             }
         }
         LibSort.insertionSort(keys);
@@ -81,11 +86,9 @@ library PrunedMerkle {
         uint256 sibCdOff,
         uint256 numSiblings
     ) internal pure {
+        if (n == 0 || numSiblings > (type(uint256).max - sibCdOff) >> 5) revert InvalidMerkleProof();
+        uint256 sibEnd = sibCdOff + (numSiblings << 5);
         assembly ("memory-safe") {
-            if iszero(n) {
-                mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
-                revert(0x1c, 0x04)
-            }
             // Merge equal indices (rejecting mismatched digests or a decreasing index).
             let w := frontier
             let end := add(frontier, shl(6, n))
@@ -108,6 +111,12 @@ library PrunedMerkle {
                     mstore(w, idx)
                     mstore(add(w, 0x20), mload(add(r, 0x20)))
                 }
+            }
+            // Indices are non-decreasing, so `mload(w)` is the maximum; guard `< 2^224` so no index
+            // can ever collide with the `not(0)` sentinel (`idx + 1 == not(0)`).
+            if shr(224, mload(w)) {
+                mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
+                revert(0x1c, 0x04)
             }
             end := add(w, 0x40)
 
@@ -150,7 +159,7 @@ library PrunedMerkle {
             if iszero(
                 and(
                     and(eq(end, add(frontier, 0x40)), iszero(mload(frontier))),
-                    and(eq(mload(add(frontier, 0x20)), root), eq(sib, add(sibCdOff, shl(5, numSiblings))))
+                    and(eq(mload(add(frontier, 0x20)), root), eq(sib, sibEnd))
                 )
             ) {
                 mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
