@@ -18,7 +18,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Foundry build & fuzz/boundary tests
+      - name: Format check
+        run: forge fmt --check
+      - name: Build, lint & contract sizes (zero warnings)
+        run: forge build --deny warnings --sizes
+      - name: Repository & cryptographic hygiene guardrails
+        run: python3 -I scripts/check_repo.py --selftest --check-sizes
+      - name: Foundry fuzz, boundary & Plonky3 differential tests
         run: forge test -vv
       - name: Local Monad benchmark self-test
         run: python3 -I scripts/monad_bench.py --selftest
+      - name: Local Monad fixture verification & mutation artifacts
+        run: python3 -I scripts/bench_fixtures.py
+
+  symbolic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.9.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Halmos
+        run: pip install --no-cache-dir halmos
+      - name: Halmos symbolic proofs (KoalaBear5)
+        run: halmos --contract KoalaBear5SymbolicTest
