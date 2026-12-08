@@ -485,7 +485,7 @@ These are PCS openings of one multilinear polynomial. A final layer adds a zeroc
   - A tall circuit must be laid side by side in more columns, which multiplies its constraint evaluation on chain.
   - Our first model missed this. All figures here include it.
 - **Grinding above 28 bits is unreliable.** A proof-of-work witness is one field element (`< p ≈ 2^31`). At 30 bits, about `e^-2 ≈ 14%` of grinding sites have no witness, and the prover must restart.
-  - Two of the four 128-bit configurations swept (`k = 22`, `log 1/ρ = 5` and `k = 20`, `log 1/ρ = 6`) failed this way within five proofs.
+  - Three of the four 128-bit configurations swept (`k`, `log 1/ρ` = 22, 5; 20, 6; 14, 12) failed this way within five proofs. Only `k = 16`, `log 1/ρ = 9` completed.
 
 **Designs (estimates).** 100-bit, Layer 1 at log blowup 3 with `g20`. Ranges run from exp14's measured `KoalaBear⁵` kernel gas to Experiment 13's operand-in-memory gas.
 
