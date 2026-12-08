@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// forge-lint: disable-start(require-revert-in-loop)
+// Bounded proof-verification loops intentionally revert on malformed proofs.
 import {IPcsVerifier} from "../interfaces/IPcsVerifier.sol";
 import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
 import {KeccakSponge} from "../crypto/KeccakSponge.sol";
@@ -711,3 +713,4 @@ contract HidingFriVerifier is IPcsVerifier {
         revert InvalidProof();
     }
 }
+// forge-lint: disable-end(require-revert-in-loop)

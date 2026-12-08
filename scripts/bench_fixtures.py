@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Runs local Monad verification + mutation benchmarks on all test fixtures.
+"""1-proof-per-fixture local Monad smoke benchmark for Plonky3 test fixtures.
 
 Dynamically inspects `HidingFriVerifier`'s compiled constructor ABI so this
 script works across layout/config updates without hardcoding struct arities.
-Prints a summary table and appends it to `$GITHUB_STEP_SUMMARY` when set in CI.
+Reports Monad charged gas (`gas_limit` billing), `gas_used`, execution gas (or
+`floor-bound` when EIP-7623 binds), and deployed runtime size. Multi-proof gas
+spread is measured separately with `scripts/monad_bench.py`, and proof-section
+mutation rejection is covered by the structured Foundry suite in
+`test/HidingFriVerifier.t.sol`.
 """
 
 from __future__ import annotations
@@ -51,7 +55,9 @@ def encode_constructor(artifact: dict, cfg: dict) -> bytes:
     for comp in struct_inp["components"]:
         key = camel_to_snake(comp["name"])
         if key not in cfg:
-            raise KeyError(f"fixture config missing key `{key}` required by constructor field `{comp['name']}`")
+            raise KeyError(
+                f"fixture config missing key `{key}` required by constructor field `{comp['name']}`"
+            )
         vals.append(fmt_cast_val(cfg[key], comp["type"]))
     arg = "(" + ",".join(vals) + ")"
     encoded = subprocess.check_output(["cast", "abi-encode", sig, arg], text=True).strip()
@@ -75,9 +81,12 @@ def encode_verify_opening(fx: dict) -> bytes:
     return bytes.fromhex(cd_hex[2:])
 
 
+def fmt_exec_gas(val: int | None) -> str:
+    return "floor-bound" if val is None else f"{val:,}"
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Benchmark all Plonky3 test fixtures on local Monad.")
-    ap.add_argument("--mutations", type=int, default=8, help="Adversarial mutations per fixture.")
+    ap = argparse.ArgumentParser(description="1-proof-per-fixture local Monad smoke benchmark.")
     ap.add_argument("--summary-md", help="Optional path to append a Markdown summary.")
     args = ap.parse_args()
 
@@ -92,9 +101,9 @@ def main() -> None:
         sys.exit("No test fixtures found under test/fixtures/*/fixture.json.")
 
     rows: list[str] = [
-        "### Local Monad Fixture Verification Artifacts",
+        "### Local Monad Fixture Smoke Benchmark (1 Proof per Fixture)",
         "",
-        "| Fixture | Proof (B) | Calldata (B) | Gas Used | Exec Gas | Runtime (B) | Mutations Rejected |",
+        "| Fixture | Proof (B) | Calldata (B) | Charged Gas | Gas Used | Exec Gas | Runtime (B) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
 
@@ -103,21 +112,17 @@ def main() -> None:
         fx = json.loads(fp.read_text(encoding="utf-8"))
         initcode = bytecode + encode_constructor(artifact, fx["config"])
         calldata = encode_verify_opening(fx)
-        rep = mb.measure(initcode, [calldata], mutations=args.mutations)
-        mut = rep["mutations"]
-        if mut["rejected"] != mut["tried"]:
-            sys.exit(f"FAIL  fixture `{name}` accepted a mutated proof: {mut}")
+        rep = mb.measure(initcode, [calldata], mutations=0)
         rt = rep["deployment"]["runtime_bytes"]
-        row = (
+        exec_str = fmt_exec_gas(rep["execution_gas_max"])
+        rows.append(
             f"| `{name}` | {fx['proof_bytes']:,} | {rep['bytes_max']:,} | "
-            f"{rep['gas_used_max']:,} | {rep['execution_gas_max']:,} | {rt:,} | "
-            f"{mut['rejected']}/{mut['tried']} |"
+            f"{rep['charged_gas_max']:,} | {rep['gas_used_max']:,} | {exec_str} | {rt:,} |"
         )
-        rows.append(row)
         print(
             f"PASS  {name:16s} proof={fx['proof_bytes']:6,d} B  "
-            f"gas_used={rep['gas_used_max']:9,d}  exec={rep['execution_gas_max']:9,d}  "
-            f"mutations={mut['rejected']}/{mut['tried']}"
+            f"charged={rep['charged_gas_max']:9,d}  gas_used={rep['gas_used_max']:9,d}  "
+            f"exec={exec_str:>11s}"
         )
 
     summary_path = args.summary_md or os.environ.get("GITHUB_STEP_SUMMARY")
