@@ -102,15 +102,17 @@ def relayer_layer_work(cells_child, hash_name, profile, log_blowup, pow_bits, ai
 
 
 MAX_LDE_LOG2_ELEMS = 35  # relayer memory/time cap for one committed codeword (2^35 base elements = 128 GiB), streaming
+# PROJECTION: a GPU relayer with a streaming (recompute-on-open) prover; 2^40 elements = 4 TiB never resident.
+MAX_LDE_LOG2_ELEMS_GPU = 40
 
 
-def best_final(cells, airs, profile, bound="low"):
-    """Cheapest final layer within the relayer's codeword cap, over WHIR (lir 3-10, pow 20-30)
+def best_final(cells, airs, profile, bound="low", max_lde=MAX_LDE_LOG2_ELEMS, max_lir=10):
+    """Cheapest final layer within the relayer's codeword cap, over WHIR (lir 3-max_lir, pow 20-30)
     and plain FRI (blowup 2-10, pow 20-30)."""
     best = None
     k = math.ceil(math.log2(cells))
-    for lir in range(3, 11):
-        if k + lir > MAX_LDE_LOG2_ELEMS:
+    for lir in range(3, max_lir + 1):
+        if k + lir > max_lde:
             continue
         for pw in (20, 24, 28, 30):
             r = final_layer_whir(cells, airs, profile, lir, pw, bound)
@@ -119,7 +121,7 @@ def best_final(cells, airs, profile, bound="low"):
     width = sum(AIRS[a]["width"] for a in airs)
     log_rows = math.ceil(math.log2(cells / width))
     for lb in range(2, 11):
-        if math.log2(cells) + lb > MAX_LDE_LOG2_ELEMS:
+        if math.log2(cells) + lb > max_lde:
             continue
         for pw in (20, 24, 28, 30):
             r = final_layer_fri([(a, log_rows) for a in airs], profile, lb, pw, bound)
@@ -170,6 +172,30 @@ def design_poseidon2_penultimate(l1_blowup, l1_grind, profile, bound="low", l2_b
             "final_b1": f1, "log2_cells_b1": math.log2(l3_cells_1), "final_root": f2, "log2_cells_root": math.log2(root_cells)}
 
 
+def design_keccak_compress(l1_blowup, l1_grind, profile, bound="low", max_lde=MAX_LDE_LOG2_ELEMS, layers=4,
+                           free_constraints=False):
+    """Keccak-only with compression layers: each relayer layer re-proves the previous layer's verifier at the
+    highest rate the codeword cap allows (pow 30), until the circuit stops shrinking; then the cheapest final
+    layer. `free_constraints` drops on-chain constraint evaluation (a lower bound for any Keccak AIR)."""
+    lam = profile + 1
+    airs = ["keccak-register-file", "ef5-chip"]
+    cells = circuit_cells(verifier_work(layer1(l1_blowup, l1_grind, lam)))["total"]
+    trail = [math.log2(cells)]
+    for _ in range(layers):
+        lb = max(1, min(10, int(max_lde - math.ceil(math.log2(cells)))))
+        w, _ = relayer_layer_work(cells, "keccak", profile, lb, 30, airs)
+        nxt = circuit_cells(w)["total"]
+        trail.append(math.log2(nxt))
+        if nxt >= cells:
+            break
+        cells = nxt
+    f = best_final(cells, airs, profile, bound, max_lde=max_lde, max_lir=12)
+    if free_constraints:
+        exec_gas = f["exec_gas"] - f["constraint_gas"]
+        f = dict(f, constraint_gas=0.0, exec_gas=exec_gas, charged_gas=calldata_charged(exec_gas, f["calldata_bytes"]))
+    return {"design": "keccak-compress", "max_lde": max_lde, "log2_cells_trail": trail, "final": f}
+
+
 def direct_today(profile, bound="low"):
     """Reference: the direct ZK path, exp13 register-file picks (PCS measured before PR #24, scaled by
     #24's measured -50% execution; constraints projected)."""
@@ -205,5 +231,14 @@ if __name__ == "__main__":
         print(f"   keccak-only  leaf: {fmt(k['leaf_final'])} | node 2^{k['node_log2_cells']:.1f}: {fmt(k['node_final'])}")
         print(f"   poseidon2    B=1 2^{p['log2_cells_b1']:.1f}: {fmt(p['final_b1'])} | root 2^{p['log2_cells_root']:.1f}: {fmt(p['final_root'])}"
               f"  (L2 P2 perms {p['l2']['poseidon2_perms']:.0f})")
+    comp = []
+    for profile in (100, 128):
+        for max_lde in (MAX_LDE_LOG2_ELEMS, MAX_LDE_LOG2_ELEMS_GPU):
+            for free in (False, True):
+                for bound in (("low", "high") if not free else ("low",)):
+                    c = design_keccak_compress(3, 20, profile, bound, max_lde=max_lde, free_constraints=free)
+                    comp.append(dict(c, profile=profile, bound=bound, free_constraints=free))
+                    print(f"compress p{profile} lde<=2^{max_lde} {'free-constraints' if free else bound}: "
+                          f"cells {' -> '.join(f'2^{x:.1f}' for x in c['log2_cells_trail'])}; final {fmt(c['final'])}")
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "model_designs.json")
-    json.dump(rows, open(out, "w"), indent=1, default=float)
+    json.dump({"designs": rows, "keccak_compress": comp}, open(out, "w"), indent=1, default=float)
