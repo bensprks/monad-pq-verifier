@@ -1,7 +1,8 @@
-diff -ruN a/ArkLib/Data/CodingTheory/SubspaceDesign.lean b/ArkLib/Data/CodingTheory/SubspaceDesign.lean
---- a/ArkLib/Data/CodingTheory/SubspaceDesign.lean	2026-12-09 02:17:48
-+++ b/ArkLib/Data/CodingTheory/SubspaceDesign.lean	2026-12-09 02:17:48
-@@ -867,6 +867,248 @@
+diff --git a/ArkLib/Data/CodingTheory/SubspaceDesign.lean b/ArkLib/Data/CodingTheory/SubspaceDesign.lean
+index ee948e48c..7293899a5 100644
+--- a/ArkLib/Data/CodingTheory/SubspaceDesign.lean
++++ b/ArkLib/Data/CodingTheory/SubspaceDesign.lean
+@@ -867,6 +867,248 @@ theorem isSubspaceDesign_frsCode_sub_one
    rw [← hprod]
    exact le_trans hcount hWdegle
  
@@ -250,10 +251,11 @@ diff -ruN a/ArkLib/Data/CodingTheory/SubspaceDesign.lean b/ArkLib/Data/CodingThe
  /-- The `1/n`-relaxation from the `(k-1)`-level profile to [ABF26] Theorem 2.18's printed
  profile `τ r = s * ρ / (s - r + 1)`, shared by `isSubspaceDesign_frsCode` and
  `isSubspaceDesign_umCode`. -/
-diff -ruN a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial/FoldedWronskian.lean
---- a/ArkLib/Data/Polynomial/FoldedWronskian.lean	2026-12-09 02:17:48
-+++ b/ArkLib/Data/Polynomial/FoldedWronskian.lean	2026-12-09 02:17:48
-@@ -15,6 +15,11 @@
+diff --git a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial/FoldedWronskian.lean
+index 1c66ecb6b..c44d8dd5c 100644
+--- a/ArkLib/Data/Polynomial/FoldedWronskian.lean
++++ b/ArkLib/Data/Polynomial/FoldedWronskian.lean
+@@ -15,6 +15,11 @@ public import Mathlib.RingTheory.Polynomial.Basic
  public import Mathlib.RingTheory.AdjoinRoot
  public import Mathlib.FieldTheory.Finite.Basic
  public import Mathlib.FieldTheory.Finiteness
@@ -265,11 +267,10 @@ diff -ruN a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial
  
  /-!
  # The folded Wronskian
-@@ -271,5 +276,155 @@
-   refine ⟨fun h => ?_, foldedWronskian_ne_zero_of_linearIndependent hω hk P hdeg⟩
+@@ -272,4 +277,154 @@ theorem foldedWronskian_ne_zero_iff_linearIndependent [Fintype F]
    by_contra hind
    exact h (foldedWronskian_eq_zero_of_not_linearIndependent σ ω P hind)
-+
+ 
 +/-! ### Beyond generators of `Fˣ`
 +
 +The lemmas below remove the hypothesis that `ω` generates `Fˣ` (and that `F` is finite) from
@@ -400,7 +401,7 @@ diff -ruN a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial
 +  -- `σ` distinct degrees in `D`, and a witness `Q j ∈ span P` of each
 +  let e : Fin σ → ℕ := fun j => D.orderEmbOfFin rfl (Fin.castLE hσD j)
 +  have he_inj : Function.Injective e := fun a b hab =>
-+    Fin.ext (congrArg Fin.val ((D.orderEmbOfFin rfl).injective hab))
++    Fin.ext (by simpa using congrArg Fin.val ((D.orderEmbOfFin rfl).injective hab))
 +  have heD : ∀ j, e j ∈ D := fun j => D.orderEmbOfFin_mem rfl _
 +  have hek : ∀ j, e j < k := fun j => Finset.mem_range.mp (Finset.mem_filter.mp (heD j)).1
 +  have hex : ∀ j, ∃ v ∈ Submodule.span F (Set.range P), v ≠ 0 ∧ v.natDegree = e j :=
@@ -419,5 +420,5 @@ diff -ruN a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial
 +  rw [foldedWronskian_linearComb P Q (Matrix.of fun i j => c j i)
 +    (fun j => by simpa only [Matrix.of_apply] using (hc j).symm), hWP, zero_mul]
 +
- 
++
  end Polynomial
