@@ -58,6 +58,16 @@ library KeccakSponge {
         s.outRem = 0;
     }
 
+    /// @notice Appends the first `len` bytes of `word` (a left-aligned digest, `len <= 32`).
+    function observeDigest(State memory s, bytes32 word, uint256 len) internal pure {
+        uint256 dst = s.bufPtr + s.bufLen;
+        assembly ("memory-safe") {
+            mstore(dst, word)
+        }
+        s.bufLen += len;
+        s.outRem = 0;
+    }
+
     /// @notice Copies `len` bytes directly from `calldata[cdOff]` into the sponge buffer.
     function observeCalldata(State memory s, uint256 cdOff, uint256 len) internal pure {
         if (len == 0) return;

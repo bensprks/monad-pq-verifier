@@ -5,7 +5,8 @@ import {LibSort} from "solady/utils/LibSort.sol";
 
 /// @title PrunedMerkle
 /// @notice Binary Merkle multiproof verifier matching Plonky3's `PrunedMerklePaths` frontier walk
-///         with native EVM `KECCAK256` node compression (`cap_height = 0`).
+///         with native EVM `KECCAK256` node compression (`cap_height = 0`), for Keccak-256 digests
+///         or Keccak-256 truncated to their first `digestBytes` bytes.
 /// @dev Uses Solady's audited `LibSort.insertionSort` to sort queried indices and deduplicates
 ///      shared parents bottom-up in flat linear memory, rejecting inconsistent duplicate openings,
 ///      wrong roots, and unconsumed/excess sibling digests.
@@ -14,18 +15,22 @@ library PrunedMerkle {
 
     /// @notice Verifies `leafHashes` at `indices` against binary Merkle `root` of depth `treeDepth`.
     /// @param indices Query leaf indices in `[0, 1 << treeDepth)` (arbitrary order, may contain duplicates).
-    /// @param leafHashes Pre-hashed leaf digests (`keccak256(row || salt)`) aligned 1:1 with `indices`.
-    /// @param root Expected 32-byte Merkle root.
+    /// @param leafHashes Pre-hashed leaf digests (`keccak256(row || salt)`, truncated to `digestBytes`
+    ///        and left-aligned) aligned 1:1 with `indices`.
+    /// @param root Expected Merkle root, left-aligned with zero padding.
     /// @param treeDepth Height of the binary tree (`log2(numLeaves)`).
     /// @param sibCdOff Byte offset in `calldata` where the pruned sibling digests start.
-    /// @param numSiblings Declared number of 32-byte sibling digests at `sibCdOff`.
+    /// @param numSiblings Declared number of `digestBytes`-byte sibling digests at `sibCdOff`.
+    /// @param digestBytes Digest length in bytes (at most 32): a node is the first `digestBytes`
+    ///        bytes of `keccak256(left || right)` over the two `digestBytes`-byte children.
     function verify(
         uint256[] memory indices,
         bytes32[] memory leafHashes,
         bytes32 root,
         uint256 treeDepth,
         uint256 sibCdOff,
-        uint256 numSiblings
+        uint256 numSiblings,
+        uint256 digestBytes
     ) internal pure {
         uint256 q = indices.length;
         if (q == 0 || q != leafHashes.length) revert InvalidMerkleProof();
@@ -43,8 +48,10 @@ library PrunedMerkle {
 
         // Deduplicate sorted frontier and run the bottom-up frontier walk in flat linear memory.
         // Exact mirror of `p3-merkle-tree/src/pruning.rs::walk_frontier`.
-        uint256 sibEnd = sibCdOff + (numSiblings << 5);
+        uint256 sibEnd = sibCdOff + numSiblings * digestBytes;
         assembly ("memory-safe") {
+            let d := digestBytes
+            let mask := not(sub(shl(shl(3, sub(32, d)), 1), 1))
             // Allocate two contiguous `q`-word scratch arrays (`fIdx`, `fHash`) from free memory.
             let fIdx := mload(0x40)
             let fHash := add(fIdx, shl(5, q))
@@ -84,7 +91,7 @@ library PrunedMerkle {
                         let nextI := add(i, 1)
                         switch and(lt(nextI, len), eq(mload(add(fIdx, shl(5, nextI))), add(idx, 1)))
                         case 1 {
-                            mstore(0x20, mload(add(fHash, shl(5, nextI))))
+                            mstore(d, mload(add(fHash, shl(5, nextI))))
                             i := add(i, 2)
                         }
                         default {
@@ -92,8 +99,8 @@ library PrunedMerkle {
                                 mstore(0x00, 0xb05e92fa)
                                 revert(0x1c, 0x04)
                             }
-                            mstore(0x20, calldataload(sibPtr))
-                            sibPtr := add(sibPtr, 32)
+                            mstore(d, and(calldataload(sibPtr), mask))
+                            sibPtr := add(sibPtr, d)
                             i := nextI
                         }
                     }
@@ -102,13 +109,13 @@ library PrunedMerkle {
                             mstore(0x00, 0xb05e92fa)
                             revert(0x1c, 0x04)
                         }
-                        mstore(0x00, calldataload(sibPtr))
-                        mstore(0x20, h)
-                        sibPtr := add(sibPtr, 32)
+                        mstore(0x00, and(calldataload(sibPtr), mask))
+                        mstore(d, h)
+                        sibPtr := add(sibPtr, d)
                         i := add(i, 1)
                     }
                     mstore(add(fIdx, shl(5, nextLen)), shr(1, idx))
-                    mstore(add(fHash, shl(5, nextLen)), keccak256(0x00, 0x40))
+                    mstore(add(fHash, shl(5, nextLen)), and(keccak256(0x00, shl(1, d)), mask))
                     nextLen := add(nextLen, 1)
                 }
                 len := nextLen

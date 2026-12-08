@@ -7,8 +7,15 @@ import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 import {PrunedMerkle} from "../crypto/PrunedMerkle.sol";
 
 /// @title HidingFriVerifier
-/// @notice Monolithic, PCS-modular Plonky3 `HidingFriPcs` verifier for Monad over `KoalaBear^5`
-///         (`X^5 + X^2 - 1`) with native Keccak-256 binary Merkle trees and Fiat-Shamir transcripts.
+/// @notice Monolithic, PCS-modular Plonky3 FRI opening verifier for Monad over `KoalaBear^5`
+///         (`X^5 + X^2 - 1`) with salted native Keccak-256 binary Merkle trees and Fiat-Shamir
+///         transcripts. Merkle digests are Keccak-256 or, with `digestBytes < 32`, Keccak-256
+///         truncated to its first `digestBytes` bytes (25 bytes keep 100-bit collision resistance,
+///         the hash bound of the 100-bit profile). Two pinned layouts:
+///         - `HidingFriPcs`: every matrix carries `randomCodewords = 5` random codewords and the
+///           committed domain is twice the trace height (`traceDoubling = true`);
+///         - `TwoAdicFriPcs` over the same salted trees, for STARKs that hide the trace and quotient
+///           themselves (LeanZK, `docs/LEANZK.md`): `randomCodewords = 0`, `traceDoubling = false`.
 /// @dev Designed to deploy once per pinned circuit configuration (100-bit or 128-bit proven Johnson
 ///      profile). Packs per-batch widths/points and fold arities into immutables (zero `SLOAD`s on
 ///      the hot path), supports fold arities 2/4/8, and enforces batch/commit/query PoW.
@@ -18,7 +25,8 @@ contract HidingFriVerifier is IPcsVerifier {
     uint256 private constant P = KoalaBear5.P;
     uint256 private constant SALT_ELEMS = 5; // 155 bits of leaf salt
     uint256 private constant SALT_BYTES = 20; // SALT_ELEMS * 4 bytes
-    uint256 private constant RANDOM_CODEWORDS = 5; // EF5 dimension
+    uint256 private constant MAX_RANDOM_CODEWORDS = 16;
+    uint256 private constant MIN_DIGEST_BYTES = 25; // 200 bits: 100-bit collision resistance
 
     // Exact KoalaBear inverse constants for Plonky3 `fold_row` (arities 2, 4, 8).
     uint256 private constant INV2 = 0x3f800001;
@@ -29,6 +37,9 @@ contract HidingFriVerifier is IPcsVerifier {
     uint256 private constant NEG_G3 = 0x16cd01b7; // -g_3 mod P
 
     // Pinned immutable PCS parameters (zero SLOADs during verification).
+    uint256 public immutable randomCodewords;
+    bool public immutable traceDoubling;
+    uint256 public immutable digestBytes;
     uint256 public immutable logTraceHeight;
     uint256 public immutable logBlowup;
     uint256 public immutable logLdeHeight;
@@ -54,6 +65,13 @@ contract HidingFriVerifier is IPcsVerifier {
     bytes private _friSeed;
 
     struct Config {
+        /// Random codewords appended to every committed matrix: 5 (the `EF5` dimension) for
+        /// `HidingFriPcs`, 0 for `TwoAdicFriPcs` over salted trees.
+        uint256 randomCodewords;
+        /// Whether the committed domain is twice the trace height (`HidingFriPcs`).
+        bool traceDoubling;
+        /// Merkle digest length in bytes: 32 (Keccak-256), or down to 25 (truncated Keccak-256).
+        uint256 digestBytes;
         uint256 logTraceHeight;
         uint256 logBlowup;
         uint256 logFinalPolyLen;
@@ -74,9 +92,10 @@ contract HidingFriVerifier is IPcsVerifier {
         if (cfg.numQueries == 0 || cfg.logBlowup == 0 || nBatches == 0 || nBatches > 16 || nRounds > 64) {
             revert InvalidProof();
         }
-        if (nBatches != cfg.numPoints.length) revert InvalidProof();
+        if (nBatches != cfg.numPoints.length || cfg.randomCodewords > MAX_RANDOM_CODEWORDS) revert InvalidProof();
+        if (cfg.digestBytes < MIN_DIGEST_BYTES || cfg.digestBytes > 32) revert InvalidProof();
 
-        uint256 ldeH = cfg.logTraceHeight + 1 + cfg.logBlowup;
+        uint256 ldeH = cfg.logTraceHeight + (cfg.traceDoubling ? 1 : 0) + cfg.logBlowup;
         uint256 finalH = cfg.logBlowup + cfg.logFinalPolyLen;
         if (ldeH > 24 || ldeH < finalH) revert InvalidProof();
 
@@ -103,9 +122,12 @@ contract HidingFriVerifier is IPcsVerifier {
             pPoints |= np << (b * 8);
             ptsTotal += np;
             claimsLen += np * (1 + w) * 20;
-            alphaTotal += np * (w + RANDOM_CODEWORDS);
+            alphaTotal += np * (w + cfg.randomCodewords);
         }
 
+        randomCodewords = cfg.randomCodewords;
+        traceDoubling = cfg.traceDoubling;
+        digestBytes = cfg.digestBytes;
         logTraceHeight = cfg.logTraceHeight;
         logBlowup = cfg.logBlowup;
         logLdeHeight = ldeH;
@@ -125,6 +147,11 @@ contract HidingFriVerifier is IPcsVerifier {
         _packedLogArities = pArities;
         _pcsSeed = cfg.pcsSeed;
         _friSeed = cfg.friSeed;
+    }
+
+    /// @dev Keeps the first `digestBytes` bytes of a word.
+    function _digestMask() private view returns (bytes32) {
+        return bytes32(~((uint256(1) << (8 * (32 - digestBytes))) - 1));
     }
 
     function _publicWidth(uint256 b) private view returns (uint256) {
@@ -166,7 +193,7 @@ contract HidingFriVerifier is IPcsVerifier {
         bytes memory friSeed = _friSeed;
         KeccakSponge.State memory sponge = KeccakSponge.init(
             transcriptState,
-            64 + pcsSeed.length + friSeed.length + claims.length + totalOpenPoints * RANDOM_CODEWORDS * 20
+            64 + pcsSeed.length + friSeed.length + claims.length + totalOpenPoints * randomCodewords * 20
                 + finalPolyLen * 20 + numRounds * 36 + 256
         );
         KeccakSponge.observeBytes(sponge, pcsSeed);
@@ -178,6 +205,7 @@ contract HidingFriVerifier is IPcsVerifier {
 
         // 1. Absorb claimed public + hiding random-codeword evaluations in exact Plonky3 order.
         {
+            uint256 randBytes = randomCodewords * 20;
             uint256 cOff = claimsBase;
             uint256 ptIdx = 0;
             uint256 nb = numBatches;
@@ -191,7 +219,6 @@ contract HidingFriVerifier is IPcsVerifier {
                     KeccakSponge.observeCalldata(sponge, cOff, pubBytes);
                     cOff += pubBytes;
 
-                    uint256 randBytes = RANDOM_CODEWORDS * 20;
                     if (cursor + randBytes > proofEnd) revert InvalidProof();
                     KoalaBear5.checkCalldataFieldsLE(cursor, randBytes);
                     randValOff[ptIdx] = cursor;
@@ -218,15 +245,17 @@ contract HidingFriVerifier is IPcsVerifier {
         KeccakSponge.observeBytes(sponge, friSeed);
         bytes32[] memory roundRoots = new bytes32[](numRounds);
         EF5[] memory betas = new EF5[](numRounds);
+        uint256 dBytes = digestBytes;
+        bytes32 dMask = _digestMask();
         for (uint256 r = 0; r < numRounds;) {
-            if (cursor + 36 > proofEnd) revert InvalidProof();
+            if (cursor + dBytes + 4 > proofEnd) revert InvalidProof();
             bytes32 root;
             assembly ("memory-safe") {
-                root := calldataload(cursor)
+                root := and(calldataload(cursor), dMask)
             }
             roundRoots[r] = root;
-            KeccakSponge.observeBytes32(sponge, root);
-            cursor += 32;
+            KeccakSponge.observeDigest(sponge, root, dBytes);
+            cursor += dBytes;
 
             KeccakSponge.checkPow(sponge, commitPowBits, cursor);
             cursor += 4;
@@ -297,6 +326,8 @@ contract HidingFriVerifier is IPcsVerifier {
     ) private view returns (uint256) {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
+        uint256 dBytes = digestBytes;
+        bytes32 dMask = _digestMask();
         bytes32[] memory leafHashes = new bytes32[](nq);
         uint256 scratch;
         assembly ("memory-safe") {
@@ -304,7 +335,7 @@ contract HidingFriVerifier is IPcsVerifier {
         }
 
         for (uint256 b = 0; b < nb;) {
-            uint256 rowAndSaltBytes = (_publicWidth(b) + RANDOM_CODEWORDS) * 4 + SALT_BYTES;
+            uint256 rowAndSaltBytes = (_publicWidth(b) + randomCodewords) * 4 + SALT_BYTES;
             uint256 batchRowsBytes = nq * rowAndSaltBytes;
             if (cursor + batchRowsBytes + 2 > proofEnd) revert InvalidProof();
 
@@ -323,7 +354,7 @@ contract HidingFriVerifier is IPcsVerifier {
                 bytes32 h;
                 assembly ("memory-safe") {
                     calldatacopy(scratch, off, rowAndSaltBytes)
-                    h := keccak256(scratch, rowAndSaltBytes)
+                    h := and(keccak256(scratch, rowAndSaltBytes), dMask)
                 }
                 leafHashes[q] = h;
                 unchecked {
@@ -337,10 +368,10 @@ contract HidingFriVerifier is IPcsVerifier {
                 nSibs := shr(240, calldataload(cursor))
             }
             cursor += 2;
-            uint256 sibBytes = nSibs * 32;
+            uint256 sibBytes = nSibs * dBytes;
             if (cursor + sibBytes > proofEnd) revert InvalidProof();
 
-            PrunedMerkle.verify(indices, leafHashes, commitments[b], logLdeHeight, cursor, nSibs);
+            PrunedMerkle.verify(indices, leafHashes, commitments[b], logLdeHeight, cursor, nSibs, dBytes);
             cursor += sibBytes;
             unchecked {
                 ++b;
@@ -360,6 +391,7 @@ contract HidingFriVerifier is IPcsVerifier {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
         uint256 nPts = totalOpenPoints;
+        uint256 rc = randomCodewords;
 
         // Precompute powers of `alpha` once.
         EF5[] memory alphaPow = new EF5[](maxAlphaLen);
@@ -393,7 +425,7 @@ contract HidingFriVerifier is IPcsVerifier {
                         }
                     }
                     uint256 rOff = randValOff[ptIdx];
-                    for (uint256 c = 0; c < RANDOM_CODEWORDS;) {
+                    for (uint256 c = 0; c < rc;) {
                         EF5 v = KoalaBear5.loadCalldataMontLE(rOff + c * 20);
                         acc = acc.add(alphaPow[alphaOff + pubW + c].mul(v));
                         unchecked {
@@ -401,7 +433,7 @@ contract HidingFriVerifier is IPcsVerifier {
                         }
                     }
                     sumAtZ[ptIdx] = acc;
-                    alphaOff += pubW + RANDOM_CODEWORDS;
+                    alphaOff += pubW + rc;
                     unchecked {
                         ++ptIdx;
                         ++p;
@@ -442,7 +474,7 @@ contract HidingFriVerifier is IPcsVerifier {
             uint256 ptIdx = 0;
             uint256 baseIdx = q * nPts;
             for (uint256 b = 0; b < nb;) {
-                uint256 fullW = _publicWidth(b) + RANDOM_CODEWORDS;
+                uint256 fullW = _publicWidth(b) + rc;
                 EF5 baseDot = _dotAlpha0WithBaseRow(alphaPow, rowOffsets[b * nq + q], fullW);
                 uint256 np = _batchPoints(b);
                 for (uint256 p = 0; p < np;) {
@@ -526,6 +558,8 @@ contract HidingFriVerifier is IPcsVerifier {
     ) private view returns (uint256) {
         uint256 nq = numQueries;
         uint256 nr = numRounds;
+        uint256 dBytes = digestBytes;
+        bytes32 dMask = _digestMask();
         bytes32[] memory leafHashes = new bytes32[](nq);
         uint256 scratch;
         assembly ("memory-safe") {
@@ -580,7 +614,7 @@ contract HidingFriVerifier is IPcsVerifier {
                 bytes32 lh;
                 assembly ("memory-safe") {
                     calldatacopy(add(scratch, mul(arity, 20)), saltOff, SALT_BYTES)
-                    lh := keccak256(scratch, leafBytes)
+                    lh := and(keccak256(scratch, leafBytes), dMask)
                 }
                 leafHashes[q] = lh;
 
@@ -596,10 +630,10 @@ contract HidingFriVerifier is IPcsVerifier {
                 nSibs := shr(240, calldataload(cursor))
             }
             cursor += 2;
-            uint256 sibBytes = nSibs * 32;
+            uint256 sibBytes = nSibs * dBytes;
             if (cursor + sibBytes > proofEnd) revert InvalidProof();
 
-            PrunedMerkle.verify(indices, leafHashes, roundRoots[r], logFoldedHeight, cursor, nSibs);
+            PrunedMerkle.verify(indices, leafHashes, roundRoots[r], logFoldedHeight, cursor, nSibs, dBytes);
             cursor += sibBytes;
             logCurHeight = logFoldedHeight;
             unchecked {
