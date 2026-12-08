@@ -17,7 +17,7 @@ Write-up: `docs/RESEARCH.md` §12 and `docs/BLIND_WRAP.md` (composition proofs) 
 | `model/designs.py` (cont.) | Two-adicity 24: FRI codewords ≤ `2^24`, WHIR `k + log 1/ρ ≤ 28` (Plonky3 schedules from `data/whir_feasibility.json`); each layer at profile + 2 bits | — |
 | `results/model_designs.json` | Model output | estimate |
 | `results/v1count_101.json`, `results/v1count_128.json` | Keccak-f permutations in Plonky3's verifier on real `register-file` proofs | measured |
-| `results/whir_sweep.jsonl` | WHIR openings at relayer parameters on `anvil --network monad` (two 128-bit configurations failed: no 30-bit PoW witness `< p`) | measured |
+| `results/whir_sweep.jsonl` | WHIR openings at relayer parameters on `anvil --network monad` (three of four 128-bit configurations failed: no 30-bit PoW witness `< p`) | measured |
 | `results/airtime.jsonl` | Native `HidingFriPcs` proving time and RSS, 170–682 permutations, 4 cores | measured |
 | `results/browser/`, `results/calib.jsonl` | Headless Chromium Layer-1 time and memory (proxy shape); real-vs-proxy calibration under Node | measured |
 | `data/whir_feasibility.json` | Plonky3 WHIR feasibility and schedules | measured (configuration) |
