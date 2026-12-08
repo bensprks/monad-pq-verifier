@@ -4,11 +4,8 @@
 //! instead: no doubled domain and no random codewords, for STARKs that make the trace and
 //! quotient hiding themselves (`docs/LEANZK.md`).
 //!
-//! Uses native EVM `KECCAK256` (`p3_keccak::Keccak256Hash`) for Merkle leaves,
+//! Uses native EVM 32-byte `KECCAK256` (`p3_keccak::Keccak256Hash`) for Merkle leaves,
 //! binary Merkle internal nodes, and the `SerializingChallenger32` Fiat-Shamir sponge.
-//! `--digest-bytes 25` truncates the Merkle digests (leaves and nodes) to their first 25
-//! bytes: 100-bit collision resistance, for the 100-bit profile. The transcript keeps
-//! full Keccak-256.
 //! Every generated proof is verified by Plonky3's own Rust verifier before export.
 
 use std::env;
@@ -21,63 +18,35 @@ use p3_commit::{
     PointOpening,
 };
 use p3_dft::Radix2DitParallel;
-use p3_field::extension::QuinticTrinomialExtensionField;
 use p3_field::coset::TwoAdicMultiplicativeCoset;
+use p3_field::extension::QuinticTrinomialExtensionField;
 use p3_field::{BasedVectorSpace, PrimeField32, TwoAdicField};
 use p3_fri::{FriParameters, FriShape, HidingFriPcs, PcsShape, TwoAdicFriPcs, fold_schedule};
 use p3_keccak::Keccak256Hash;
 use p3_koala_bear::KoalaBear;
 use p3_matrix::dense::RowMajorMatrix;
 use p3_merkle_tree::MerkleTreeHidingMmcs;
-use p3_symmetric::{CompressionFunctionFromHasher, CryptographicHasher, SerializingHasher};
+use p3_symmetric::{CompressionFunctionFromHasher, SerializingHasher};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 type F = KoalaBear;
 type EF = QuinticTrinomialExtensionField<F>;
 type ByteHash = Keccak256Hash;
-
-/// Keccak-256 truncated to its first `D` bytes (`D = 32` is Keccak-256 itself).
-#[derive(Clone, Copy, Debug, Default)]
-struct KeccakN<const D: usize>;
-
-impl<const D: usize> KeccakN<D> {
-    fn truncate(digest: [u8; 32]) -> [u8; D] {
-        core::array::from_fn(|i| digest[i])
-    }
-}
-
-impl<const D: usize> CryptographicHasher<u8, [u8; D]> for KeccakN<D> {
-    fn hash_iter<I>(&self, input: I) -> [u8; D]
-    where
-        I: IntoIterator<Item = u8>,
-    {
-        Self::truncate(Keccak256Hash {}.hash_iter(input))
-    }
-
-    fn hash_iter_slices<'a, I>(&self, input: I) -> [u8; D]
-    where
-        I: IntoIterator<Item = &'a [u8]>,
-    {
-        Self::truncate(Keccak256Hash {}.hash_iter_slices(input))
-    }
-}
-
-type FieldHash<const D: usize> = SerializingHasher<KeccakN<D>>;
-type Compress<const D: usize> = CompressionFunctionFromHasher<KeccakN<D>, 2, D>;
+type FieldHash = SerializingHasher<ByteHash>;
+type Compress = CompressionFunctionFromHasher<ByteHash, 2, 32>;
 
 /// 5 KoalaBear elements = 155 bits of salt per Merkle leaf.
 const SALT_ELEMS: usize = 5;
 /// At least `EF::DIMENSION = 5` random codewords per hiding commitment.
 const RANDOM_CODEWORDS: usize = 5;
 
-type ValMmcs<const D: usize> = MerkleTreeHidingMmcs<F, u8, FieldHash<D>, Compress<D>, StdRng, 2, D, SALT_ELEMS>;
-type ChallengeMmcs<const D: usize> = ExtensionMmcs<F, EF, ValMmcs<D>>;
+type ValMmcs = MerkleTreeHidingMmcs<F, u8, FieldHash, Compress, StdRng, 2, 32, SALT_ELEMS>;
+type ChallengeMmcs = ExtensionMmcs<F, EF, ValMmcs>;
 type Dft = Radix2DitParallel<F>;
-type MyPcs<const D: usize> = HidingFriPcs<F, Dft, ValMmcs<D>, ChallengeMmcs<D>, StdRng>;
-type LeanPcs<const D: usize> = TwoAdicFriPcs<F, Dft, ValMmcs<D>, ChallengeMmcs<D>>;
+type MyPcs = HidingFriPcs<F, Dft, ValMmcs, ChallengeMmcs, StdRng>;
+type LeanPcs = TwoAdicFriPcs<F, Dft, ValMmcs, ChallengeMmcs>;
 type Coset = TwoAdicMultiplicativeCoset<F>;
 
 /// Which PCS to export.
@@ -124,7 +93,6 @@ fn hex_bytes(b: &[u8]) -> String {
 
 struct Config {
     pcs: PcsKind,
-    digest_bytes: usize,
     log_height: usize,
     widths: Vec<usize>,
     num_points: Vec<usize>,
@@ -162,7 +130,6 @@ fn parse_args() -> Config {
             "lean" => PcsKind::Lean,
             other => panic!("--pcs must be hiding or lean, not {other}"),
         },
-        digest_bytes: get("--digest-bytes", "32").parse().unwrap(),
         log_height: get("--log-height", "9").parse().unwrap(),
         widths,
         num_points,
@@ -265,26 +232,20 @@ where
 
 fn main() {
     let cfg = parse_args();
-    match cfg.digest_bytes {
-        32 => export::<32>(cfg),
-        25 => export::<25>(cfg),
-        d => panic!("--digest-bytes must be 32 or 25, not {d}"),
-    }
-}
-
-fn export<const D: usize>(cfg: Config)
-where
-    [u8; D]: Serialize + for<'de> Deserialize<'de>,
-{
     let mut rng = StdRng::seed_from_u64(cfg.seed);
 
     let make_mmcs = |r: &mut StdRng| {
         let mut s = [0u8; 32];
         r.fill(&mut s);
-        ValMmcs::<D>::new(FieldHash::new(KeccakN), Compress::new(KeccakN), 0, StdRng::from_seed(s))
+        ValMmcs::new(
+            FieldHash::new(Keccak256Hash {}),
+            Compress::new(Keccak256Hash {}),
+            0,
+            StdRng::from_seed(s),
+        )
     };
     let input_mmcs = make_mmcs(&mut rng);
-    let fri_mmcs = ChallengeMmcs::<D>::new(make_mmcs(&mut rng));
+    let fri_mmcs = ChallengeMmcs::new(make_mmcs(&mut rng));
     let fri_params = FriParameters {
         log_blowup: cfg.log_blowup,
         log_final_poly_len: cfg.log_final_poly_len,
@@ -303,21 +264,21 @@ where
     // codewords to every matrix; the lean PCS commits the matrices as they are.
     let (init_state, commitments, points_per_batch, opened_values, rand_openings, fri_proof, verify_rounds) = match cfg.pcs {
         PcsKind::Hiding => {
-            let pcs = MyPcs::<D>::new(
+            let pcs = MyPcs::new(
                 Dft::default(),
                 input_mmcs,
                 fri_params.clone(),
                 RANDOM_CODEWORDS,
                 StdRng::from_seed(pcs_seed),
             );
-            let domain = <MyPcs<D> as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height * 2);
+            let domain = <MyPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height * 2);
             let run = prove_openings(&pcs, domain, &cfg, &mut rng);
             let (rand_openings, fri_proof) = run.proof;
             (run.init_state, run.commitments, run.points, run.opened_values, rand_openings, fri_proof, run.claims)
         }
         PcsKind::Lean => {
-            let pcs = LeanPcs::<D>::new(Dft::default(), input_mmcs, fri_params.clone());
-            let domain = <LeanPcs<D> as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height);
+            let pcs = LeanPcs::new(Dft::default(), input_mmcs, fri_params.clone());
+            let domain = <LeanPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height);
             let run = prove_openings(&pcs, domain, &cfg, &mut rng);
             (run.init_state, run.commitments, run.points, run.opened_values, Vec::new(), run.proof, run.claims)
         }
@@ -355,10 +316,7 @@ where
         .iter()
         .map(|cap| {
             assert_eq!(cap.roots().len(), 1, "cap_height must be 0");
-            // bytes32 for the verifier's interface: the digest left-aligned, zero-padded.
-            let mut word = [0u8; 32];
-            word[..D].copy_from_slice(&cap.roots()[0]);
-            hex_bytes(&word)
+            hex_bytes(&cap.roots()[0])
         })
         .collect();
 
@@ -479,7 +437,6 @@ where
             "pcs": if cfg.pcs == PcsKind::Hiding { "hiding" } else { "lean" },
             "random_codewords": if cfg.pcs == PcsKind::Hiding { RANDOM_CODEWORDS } else { 0 },
             "trace_doubling": cfg.pcs == PcsKind::Hiding,
-            "digest_bytes": D,
             "log_trace_height": cfg.log_height,
             "log_lde_height": log_lde_height,
             "log_blowup": cfg.log_blowup,

@@ -34,7 +34,6 @@ contract HidingFriVerifierTest is Test {
         return HidingFriVerifier.Config({
             randomCodewords: json.readUint(".config.random_codewords"),
             traceDoubling: json.readBool(".config.trace_doubling"),
-            digestBytes: json.readUint(".config.digest_bytes"),
             logTraceHeight: json.readUint(".config.log_trace_height"),
             logBlowup: json.readUint(".config.log_blowup"),
             logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -102,11 +101,6 @@ contract HidingFriVerifierTest is Test {
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
-    function test_AcceptsLeanProof_TruncatedDigests() public {
-        Fixture memory f = _loadFixture("test/fixtures/lean_8_2_d25/fixture.json");
-        f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
-    }
-
     function test_RejectsMutationInEveryProofSection() public {
         _assertRejectsMutations("test/fixtures/arity_8_2/fixture.json");
     }
@@ -115,41 +109,27 @@ contract HidingFriVerifierTest is Test {
         _assertRejectsMutations("test/fixtures/lean_8_2/fixture.json");
     }
 
-    function test_RejectsMutationInEveryProofSection_TruncatedDigests() public {
-        _assertRejectsMutations("test/fixtures/lean_8_2_d25/fixture.json");
-    }
+    /// Only the two pinned layouts are valid: `HidingFriPcs` (`5, true`) and LeanZK (`0, false`).
+    function test_RejectsInvalidLayoutConfig() public {
+        HidingFriVerifier.Config memory cfg = _config(vm.readFile("test/fixtures/lean_8_2/fixture.json"));
 
-    /// A 25-byte-digest opening checked by a verifier pinned to 32-byte digests, and the reverse,
-    /// must both fail; so must a commitment whose padding bytes are not zero.
-    function test_RejectsProofUnderTheOtherDigestLength() public {
-        string memory json = vm.readFile("test/fixtures/lean_8_2_d25/fixture.json");
-        Fixture memory f = _loadFixture("test/fixtures/lean_8_2_d25/fixture.json");
-        HidingFriVerifier.Config memory cfg = _config(json);
-        cfg.digestBytes = 32;
-        HidingFriVerifier full = new HidingFriVerifier(cfg);
-        vm.expectRevert();
-        full.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
-
-        bytes32[] memory padded = f.commitments;
-        padded[0] = padded[0] | bytes32(uint256(1));
-        vm.expectRevert();
-        f.verifier.verifyOpening(f.transcriptState, padded, f.claims, f.proof);
-
-        json = vm.readFile("test/fixtures/lean_8_2/fixture.json");
-        Fixture memory g = _loadFixture("test/fixtures/lean_8_2/fixture.json");
-        cfg = _config(json);
-        cfg.digestBytes = 25;
-        HidingFriVerifier short_ = new HidingFriVerifier(cfg);
-        vm.expectRevert();
-        short_.verifyOpening(g.transcriptState, g.commitments, g.claims, g.proof);
-    }
-
-    function test_RejectsDigestLengthOutsideRange() public {
-        HidingFriVerifier.Config memory cfg = _config(vm.readFile("test/fixtures/lean_8_2_d25/fixture.json"));
-        cfg.digestBytes = 24;
+        cfg.randomCodewords = 0;
+        cfg.traceDoubling = true;
         vm.expectRevert();
         new HidingFriVerifier(cfg);
-        cfg.digestBytes = 33;
+
+        cfg.randomCodewords = 5;
+        cfg.traceDoubling = false;
+        vm.expectRevert();
+        new HidingFriVerifier(cfg);
+
+        cfg.randomCodewords = 3;
+        cfg.traceDoubling = true;
+        vm.expectRevert();
+        new HidingFriVerifier(cfg);
+
+        cfg.randomCodewords = 3;
+        cfg.traceDoubling = false;
         vm.expectRevert();
         new HidingFriVerifier(cfg);
     }

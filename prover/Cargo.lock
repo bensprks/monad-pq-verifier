@@ -145,7 +145,6 @@ dependencies = [
  "p3-symmetric",
  "p3-util",
  "rand",
- "serde",
  "serde_json",
 ]
 
