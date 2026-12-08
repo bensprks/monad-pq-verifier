@@ -86,9 +86,10 @@ PRG rather than statistical—and uses overwrite-mode `PaddingFreeSponge` for le
 see LEANZK_HVZK.md §11.1, §11.4.) The simulator samples every opened value and programs the random
 oracle only at opened input Merkle leaves; challenges and proof-of-work witnesses are computed
 honestly. Against `q_A` oracle queries the advantage is at most
-`2·p^-4 + (q_A + q_P + N_in)·N_in·p^-5`, where `N_in` is the number of input-tree leaves and `q_P`
-the queries made producing the proof: about `2^-67` at `q_A = 2^64` for Experiment 12's picks,
-dominated by the 155-bit salts as for `HidingFriPcs`. The conditions, with `ext = 5`:
+`2·p^-4 + (q_A + E[q_P] + N_in)·N_in·p^-5 + 4·(q_A + E[q_P])·2^-225`, where `N_in` is the number of
+input-tree leaves and `E[q_P]` the expected non-input-leaf queries made producing the proof: about
+`2^-67` at `q_A = 2^64` for Experiment 12's picks, dominated by the 155-bit salts as for
+`HidingFriPcs`. The conditions, with `ext = 5`:
 
 - **Trace and lookup columns.** With the last `r_T` rows uniform, each column is
   `T = T_w + (Z_H / Z_R)·P` with `P` uniform of degree < `r_T`. The verifier sees `T` at the 5
@@ -110,7 +111,8 @@ dominated by the 155-bit salts as for `HidingFriPcs`. The conditions, with `ext 
   the simulated openings. FRI's commitments, siblings and final polynomial are then simulated
   honestly, so no condition on `L`, fold arity or `Q` is needed beyond `n > ext`. All committed
   matrices must have height `n`.
-- **Bad events.** Only `ζ ∈ F_p` or `α ∈ F_p`, each with probability `p^-4`.
+- **Bad events.** Only `ζ ∈ F_p` or `α ∈ F_p` (each `p^-4`), plus negligible 256-bit challenger
+  collisions (`≤ 4·(q_A + E[q_P])·2^-225`) without domain separation.
 - **Merkle trees.** One 155-bit salt per leaf of each input tree. The FRI commit-phase trees should
   not need salts for zero knowledge under LeanZK; this is an open question for review. In the
   quantum random-oracle model the salt-only bound becomes vacuous near `2^66` queries, as it does
