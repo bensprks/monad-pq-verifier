@@ -1,0 +1,862 @@
+{
+ "logup-bus/b7/a3/f3/q23/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 23,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas",
+   "register-file/100/g20/cheapest_gas (matched)"
+  ],
+  "priority": 0,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "register-file/b7/a3/f3/q23/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 23,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas (matched)",
+   "register-file/100/g20/cheapest_gas"
+  ],
+  "priority": 0,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "logup-bus/b3/a3/f3/q54/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 54,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b3"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b3/a3/f3/q54/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 54,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b3 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b4/a3/f3/q41/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 41,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b4",
+   "register-file/100/g20/cheapest_gas_b4 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b4/a3/f3/q41/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 41,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b4 (matched)",
+   "register-file/100/g20/cheapest_gas_b4"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b5/a3/f3/q33/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 33,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b5",
+   "register-file/100/g20/cheapest_gas_b5 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b5/a3/f3/q33/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 33,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b5 (matched)",
+   "register-file/100/g20/cheapest_gas_b5"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b6/a3/f3/q27/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 27,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b6",
+   "register-file/100/g20/cheapest_gas_b6 (matched)"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b6/a3/f3/q27/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 27,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/100/g20/cheapest_gas_b6 (matched)",
+   "register-file/100/g20/cheapest_gas_b6"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b7/a3/f3/q22/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 22,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas",
+   "register-file/100/g26/cheapest_gas (matched)"
+  ],
+  "priority": 0,
+  "over_wasm32": true,
+  "wasm_probe": true
+ },
+ "register-file/b7/a3/f3/q22/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 22,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas (matched)",
+   "register-file/100/g26/cheapest_gas"
+  ],
+  "priority": 0,
+  "over_wasm32": true,
+  "wasm_probe": true
+ },
+ "logup-bus/b3/a2/f3/q50/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 50,
+   "max_log_arity": 2,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b3"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b3/a2/f3/q50/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 50,
+   "max_log_arity": 2,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b3 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b4/a3/f3/q38/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 38,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b4",
+   "register-file/100/g26/cheapest_gas_b4 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b4/a3/f3/q38/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 38,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b4 (matched)",
+   "register-file/100/g26/cheapest_gas_b4"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b5/a3/f3/q30/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b5",
+   "register-file/100/g26/cheapest_gas_b5 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b5/a3/f3/q30/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b5 (matched)",
+   "register-file/100/g26/cheapest_gas_b5"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b6/a3/f3/q25/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 25,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b6",
+   "register-file/100/g26/cheapest_gas_b6 (matched)"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b6/a3/f3/q25/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 25,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/100/g26/cheapest_gas_b6 (matched)",
+   "register-file/100/g26/cheapest_gas_b6"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b7/a3/f3/q33/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 33,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas",
+   "register-file/128/g20/cheapest_gas (matched)"
+  ],
+  "priority": 1,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "register-file/b7/a3/f3/q33/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 33,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas (matched)",
+   "register-file/128/g20/cheapest_gas"
+  ],
+  "priority": 1,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "logup-bus/b4/a3/f3/q56/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 56,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b4",
+   "register-file/128/g20/cheapest_gas_b4 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b4/a3/f3/q56/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 56,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b4 (matched)",
+   "register-file/128/g20/cheapest_gas_b4"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b5/a3/f3/q45/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 45,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b5",
+   "register-file/128/g20/cheapest_gas_b5 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b5/a3/f3/q45/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 45,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b5 (matched)",
+   "register-file/128/g20/cheapest_gas_b5"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b6/a3/f3/q38/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 38,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b6",
+   "register-file/128/g20/cheapest_gas_b6 (matched)"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b6/a3/f3/q38/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 38,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "logup-bus/128/g20/cheapest_gas_b6 (matched)",
+   "register-file/128/g20/cheapest_gas_b6"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b7/a3/f3/q30/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas",
+   "register-file/128/g26/cheapest_gas (matched)"
+  ],
+  "priority": 1,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "register-file/b7/a3/f3/q30/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas (matched)",
+   "register-file/128/g26/cheapest_gas"
+  ],
+  "priority": 1,
+  "over_wasm32": true,
+  "wasm_probe": false
+ },
+ "logup-bus/b4/a3/f3/q52/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 52,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b4",
+   "register-file/128/g26/cheapest_gas_b4 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b4/a3/f3/q52/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 4,
+   "num_queries": 52,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b4 (matched)",
+   "register-file/128/g26/cheapest_gas_b4"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b5/a3/f3/q42/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 42,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b5",
+   "register-file/128/g26/cheapest_gas_b5 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b5/a3/f3/q42/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 5,
+   "num_queries": 42,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b5 (matched)",
+   "register-file/128/g26/cheapest_gas_b5"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b6/a3/f3/q35/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 35,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b6",
+   "register-file/128/g26/cheapest_gas_b6 (matched)"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b6/a3/f3/q35/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 6,
+   "num_queries": 35,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "logup-bus/128/g26/cheapest_gas_b6 (matched)",
+   "register-file/128/g26/cheapest_gas_b6"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b3/a2/f3/q54/p20.20.16": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 54,
+   "max_log_arity": 2,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "register-file/100/g20/cheapest_gas_b3"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b3/a2/f3/q54/p20.20.16": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 54,
+   "max_log_arity": 2,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "register-file/100/g20/cheapest_gas_b3 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "register-file/b3/a3/f3/q50/p26.24.20": {
+  "design": "register-file",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 50,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "register-file/100/g26/cheapest_gas_b3"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "logup-bus/b3/a3/f3/q50/p26.24.20": {
+  "design": "logup-bus",
+  "fri": {
+   "log_blowup": 3,
+   "num_queries": 50,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "register-file/100/g26/cheapest_gas_b3 (matched)"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f3/q23/p20.20.16": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 23,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "wide/100/g20/cheapest_gas"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f3/q22/p26.24.20": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 22,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "wide/100/g26/cheapest_gas"
+  ],
+  "priority": 0,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f1/q22/p26.24.20": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 22,
+   "max_log_arity": 3,
+   "log_final_poly_len": 1,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "wide/100/g26/smallest_proof"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f3/q32/p20.20.16": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 32,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 20,
+   "side_pow_bits": 20,
+   "commit_pow_bits": 16
+  },
+  "picked_as": [
+   "wide/128/g20/cheapest_gas"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f3/q30/p26.24.20": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 3,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "wide/128/g26/cheapest_gas"
+  ],
+  "priority": 1,
+  "over_wasm32": false,
+  "wasm_probe": false
+ },
+ "wide/b7/a3/f2/q30/p26.24.20": {
+  "design": "wide",
+  "fri": {
+   "log_blowup": 7,
+   "num_queries": 30,
+   "max_log_arity": 3,
+   "log_final_poly_len": 2,
+   "query_pow_bits": 26,
+   "side_pow_bits": 24,
+   "commit_pow_bits": 20
+  },
+  "picked_as": [
+   "wide/128/g26/smallest_proof"
+  ],
+  "priority": 2,
+  "over_wasm32": false,
+  "wasm_probe": false
+ }
+}

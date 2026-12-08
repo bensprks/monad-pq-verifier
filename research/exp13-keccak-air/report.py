@@ -79,26 +79,27 @@ def main():
                           f"/q{fri['num_queries']}/p{fri['query_pow_bits']}.{fri['side_pow_bits']}"
                           f".{fri['commit_pow_bits']}", {})
 
+    def gas_cell(d, r):
+        f = r["fri"]
+        v = verify.get(f"{d}/b{f['log_blowup']}/a{f['max_log_arity']}/f{f['log_final_poly_len']}/q{f['num_queries']}"
+                       f"/p{f['query_pow_bits']}.{f['side_pow_bits']}.{f['commit_pow_bits']}")
+        if v and v["pcs"].get("charged_gas_max"):
+            return f"{mgas(v['pcs']['charged_gas_max'])}*"
+        return mgas(r["pcs_charged_gas"]) + (" ‡" if r.get("over_tx_gas_cap") else "")
+
     def cells(d, r):
         t = timing_of(d, r["fri"])
         n, w, pr = t.get("native", {}), t.get("wasm", {}), t.get("projection", {})
         nat = f"{n['median_s']:.2f} s" if n.get("median_s") is not None else "–"
         if w.get("median_s") is not None:
             wa = f"{w['median_s']:.1f} s"
-        elif w.get("errors"):
-            wa = "fails (> 4 GiB)"
+        elif w.get("errors") or r["peak_rss_bytes"] > 4 << 30:
+            wa = "does not fit wasm32"
         else:
             wa = "–"
         br = f"{pr['avg_device_s']:.1f} s{' †' if pr['over_desktop_target'] else ''}" if pr else "–"
         mem = max(n.get("peak_memory_bytes", 0), w.get("peak_memory_bytes", 0)) or r["peak_rss_bytes"]
-        f = r["fri"]
-        v = verify.get(f"{d}/b{f['log_blowup']}/a{f['max_log_arity']}/f{f['log_final_poly_len']}/q{f['num_queries']}"
-                       f"/p{f['query_pow_bits']}.{f['side_pow_bits']}.{f['commit_pow_bits']}")
-        if v and v["pcs"].get("charged_gas_max"):
-            gas = f"{mgas(v['pcs']['charged_gas_max'])}*"
-        else:
-            gas = mgas(r["pcs_charged_gas"]) + (" ‡" if r.get("over_tx_gas_cap") else "")
-        return (f" {fri_label(r['fri'])} | {kb(r['stark_flat_bytes'])} | {kb(r['calldata_bytes'])} | {gas} |"
+        return (f" {fri_label(r['fri'])} | {kb(r['stark_flat_bytes'])} | {kb(r['calldata_bytes'])} | {gas_cell(d, r)} |"
                 f" {nat} | {wa} | {br} | {mem / 2**30:.2f} GiB |")
 
     head = ("| FRI | STARK proof | PCS calldata | PCS gas | Native 4-core | wasm32 1-thread | Browser (projected) |"
@@ -132,6 +133,90 @@ def main():
                     r = p.get(f"cheapest_gas_b{b}")
                     if r:
                         print(f"| `{d}` | {b} |" + cells(d, r))
+
+    # Cheapest timed setting per design and profile whose projected browser time meets the 10 s
+    # desktop target (either grinding preset), and the matched timing comparison.
+    tsum = js("timing_summary.json", [])
+    gas_of = {}
+    for r in grid:
+        f = r["fri"]
+        gas_of[f"{r['design']}/b{f['log_blowup']}/a{f['max_log_arity']}/f{f['log_final_poly_len']}/q{f['num_queries']}"
+               f"/p{f['query_pow_bits']}.{f['side_pow_bits']}.{f['commit_pow_bits']}"] = r
+    browser = {}
+    for t in tsum:
+        p = t.get("projection")
+        g = gas_of.get(t["key"])
+        if not p or not g or p["over_desktop_target"] or g.get("over_tx_gas_cap"):
+            continue
+        k = f"{t['design']}/{g['profile']}"
+        if k not in browser or g["pcs_charged_gas"] < browser[k]["grid"]["pcs_charged_gas"]:
+            browser[k] = {"grid": g, "timing": t}
+    if browser:
+        print("\n### Gas-cheapest setting projected within the 10 s desktop browser target\n")
+        print("| Design | Profile | Grinding | FRI | STARK proof | PCS gas | Native 4-core | wasm32 1-thread |"
+              " Browser (projected) | Peak memory |")
+        print("|---|---|---|---|---:|---:|---:|---:|---:|---:|")
+        for k, b in sorted(browser.items()):
+            g, t = b["grid"], b["timing"]
+            print(f"| `{t['design']}` | {g['profile']} | {g['preset']} | {fri_label(g['fri'])} | {kb(g['stark_flat_bytes'])} |"
+                  f" {gas_cell(t['design'], g)} | {t['native']['median_s']:.2f} s | {t['wasm']['median_s']:.1f} s |"
+                  f" {t['projection']['avg_device_s']:.1f} s | {t['wasm']['peak_memory_bytes'] / 2**30:.2f} GiB |")
+        out["browser_picks"] = browser
+    pairs = {}
+    for t in tsum:
+        if t["design"] in ("logup-bus", "register-file"):
+            pairs.setdefault(json.dumps(t["fri"], sort_keys=True), {})[t["design"]] = t
+    tr = {"native": [], "wasm": [], "memory": []}
+    by_rate = {}
+    for v in pairs.values():
+        if len(v) == 2:
+            b, r = v["logup-bus"], v["register-file"]
+            br = by_rate.setdefault(b["fri"]["log_blowup"], {"wasm": [], "native_g20": [], "native_g26": [], "memory": []})
+            if b["native"].get("median_s") and r["native"].get("median_s"):
+                tr["native"].append(r["native"]["median_s"] / b["native"]["median_s"])
+                br["native_g20" if b["fri"]["query_pow_bits"] == 20 else "native_g26"].append(tr["native"][-1])
+            if b["wasm"].get("median_s") and r["wasm"].get("median_s"):
+                tr["wasm"].append(r["wasm"]["median_s"] / b["wasm"]["median_s"])
+                tr["memory"].append(r["wasm"]["peak_memory_bytes"] / b["wasm"]["peak_memory_bytes"])
+                br["wasm"].append(tr["wasm"][-1])
+                br["memory"].append(tr["memory"][-1])
+    if tr["wasm"]:
+        print(f"\n### Register file ÷ LogUp bus prover cost at identical FRI settings (timed)\n")
+        print("| Metric | Settings | Median | Min | Max |")
+        print("|---|---:|---:|---:|---:|")
+        for m, label in (("native", "native 4-core time (real grinding)"), ("wasm", "wasm32 1-thread time"),
+                         ("memory", "peak memory")):
+            v = tr[m]
+            print(f"| {label} | {len(v)} | {statistics.median(v):.3f} | {min(v):.3f} | {max(v):.3f} |")
+            out["matched"][f"timing_{m}"] = {"median": statistics.median(v), "min": min(v), "max": max(v), "points": len(v)}
+
+        def span(v):
+            lo, hi = (f"{min(v):.2f}", f"{max(v):.2f}") if v else ("–", "–")
+            return lo if lo == hi else f"{lo}–{hi}"
+        print("\nBy log blowup (register file ÷ bus, medians of 3; `g26` native times include random grinding):\n")
+        print("| Log blowup | wasm32 1-thread | Native 4-core, `g20` | Native 4-core, `g26` | Peak memory |")
+        print("|---:|---:|---:|---:|---:|")
+        for b in sorted(by_rate):
+            v = by_rate[b]
+            print(f"| {b} | {span(v['wasm'])} | {span(v['native_g20'])} | {span(v['native_g26'])} | {span(v['memory'])} |")
+        out["matched"]["timing_by_log_blowup"] = by_rate
+
+    # The log-blowup-6 picks timed once more, alone, after every other step had finished.
+    again = [t for t in tsum if t.get("rerun")]
+    if again:
+        print("\n### Log-blowup-6 picks timed again, after every other step\n")
+        print("First: the median of 3 above. Again: median of the re-runs (each listed), under the same lock.\n")
+        print("| Design | FRI | Native 4-core: first / again | wasm32 1-thread: first / again (each) |"
+              " Browser projected: first / again |")
+        print("|---|---|---:|---:|---:|")
+        for t in sorted(again, key=lambda t: (t["fri"]["query_pow_bits"], t["fri"]["num_queries"], t["design"])):
+            a, p, q = t["rerun"], t["projection"], t["rerun"]["projection"]
+            mark = lambda x: " †" if x["over_desktop_target"] else ""
+            each = ", ".join(f"{e['s']:.1f}" for e in a["wasm"]["each"])
+            print(f"| `{t['design']}` | {fri_label(t['fri'])} | {t['native']['median_s']:.2f} / {a['native']['median_s']:.2f} s |"
+                  f" {t['wasm']['median_s']:.1f} / {a['wasm']['median_s']:.1f} s ({each}) |"
+                  f" {p['avg_device_s']:.1f}{mark(p)} / {q['avg_device_s']:.1f}{mark(q)} s |")
+        out["rerun"] = {t["key"]: t["rerun"] for t in again}
 
     # The LogUp bus against the register file at identical FRI settings, over the whole grid.
     by = {}

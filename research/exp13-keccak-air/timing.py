@@ -9,10 +9,13 @@ machine's core count and memory, not its per-core speed, and not a phone's per-t
     timing.py run       native (4 threads, real grinding) and wasm32 (+simd128) under V8 (1 thread,
                         no grinding: grinding is projected from measured browser hash rates);
                         `--targets wasm-scalar` times the build without simd128
+    timing.py rerun     the log-blowup-6 narrow picks again (native and wasm32), after every other
+                        step has finished, into results/timing_rerun.jsonl
     timing.py summary   median of the runs per configuration, plus the browser projection
 """
 
 import argparse
+import datetime
 import json
 import os
 import statistics
@@ -132,6 +135,51 @@ def one(target, design, fri):
     return out
 
 
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def loadavg():
+    with open("/proc/loadavg") as f:
+        return float(f.read().split()[0])
+
+
+def other_experiments():
+    # Other experiments' containers running on the host (they may share L3 and memory bandwidth).
+    r = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True)
+    return sorted(n for n in r.stdout.split() if n.startswith("exp") and not n.startswith("exp13-"))
+
+
+def cmd_rerun(args):
+    # The first timing runs overlapped this experiment's own verify workers on other cores, so
+    # the log-blowup-6 picks (the ones near the 10 s target and Experiment 12's 15 s cap) are
+    # timed again, after every other step, under the lock: once each, and `--runs 3 --preset g20`
+    # for the picks that decide the 10 s comparison. Start/end times, the host's 1-minute load
+    # average and other experiments' containers seen at start and end are recorded.
+    plan = json.load(open(f"{RES}/timing_plan.json"))
+    out = f"{RES}/timing_rerun.jsonl"
+    done = {}
+    for r in jl_read(out):
+        done[(r["key"], r["target"])] = done.get((r["key"], r["target"]), 0) + 1
+    for c in sorted(plan.values(), key=lambda c: config_key(c["design"], c["fri"])):
+        if c["design"] == "wide" or c["fri"]["log_blowup"] != 6:
+            continue
+        if args.preset and c["fri"]["query_pow_bits"] != {"g26": 26, "g20": 20}[args.preset]:
+            continue
+        for target in ("native", "wasm"):
+            key = run_key(target, c["design"], c["fri"])
+            for _ in range(done.get((key, target), 0), args.runs):
+                start, load0, seen = now(), loadavg(), other_experiments()
+                rec = {"key": key, "target": target, "design": c["design"], "fri": c["fri"], **one(target, c["design"], c["fri"])}
+                rec.update({"timing_lock": True, "started": start, "ended": now(), "loadavg_1m": [load0, loadavg()],
+                            "other_experiments_running": sorted(set(seen) | set(other_experiments()))})
+                with open(out, "a") as f:
+                    f.write(json.dumps(rec) + "\n")
+                done[(key, target)] = done.get((key, target), 0) + 1
+                print(key, target, f"{(rec.get('trace_ms', 0) + rec.get('prove_ms', 0)) / 1e3:.2f} s", rec["loadavg_1m"],
+                      rec["other_experiments_running"], flush=True)
+
+
 def cmd_run(args):
     plan = json.load(open(f"{RES}/timing_plan.json"))
     out = f"{RES}/timing.jsonl"
@@ -167,9 +215,16 @@ def grinding_hashes(design, fri, rounds):
     return 2 ** fri["query_pow_bits"] + sites * 2 ** fri["side_pow_bits"] + rounds * 2 ** fri["commit_pow_bits"]
 
 
+def projection(wasm_s, hashes):
+    one_t = wasm_s + hashes / HASHES_1T
+    return {"grinding_hashes": hashes, "chromium_1t_s": one_t, "avg_device_s": one_t / AVG_SPEEDUP,
+            "over_desktop_target": one_t / AVG_SPEEDUP > DESKTOP_TARGET_S}
+
+
 def cmd_summary(_):
     plan = json.load(open(f"{RES}/timing_plan.json"))
     runs = jl_read(f"{RES}/timing.jsonl")
+    reruns = jl_read(f"{RES}/timing_rerun.jsonl")
     rows = []
     for key, c in sorted(plan.items()):
         row = {"key": key, "design": c["design"], "fri": c["fri"], "picked_as": c["picked_as"]}
@@ -191,14 +246,21 @@ def cmd_summary(_):
             rounds = next(r["fri_rounds"] for r in runs
                           if r["key"] == run_key("wasm", c["design"], c["fri"]) and "fri_rounds" in r)
             hashes = grinding_hashes(c["design"], c["fri"], rounds)
-            one_t = w["median_s"] + hashes / HASHES_1T
-            row["projection"] = {
-                "grinding_hashes": hashes,
-                "chromium_1t_s": one_t,
-                "avg_device_s": one_t / AVG_SPEEDUP,
-                "over_desktop_target": one_t / AVG_SPEEDUP > DESKTOP_TARGET_S,
-                "fits_wasm32": w["peak_memory_bytes"] <= WASM32_BYTES,
-            }
+            row["projection"] = projection(w["median_s"], hashes)
+            row["projection"]["fits_wasm32"] = w["peak_memory_bytes"] <= WASM32_BYTES
+            again = {t: [r for r in reruns if r["key"] == run_key(t, c["design"], c["fri"]) and r["target"] == t
+                         and "error" not in r] for t in ("native", "wasm")}
+            if all(again.values()):
+                row["rerun"] = {}
+                for t, rs in again.items():
+                    total = [(r["trace_ms"] + r["prove_ms"]) / 1e3 for r in rs]
+                    row["rerun"][t] = {
+                        "runs": len(rs), "median_s": statistics.median(total), "min_s": min(total), "max_s": max(total),
+                        "verified": all(r["verified"] for r in rs),
+                        "each": [{"s": x, **{k: r.get(k) for k in ("started", "ended", "loadavg_1m", "other_experiments_running")}}
+                                 for x, r in zip(total, rs)],
+                    }
+                row["rerun"]["projection"] = projection(row["rerun"]["wasm"]["median_s"], hashes)
         rows.append(row)
     with open(f"{RES}/timing_summary.json", "w") as f:
         json.dump(rows, f, indent=1)
@@ -212,10 +274,12 @@ def cmd_summary(_):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["plan", "run", "summary"])
+    ap.add_argument("step", choices=["plan", "run", "rerun", "summary"])
     ap.add_argument("--targets", default="native,wasm")
+    ap.add_argument("--runs", type=int, default=1, help="rerun: runs per configuration")
+    ap.add_argument("--preset", choices=["g26", "g20"], help="rerun: only this grinding preset")
     args = ap.parse_args()
-    {"plan": cmd_plan, "run": cmd_run, "summary": cmd_summary}[args.step](args)
+    {"plan": cmd_plan, "run": cmd_run, "rerun": cmd_rerun, "summary": cmd_summary}[args.step](args)
 
 
 if __name__ == "__main__":
