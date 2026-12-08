@@ -59,55 +59,94 @@ opened at `ζ`, so the batched FRI polynomial carries `(R − R(ζ))/(X − ζ)`
 
 **Salts.** Each tree commits one matrix, so one 155-bit salt per leaf.
 
-**AIR requirement.** Constraints are not enforced on the last `r_T + 1` rows. Boundary and
-"last row" constraints must sit on an enforced row, and a workload has `n − r_T − 1` rows.
+**AIR requirement (critical soundness check).** Constraints are not enforced on the last
+`r_T + 1` rows (`n − r_T − 1` through `n − 1`). Because `Z_S` zeroes every constraint on those
+rows, Plonky3's stock `when_last_row()` selector (`L_{n-1}(X)`) is **silently disabled** under
+LeanZK. Every boundary check and LogUp grand-sum balance check MUST be relocated to an enforced
+row (`≤ n − r_T − 2`), and transition constraints on the last enforced row must not depend on an
+unconstrained trailing row. A workload has `n − r_T − 1` usable rows.
 
 **Verifier cost.** The constraint verifier evaluates `Z_S(ζ)`: `r_T + 1` extension-field
 multiplications, about 50k gas. The PCS verifier is unchanged apart from the layout flags.
 
 ## 3. Zero knowledge
 
-This is our argument. It has not been externally reviewed.
+This is our argument. **It has not been formally proved with a full HVZK simulator or externally
+reviewed, and must be audited before protecting production user privacy.**
 
-- **Trace and lookup columns.** With the last `r` rows uniformly random, the trace polynomial
-  is `T = T_w + (Z_H / Z_R)·P`, with `P` uniform of degree < `r`. Each opened value (at a
-  query point, or one of the `ext` base-field coordinates of `T(ζ)` and `T(gζ)`) is a linear
-  function of `P` plus a witness term, the same structure as the `Z_H·m` mask that
-  `HidingFriPcs` uses. By the Chinese remainder theorem the `Q + 2·ext` opened values are
-  jointly uniform whenever `r ≥ Q + 2·ext`, unless `ζ` falls in a proper subfield or `gζ` is
-  a conjugate of `ζ` (probability negligible in `|F^5| ≈ 2^155`). We keep Plonky3's 2× budget
-  anyway: `r_T = 2·(Q + 2·ext)`.
-- **Quotient chunks.** Each chunk is opened at `Q` query points and at `ζ`: `Q + ext` values,
-  hidden by its masks of degree < `r_q = 2·(Q + ext)`. Their sum at `ζ` is fixed by the
-  constraint identity, which is exactly what the verifier checks.
-- **FRI.** The batched polynomial is masked by `R`, uniform of degree < n, far above the
-  number of evaluations FRI reveals.
-- **Merkle trees.** Every leaf is salted with 155 bits, as in `HidingFriPcs`.
+- **Trace and lookup columns.** With the last `r` rows uniformly random, each column polynomial
+  is `T = T_w + (Z_H / Z_R)·P`, with `P` uniform of degree < `r`. What the verifier observes:
+  1. `T(ζ)` and `T(gζ)`: `2·ext` base-field linear functionals of `P` (10 for `KoalaBear⁵`).
+  2. `T(x_k)` at the `Q` FRI query points `x_1, …, x_Q ∈ D_LDE`: `Q` base-field evaluations.
+  3. **Query-point quotient leak (`T(g·x_k)`):** because the telescoping quotient masks cancel at
+     *every* point—not just at `ζ`—the verifier can compute
+     `Σ_j x_k^{jM} q_j'(x_k) = q(x_k) = C(T(x_k), T(g·x_k))·Z_S(x_k) / Z_H(x_k)` from the opened
+     quotient row at `x_k`. For a 2-row AIR (reading `X` and `gX`), this exposes up to `Q`
+     additional evaluations `T(g·x_k)` on top of `T(x_k)`.
+
+  Counting all three gives **`2Q + 2·ext`** base-field evaluations of `P` for a 2-row AIR (and
+  `k·Q + 2·ext` if any AIR or lookup constraint reads `k` distinct row rotations). By the Chinese
+  remainder theorem these evaluations are jointly uniform whenever `r_T ≥ 2Q + 2·ext` (unless `ζ`
+  falls in `F_p` or `gζ` is a conjugate of `ζ`, probability negligible in `|F^5| ≈ 2^155`).
+  - Therefore `r_T = 2·(Q + 2·ext) = 2Q + 4·ext` is **required** for 2-row AIRs—not merely a 2×
+    safety margin—and **must not be reduced to `Q + 2·ext`**.
+  - Any AIR or lookup reading `k > 2` rows must raise `r_T` to at least `k·Q + 2·ext` (plus any
+    desired safety margin).
+- **Quotient chunks.** The telescoping masks `s_1, …, s_{c-1}` have degree < `r_q = 2·(Q + ext)`
+  over `F_{p^5}`. At `ζ` and at each `x_k`, `(q_0', …, q_{c-1}')` is uniform subject to the single
+  linear identity `Σ_j x^{jM} q_j'(x) = q(x)`, which is fixed by `T` (and already accounted for
+  above) whenever `r_q ≥ Q + 1`.
+- **FRI mask `R`.** `R` is committed as `ext = 5` base-field columns `R_0, …, R_4` of degree < `n`
+  in the quotient matrix and combined in the FRI batch as `R_eff(X) = Σ_{e=0}^4 α^e R_e(X)`.
+  - Because `ext = 5` is prime, `{1, α, α^2, α^3, α^4}` is an `F_p`-basis of `F_{p^5}` whenever
+    `α ∉ F_p` (fails with probability `p^{-4} ≈ 2^{-124}`). *(This relies on prime extension
+    degree; composite extensions like `d = 4` have a quadratic subfield where the failure
+    probability is `2^{-62}`.)*
+  - Opening `R_0(ζ), …, R_4(ζ) ∈ F_{p^5}` reveals `R_eff` at all 5 Frobenius conjugates of `ζ`
+    (5 `F_{p^5}` equations). Together with `L` final-polynomial coefficients and `Q·Σ_r (a_r − 1)`
+    FRI siblings, hiding requires enforcing:
+    `5 + L + Q·Σ_r (a_r − 1) ≤ n`.
+    At `n = 2^13..2^15` with `L ≤ 512` and `Q ≤ 35`, the left-hand side is `< 1,000 ≪ n`, but the
+    STARK configuration must explicitly assert this bound for smaller traces or large `L`.
+- **Merkle trees.** Every leaf is salted with 155 bits (`5 × 31`-bit elements), as in
+  `HidingFriPcs`.
 
 ## 4. Soundness accounting
 
 FRI parameters are solved with Plonky3's proven report (`p3-security`, Johnson regime), with
 conservative inputs:
 
-- `log_trace_length = log2(n)`; constraint degree `d + 1`, which covers the `Z_S` factor;
+- `log_trace_length = log2(n)`;
+- `max_constraint_degree = max(d + 1, c + 1)` (equals `d + 1` whenever `c ≤ d`, covering both the
+  `Z_S` factor and a malicious prover's reconstructed quotient `Z_H·Σ_j X^{jM} q_j'` of degree
+  `< (c + 1)·n`);
 - quotient chunks rounded up to a power of two for the DEEP-ALI term, as `(c + 1)·k`;
 - batched functions = Σ over trees of (width × opening points).
 
-## 5. 25-byte Merkle digests for the 100-bit profile
+Note: in Experiment 12's proxy prover, `aux` (LogUp lookup columns) were unconstrained size
+stand-ins; full soundness and ZK with live LogUp constraints remain to be verified when building
+the outer `UniStarkVerifier` and narrow Keccak AIR.
 
-Plonky3's report takes commitment collision resistance as one more term of its minimum, so a
-100-bit profile needs 200-bit digests, not 256. `HidingFriVerifier` takes `digestBytes`
-(25–32): leaves and nodes are the first `digestBytes` bytes of the same Keccak-256 hashes,
-siblings are `digestBytes` bytes in calldata, commitments stay `bytes32` (left-aligned,
-zero-padded) and the transcript keeps full Keccak-256. The exporter's `--digest-bytes 25`
-produces such proofs. At the same FRI parameters this removes a further 13–17% of the proof
-and 2–4% of the verification gas (§6.2).
+## 5. Truncated 25-byte Merkle digests (evaluated and rejected for production)
 
-Under quantum attack the weakest link is unchanged. Grover-style search against the
-Fiat–Shamir transcript leaves the 100-bit profile at about 50 bits in the QROM (CMS19), with
-full or truncated digests. The digest's own QROM collision term drops from about 85 to about
-67 bits (BHT; about 80 bits for the low-memory CNS algorithm), still above that floor. The
-128-bit profile keeps 32-byte digests.
+Experiment 12 also tested truncating Keccak-256 Merkle digests to 25 bytes (200 bits) for the
+100-bit profile while keeping full Keccak-256 in the Fiat–Shamir transcript. **We rejected
+truncated digests for the production verifier** due to an asymmetric security-vs-gas trade-off:
+
+- **Small gas gain:** at the same FRI parameters, 25-byte digests cut calldata by 13–17%
+  (e.g., 86.6 → 72.6 KB for `keccak-air-reshaped`) but **Monad verification gas by only 2–4%**
+  (5.87M → 5.62M gas), because EVM execution—not calldata—dominates.
+- **Large security regression:** truncating from 32 to 25 bytes cuts classical Merkle collision
+  resistance by **`2^28×`** (128 → 100 bits; ~99 bits under a strict union bound with a 100-bit
+  IOP error) and drops quantum BHT collision resistance from **~85 → ~67 bits**. While the 100-bit
+  profile's CMS19 QROM Fiat–Shamir lower bound is ~50 bits, those attacks are not comparable:
+  Grover against FRI requires `~2^50` *sequential* coherent quantum evaluations of the prover hash
+  chain, whereas finding a 200-bit Keccak prefix collision is **offline, circuit-independent, and
+  parallelizable** (classical or quantum).
+- **Extra complexity:** non-standard truncated Keccak adds deploy-time misconfiguration surface
+  and per-node masking overhead.
+
+Production `HidingFriVerifier` therefore uses standard **32-byte Keccak-256** exclusively.
 
 ## 6. Results (experiment 12)
 
@@ -136,27 +175,27 @@ it. Allowing arity 16 saves at most 1.8% of the proof.
 
 ### 6.1 Proof size
 
-Smallest proof within the budget (model):
+Smallest proof within the budget (model, standard 32-byte Keccak-256 digests):
 
-| Design | Profile | `HidingFriPcs` | LeanZK | LeanZK, 25-byte digests |
-|---|---|---:|---:|---:|
-| `keccak-air-reshaped` | 128 | 141.2 KB | 91.2 KB (−35%) | — |
-| `keccak-air-reshaped` | 100 | 109.3 KB | 70.6 KB (−35%) | 60.5 KB (−45%) |
-| `zisk-narrow` | 128 | 155.8 KB | 99.0 KB (−36%) | — |
-| `zisk-narrow` | 100 | 117.6 KB | 77.4 KB (−34%) | 66.8 KB (−43%) |
-| `state-floor` | 128 | 104.9 KB | 69.2 KB (−34%) | — |
-| `state-floor` | 100 | 81.2 KB | 52.3 KB (−36%) | 44.8 KB (−45%) |
+| Design | Profile | `HidingFriPcs` | LeanZK |
+|---|---|---:|---:|
+| `keccak-air-reshaped` | 128 | 141.2 KB | **91.2 KB** (−35%) |
+| `keccak-air-reshaped` | 100 | 109.3 KB | **70.6 KB** (−35%) |
+| `zisk-narrow` | 128 | 155.8 KB | **99.0 KB** (−36%) |
+| `zisk-narrow` | 100 | 117.6 KB | **77.4 KB** (−34%) |
+| `state-floor` | 128 | 104.9 KB | **69.2 KB** (−34%) |
+| `state-floor` | 100 | 81.2 KB | **52.3 KB** (−36%) |
 
 The same frontier, one layout step at a time:
 
-| Design | Profile | `HidingFriPcs` | + salt per leaf | + one mask | LeanZK | + next row per column | LeanZK, 25 B |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `keccak-air-reshaped` | 128 | 141.2 KB | 137.0 KB | 113.9 KB | 91.2 KB | 90.5 KB | — |
-| `keccak-air-reshaped` | 100 | 109.3 KB | 106.2 KB | 87.3 KB | 70.6 KB | 69.8 KB | 60.5 KB |
-| `zisk-narrow` | 128 | 155.8 KB | 151.5 KB | 124.3 KB | 99.0 KB | 97.9 KB | — |
-| `zisk-narrow` | 100 | 117.6 KB | 114.5 KB | 95.6 KB | 77.4 KB | 76.3 KB | 66.8 KB |
-| `state-floor` | 128 | 104.9 KB | 103.4 KB | 78.5 KB | 69.2 KB | 68.7 KB | — |
-| `state-floor` | 100 | 81.2 KB | 80.0 KB | 61.0 KB | 52.3 KB | 51.7 KB | 44.8 KB |
+| Design | Profile | `HidingFriPcs` | + salt per leaf | + one mask | LeanZK | + next row per column |
+|---|---|---:|---:|---:|---:|---:|
+| `keccak-air-reshaped` | 128 | 141.2 KB | 137.0 KB | 113.9 KB | 91.2 KB | 90.5 KB |
+| `keccak-air-reshaped` | 100 | 109.3 KB | 106.2 KB | 87.3 KB | 70.6 KB | 69.8 KB |
+| `zisk-narrow` | 128 | 155.8 KB | 151.5 KB | 124.3 KB | 99.0 KB | 97.9 KB |
+| `zisk-narrow` | 100 | 117.6 KB | 114.5 KB | 95.6 KB | 77.4 KB | 76.3 KB |
+| `state-floor` | 128 | 104.9 KB | 103.4 KB | 78.5 KB | 69.2 KB | 68.7 KB |
+| `state-floor` | 100 | 81.2 KB | 80.0 KB | 61.0 KB | 52.3 KB | 51.7 KB |
 
 What each step does:
 
@@ -173,10 +212,11 @@ another 12–20%.
 ### 6.2 Monad gas
 
 Each configuration was measured on `anvil --network monad` with its own `HidingFriVerifier`
-deployment. "PCS verification gas" is the `gas_used` of the `verifyOpening` transaction,
-intrinsic gas and calldata included; the calldata floor never binds. It covers the PCS opening
-only, not constraint evaluation at `ζ` (plus about 50k for LeanZK's `Z_S(ζ)`) or the
-application. Every opening was also mutated 8 times, and every mutation was rejected.
+deployment (32-byte Keccak-256 digests). "PCS verification gas" is the `gas_used` of the
+`verifyOpening` transaction, intrinsic gas and calldata included; the calldata floor never binds.
+It covers the PCS opening only, not constraint evaluation at `ζ` (plus about 50k for LeanZK's
+`Z_S(ζ)`) or the application. Every opening was also mutated 8 times, and every mutation was
+rejected.
 
 Openings mirror each layout's committed matrices (widths, opening points, trees). The
 `HidingFriPcs` openings put all quotient chunks in one matrix, which saves their per-chunk
@@ -201,54 +241,38 @@ Gas-cheapest picks:
 
 Smallest-proof picks (fold arity ≤ 8), PCS calldata and verification gas:
 
-| Design | Profile | `HidingFriPcs` | LeanZK | LeanZK, 25-byte digests |
-|---|---|---:|---:|---:|
-| `keccak-air-reshaped` | 128 | 138.4 KB, 13.22M | 92.5 KB, 8.79M (−34%) | — |
-| `keccak-air-reshaped` | 100 | 107.3 KB, 10.17M | 72.2 KB, 6.72M (−34%) | 60.0 KB, 6.49M (−36%) |
-| `zisk-narrow` | 128 | 155.0 KB, 14.92M | 99.7 KB, 9.66M (−35%) | — |
-| `zisk-narrow` | 100 | 115.7 KB, 11.16M | 78.5 KB, 7.47M (−33%) | 67.5 KB, 7.29M (−35%) |
-| `state-floor` | 128 | 103.5 KB, 9.27M | 70.6 KB, 6.93M (−25%) | — |
-| `state-floor` | 100 | 79.6 KB, 7.17M | 52.6 KB, 5.11M (−29%) | 45.9 KB, 5.03M (−30%) |
-
-25-byte digests at the FRI parameters of the 32-byte gas-cheapest pick, 100-bit profile:
-
-| Design | Layout | 32-byte digests | 25-byte digests | Calldata | Gas |
-|---|---|---:|---:|---:|---:|
-| `keccak-air-reshaped` | `HidingFriPcs` | 131.9 KB, 8.88M | 109.9 KB, 8.52M | −17% | −4% |
-| `keccak-air-reshaped` | LeanZK | 86.6 KB, 5.87M | **72.6 KB, 5.62M** | −16% | −4% |
-| `zisk-narrow` | `HidingFriPcs` | 149.6 KB, 10.22M | 130.5 KB, 9.99M | −13% | −2% |
-| `zisk-narrow` | LeanZK | 88.4 KB, 6.08M | **74.9 KB, 5.87M** | −15% | −3% |
-| `state-floor` | `HidingFriPcs` | 89.5 KB, 6.15M | 77.2 KB, 5.96M | −14% | −3% |
-| `state-floor` | LeanZK | 64.7 KB, 4.29M | **54.7 KB, 4.14M** | −15% | −4% |
-
-The sweep also picked separate gas-cheapest configurations for 25-byte digests. Its gas
-estimate preferred fold arity 4 for them, but they measured worse on both counts than the
-32-byte parameters with shorter digests (for example 80.0 KB and 5.70M against 72.6 KB and
-5.62M for `keccak-air-reshaped`). The raw results keep both.
+| Design | Profile | `HidingFriPcs` | LeanZK |
+|---|---|---:|---:|
+| `keccak-air-reshaped` | 128 | 138.4 KB, 13.22M | **92.5 KB, 8.79M** (−34%) |
+| `keccak-air-reshaped` | 100 | 107.3 KB, 10.17M | **72.2 KB, 6.72M** (−34%) |
+| `zisk-narrow` | 128 | 155.0 KB, 14.92M | **99.7 KB, 9.66M** (−35%) |
+| `zisk-narrow` | 100 | 115.7 KB, 11.16M | **78.5 KB, 7.47M** (−33%) |
+| `state-floor` | 128 | 103.5 KB, 9.27M | **70.6 KB, 6.93M** (−25%) |
+| `state-floor` | 100 | 79.6 KB, 7.17M | **52.6 KB, 5.11M** (−29%) |
 
 **What the measurements show.**
 
 - **LeanZK gas.** LeanZK cuts PCS verification gas by 33–40% on the two Keccak AIRs and by
   25–30% on `state-floor`, for both picks. Calldata falls by about the same share.
-- **Execution, not calldata, sets the gas.** Execution is 76–85% of `gas_used`. The
-  smallest-proof picks use large final polynomials (128–256 coefficients, evaluated at every
-  query) and high rates. They are 11–29% smaller than the gas-cheapest picks but cost 9–28%
-  more gas, so the choice between them is calldata and chain history against gas.
-- **25-byte digests.** At the same FRI parameters, 25-byte digests cut calldata by 13–17% but
-  gas by only 2–4%: they shrink siblings and roots, not execution. Their value is bytes, that
-  is chain history and calldata, at the 100-bit profile.
+- **Execution, not calldata, sets the gas.** Execution is 76–85% of `gas_used` (e.g., 4.47M
+  execution vs 3.46M calldata floor on `keccak-air-reshaped` 100-bit LeanZK), leaving significant
+  headroom for EVM/Yul verifier optimization before the EIP-7623 floor binds. The smallest-proof
+  picks use large final polynomials (128–256 coefficients, evaluated at every query) and high
+  rates: 11–29% smaller, but 9–28% more gas.
 - **Experiment 10's gas estimates were low.** Measured execution is 1.8–2.6× experiment 10's
-  kernel count, which left out memory, control flow and transcript work. Its absolute gas
-  estimates were therefore low; the measurements here supersede them. Relative comparisons
-  between layouts hold up: at the gas-cheapest picks the model estimated LeanZK savings of
-  25–36%, and the measured PCS savings are 29–42%.
+  kernel count, which left out memory, control flow and transcript work. Because `lean_model.py`
+  selected its "gas-cheapest" picks using Experiment 10's kernel formula, re-sweeping against a
+  real measured-gas model (and adding `cap_height > 0`) should find strictly cheaper points.
+- **25-byte digests were rejected.** Measuring them at the same FRI parameters cut calldata by
+  13–17% but gas by only 2–4% (§5)—not worth the collision-resistance regression.
 
 ### 6.3 Prover
 
-Measured for the gas-cheapest picks on an AMD EPYC 4584PX (Zen 4). "Average device" is
-single-thread V8 time plus projected grinding, divided by 2.8 for threads:
+Measured for the gas-cheapest picks on an AMD EPYC 4584PX (Zen 4). "Projected 2.8× desktop" is
+single-thread V8 time plus projected grinding (24–26 bits, extrapolated from Experiment 03 rather
+than ground live in WASM), divided by 2.8 for Web Worker threads:
 
-| Design | Profile | Layout | Proof (measured / model) | V8, 1 thread | Average device | WASM memory | Native, 8 threads |
+| Design | Profile | Layout | Proof (measured / model) | V8, 1 thread | Projected 2.8× desktop | WASM memory | Native, 8 threads |
 |---|---|---|---:|---:|---:|---:|---:|
 | `keccak-air-reshaped` | 128 | `HidingFriPcs` | 158.3 / 158.0 KB | 23.3 s | 12.0 s † | 2.31 GiB | 2.9 s |
 | `keccak-air-reshaped` | 128 | LeanZK | 111.9 / 112.4 KB | 22.0 s | 11.5 s † | 2.45 GiB | 2.2 s |
@@ -263,23 +287,25 @@ single-thread V8 time plus projected grinding, divided by 2.8 for threads:
 | `state-floor` | 100 | `HidingFriPcs` | 89.8 / 90.3 KB | 29.4 s | 12.4 s † | 3.18 GiB | 3.5 s |
 | `state-floor` | 100 | LeanZK | 65.0 / 64.6 KB | 26.4 s | 13.1 s † | 3.29 GiB | 2.8 s |
 
-† Over 10 s on the average device, within the 15 s budget.
+† Exceeds the repo's 10 s desktop target (falls within Experiment 12's relaxed 15 s sweep cap).
 
-Notes:
+Notes and caveats:
 
+- **Mobile browser RAM caveat:** 2.45–3.29 GiB WASM memory (and up to 3.97 GiB for size-optimal
+  picks) fits within desktop wasm32's 4 GiB cap, **but will OOM-crash mobile browsers** (iOS
+  Safari and mobile Chrome kill tabs well below 1–1.5 GiB). Streaming/chunked LDE Merkle
+  construction is required to bring browser RAM down to <400 MiB for phones.
+- **Projected grinding:** measured WASM runs ground 1 bit at each site; 24–26-bit grinding time is
+  projected from Experiment 03's browser hash rate and has not been measured end-to-end in WASM.
 - The `HidingFriPcs` proxy commits no lookup tree. Its sizes are compared with the model without
   one, and its time and memory are slightly low, which flatters the baseline.
-- The size-optimised picks took 10.1–14.0 s on the average device. The largest used 3.97 GiB:
-  `state-floor` at 100 bits under LeanZK, at the wasm32 limit.
-- 25-byte digests change only the hash output length, so prover cost is unchanged.
 - The model is fitted to 12 native runs (memory) and 10 V8 runs (time). On the 24 picks it was
-  within 15% (time) and 12% (memory), and it under-predicted the gas-cheapest picks. Treat the
-  15 s budget as approximate: every pick measured at most 14.2 s.
+  within 15% (time) and 12% (memory), and it under-predicted the gas-cheapest picks.
 
 ## 7. Reproduce
 
-The proxy-AIR prover, size model, measurement scripts and raw results are in
-[`research/lean-zk`](../research/lean-zk). Production-shaped openings for gas come from this
-repo's exporter (`prover/`, `--pcs lean`, `--digest-bytes 25`) and are measured with
-`scripts/monad_bench.py` on `anvil --network monad`. `research/lean-zk/report.py` prints the
-tables above from the raw results.
+To keep `main` clean and minimal for `forge install` consumers, Experiment 12's heavy sweep
+scripts, proxy-AIR crate, and raw JSON dumps are kept out of `main` and preserved in git history
+at commit `653407f` (see `research/lean-zk/` in that commit). Production-shaped openings for gas
+come from this repo's exporter (`prover/`, `--pcs hiding|lean`) and are measured with
+`scripts/monad_bench.py` on `anvil --network monad`.

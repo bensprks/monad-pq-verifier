@@ -10,7 +10,7 @@ This document summarizes the benchmarking and audit experiments used to select t
 - **Full zero-knowledge:** Statistical or perfect hiding of the full witness.
 - **Proven soundness only:** Published proofs in the Johnson / unique-decoding regime (`DKT26`, `BCHKS25`, `BCGM26`). Disproven capacity conjectures and ethSTARK heuristics are excluded.
 - **Keccak-256 native:** Keccak-256 for Merkle commitments, Fiat–Shamir transcripts, and long-lived application state (avoiding algebraic-hash assumptions like Poseidon2 on notes and state trees).
-- **Client-side proving:** ≤10 s in a browser (Web Workers + WASM SIMD) on an M3-class laptop, ≤4 GB RAM. From experiment 12: ≤15 s mean on an average modern device (MacBook Air, iPhone 17, recent Galaxy), within the 4 GiB wasm32 memory limit, with verification gas and proof bytes (chain history) weighted above prover time.
+- **Client-side proving:** ≤10 s in a browser (Web Workers + WASM SIMD) on an M3-class laptop, ≤4 GB RAM. Experiment 12 (§6) also swept a relaxed 15 s desktop WASM cap and measured 2.5–3.3 GiB peak WASM RAM for the gas-cheapest LeanZK configs (desktop-viable, but streaming/chunked LDE proving is still needed for mobile browsers).
 - **Monad-native verification:** Works on Monad today (`MonadTen`), within the 30M tx gas cap, 128 KiB contract limit, and EIP-7623 calldata floor.
 
 ---
@@ -63,8 +63,7 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 | **Proof Soundness (`100` profile)** | Plonky3 FRI (`HidingFriPcs` or LeanZK layout), `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 compiled) | ~50 bits (CMS19 Thm 8.6; `~2^50` sequential Keccak queries) |
 | **Proof Soundness (`128` profile)** | Same + fold-round grinding | ≥128 bits IOP (127.3 compiled) | ~64 bits (`~2^64` sequential Keccak queries) |
 | **Zero-Knowledge (Privacy)** | `HidingFriPcs`: 2× trace randomization, 5 random codewords, randomizer poly, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK + 256-bit preimage | **Post-quantum private** (statistical hiding; immune to "harvest now, decrypt later") |
-| **Zero-Knowledge, LeanZK layout (§6)** | Last `r_T = 2(Q + 2·ext)` trace rows random, `d` quotient chunks with telescoping masks, one randomizer `R`, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK (our argument, not yet externally reviewed) | Post-quantum private (statistical hiding) |
-| **Merkle Digests (`100` profile, optional)** | Keccak-256 truncated to 25 bytes (200 bits) in Merkle trees; transcript keeps full Keccak-256 | 100-bit collision (the profile's hash term) | ~67-bit collision (BHT; ~80 for low-memory CNS), above the ~50-bit soundness floor |
+| **Zero-Knowledge, LeanZK layout (§6)** | Last `r_T = 2(Q + 2·ext)` trace rows random (required for 2-row AIRs due to `q(x_k) → T(g·x_k)`), `d` quotient chunks with telescoping masks, one randomizer `R` (`5 + L + Q·Σ(a_r−1) ≤ n`), 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK (unreviewed; requires formal simulator proof & audit) | Post-quantum private (statistical hiding) |
 | **Long-Lived State** | Keccak-256 notes, nullifiers, and 4-ary Merkle trees | 128-bit collision / 256-bit preimage | ~85-bit collision / ~128-bit preimage |
 | **Canonical Encodings** | Explicit `x < P` on every 4-byte field element, Merkle leaf, and PoW witness + exact `calldatasize()` check | Prevents transcript malleability | Same |
 
@@ -81,30 +80,30 @@ Experiment 10 found that Merkle digests are 62–69% of every hiding-FRI proof. 
 - one FRI mask `R` in the quotient tree, instead of `ext` random codewords per matrix and a separate randomizer tree;
 - one salt per leaf.
 
-The 100-bit profile can also use 25-byte Keccak-256 Merkle digests (200 bits, its collision term). `HidingFriVerifier` verifies both layouts and both digest lengths, chosen at deployment.
+`HidingFriVerifier` verifies both layouts, pinned at deployment, using standard 32-byte Keccak-256 digests.
 
-Measured PCS verification on `anvil --network monad`, gas-cheapest configuration that proves in ≤15 s on an average device. Each cell gives calldata and `gas_used`, with the change against `HidingFriPcs`:
+Measured PCS verification on `anvil --network monad`, gas-cheapest configuration within Experiment 12's 15 s desktop WASM cap. Each cell gives calldata and `gas_used`, with the change against `HidingFriPcs`:
 
-| Design | Profile | `HidingFriPcs` | LeanZK | LeanZK, 25-byte digests |
-|---|---|---:|---:|---:|
-| `keccak-air-reshaped` | 128 | 174.6 KB, 11.86M | **111.7 KB, 7.72M** (−35%) | — |
-| `keccak-air-reshaped` | 100 | 131.9 KB, 8.88M | 86.6 KB, 5.87M (−34%) | **72.6 KB, 5.62M** (−37%) |
-| `zisk-narrow` | 128 | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) | — |
-| `zisk-narrow` | 100 | 149.6 KB, 10.22M | 88.4 KB, 6.08M (−40%) | **74.9 KB, 5.87M** (−43%) |
-| `state-floor` | 128 | 117.7 KB, 8.12M | **86.3 KB, 5.77M** (−29%) | — |
-| `state-floor` | 100 | 89.5 KB, 6.15M | 64.7 KB, 4.29M (−30%) | **54.7 KB, 4.14M** (−33%) |
+| Design | Profile | `HidingFriPcs` | LeanZK |
+|---|---|---:|---:|
+| `keccak-air-reshaped` | 128 | 174.6 KB, 11.86M | **111.7 KB, 7.72M** (−35%) |
+| `keccak-air-reshaped` | 100 | 131.9 KB, 8.88M | **86.6 KB, 5.87M** (−34%) |
+| `zisk-narrow` | 128 | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) |
+| `zisk-narrow` | 100 | 149.6 KB, 10.22M | **88.4 KB, 6.08M** (−40%) |
+| `state-floor` | 128 | 117.7 KB, 8.12M | **86.3 KB, 5.77M** (−29%) |
+| `state-floor` | 100 | 89.5 KB, 6.15M | **64.7 KB, 4.29M** (−30%) |
 
 Key findings:
 
-1. **The ZK layout, not FRI, was the overhead.** With the same proven report, field and hash, LeanZK proofs are 34–36% smaller at the smallest-proof frontier. PCS verification is 25–40% cheaper (33–40% on the two Keccak AIRs). Most of the saving comes from two steps:
+1. **The ZK layout, not FRI, was the overhead.** With the same proven report, field and standard 32-byte Keccak-256, LeanZK proofs are 34–36% smaller at the smallest-proof frontier. PCS verification is 25–40% cheaper (33–40% on the two Keccak AIRs). Most of the saving comes from two steps:
    - dropping per-matrix random codewords and the separate randomizer tree: 17–24%;
    - not doubling the trace: another 12–20%.
-2. **25-byte digests trim bytes, not gas.** At the same FRI parameters they cut calldata by 13–17% and gas by 2–4%. They are worth having for chain history at the 100-bit profile. The 128-bit profile keeps 32-byte digests.
+2. **25-byte truncated digests were evaluated and rejected for production.** At the same FRI parameters they cut calldata by 13–17% but Monad gas by only 2–4%, while cutting classical collision resistance by `2^28×` (128 → 100 bits) and quantum BHT collision resistance from ~85 → ~67 bits on an offline, parallelizable attack ([`LEANZK.md` §5](LEANZK.md#5-truncated-25-byte-merkle-digests-evaluated-and-rejected-for-production)). Production keeps standard 32-byte Keccak-256.
 3. **Execution sets Monad gas for these verifiers.** Execution is 76–85% of `gas_used`, and the EIP-7623 floor never binds.
    - Measured execution is 1.8–2.6× experiment 10's kernel count, which left out memory, control flow and transcript work. Experiment 10's absolute gas estimates (§3) were therefore low, but relative comparisons hold.
    - Smaller proofs, with large final polynomials and high rates, cost 9–28% more gas than the gas-cheapest picks.
-4. **The prover stays in budget.** The gas-cheapest LeanZK picks take 9.7–13.1 s on an average device and 2.4–3.3 GiB of wasm32 memory. That is measured single-thread V8 time plus projected grinding, divided by 2.8 for threads.
+4. **Prover budget & mobile RAM caveat.** The gas-cheapest LeanZK picks take 9.7–13.1 s projected on a 2.8× threaded desktop WASM runtime and **2.45–3.29 GiB** of wasm32 memory (fits desktop wasm32's 4 GiB limit, but exceeds mobile browser per-tab RAM limits; chunked LDE proving is needed for phones).
 5. **Open items.**
-   - The zero-knowledge argument is ours and has not been externally reviewed.
-   - The STARK-side changes (random rows, the `Z_S` factor, masked quotient chunks) belong to the application's prover and constraint verifier, which are not yet in this repo.
-   - Sizes and prover costs come from proxy AIRs of each design's shape.
+   - LeanZK's HVZK argument has not been formally proved or externally reviewed; notably, `q(x_k)` leaks `T(g·x_k)` so `r_T ≥ 2Q + 2·ext` is required for 2-row AIRs, and `5 + L + Q·Σ(a_r − 1) ≤ n` must be enforced for `R`.
+   - The STARK-side changes (random rows, `Z_S`, masked quotient chunks, relocating `when_last_row()` off the `r_T + 1` skipped rows, and live LogUp constraints) belong to the outer `UniStarkVerifier` and application AIR, not yet in this repo.
+   - Sizes and prover costs come from proxy AIRs of each design's shape (Experiment 12's raw scripts/data are preserved in git history at commit `653407f`).

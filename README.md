@@ -4,7 +4,7 @@ An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
 It verifies Plonky3 FRI proofs over the KoalaBear⁵ field with Keccak-256 commitments, in Plonky3's `HidingFriPcs` zero-knowledge layout or the leaner LeanZK layout ([`docs/LEANZK.md`](docs/LEANZK.md)). Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
 
-**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs, for both layouts and for 32-byte or 25-byte Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited.**
+**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs for both layouts (`HidingFriPcs` and LeanZK) with standard 32-byte Keccak-256 Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited.**
 
 ---
 
@@ -20,22 +20,22 @@ Measured on local Monad (`anvil --network monad`) with proofs shaped like the pl
 
 - Gas is the most charged for any proof in the sample, calldata included. Spread is how much that varies across 20 proofs (5 for 128-bit).
 - Every mutated proof was rejected (32 of 32 per profile).
-- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17). Adding the LeanZK layout and digest-length support costs 0.1–0.4% more execution gas on the same proofs.
-- The verifier contract is now 22.7 KB and costs 5.22–5.30M gas to deploy, depending on the configuration.
+- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17). Adding the LeanZK layout flag has negligible impact on execution gas for the same proofs.
+- The verifier contract is now 22.3 KB and costs ~5.15M gas to deploy, depending on the configuration.
 
 ### LeanZK (experiment 12)
 
-LeanZK moves zero knowledge from the PCS into the STARK, with the same proven soundness, field and hash. The table below covers experiment 10's two Keccak AIR designs, at the gas-cheapest configuration that proves in ≤15 s on an average device. Each cell gives calldata and gas for PCS verification on local Monad. These designs carry lookup columns and a degree-3 quotient, so they are larger than the opening shape above; compare within this table.
+LeanZK moves zero knowledge from the PCS into the STARK, keeping the same proven soundness, field, and standard 32-byte Keccak-256 commitments. The table below covers experiment 10's two Keccak AIR designs, at the gas-cheapest configuration within experiment 12's 15 s desktop WASM cap. Each cell gives calldata and gas for PCS verification on local Monad. These designs carry lookup columns and a degree-3 quotient, so they are larger than the opening shape above; compare within this table.
 
-| Design | Profile | `HidingFriPcs` | LeanZK | LeanZK, 25-byte digests |
-|---|---|---:|---:|---:|
-| `keccak-air-reshaped` | 128-bit | 174.6 KB, 11.86M | **111.7 KB, 7.72M** (−35%) | — |
-| `keccak-air-reshaped` | 100-bit | 131.9 KB, 8.88M | 86.6 KB, 5.87M (−34%) | **72.6 KB, 5.62M** (−37%) |
-| `zisk-narrow` | 128-bit | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) | — |
-| `zisk-narrow` | 100-bit | 149.6 KB, 10.22M | 88.4 KB, 6.08M (−40%) | **74.9 KB, 5.87M** (−43%) |
+| Design | Profile | `HidingFriPcs` | LeanZK |
+|---|---|---:|---:|
+| `keccak-air-reshaped` | 128-bit | 174.6 KB, 11.86M | **111.7 KB, 7.72M** (−35%) |
+| `keccak-air-reshaped` | 100-bit | 131.9 KB, 8.88M | **86.6 KB, 5.87M** (−34%) |
+| `zisk-narrow` | 128-bit | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) |
+| `zisk-narrow` | 100-bit | 149.6 KB, 10.22M | **88.4 KB, 6.08M** (−40%) |
 
-- LeanZK's zero-knowledge argument is ours and has not been externally reviewed.
-- Full results, the smallest-proof configurations and prover measurements are in [`docs/LEANZK.md`](docs/LEANZK.md#6-results-experiment-12).
+- LeanZK's zero-knowledge argument has not been formally proved or externally reviewed (see [`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge)).
+- Full results, smallest-proof configurations, rejected 25-byte digest findings, and prover RAM/time measurements are in [`docs/LEANZK.md`](docs/LEANZK.md#6-results-experiment-12).
 
 ---
 
@@ -71,26 +71,26 @@ import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
 import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 ```
 
-Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config`: layout (`randomCodewords`, `traceDoubling`), Merkle digest length (`digestBytes`), trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities and transcript seeds. Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
+Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config`: layout (`randomCodewords`, `traceDoubling`), trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities and transcript seeds. Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
 ### Generate proofs
 
-`prover/` is a Rust CLI pinned to Plonky3 `0d80373`. It generates a `HidingFriPcs` proof, checks it with Plonky3's own verifier, and exports it as a test fixture. This command reproduces `test/fixtures/arity_8_2/fixture.json` byte for byte:
+`prover/` is a Rust CLI pinned to Plonky3 `0d80373`. It generates a `HidingFriPcs` (or `--pcs lean`) proof, checks it with Plonky3's own verifier, and exports it as a test fixture. This command reproduces `test/fixtures/arity_8_2/fixture.json` byte for byte:
 
 ```bash
 cd prover
 cargo run --release -- --log-height 8 --queries 8 --out-dir ../scratch/arity_8_2
 ```
 
-Other flags: `--pcs hiding|lean`, `--digest-bytes 32|25`, `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
+Other flags: `--pcs hiding|lean`, `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
 
 ---
 
 ## How it's built for Monad
 
-- **Proof bytes are expensive.** Under EIP-7623, every nonzero calldata byte adds 40 gas to a minimum transaction cost, so a 100 KiB proof costs roughly 4.1M gas at minimum, however cheap it is to verify. Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small. At the 100-bit profile, Merkle digests can be cut to 25 bytes. That keeps the profile's 100-bit collision resistance and removes 13–17% of the calldata.
+- **Proof bytes are expensive.** Under EIP-7623, every nonzero calldata byte adds 40 gas to a minimum transaction cost, so a 100 KiB proof costs roughly 4.1M gas at minimum, however cheap it is to verify. Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
 - **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so any headroom a wallet adds is paid for. Verification cost varies by under 2% between proofs, so that headroom can stay small.
-- **One contract.** All libraries are inlined into a single 22.7 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
+- **One contract.** All libraries are inlined into a single 22.3 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
 - **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
 - **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
 - **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288).
@@ -121,8 +121,7 @@ Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs
 | 128-bit | 127.3 bits | ~64 bits |
 
 - Soundness uses proven bounds only (Johnson regime), with no conjectures.
-- Zero-knowledge is statistical, so proofs stay private even against future quantum computers ("harvest now, decrypt later"). With LeanZK this rests on our own argument ([`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge)), which has not been externally reviewed.
-- 25-byte digests (100-bit profile only) keep 100-bit classical collision resistance. Their quantum collision bound, about 67 bits, stays above the ~50-bit quantum soundness.
+- Zero-knowledge is statistical, so proofs stay private even against future quantum computers ("harvest now, decrypt later"). With LeanZK this rests on our own argument ([`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge)), which has not been formally proved or externally reviewed.
 - This code has not been audited.
 
 See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the full model.
@@ -135,13 +134,12 @@ See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the ful
 src/
 ├── pcs/HidingFriVerifier.sol   # The verifier (implements IPcsVerifier): HidingFriPcs or LeanZK layout
 ├── crypto/KeccakSponge.sol     # Fiat–Shamir transcript matching Plonky3's Keccak challenger
-├── crypto/PrunedMerkle.sol     # Binary Keccak-256 Merkle multiproof checks (full or truncated digests)
+├── crypto/PrunedMerkle.sol     # Binary Keccak-256 Merkle multiproof checks
 ├── fields/KoalaBear5.sol       # KoalaBear / KoalaBear⁵ arithmetic and canonical-encoding checks
 └── interfaces/                 # IPcsVerifier (openings), IStarkVerifier (app proofs)
 test/                           # Fuzz and differential tests, Halmos proofs, Plonky3 fixtures
 prover/                         # Rust CLI that generates Plonky3 proofs and fixtures
 scripts/monad_bench.py          # Gas, gas-spread and mutation benchmarks on local Monad
-research/lean-zk/               # Experiment 12: LeanZK prover, size model, measurements, raw results
 docs/RESEARCH.md                # The experiments and why this design was chosen
 docs/LEANZK.md                  # LeanZK: layout, zero-knowledge argument, results
 ```
