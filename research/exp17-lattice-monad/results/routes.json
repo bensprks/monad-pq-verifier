@@ -1,0 +1,207 @@
+{
+ "krf_costs": {
+  "per_word_incl_rom_load": 51.625,
+  "per_coeff_fp32": 12.90625,
+  "per_coeff_fp128": 34.416666666666664,
+  "rom_per_extra_128KiB": 24533.666666666668,
+  "proth": 4784,
+  "ntt64": 16452.0,
+  "schoolbook64": 502436,
+  "modexp_ring_mul64": 79929.0,
+  "rowcheck_d64": 1069.0
+ },
+ "route_A_regate": [
+  {
+   "route": "A",
+   "scheme": "Akita fp32",
+   "tier": "floor",
+   "label": "estimate",
+   "bytes": 68876,
+   "kb": 67.3,
+   "scan_coeffs": 65536,
+   "scan_exec_krf": 845824,
+   "execution": 1474613,
+   "charge": 2767969,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Akita fp32",
+   "tier": "lb_measured",
+   "label": "estimate",
+   "bytes": 68876,
+   "kb": 67.3,
+   "scan_coeffs": 65536,
+   "scan_exec_krf": 845824,
+   "execution": 3987783,
+   "charge": 5107570,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Akita fp32",
+   "tier": "estimate",
+   "label": "estimate",
+   "bytes": 89021,
+   "kb": 86.9,
+   "scan_coeffs": 262144,
+   "scan_exec_krf": 3383296,
+   "execution": 7280434,
+   "charge": 8721597,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Akita fp128",
+   "tier": "floor",
+   "label": "estimate",
+   "bytes": 72876,
+   "kb": 71.2,
+   "scan_coeffs": 262144,
+   "scan_exec_krf": 9022123,
+   "execution": 9186407,
+   "charge": 10370007,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Akita fp128",
+   "tier": "lb_measured",
+   "label": "estimate",
+   "bytes": 72876,
+   "kb": 71.2,
+   "scan_coeffs": 262144,
+   "scan_exec_krf": 9022123,
+   "execution": 9335390,
+   "charge": 10518990,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Akita fp128",
+   "tier": "estimate",
+   "label": "estimate",
+   "bytes": 95096,
+   "kb": 92.9,
+   "scan_coeffs": 524288,
+   "scan_exec_krf": 18044245,
+   "execution": 18375262,
+   "charge": 19913341,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Hachi fp32 (LaBRADOR tail not counted)",
+   "tier": "floor",
+   "label": "estimate",
+   "bytes": 66276,
+   "kb": 64.7,
+   "scan_coeffs": 196608,
+   "scan_exec_krf": 2537472,
+   "execution": 3166261,
+   "charge": 4244570,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Hachi fp32 (LaBRADOR tail not counted)",
+   "tier": "lb_measured",
+   "label": "estimate",
+   "bytes": 66276,
+   "kb": 64.7,
+   "scan_coeffs": 196608,
+   "scan_exec_krf": 2537472,
+   "execution": 5679431,
+   "charge": 6757740,
+   "zk": "none"
+  },
+  {
+   "route": "A",
+   "scheme": "Hachi fp32 (LaBRADOR tail not counted)",
+   "tier": "estimate",
+   "label": "estimate",
+   "bytes": 74564,
+   "kb": 72.8,
+   "scan_coeffs": 786432,
+   "scan_exec_krf": 10149888,
+   "execution": 13533074,
+   "charge": 14743603,
+   "zk": "none"
+  }
+ ],
+ "route_B_jl": [
+  {
+   "route": "B",
+   "witness_log2": 20,
+   "jl_entries": 268435456,
+   "exec_lower_bound": 268435456,
+   "over_30M_tx_cap": true
+  },
+  {
+   "route": "B",
+   "witness_log2": 21,
+   "jl_entries": 536870912,
+   "exec_lower_bound": 536870912,
+   "over_30M_tx_cap": true
+  },
+  {
+   "route": "B",
+   "witness_log2": 22,
+   "jl_entries": 1073741824,
+   "exec_lower_bound": 1073741824,
+   "over_30M_tx_cap": true
+  }
+ ],
+ "route_E": [
+  {
+   "route": "E",
+   "lambda_q": 100,
+   "depth": 20,
+   "node_bits": 1392,
+   "witness_bits": 55680,
+   "proof_kb_low": 135.3,
+   "proof_kb_high": 149.1,
+   "label": "estimate"
+  },
+  {
+   "route": "E",
+   "lambda_q": 100,
+   "depth": 32,
+   "node_bits": 1392,
+   "witness_bits": 89088,
+   "proof_kb_low": 208.8,
+   "proof_kb_high": 226.6,
+   "label": "estimate"
+  },
+  {
+   "route": "E",
+   "lambda_q": 128,
+   "depth": 20,
+   "node_bits": 1728,
+   "witness_bits": 69120,
+   "proof_kb_low": 164.9,
+   "proof_kb_high": 180.3,
+   "label": "estimate"
+  },
+  {
+   "route": "E",
+   "lambda_q": 128,
+   "depth": 32,
+   "node_bits": 1728,
+   "witness_bits": 110592,
+   "proof_kb_low": 256.0,
+   "proof_kb_high": 276.5,
+   "label": "estimate"
+  }
+ ],
+ "bar": {
+  "bytes": [
+   56320,
+   66560
+  ],
+  "gas": [
+   3500000,
+   4500000
+  ]
+ }
+}

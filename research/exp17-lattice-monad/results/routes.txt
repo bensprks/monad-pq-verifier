@@ -1,0 +1,29 @@
+{
+ "per_word_incl_rom_load": 51.625,
+ "per_coeff_fp32": 12.90625,
+ "per_coeff_fp128": 34.416666666666664,
+ "rom_per_extra_128KiB": 24533.666666666668,
+ "proth": 4784,
+ "ntt64": 16452.0,
+ "schoolbook64": 502436,
+ "modexp_ring_mul64": 79929.0,
+ "rowcheck_d64": 1069.0
+}
+| Scheme | Tier | KB | Scan coeffs | Scan exec (KRF) | Execution | Charge |
+|---|---|---:|---:|---:|---:|---:|
+| Akita fp32 | floor | 67.3 | 65,536 | 0.85M | 1.47M | 2.77M |
+| Akita fp32 | lb_measured | 67.3 | 65,536 | 0.85M | 3.99M | 5.11M |
+| Akita fp32 | estimate | 86.9 | 262,144 | 3.38M | 7.28M | 8.72M |
+| Akita fp128 | floor | 71.2 | 262,144 | 9.02M | 9.19M | 10.37M |
+| Akita fp128 | lb_measured | 71.2 | 262,144 | 9.02M | 9.34M | 10.52M |
+| Akita fp128 | estimate | 92.9 | 524,288 | 18.04M | 18.38M | 19.91M |
+| Hachi fp32 (LaBRADOR tail not counted) | floor | 64.7 | 196,608 | 2.54M | 3.17M | 4.24M |
+| Hachi fp32 (LaBRADOR tail not counted) | lb_measured | 64.7 | 196,608 | 2.54M | 5.68M | 6.76M |
+| Hachi fp32 (LaBRADOR tail not counted) | estimate | 72.8 | 786,432 | 10.15M | 13.53M | 14.74M |
+{'route': 'B', 'witness_log2': 20, 'jl_entries': 268435456, 'exec_lower_bound': 268435456, 'over_30M_tx_cap': True}
+{'route': 'B', 'witness_log2': 21, 'jl_entries': 536870912, 'exec_lower_bound': 536870912, 'over_30M_tx_cap': True}
+{'route': 'B', 'witness_log2': 22, 'jl_entries': 1073741824, 'exec_lower_bound': 1073741824, 'over_30M_tx_cap': True}
+{'route': 'E', 'lambda_q': 100, 'depth': 20, 'node_bits': 1392, 'witness_bits': 55680, 'proof_kb_low': 135.3, 'proof_kb_high': 149.1, 'label': 'estimate'}
+{'route': 'E', 'lambda_q': 100, 'depth': 32, 'node_bits': 1392, 'witness_bits': 89088, 'proof_kb_low': 208.8, 'proof_kb_high': 226.6, 'label': 'estimate'}
+{'route': 'E', 'lambda_q': 128, 'depth': 20, 'node_bits': 1728, 'witness_bits': 69120, 'proof_kb_low': 164.9, 'proof_kb_high': 180.3, 'label': 'estimate'}
+{'route': 'E', 'lambda_q': 128, 'depth': 32, 'node_bits': 1728, 'witness_bits': 110592, 'proof_kb_low': 256.0, 'proof_kb_high': 276.5, 'label': 'estimate'}
