@@ -369,3 +369,205 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+## 11. Experiment 17: Lattice Routes on Monad
+
+Can any lattice route, including a new design, prove a privacy-pool withdrawal within the bar this repository's Keccak AIRs are held to? The withdrawal is 20 Keccak-f permutations: about 18 for 4-ary Merkle membership, and 2 for the note commitment and nullifier.
+
+The bar, at 100 and 128 bits post-quantum:
+
+- a proof of at most 55–65 KB;
+- a Monad charge of at most 3.5–4.5M gas (§2 billing);
+- complete statistical zero knowledge;
+- a desktop WASM prover within 10 s and 500 MiB;
+- proven soundness, with QROM accounting comparable to §5;
+- Keccak-256 Fiat–Shamir and Keccak-256 long-lived state.
+
+Code, data and the long proofs are on branch [`research/exp17-lattice-monad`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp17-lattice-monad/research/exp17-lattice-monad). Claims are labelled as follows:
+
+- **measured**: `anvil --network monad` (Foundry 1.9.0, `MonadTen`), deterministic gas;
+- **estimate**: measured kernels × operation counts;
+- **literature**: cited, with the page where it was read; ePrint bodies that could not be fetched are listed in §11.7;
+- **ours, unreviewed**: proofs written for this experiment.
+
+Nothing here is formally verified.
+
+**Verdict: no lattice route clears the bar.** Gas is no longer what kills them. Proof size and zero knowledge are:
+
+- **Lattice PCS + Keccak PIOP (Route A):** fails on bytes and ZK.
+  - KRF, the new lever below, cuts Experiment 16's dominant setup-scan cost about 8×. Akita over a 32-bit field drops from a 32.6M to an 8.7M charge (estimate). At the lower-bound counts it drops from 11.0M to 5.1M.
+  - Even so, the proof is 67–87 KB **without** zero knowledge, and no published lattice PCS in this class has ZK.
+- **LaBRADOR-style succinct proofs (B), polylog-verifier hierarchical PCS (C), folding (D):** eliminated.
+  - LaBRADOR's verifier must rebuild a fresh 256 × n Johnson–Lindenstrauss projection, ≥ 2^28 entries at our size.
+  - Every polylog-verifier construction is ≥ 112 KB (literature). Below 120 KB only vSIS-based ones exist, a non-standard assumption. The standard-M-SIS one (CMNW24) is 501 KB at our size.
+  - Folding gives nothing for a single statement.
+- **Native lattice pool (E):** eliminated.
+  - A lattice Merkle tree breaks the Keccak-256 long-lived-state invariant.
+  - Its membership witness is ≥ 56k–111k bits (ours, core-SVP sizing). That is 14–28× the ~4,000-integer witness hypothesised for it.
+  - Linear-size lattice ZK then costs 135–277 KB (estimate). The best published lattice Merkle membership is 143.7 KB at depth 32.
+- **Statistical ZK (F):** every compact lattice proof system we read is only computationally hiding (M-LWE). Statistically hiding commitments cost roughly 3–6× in proof size (estimate).
+- **BARGs and other asymptotic constructions (G):** dropped; none is concrete.
+
+**The lever.** Kronecker random-prime fingerprints (KRF) are a new verifier technique.
+
+- **What it checks.** Ring relations `Σ a_j z_j = t` in `Z_q[X]/(X^d+1)`, for a public matrix stored as contract code (a "ROM").
+- **How.**
+  1. Lift the relation to `Z[X]`, with prover-sent quotients.
+  2. Pack each polynomial into an integer at `X = 2^k`.
+  3. Test that integer modulo a 256-bit prime derived from the transcript and certified by one `MODEXP`.
+- **Cost.**
+  - **measured:** 12.9 gas per matrix coefficient, including the `EXTCODECOPY`, and 1,069 gas per `d = 64` ring element of a matrix row. A 256 KiB ROM loads for 49,502 gas.
+  - **ours, unreviewed:** one prime gives soundness error ≤ 2^-112 at `d = k = 64`; the 128-bit profile uses two primes.
+- KRF only lowers execution gas. It does not shorten proofs or add zero knowledge, and those now bind.
+
+### 11.1 EVM levers (measured)
+
+| Kernel | Gas | Note |
+|---|---:|---|
+| ROM read, 1 / 2 / 4 full 128 KiB contracts (`EXTCODECOPY`) | 24,968 / 49,502 / 98,569 | 0.109 gas/byte + 24.5k per extra cold contract; a 128 KiB ROM deploys for 28.4M (one-off) |
+| KRF fingerprint of ROM words | 48.1 / word net, 51.6 with the load | one `MULMOD` + `ADDMOD` per 32 bytes; 12.9 / coefficient at 64-bit slots |
+| KRF fingerprint, two primes | 147.5 / word | compiler-bound; floor ≈ 2× one prime |
+| Keccak-256 seed expansion + fingerprint | 105.5 / word | Experiment 16's setup scan: 101–110 / coefficient |
+| KRF row check, `d = 64` | 1,069 / ring element | stride-512 ROM rows |
+| Prover vectors as offset lanes: spread fingerprint / Horner (unrolled) / exact ℓ2 (unrolled) | 43.8 / 63.3 / 44.8 per coefficient | ℓ∞ is structural (every lane value is in range) |
+| Proth prime certificate (one 256-bit `MODEXP`) | 4,784 | |
+| `R_q` product, `d = 64`: NTT straight-line / NTT loop / schoolbook | 16,452 / 37,025 / 502,436 | NTT per transform; straight-line built via-IR without the optimizer |
+| `R_q` product, `d = 64`: Kronecker via `MODEXP` | 79,929 | EIP-7883 pricing; EIP-7823 caps operands at 1,024 bytes (`d ≤ 64` at 64-bit slots) |
+
+The experiment set five hypotheses:
+
+| Hypothesis | Result |
+|---|---|
+| H1: the public matrix fits in 16–64 KiB without seed expansion | **Holds for small objects, not for PCS scans.** An Ajtai Merkle node matrix is 8k–62k coefficients (30–46 KiB raw). Lattice PCS scans need 0.5–6 MiB at 64-bit slots (65k–786k coefficients). Size is not the obstacle: each extra 128 KiB costs 24.5k gas to read. |
+| H2: `EXTCODECOPY` loads 256 KiB for ~49k gas | **Confirmed:** 49,502 (measured). |
+| H3: Kronecker-`MODEXP` makes ring multiplication cheap | **Refuted on Monad.** Under EIP-7883 a product costs 8.2k / 23.9k / 79.9k gas at `d` = 16 / 32 / 64. That is about break-even with a straight-line NTT product (three transforms) at `d ≤ 32`, and 1.6× worse at `d = 64`. Above that the 1,024-byte cap rules it out. KRF makes exact products unnecessary for verification anyway. |
+| H4: a hierarchical-Ajtai PCS reaches ~15–30 KB at ~1.5–3.0M gas | **Refuted.** Polylog-verifier constructions are ≥ 112 KB (literature); the best `√N`/scan-based ones are 57.7–70 KB for the PCS alone, without ZK. |
+| H5: a native lattice pool reaches ~15–25 KB, ~0.8–1.8M gas, a ~4,000-integer witness | **Refuted.** The Merkle path alone is ≥ 56k binary witness bits (100-bit, depth 20); see Route E. |
+
+KRF's construction, proof and limits are in [`KRF.md`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp17-lattice-monad/research/exp17-lattice-monad/KRF.md) on the branch.
+
+### 11.2 Routes against the bar
+
+**Route A: lattice PCS + Keccak PIOP, re-gated with KRF.** These are estimates. They take Experiment 16's operation counts (§10, `research/exp16-lattice-pcs@bb11284`) and price the setup scan with measured KRF instead of Keccak expansion. Each proof gains 2.3 KB of KRF quotients.
+
+| Scheme (no ZK) | Tier | KB | Scan, M gas (KRF) | Execution, M | Charge, M | Exp16 charge, M |
+|---|---|---:|---:|---:|---:|---:|
+| Akita fp32 | opcode floor | 67.3 | 0.85 | 1.47 | 2.77 | 3.19 |
+| Akita fp32 | lower-bound counts, measured kernels | 67.3 | 0.85 | 3.99 | 5.11 | 11.03 |
+| Akita fp32 | estimate (×1) | 86.9 | 3.38 | 7.28 | 8.72 | 32.55 |
+| Akita fp128 | lower-bound counts | 71.2 | 9.02 | 9.34 | 10.52 | 27.92 |
+| Hachi fp32 (LaBRADOR tail not counted) | lower-bound counts | 64.7 | 2.54 | 5.68 | 6.76 | 24.62 |
+
+- **What remains after KRF.** At lower-bound counts the F_{q^4} PIOP arithmetic dominates: 3.1M of the 4.0M.
+- **Gas.** Only at the opcode floor does any row reach the gas bar.
+- **Bytes.** Every row is over 55 KB, and every row lacks ZK. Only Hachi (64.7 KB) is under 65 KB, and its LaBRADOR tail is eliminated under Route B.
+- **Assumptions behind the re-gate.**
+  - KRF applies to Akita's scan `Σ_p S_p·ω(p)` because its weights factor into a ring-element index times a coefficient index, as eq-weights do. The prover sends the `d`-coefficient partial sums, and the contract fingerprints the rest.
+  - The setup must be stored in ROM rather than derived with SHAKE256 (which `KECCAK256` cannot compute anyway): 16 contracts of 128 KiB at 64-bit slots for 262,144 coefficients, deployed once.
+- **Not counted here.** Hachi's tail is LaBRADOR, whose verifier is killed below. Akita's catalogue sizes target 169-bit quantum core-SVP; re-sizing to 100 bits might trim bytes, but it was not attempted.
+
+**Route B: LaBRADOR on binary R1CS for Keccak.**
+
+- **Size.** About 49 KB at 2^20–2^21 constraints, without ZK (literature, author slides).
+- **The verifier.** It must regenerate a fresh 256 × n JL projection and fold it into its aggregated constraint. The projection must be fresh: a fixed one has a kernel the prover can use, so it cannot live in a ROM. At n = 2^20 that is 2^28 entries: 0.5–0.8 billion gas at a table-lookup 2–3 gas per entry, and 268M even at 1 gas per entry, 9× the 30M transaction cap (estimate).
+- **Zero knowledge.** LaBRADOR's ZK variant (ePrint 2026/1289) is computational.
+- **Verdict: eliminated.**
+
+**Route C: polylog verifiers and hierarchical Ajtai.**
+
+- "HyperWolf" exists (ePrint 2025/922), but it was **withdrawn** on 2025-10-03. Its successor Serval estimates 259–436 KB at 2^15–2^20.
+- CMNW24 (ePrint 2024/281) is the only standard-M-SIS polylog verifier: 120 KB at 2^15, 501 KB at 2^20.
+- RoKoko (ePrint 2026/575) is 112 KB at 2^26–2^30. It and RoK-and-Roll / SALSAA rest on vSIS, a non-standard assumption.
+- Offloading the scan to an inner LaBRADOR proof (Greyhound) brings back Route B's JL cost. Akita's own offloading starts at 2^24 coefficients.
+- **Verdict: eliminated on bytes.** It is ≥ 112 KB, and nothing below 120 KB rests on standard assumptions.
+
+**Route D: folding / IVC.** LatticeFold(+), Neo, Lova, Cyclo, Symphony and Nightstream amortise many statements; one withdrawal is one statement. Nightstream's deployed spec gives 76–118 KB without ZK. LatticeBlindFold is interactive. **Eliminated.**
+
+**Route E: native lattice pool.**
+
+- **Note and nullifier: feasible in isolation.** The note is an M-SIS commitment. Opening it in zero knowledge costs about 13–20 KB (LNP22 / LaZer, computational ZK; literature).
+- **Nullifier.**
+  - A linear nullifier `nf = A_nf·nk` with a high-entropy key is statistically unlinkable by the leftover hash lemma. Uniqueness comes from the note commitment's binding. It breaks if a key is reused (ours, unreviewed).
+  - No concrete lattice-PRF-in-ZK exists. LLNW17 is asymptotic.
+- **Membership: decisive, by core-SVP sizing (ours).** The smallest Ajtai compression node `A·[bits(x); bits(y)]` with quantum core-SVP ≥ 100 / 128 bits is 1,392 / 1,728 bits.
+  - A path then needs 2·N·L witness bits: 56k–89k at 100 bits and 69k–111k at 128 bits, for depth 20–32.
+  - Linear-size lattice ZK spends about 18–19 proof bits per witness bit (LNP22 size formula), giving 135–277 KB.
+  - The best published lattice Merkle membership is 143.7 KB at depth 32 (Si–Lin–Wei 2024).
+  - 1-of-N proofs (SMILE, Lantern, MatRiCT+) are 14–22 KB, but their verifier reads the whole note set, so they are out.
+  - Succinct membership brings back Routes A–C.
+- **State.** A lattice Merkle tree as long-lived state breaks AGENTS.md invariant 2. Each deposit would also have to prove its path's node computations to the contract: about 1.4M gas at depth 32 with KRF (estimate), against 16 Keccak-f for the 4-ary Keccak tree.
+- **Verdict: eliminated.**
+
+**Route F: zero knowledge and QROM.**
+
+- **Statistical ZK.**
+  - Rejection sampling makes the responses statistically independent of the witness. This is a statistical HVZK argument for the response layer (Lyubashevsky 2012).
+  - The commitments are hidden only computationally, under M-LWE, in every compact system we read: LNP22, LaZer, SMILE and their descendants.
+  - Statistically hiding commitments, by the leftover hash lemma, need randomness entropy ≥ (rows)·d·log q + 2λ. On the 13.1 KB Lantern instance that grows one response vector from 3.5–5.8 KB to ~75 KB. A rough fixed point is 3–6× the computational size (estimate).
+- **QROM.**
+  - Fiat–Shamir for multi-round lattice arguments has no QROM proof in LNP22 (its thesis says so) or LaBRADOR.
+  - Generic multi-round QROM reductions lose a factor that grows with the number of rounds.
+  - The KRF step alone, by the one-round bound `(2Q+1)²·ε`, needs about 2^55 quantum queries. That is in line with §5's ~50 bits.
+
+**Route G: BARGs / SNARGs from LWE, correlation-intractable hashing.** All are asymptotic. Designated-verifier lattice SNARKs cannot be verified by a public contract. **Dropped.**
+
+**Browser prover.** No route passed the bytes, gas and ZK gates, so no prover was built and nothing was measured.
+
+### 11.3 Verdict table
+
+| Route | Best proof size | Best charge | Statistical ZK | Assumptions | Verdict |
+|---|---|---|---|---|---|
+| A: Akita/Hachi PCS + Keccak PIOP, KRF | 64.7–86.9 KB, no ZK (estimate) | 5.1–8.7M at counts / 2.8M floor (estimate) | none exists | M-SIS | fails ZK; ≤ 65 KB only for Hachi, whose tail fails B; gas only at floor |
+| B: LaBRADOR binary R1CS | ~49 KB, no ZK (literature) | ≥ 268M (JL; estimate) | computational only | M-SIS | eliminated |
+| C: polylog / hierarchical Ajtai | ≥ 112 KB (literature) | ≥ 4.6M in bytes alone | no | vSIS below 120 KB | eliminated |
+| D: folding / IVC | 76–118 KB, no ZK (literature) | ≥ 3.1M in bytes alone | no | M-SIS | eliminated |
+| E: native lattice pool | 135–277 KB (estimate); 143.7 KB published | ≥ 5.9M in bytes alone | computational | M-SIS/M-LWE; breaks Keccak state | eliminated |
+| G: BARG / CI-hash | asymptotic | — | — | LWE | dropped |
+
+### 11.4 Concrete hardness
+
+These estimates come from a pure-Python core-SVP estimator (`model/coresvp.py` on the branch):
+
+- **Model.** BKZ with Chen's root-Hermite formula. Costs are 0.292 b classical (BDGL16 sieve) and 0.265 b quantum (Laarhoven's quantum sieve, as in Kyber/Dilithium round 3).
+- **Attacks.**
+  - M-SIS: the best column count, with ℓ∞ bounds converted conservatively to ℓ2.
+  - M-LWE: primal uSVP, the ADPS16 2016 estimate.
+- **Validation.** It reproduces the primal block sizes of Kyber-512 (406 vs the spec's ~403) and Kyber-768 (623 vs ~625).
+- **Not covered.** Dual and hybrid attacks are not modelled. A cross-check with the lattice estimator at a pinned commit is listed in §11.7.
+
+The Ajtai node sizes in Route E (`results/ajtai_merkle.json`):
+
+| Target (quantum core-SVP) | Smallest binary node | Block size (classical / quantum bits) |
+|---|---|---|
+| 100 bits | 1,392 bits (`d = 16`, `q ≈ 2^29`, rank 3) | 386 (112.7 / 102.3) |
+| 128 bits | 1,728 bits (`d = 16`, `q ≈ 2^6`, rank 18) | 485 (141.6 / 128.5) |
+
+The search covers `d` from 16 to 256 and `log2 q` from 6 to 32. The minimum is set by `N·log δ` (Micciancio–Regev), so it barely depends on how `N` splits between rank and modulus. Larger digits (w = 2 or 4 bits) shrink the node but lengthen the path in bits.
+
+### 11.5 Change to §5's security model
+
+**None.** No lattice route is adopted. If one were, §5 would gain four rows:
+
+- M-SIS binding and M-LWE hiding, with named core-SVP models and an estimator commit;
+- KRF soundness, ≤ 2^-112 per prime per query (ours, unreviewed);
+- the ROM contracts' integrity, pinned by code hash at deploy;
+- a QROM row that today has no proof for multi-round lattice Fiat–Shamir.
+
+Statistical ZK would become computational ZK under M-LWE unless the 3–6× statistically hiding parameters were paid. That would relax criterion 2 of §1 and must be flagged, never silent.
+
+### 11.6 What would reopen a lattice route
+
+- A lattice PCS with zero knowledge and a proof of 40 KB or less at N ≈ 2^20, without JL in the verifier. Route A's gas then fits at about the opcode floor, given KRF and floor-level F_{q^4} arithmetic.
+- A projection-free norm check that a fixed ROM matrix plus KRF can verify.
+- A statistically hiding commitment at under 1.5× the M-LWE size.
+
+KRF itself is reusable outside this question. It applies to on-chain verification of other lattice objects whose public polynomial can live in a ROM, for example a Falcon-style check `s1 + s2·h = c` against a stored key `h`. That use was not evaluated here.
+
+### 11.7 Open items
+
+- Re-run the kernel measurements on the shared benchmark box, and cross-check §11.4 with the lattice estimator at a pinned commit in a pinned container.
+- Lean 4 statements of KRF's two lemmas (Kronecker injectivity; prime-factor count), and an end-to-end Yul check of the lifted relation against `ref/krf.py`.
+- ePrint bodies not fetched (Cloudflare 403); numbers from them come from abstracts, slides, code or citing papers:
+  - LaBRADOR 2022/1341, CMNW24 2024/281, RPS 2024/1972, RoK-and-Roll 2025/1220, HyperWolf 2025/922, SALSAA 2025/2124;
+  - LaBinius 2026/2103, the LaBRADOR ZK toolkit 2026/1289, Orthus 2026/398, TTRP 2026/2146, PikkuFold 2026/1809;
+  - SMILE, MatRiCT+, BDLOP's statistical-hiding lemma, and Si–Lin–Wei 2024.
