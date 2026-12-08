@@ -1,0 +1,518 @@
+{
+ "about": "Experiment 16 size and Monad gas model for lattice PCS + Keccak PIOP (kill gate #1).",
+ "kernels": {
+  "fp128_op": 18.625,
+  "ext4_mul": 444.0,
+  "ext4_add": 100.0,
+  "ext4_mul_base": 186.0,
+  "scan_fp32": 103.9765625,
+  "scan_fp128": 100.9609375,
+  "sc_fp128": {
+   "2": 770.3333333333334,
+   "3": 1074.3333333333333,
+   "4": 1369.3333333333333,
+   "5": 1673.3333333333333,
+   "6": 1968.3333333333333,
+   "8": 2567.3333333333335
+  },
+  "sc_ext4": {
+   "2": 2989.9333333333334,
+   "3": 4282.933333333333,
+   "4": 5566.933333333333,
+   "5": 6859.933333333333,
+   "6": 8143.933333333333,
+   "8": 10720.933333333332
+  }
+ },
+ "opcode_floors": {
+  "scan_fp32": 22.625,
+  "scan_fp128": 42.5,
+  "fp128": {
+   "mul": 11,
+   "mul_const": 11,
+   "add": 6
+  },
+  "ext4": {
+   "mul": 100,
+   "mul_const": 8,
+   "add": 6
+  }
+ },
+ "piop": {
+  "fp128": {
+   "floor": {
+    "evals": 441,
+    "elements": 552,
+    "bytes": 8832,
+    "constraint": 108479,
+    "sumchecks": 38701,
+    "exec": 159500
+   },
+   "lb_measured": {
+    "evals": 441,
+    "elements": 552,
+    "bytes": 8832,
+    "constraint": 248532,
+    "sumchecks": 38701,
+    "exec": 308483
+   },
+   "estimate": {
+    "evals": 882,
+    "elements": 993,
+    "bytes": 15888,
+    "constraint": 248532,
+    "sumchecks": 38701,
+    "exec": 326233
+   }
+  },
+  "ext4": {
+   "floor": {
+    "evals": 441,
+    "elements": 552,
+    "bytes": 8832,
+    "constraint": 417478,
+    "sumchecks": 154958,
+    "exec": 624005
+   },
+   "lb_measured": {
+    "evals": 441,
+    "elements": 552,
+    "bytes": 8832,
+    "constraint": 2737490,
+    "sumchecks": 154958,
+    "exec": 3137175
+   },
+   "estimate": {
+    "evals": 882,
+    "elements": 993,
+    "bytes": 15888,
+    "constraint": 2737490,
+    "sumchecks": 154958,
+    "exec": 3378402
+   }
+  }
+ },
+ "piop_zk_bytes_est": 1232,
+ "schemes": [
+  {
+   "scheme": "Akita fp32 (q = 2^32-99, E = F_q^4)",
+   "zk": "none",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 66532,
+      "execution": 2106757,
+      "floor_total": 2674483,
+      "gate_floor_plus_exec": 4781240,
+      "charge_max": 3189150,
+      "floor_binds": false
+     },
+     "scan_exec": 1482752,
+     "piop_exec": 624005,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": false
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 66532,
+      "execution": 9951383,
+      "floor_total": 2674483,
+      "gate_floor_plus_exec": 12625866,
+      "charge_max": 11033776,
+      "floor_binds": false
+     },
+     "scan_exec": 6814208,
+     "piop_exec": 3137175,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 86677,
+      "execution": 31149186,
+      "floor_total": 3477923,
+      "gate_floor_plus_exec": 34627109,
+      "charge_max": 32552955,
+      "floor_binds": false
+     },
+     "x1.5": {
+      "bytes": 86677,
+      "execution": 46723779,
+      "floor_total": 3477923,
+      "gate_floor_plus_exec": 50201702,
+      "charge_max": 48127548,
+      "floor_binds": false
+     },
+     "x2.0": {
+      "bytes": 86677,
+      "execution": 62298372,
+      "floor_total": 3477923,
+      "gate_floor_plus_exec": 65776295,
+      "charge_max": 63702141,
+      "floor_binds": false
+     },
+     "scan_exec": 27256832,
+     "piop_exec": 3378402,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    }
+   }
+  },
+  {
+   "scheme": "Akita fp128 (q = 2^128 - 2^32 + 22537)",
+   "zk": "none",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 70532,
+      "execution": 11300620,
+      "floor_total": 2834015,
+      "gate_floor_plus_exec": 14134635,
+      "charge_max": 12446826,
+      "floor_binds": false
+     },
+     "scan_exec": 11141120,
+     "piop_exec": 159500,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 70532,
+      "execution": 26774787,
+      "floor_total": 2834015,
+      "gate_floor_plus_exec": 29608802,
+      "charge_max": 27920993,
+      "floor_binds": false
+     },
+     "scan_exec": 26466304,
+     "piop_exec": 308483,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 92752,
+      "execution": 53424288,
+      "floor_total": 3720211,
+      "gate_floor_plus_exec": 57144499,
+      "charge_max": 54924973,
+      "floor_binds": false
+     },
+     "x1.5": {
+      "bytes": 92752,
+      "execution": 80136432,
+      "floor_total": 3720211,
+      "gate_floor_plus_exec": 83856643,
+      "charge_max": 81637117,
+      "floor_binds": false
+     },
+     "x2.0": {
+      "bytes": 92752,
+      "execution": 106848577,
+      "floor_total": 3720211,
+      "gate_floor_plus_exec": 110568787,
+      "charge_max": 108349261,
+      "floor_binds": false
+     },
+     "scan_exec": 52932608,
+     "piop_exec": 326233,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    }
+   }
+  },
+  {
+   "scheme": "Hachi (q = 2^32-99, E = F_q^4), Greyhound/LaBRADOR tail",
+   "zk": "none",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 63932,
+      "execution": 5072261,
+      "floor_total": 2570788,
+      "gate_floor_plus_exec": 7643049,
+      "charge_max": 6113176,
+      "floor_binds": false
+     },
+     "scan_exec": 4448256,
+     "piop_exec": 624005,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 63932,
+      "execution": 23579799,
+      "floor_total": 2570788,
+      "gate_floor_plus_exec": 26150587,
+      "charge_max": 24620714,
+      "floor_binds": false
+     },
+     "scan_exec": 20442624,
+     "piop_exec": 3137175,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 72220,
+      "execution": 85148898,
+      "floor_total": 2901337,
+      "gate_floor_plus_exec": 88050235,
+      "charge_max": 86322033,
+      "floor_binds": false
+     },
+     "x1.5": {
+      "bytes": 72220,
+      "execution": 127723347,
+      "floor_total": 2901337,
+      "gate_floor_plus_exec": 130624684,
+      "charge_max": 128896482,
+      "floor_binds": false
+     },
+     "x2.0": {
+      "bytes": 72220,
+      "execution": 170297796,
+      "floor_total": 2901337,
+      "gate_floor_plus_exec": 173199133,
+      "charge_max": 171470931,
+      "floor_binds": false
+     },
+     "scan_exec": 81770496,
+     "piop_exec": 3378402,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    }
+   }
+  },
+  {
+   "scheme": "Greyhound (q ~ 2^32, d = 64), LaBRADOR",
+   "zk": "sketched only",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 55936,
+      "execution": 24154005,
+      "floor_total": 2251885,
+      "gate_floor_plus_exec": 26405890,
+      "charge_max": 25067359,
+      "floor_binds": false
+     },
+     "scan_exec": 23530000,
+     "piop_exec": 624005,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 55936,
+      "execution": 111272800,
+      "floor_total": 2251885,
+      "gate_floor_plus_exec": 113524685,
+      "charge_max": 112186154,
+      "floor_binds": false
+     },
+     "scan_exec": 108135625,
+     "piop_exec": 3137175,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 64992,
+      "execution": 425523246,
+      "floor_total": 2613064,
+      "gate_floor_plus_exec": 428136310,
+      "charge_max": 426581071,
+      "floor_binds": false
+     },
+     "x1.5": {
+      "bytes": 64992,
+      "execution": 638284869,
+      "floor_total": 2613064,
+      "gate_floor_plus_exec": 640897932,
+      "charge_max": 639342694,
+      "floor_binds": false
+     },
+     "x2.0": {
+      "bytes": 64992,
+      "execution": 851046492,
+      "floor_total": 2613064,
+      "gate_floor_plus_exec": 853659555,
+      "charge_max": 852104317,
+      "floor_binds": false
+     },
+     "scan_exec": 422144844,
+     "piop_exec": 3378402,
+     "kill": {
+      "bytes_over_75KB": false,
+      "gas_over_5M": true
+     }
+    }
+   }
+  },
+  {
+   "scheme": "Jindo (~256-bit q), with hiding",
+   "zk": "computational",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 331392,
+      "execution": 159500,
+      "floor_total": 13237845,
+      "gate_floor_plus_exec": 13397345,
+      "charge_max": 13237845,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 159500,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 331392,
+      "execution": 308483,
+      "floor_total": 13237845,
+      "gate_floor_plus_exec": 13546328,
+      "charge_max": 13237845,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 308483,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 1253088,
+      "execution": 326233,
+      "floor_total": 49997674,
+      "gate_floor_plus_exec": 50323907,
+      "charge_max": 49997674,
+      "floor_binds": true
+     },
+     "x1.5": {
+      "bytes": 1253088,
+      "execution": 489350,
+      "floor_total": 49997674,
+      "gate_floor_plus_exec": 50487023,
+      "charge_max": 49997674,
+      "floor_binds": true
+     },
+     "x2.0": {
+      "bytes": 1253088,
+      "execution": 652466,
+      "floor_total": 49997674,
+      "gate_floor_plus_exec": 50650140,
+      "charge_max": 49997674,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 326233,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    }
+   }
+  },
+  {
+   "scheme": "Serval (88-128-bit q)",
+   "zk": "none",
+   "tiers": {
+    "floor": {
+     "x1.0": {
+      "bytes": 274212,
+      "execution": 159500,
+      "floor_total": 10957339,
+      "gate_floor_plus_exec": 11116839,
+      "charge_max": 10957339,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 159500,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    },
+    "lb_measured": {
+     "x1.0": {
+      "bytes": 274212,
+      "execution": 308483,
+      "floor_total": 10957339,
+      "gate_floor_plus_exec": 11265822,
+      "charge_max": 10957339,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 308483,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    },
+    "estimate": {
+     "x1.0": {
+      "bytes": 2082815,
+      "execution": 326233,
+      "floor_total": 83089509,
+      "gate_floor_plus_exec": 83415742,
+      "charge_max": 83089509,
+      "floor_binds": true
+     },
+     "x1.5": {
+      "bytes": 2082815,
+      "execution": 489350,
+      "floor_total": 83089509,
+      "gate_floor_plus_exec": 83578858,
+      "charge_max": 83089509,
+      "floor_binds": true
+     },
+     "x2.0": {
+      "bytes": 2082815,
+      "execution": 652466,
+      "floor_total": 83089509,
+      "gate_floor_plus_exec": 83741975,
+      "charge_max": 83089509,
+      "floor_binds": true
+     },
+     "scan_exec": 0,
+     "piop_exec": 326233,
+     "kill": {
+      "bytes_over_75KB": true,
+      "gas_over_5M": true
+     }
+    }
+   }
+  }
+ ]
+}

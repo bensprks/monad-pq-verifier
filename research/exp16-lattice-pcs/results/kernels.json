@@ -1,0 +1,351 @@
+{
+  "runtime_bytes": 6977,
+  "measured": {
+    "zq_mulmod_q32": {
+      "n1": 1000,
+      "n2": 5000,
+      "exec_n1": 82370,
+      "exec_n2": 410370,
+      "per_op": 82.0
+    },
+    "zq_mulmod_p128": {
+      "n1": 1000,
+      "n2": 5000,
+      "exec_n1": 82370,
+      "exec_n2": 410370,
+      "per_op": 82.0
+    },
+    "zq_mulmod_p128_unrolled": {
+      "n1": 100,
+      "n2": 400,
+      "exec_n1": 30302,
+      "exec_n2": 119702,
+      "per_op": 18.625
+    },
+    "zq_addmod_p128_unrolled": {
+      "n1": 100,
+      "n2": 400,
+      "exec_n1": 30236,
+      "exec_n2": 119636,
+      "per_op": 18.625
+    },
+    "zq_addmod": {
+      "n1": 1000,
+      "n2": 5000,
+      "exec_n1": 82524,
+      "exec_n2": 410524,
+      "per_op": 82.0
+    },
+    "zq_dot_lazy_per_term": {
+      "per_op": 109.0,
+      "raw": {
+        "n1": 1000,
+        "n2": 3000,
+        "exec_n1": 225702,
+        "exec_n2": 675702,
+        "per_op": 225.0
+      },
+      "fill": {
+        "n1": 1000,
+        "n2": 3000,
+        "exec_n1": 116719,
+        "exec_n2": 348719,
+        "per_op": 116.0
+      }
+    },
+    "ext4_q32_mul": {
+      "n1": 500,
+      "n2": 2500,
+      "exec_n1": 222628,
+      "exec_n2": 1110628,
+      "per_op": 444.0
+    },
+    "ext4_q32_add": {
+      "n1": 500,
+      "n2": 2500,
+      "exec_n1": 50594,
+      "exec_n2": 250594,
+      "per_op": 100.0
+    },
+    "ext4_q32_mul_base": {
+      "n1": 500,
+      "n2": 2500,
+      "exec_n1": 93590,
+      "exec_n2": 465590,
+      "per_op": 186.0
+    },
+    "ext2_gold_mul": {
+      "n1": 500,
+      "n2": 2500,
+      "exec_n1": 92519,
+      "exec_n2": 460519,
+      "per_op": 184.0
+    },
+    "ext3_gold_mul": {
+      "n1": 500,
+      "n2": 2500,
+      "exec_n1": 153300,
+      "exec_n2": 765300,
+      "per_op": 306.0
+    },
+    "sumcheck_round": {
+      "fp128_d2": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 8210,
+        "exec_n2": 31320,
+        "per_op": 770.3333333333334
+      },
+      "ext4q32_d2": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 30374,
+        "exec_n2": 120072,
+        "per_op": 2989.9333333333334
+      },
+      "fp128_d3": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 11250,
+        "exec_n2": 43480,
+        "per_op": 1074.3333333333333
+      },
+      "ext4q32_d3": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 43304,
+        "exec_n2": 171792,
+        "per_op": 4282.933333333333
+      },
+      "fp128_d4": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 14201,
+        "exec_n2": 55281,
+        "per_op": 1369.3333333333333
+      },
+      "ext4q32_d4": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 56145,
+        "exec_n2": 223153,
+        "per_op": 5566.933333333333
+      },
+      "fp128_d5": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 17241,
+        "exec_n2": 67441,
+        "per_op": 1673.3333333333333
+      },
+      "ext4q32_d5": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 69075,
+        "exec_n2": 274873,
+        "per_op": 6859.933333333333
+      },
+      "fp128_d6": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 20192,
+        "exec_n2": 79242,
+        "per_op": 1968.3333333333333
+      },
+      "ext4q32_d6": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 81916,
+        "exec_n2": 326234,
+        "per_op": 8143.933333333333
+      },
+      "fp128_d8": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 26183,
+        "exec_n2": 103203,
+        "per_op": 2567.3333333333335
+      },
+      "ext4q32_d8": {
+        "n1": 10,
+        "n2": 40,
+        "exec_n1": 107687,
+        "exec_n2": 429315,
+        "per_op": 10720.933333333332
+      }
+    },
+    "norm_range": {
+      "l2_packed_8bit_per_rep_of_256": {
+        "n1": 8,
+        "n2": 32,
+        "exec_n1": 196057,
+        "exec_n2": 781369,
+        "per_op": 24388.0,
+        "per_coeff": 95.265625
+      },
+      "l2_packed_16bit_per_rep_of_256": {
+        "n1": 8,
+        "n2": 32,
+        "exec_n1": 196057,
+        "exec_n2": 781369,
+        "per_op": 24388.0,
+        "per_coeff": 95.265625
+      },
+      "l2_packed_24bit_per_rep_of_256": {
+        "n1": 8,
+        "n2": 32,
+        "exec_n1": 196057,
+        "exec_n2": 781369,
+        "per_op": 24388.0,
+        "per_coeff": 95.265625
+      },
+      "l2_packed_32bit_per_rep_of_256": {
+        "n1": 8,
+        "n2": 32,
+        "exec_n1": 196057,
+        "exec_n2": 781369,
+        "per_op": 24388.0,
+        "per_coeff": 95.265625
+      },
+      "l2_packed16_unrolled_per_rep_of_256": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 150669,
+        "exec_n2": 599949,
+        "per_op": 9360.0,
+        "per_coeff": 36.5625
+      },
+      "l2_swar8_per_rep_of_512": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 592721,
+        "exec_n2": 2368337,
+        "per_op": 36992.0,
+        "per_coeff": 72.25
+      },
+      "range_swar_4bit": {
+        "n1": 64,
+        "n2": 256,
+        "exec_n1": 101020,
+        "exec_n2": 387484,
+        "per_op": 1492.0,
+        "per_word": 93.25,
+        "per_coeff": 1.45703125
+      },
+      "range_swar_8bit": {
+        "n1": 64,
+        "n2": 256,
+        "exec_n1": 98588,
+        "exec_n2": 385052,
+        "per_op": 1492.0,
+        "per_word": 93.25,
+        "per_coeff": 2.9140625
+      },
+      "range_swar_16bit": {
+        "n1": 64,
+        "n2": 256,
+        "exec_n1": 97372,
+        "exec_n2": 383836,
+        "per_op": 1492.0,
+        "per_word": 93.25,
+        "per_coeff": 5.828125
+      }
+    },
+    "ntt_goldilocks": {
+      "d64": {
+        "exec_full": 47900,
+        "exec_setup": 9342,
+        "ntt_gas": 38558,
+        "butterflies": 192,
+        "per_butterfly": 200.82291666666666
+      },
+      "d128": {
+        "exec_full": 106359,
+        "exec_setup": 17934,
+        "ntt_gas": 88425,
+        "butterflies": 448,
+        "per_butterfly": 197.37723214285714
+      },
+      "d256": {
+        "exec_full": 234466,
+        "exec_setup": 35118,
+        "ntt_gas": 199348,
+        "butterflies": 1024,
+        "per_butterfly": 194.67578125
+      },
+      "d512": {
+        "exec_full": 513133,
+        "exec_setup": 69486,
+        "ntt_gas": 443647,
+        "butterflies": 2304,
+        "per_butterfly": 192.55512152777777
+      },
+      "d1024": {
+        "exec_full": 1115448,
+        "exec_setup": 138222,
+        "ntt_gas": 977226,
+        "butterflies": 5120,
+        "per_butterfly": 190.864453125
+      }
+    },
+    "expand_uniform_per_coeff": {
+      "q32": {
+        "n1": 2000,
+        "n2": 8000,
+        "exec_n1": 292954,
+        "exec_n2": 1166322,
+        "per_op": 145.56133333333332
+      },
+      "gold": {
+        "n1": 2000,
+        "n2": 8000,
+        "exec_n1": 323890,
+        "exec_n2": 1294390,
+        "per_op": 161.75
+      },
+      "q30_like": {
+        "n1": 2000,
+        "n2": 8000,
+        "exec_n1": 290140,
+        "exec_n2": 1159390,
+        "per_op": 144.875
+      }
+    },
+    "setup_scan": {
+      "fp32_d64": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 127878,
+        "exec_n2": 467190,
+        "per_op": 7069.0,
+        "per_coeff": 110.453125
+      },
+      "fp128_d64": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 110927,
+        "exec_n2": 424799,
+        "per_op": 6539.0,
+        "per_coeff": 102.171875
+      },
+      "fp32_d128": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 242182,
+        "exec_n2": 881014,
+        "per_op": 13309.0,
+        "per_coeff": 103.9765625
+      },
+      "fp128_d128": {
+        "n1": 16,
+        "n2": 64,
+        "exec_n1": 218863,
+        "exec_n2": 839167,
+        "per_op": 12923.0,
+        "per_coeff": 100.9609375
+      }
+    },
+    "noop_exec": 356
+  },
+  "about": "Execution gas of lattice-PCS verifier kernels on anvil --network monad (Foundry 1.9.0), per operation = slope between two loop counts with equal-length calldata; includes loop and stack overhead, excludes calldata gas."
+}
