@@ -12,15 +12,24 @@ import {EF5, KoalaBear5} from "../src/fields/KoalaBear5.sol";
 contract KoalaBear5SymbolicTest is Test {
     uint256 private constant P = KoalaBear5.P;
 
+    /// @dev Lane `i` of `word` (as a big-endian 32-bit value) is `< P`. The checks below call this once per
+    ///      lane instead of looping: Halmos bounds loop unrolling (default 2), and a bounded 8-lane loop
+    ///      would leave paths unexplored.
+    function _laneOk(uint256 word, uint256 i) private pure returns (bool) {
+        return ((word >> (32 * i)) & 0xffffffff) < P;
+    }
+
+    /// @dev Lane `i` of `word`, read as a little-endian 32-bit value, is `< P`.
+    function _leLaneOk(uint256 word, uint256 i) private pure returns (bool) {
+        uint256 y = (word >> (32 * i)) & 0xffffffff;
+        uint256 x = ((y & 0xff) << 24) | (((y >> 8) & 0xff) << 16) | (((y >> 16) & 0xff) << 8) | (y >> 24);
+        return x < P;
+    }
+
     /// @notice Proves `isCanonicalWord` matches lane-by-lane `< P` for all 2^256 words.
     function check_isCanonicalWord_exact(uint256 word) public pure {
-        bool expected = true;
-        for (uint256 i = 0; i < 8; ++i) {
-            if (((word >> (32 * i)) & 0xffffffff) >= P) {
-                expected = false;
-                break;
-            }
-        }
+        bool expected = _laneOk(word, 0) && _laneOk(word, 1) && _laneOk(word, 2) && _laneOk(word, 3) && _laneOk(word, 4)
+            && _laneOk(word, 5) && _laneOk(word, 6) && _laneOk(word, 7);
         assert(KoalaBear5.isCanonicalWord(word) == expected);
     }
 
@@ -61,14 +70,8 @@ contract KoalaBear5SymbolicTest is Test {
     /// @notice Proves the rotate-by-8 little-endian check: for every word, `isCanonicalWord(rot8Lanes(w))`
     ///         holds iff every 32-bit lane, read as a little-endian value, is `< P`.
     function check_rot8LittleEndian_exact(uint256 word) public pure {
-        bool expected = true;
-        for (uint256 i = 0; i < 8; ++i) {
-            uint256 y = (word >> (32 * i)) & 0xffffffff;
-            uint256 x = ((y & 0xff) << 24) | (((y >> 8) & 0xff) << 16) | (((y >> 16) & 0xff) << 8) | (y >> 24);
-            if (x >= P) {
-                expected = false;
-            }
-        }
+        bool expected = _leLaneOk(word, 0) && _leLaneOk(word, 1) && _leLaneOk(word, 2) && _leLaneOk(word, 3)
+            && _leLaneOk(word, 4) && _leLaneOk(word, 5) && _leLaneOk(word, 6) && _leLaneOk(word, 7);
         assert(KoalaBear5.isCanonicalWord(KoalaBear5.rot8Lanes(word)) == expected);
     }
 
