@@ -385,12 +385,13 @@ The bar, at 100 and 128 bits post-quantum:
 
 Code, data and the long proofs are on branch [`research/exp17-lattice-monad`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp17-lattice-monad/research/exp17-lattice-monad). Claims are labelled as follows:
 
-- **measured**: `anvil --network monad` (Foundry 1.9.0, `MonadTen`), deterministic gas;
+- **measured**: `anvil --network monad` (Foundry 1.9.0, `MonadTen`), deterministic gas, reproduced exactly on the shared benchmark box;
 - **estimate**: measured kernels × operation counts;
 - **literature**: cited, with the page where it was read; ePrint bodies that could not be fetched are listed in §11.7;
-- **ours, unreviewed**: proofs written for this experiment.
+- **ours, unreviewed**: proofs written for this experiment;
+- **formally verified**: Lean 4 `v4.37.0-rc2` with Mathlib `0c200c9`, statement given.
 
-Nothing here is formally verified.
+Only KRF's counting argument is formally verified.
 
 **Verdict: no lattice route clears the bar.** Gas is no longer what kills them. Proof size, zero knowledge and QROM soundness are:
 
@@ -420,7 +421,8 @@ Nothing here is formally verified.
   3. Test that integer modulo a 256-bit prime derived from the transcript and certified by one `MODEXP`.
 - **Cost.**
   - **measured:** 12.9 gas per matrix coefficient, including the `EXTCODECOPY`, and 1,069 gas per `d = 64` ring element of a matrix row. A 256 KiB ROM loads for 49,502 gas.
-  - **ours, unreviewed:** one prime gives soundness error ≤ 2^-112 at `d = k = 64`; the 128-bit profile uses two primes.
+  - **formally verified:** the counting argument, in two parts. A nonzero integer polynomial with every coefficient below 2^k in absolute value does not vanish at 2^k. Fewer than B/255 transcript values admit a Proth prime that divides a nonzero B-bit integer. No `sorry`; only the standard axioms.
+  - **ours, unreviewed:** with a uniform 117-bit transcript field, a false row passes with probability ≤ 2^-112 per prime at `d = k = 64`. The random-oracle step and Proth's theorem are on paper. The 128-bit profile uses two primes.
   - **measured, end to end:** a prototype checks one lifted `d = 64` row (transcript hash, Proth prime, lane range checks, ROM and prover fingerprints) in 18.3k gas plus 3.8k per matrix ring element. It agrees with the Python reference on all 66 honest, cheating and malformed test proofs.
 - KRF only lowers execution gas. It does not shorten proofs, add zero knowledge or give QROM soundness, and those now bind.
 
@@ -551,15 +553,20 @@ These estimates come from a pure-Python core-SVP estimator (`model/coresvp.py` o
 - **Attacks.**
   - M-SIS: the best column count, with ℓ∞ bounds converted conservatively to ℓ2.
   - M-LWE: primal uSVP, the ADPS16 2016 estimate.
-- **Validation.** It reproduces the primal block sizes of Kyber-512 (406 vs the spec's ~403) and Kyber-768 (623 vs ~625).
-- **Not covered.** Dual and hybrid attacks are not modelled. A cross-check with the lattice estimator at a pinned commit is listed in §11.7.
+- **Validation.** Cross-checked with the lattice estimator (`malb/lattice-estimator@67e4e7d`, SageMath 10.7) under the same ADPS16 core-SVP model:
+  - Kyber-512 primal block size: 406 from the estimator, 406 from ours (the spec gives ~403);
+  - Kyber-768: 624 against 623;
+  - the two Ajtai nodes below: 385 against 386, and 483 against 485.
+- **Not covered.** Our estimator does not model dual or hybrid attacks. The estimator's ℓ∞ SIS path failed on this Sage version, so ℓ∞ bounds stay converted to ℓ2, which is conservative.
 
 The Ajtai node sizes in Route E (`results/ajtai_merkle.json`):
 
-| Target (quantum core-SVP) | Smallest binary node | Block size (classical / quantum bits) |
-|---|---|---|
-| 100 bits | 1,392 bits (`d = 16`, `q ≈ 2^29`, rank 3) | 386 (112.7 / 102.3) |
-| 128 bits | 1,728 bits (`d = 16`, `q ≈ 2^6`, rank 18) | 485 (141.6 / 128.5) |
+| Target (quantum core-SVP) | Smallest binary node | Block size, ours (classical / quantum bits) | Block size, lattice estimator (quantum bits) |
+|---|---|---|---|
+| 100 bits | 1,392 bits (`d = 16`, `q ≈ 2^29`, rank 3) | 386 (112.7 / 102.3) | 385 (102.0) |
+| 128 bits | 1,728 bits (`d = 16`, `q ≈ 2^6`, rank 18) | 485 (141.6 / 128.5) | 483 (128.0) |
+
+The estimator puts the 128-bit node at 127.995 bits, so about 1.73 kbit is the minimum to within rounding.
 
 The search covers `d` from 16 to 256 and `log2 q` from 6 to 32. The minimum is set by `N·log δ` (Micciancio–Regev), so it barely depends on how `N` splits between rank and modulus. Larger digits (w = 2 or 4 bits) shrink the node but lengthen the path in bits.
 
@@ -568,7 +575,7 @@ The search covers `d` from 16 to 256 and `log2 q` from 6 to 32. The minimum is s
 **None.** No lattice route is adopted. If one were, §5 would gain four rows:
 
 - M-SIS binding and M-LWE hiding, with named core-SVP models and an estimator commit;
-- KRF soundness, ≤ 2^-112 per prime per query (ours, unreviewed);
+- KRF soundness, ≤ 2^-112 per prime per query (the counting argument is formally verified, the random-oracle step is ours and unreviewed);
 - the ROM contracts' integrity, pinned by code hash at deploy;
 - a QROM row that today has no non-vacuous proof. DFM20 leaves 20.8 bits at three rounds for ε = 2^-128, before the extraction loss. A lattice route would need straight-line extraction (about 2.6× proof size, Katsumata 2021) or a hash-committed structure.
 
@@ -585,8 +592,8 @@ KRF itself is reusable outside this question. It applies to on-chain verificatio
 
 ### 11.7 Open items
 
-- Re-run the kernel measurements on the shared benchmark box, and cross-check §11.4 with the lattice estimator at a pinned commit in a pinned container.
-- Lean 4 statements of KRF's two lemmas: Kronecker injectivity and the prime-factor count.
+- Formalize Proth's theorem and the random-oracle step of KRF's argument; the counting lemmas are done.
+- Run the estimator's ℓ∞ SIS path on a Sage version it supports.
 - Formal verification of the rest is out of reach today. EasyCrypt mechanizes Dilithium's ROM proof, but its QROM part is on paper. Nothing mechanizes Gaussian rejection, BDLOP hiding, module regularity or QROM Fiat–Shamir.
 - ePrint bodies not fetched (Cloudflare 403); numbers from them come from abstracts, slides, code or citing papers:
   - LaBRADOR 2022/1341, CMNW24 2024/281, RPS 2024/1972, RoK-and-Roll 2025/1220, HyperWolf 2025/922, SALSAA 2025/2124;
