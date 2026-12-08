@@ -28,6 +28,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ANCHORS = os.path.join(HERE, "..", "data", "anchors")
 FF = 4
 M_JOHNSON = 10
+# KoalaBear's multiplicative group has a 2-adic subgroup of order 2^24: Plonky3's WHIR needs the
+# folded domain (k + lir - FF) to fit in it, i.e. k + lir <= 28 for folding factor 4.
+TWO_ADICITY = 24
 
 
 def expected_hashes(q: float, depth: int) -> float:
@@ -66,6 +69,34 @@ def whir_queries(k: int, lir: int, pow_bits: int, profile: int) -> list[int]:
     for i in range(num_rounds(k)):
         out.append(math.ceil((lam - pow_bits) / bits_per_query(lir + 3 * i)))
     return out
+
+
+@lru_cache(maxsize=None)
+def plonky3_schedules() -> dict:
+    """Plonky3's own WhirConfig (JohnsonBound, union bound raised to the profile) for every
+    (k 14-26, lir 2-12 with k + lir <= 28, pow 20/24/28/30, profile 100/128), dumped by
+    experiment 03's `whir-open config` on the box: feasibility and per-round query counts."""
+    path = os.path.join(HERE, "..", "data", "whir_feasibility.json")
+    if not os.path.exists(path):
+        return {}
+    return {(r["k"], r["lir"], r["pow"], r["profile"]): r for r in json.load(open(path))}
+
+
+def feasible(k: int, lir: int, pow_bits: int, profile: int) -> bool:
+    """Plonky3's verdict where the grid has it (k 14-26); beyond the 2-adicity bound, infeasible."""
+    if k + lir - FF > TWO_ADICITY:
+        return False
+    sched = plonky3_schedules()
+    if (k, lir, pow_bits, profile) in sched:
+        return bool(sched[(k, lir, pow_bits, profile)]["feasible"])
+    return k <= 26
+
+
+def schedule(k: int, lir: int, pow_bits: int, profile: int) -> list[int]:
+    r = plonky3_schedules().get((k, lir, pow_bits, profile))
+    if r and r["feasible"]:
+        return r["queries"]
+    return whir_queries(k, lir, pow_bits, profile)
 
 
 def features(k: int, lir: int, queries: list[int]) -> dict:
@@ -139,7 +170,7 @@ def fit():
 
 def predict(k: int, lir: int, pow_bits: int, profile: int, queries: list[int] | None = None) -> dict:
     m = fit()
-    q = queries or whir_queries(k, lir, pow_bits, profile)
+    q = queries or schedule(k, lir, pow_bits, profile)
     fe = features(k, lir, q)
     fb = byte_features(k, lir, q)
     ex = sum(m["exec"][f] * fe[f] for f in EXEC_FEATURES)
@@ -148,7 +179,7 @@ def predict(k: int, lir: int, pow_bits: int, profile: int, queries: list[int] | 
     charged = max(21000 + 4 * tokens + ex, 21000 + 10 * tokens)
     return {"k": k, "lir": lir, "pow": pow_bits, "profile": profile, "queries": q,
             "exec_gas": ex, "calldata_bytes": by, "charged_gas": charged,
-            "codeword_log2_elems": k + lir}
+            "codeword_log2_elems": k + lir, "feasible": feasible(k, lir, pow_bits, profile)}
 
 
 def validate():

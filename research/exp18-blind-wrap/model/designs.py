@@ -74,33 +74,44 @@ def final_layer_whir(cells, airs, profile, lir, pow_bits, bound="low"):
             "exec_gas": exec_gas, "calldata_bytes": nbytes, "charged_gas": calldata_charged(exec_gas, nbytes)}
 
 
-def final_layer_fri(tables, profile, log_blowup, pow_bits, bound="low"):
-    """Final on-chain proof as a plain (non-ZK) uni-/batch-STARK over FRI. tables: [(air, log_rows)]."""
-    q = fri_model.fri_queries(profile + 1, log_blowup, pow_bits)
+def final_layer_fri(tables, profile, log_blowup, pow_bits, bound="low", copies=1):
+    """Final on-chain proof as a plain (non-ZK) uni-/batch-STARK over FRI. tables: [(air, log_rows)].
+    `copies` > 1 lays the AIR side by side (2-adicity: LDE height <= 2^24), multiplying columns and
+    on-chain constraint evaluation."""
+    q = fri_model.fri_queries(profile + LAYER_MARGIN, log_blowup, pow_bits)
     log_rows = max(lr for _, lr in tables)
-    widths = [AIRS[a]["width"] for a, _ in tables]
-    chunks = sum(AIRS[a]["chunks"] for a, _ in tables)
+    widths = [copies * AIRS[a]["width"] for a, _ in tables]
+    chunks = copies * sum(AIRS[a]["chunks"] for a, _ in tables)
     cfg = fri_model.stark_cfg(sum(widths), log_rows, chunks, log_blowup, q)
     p = fri_model.predict(cfg, hiding=False)
-    cg = constraint_gas([a for a, _ in tables], bound)
+    cg = copies * constraint_gas([a for a, _ in tables], bound)
     exec_gas = p["exec_gas"] + cg
     return {"pcs": "fri", "log_rows": log_rows, "log_blowup": log_blowup, "queries": q, "pow": pow_bits,
-            "pcs_charged": p["charged_gas"], "constraint_gas": cg, "exec_gas": exec_gas,
+            "copies": copies, "pcs_charged": p["charged_gas"], "constraint_gas": cg, "exec_gas": exec_gas,
             "calldata_bytes": p["calldata_bytes"], "charged_gas": calldata_charged(exec_gas, p["calldata_bytes"])}
 
 
 def relayer_layer_work(cells_child, hash_name, profile, log_blowup, pow_bits, airs_child):
-    """Verifier work of a relayer-made non-ZK FRI proof of a `cells_child`-cell circuit."""
+    """Verifier work of a relayer-made non-ZK FRI proof of a `cells_child`-cell circuit. KoalaBear's
+    2-adicity caps the LDE height at 2^24, so a tall circuit is folded into more columns (the AIR
+    repeated side by side) until rows x blowup fits."""
     width = sum(AIRS[a]["width"] for a in airs_child)
     log_rows = math.ceil(math.log2(cells_child / width))
-    q = fri_model.fri_queries(profile + 1, log_blowup, pow_bits)
-    ops = sum(AIRS[a]["mul"] + AIRS[a]["mul_const"] + AIRS[a]["add"] for a in airs_child)
+    copies = 1
+    while log_rows + log_blowup > whir_model.TWO_ADICITY:
+        width *= 2
+        log_rows -= 1
+        copies *= 2
+    q = fri_model.fri_queries(profile + LAYER_MARGIN, log_blowup, pow_bits)
+    ops = copies * sum(AIRS[a]["mul"] + AIRS[a]["mul_const"] + AIRS[a]["add"] for a in airs_child)
     s = {"width": width, "log_rows": log_rows, "quotient_chunks": sum(AIRS[a]["chunks"] for a in airs_child),
          "constraint_ops": ops, "log_blowup": log_blowup, "queries": q, "hiding": False, "hash": hash_name,
          "log_final": 3, "max_log_arity": 3, "grinding_sites": 3}
     return verifier_work(s), log_rows
 
 
+# Union bound over at most four layers (L1, L2, compression, final): each layer at profile + 2 bits.
+LAYER_MARGIN = 2
 MAX_LDE_LOG2_ELEMS = 35  # relayer memory/time cap for one committed codeword (2^35 base elements = 128 GiB), streaming
 # PROJECTION: a GPU relayer with a streaming (recompute-on-open) prover; 2^40 elements = 4 TiB never resident.
 MAX_LDE_LOG2_ELEMS_GPU = 40
@@ -111,21 +122,26 @@ def best_final(cells, airs, profile, bound="low", max_lde=MAX_LDE_LOG2_ELEMS, ma
     and plain FRI (blowup 2-10, pow 20-30)."""
     best = None
     k = math.ceil(math.log2(cells))
-    for lir in range(3, max_lir + 1):
+    for lir in range(2, max_lir + 1):
         if k + lir > max_lde:
             continue
         for pw in (20, 24, 28, 30):
+            if not whir_model.feasible(k, lir, pw, profile):
+                continue
             r = final_layer_whir(cells, airs, profile, lir, pw, bound)
             if best is None or r["charged_gas"] < best["charged_gas"]:
                 best = r
     width = sum(AIRS[a]["width"] for a in airs)
     log_rows = math.ceil(math.log2(cells / width))
-    for lb in range(2, 11):
+    for lb in range(1, 11):
         if math.log2(cells) + lb > max_lde:
             continue
+        rows, copies = log_rows, 1
+        while rows + lb > whir_model.TWO_ADICITY:
+            rows, copies = rows - 1, copies * 2
         for pw in (20, 24, 28, 30):
-            r = final_layer_fri([(a, log_rows) for a in airs], profile, lb, pw, bound)
-            if r["charged_gas"] < best["charged_gas"]:
+            r = final_layer_fri([(a, rows) for a in airs], profile, lb, pw, bound, copies=copies)
+            if best is None or r["charged_gas"] < best["charged_gas"]:
                 best = r
     return best
 
@@ -134,15 +150,20 @@ def design_keccak_only(l1_blowup, l1_grind, profile, bound="low", child_blowup=4
     """L1 (browser, Keccak, HidingFriPcs) -> leaf L2 (Keccak AIR, Keccak trees, non-ZK) -> [nodes] -> Monad.
     The on-chain proof is the root: for B = 1 the leaf itself or a node over one child, for B >= 2 a node
     over two children. Each node re-proves its children's verifiers (Keccak Merkle paths + EF5)."""
-    lam = profile + 1
+    lam = profile + LAYER_MARGIN
     w1 = verifier_work(layer1(l1_blowup, l1_grind, lam))
     leaf_cells = circuit_cells(w1)["total"]
     airs = ["keccak-register-file", "ef5-chip"]
     leaf_final = best_final(leaf_cells, airs, profile, bound)
     # A node verifying two children, each a non-ZK FRI proof of the leaf circuit at the child parameters.
-    wc, _ = relayer_layer_work(leaf_cells, "keccak", profile, child_blowup, child_pow, airs)
-    node_cells = 2 * circuit_cells(wc)["total"]
-    node_final = best_final(node_cells, airs, profile, bound)
+    best = None
+    for cb in range(1, 7):
+        wc_, _ = relayer_layer_work(leaf_cells, "keccak", profile, cb, child_pow, airs)
+        nc = 2 * circuit_cells(wc_)["total"]
+        f = best_final(nc, airs, profile, bound)
+        if f and (best is None or f["charged_gas"] < best[0]["charged_gas"]):
+            best = (f, wc_, nc, cb)
+    node_final, wc, node_cells, child_blowup = best
     return {"design": "keccak-only", "profile": profile, "l1": {"blowup": l1_blowup, "grind": l1_grind,
             "queries": w1["queries"], "keccak_f": w1["perms_total"], "ef5_ops": w1["ef5_ops_total"],
             "log2_cells": math.log2(leaf_cells)},
@@ -154,22 +175,44 @@ def design_poseidon2_penultimate(l1_blowup, l1_grind, profile, bound="low", l2_b
     """L1 (browser, Keccak) -> L2 (Keccak AIR; Poseidon2 trees and transcript; non-ZK)
     -> L3 (Poseidon2 + EF5 AIR; Keccak trees and transcript) -> Monad.
     B >= 2: L2 proofs aggregate in a Poseidon2 tree; the on-chain L3 wraps the root (two children)."""
-    lam = profile + 1
+    lam = profile + LAYER_MARGIN
     w1 = verifier_work(layer1(l1_blowup, l1_grind, lam))
     l2_cells = circuit_cells(w1)["total"]
-    w2, _ = relayer_layer_work(l2_cells, "poseidon2", profile, l2_blowup, l2_pow, ["keccak-register-file", "ef5-chip"])
-    l3_cells_1 = circuit_cells(w2)["total"]
     airs = ["poseidon2-kb16", "ef5-chip"]
-    f1 = best_final(l3_cells_1, airs, profile, bound)
+    best1 = None
+    for lb2 in range(1, 9):
+        w2, _ = relayer_layer_work(l2_cells, "poseidon2", profile, lb2, l2_pow, ["keccak-register-file", "ef5-chip"])
+        c1 = circuit_cells(w2)["total"]
+        f = best_final(c1, airs, profile, bound)
+        if f and (best1 is None or f["charged_gas"] < best1[0]["charged_gas"]):
+            best1 = (f, w2, c1, lb2)
+    f1, w2, l3_cells_1, l2_blowup = best1
     # Root over two children: each child a Poseidon2-tree proof of a node circuit (2 x small verifier).
-    wn, _ = relayer_layer_work(2 * l3_cells_1, "poseidon2", profile, 8, l2_pow, airs)
-    root_cells = 2 * circuit_cells(wn)["total"]
-    f2 = best_final(root_cells, airs, profile, bound)
+    best2 = None
+    for lbn in range(2, 11):
+        wn, _ = relayer_layer_work(2 * l3_cells_1, "poseidon2", profile, lbn, l2_pow, airs)
+        rc = 2 * circuit_cells(wn)["total"]
+        f = best_final(rc, airs, profile, bound)
+        if f and (best2 is None or f["charged_gas"] < best2[0]["charged_gas"]):
+            best2 = (f, rc, lbn)
+    f2, root_cells, node_blowup = best2
+    # B = 1 with one compression layer: re-prove the L3 circuit (one L2 verifier) at a high rate with
+    # Poseidon2 trees, so the on-chain layer verifies a small proof instead of the L2 proof.
+    best3 = None
+    for lbc in range(2, 11):
+        wc, _ = relayer_layer_work(l3_cells_1, "poseidon2", profile, lbc, l2_pow, airs)
+        cc = circuit_cells(wc)["total"]
+        f = best_final(cc, airs, profile, bound)
+        if f and (best3 is None or f["charged_gas"] < best3[0]["charged_gas"]):
+            best3 = (f, cc, lbc)
+    f3, comp_cells, comp_blowup = best3
     return {"design": "poseidon2-penultimate", "profile": profile,
             "l1": {"blowup": l1_blowup, "grind": l1_grind, "queries": w1["queries"], "keccak_f": w1["perms_total"]},
+            "node_blowup": node_blowup,
             "l2": {"log2_cells": math.log2(l2_cells), "blowup": l2_blowup, "pow": l2_pow, "queries": w2["queries"],
                    "poseidon2_perms": w2["perms_total"], "ef5_ops": w2["ef5_ops_total"]},
-            "final_b1": f1, "log2_cells_b1": math.log2(l3_cells_1), "final_root": f2, "log2_cells_root": math.log2(root_cells)}
+            "final_b1": f1, "log2_cells_b1": math.log2(l3_cells_1), "final_root": f2, "log2_cells_root": math.log2(root_cells),
+            "final_b1_compressed": f3, "log2_cells_b1_compressed": math.log2(comp_cells), "compress_blowup": comp_blowup}
 
 
 def design_keccak_compress(l1_blowup, l1_grind, profile, bound="low", max_lde=MAX_LDE_LOG2_ELEMS, layers=4,
@@ -177,7 +220,7 @@ def design_keccak_compress(l1_blowup, l1_grind, profile, bound="low", max_lde=MA
     """Keccak-only with compression layers: each relayer layer re-proves the previous layer's verifier at the
     highest rate the codeword cap allows (pow 30), until the circuit stops shrinking; then the cheapest final
     layer. `free_constraints` drops on-chain constraint evaluation (a lower bound for any Keccak AIR)."""
-    lam = profile + 1
+    lam = profile + LAYER_MARGIN
     airs = ["keccak-register-file", "ef5-chip"]
     cells = circuit_cells(verifier_work(layer1(l1_blowup, l1_grind, lam)))["total"]
     trail = [math.log2(cells)]
@@ -231,6 +274,7 @@ if __name__ == "__main__":
         print(f"   keccak-only  leaf: {fmt(k['leaf_final'])} | node 2^{k['node_log2_cells']:.1f}: {fmt(k['node_final'])}")
         print(f"   poseidon2    B=1 2^{p['log2_cells_b1']:.1f}: {fmt(p['final_b1'])} | root 2^{p['log2_cells_root']:.1f}: {fmt(p['final_root'])}"
               f"  (L2 P2 perms {p['l2']['poseidon2_perms']:.0f})")
+        print(f"   poseidon2    B=1 compressed 2^{p['log2_cells_b1_compressed']:.1f} (b{p['compress_blowup']}): {fmt(p['final_b1_compressed'])}")
     comp = []
     for profile in (100, 128):
         for max_lde in (MAX_LDE_LOG2_ELEMS, MAX_LDE_LOG2_ELEMS_GPU):

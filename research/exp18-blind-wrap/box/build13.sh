@@ -1,0 +1,2 @@
+#!/bin/bash
+docker run --rm --name exp18-blind-wrap-build13 --cpus 4 --memory 24g -v /data/exp18-blind-wrap:/work -e CARGO_HOME=/work/cargo docker.io/library/rust:1.96.0-bookworm taskset -c 0-7 bash -c "cd /work/exp13/research/exp13-keccak-air/prover && cargo build --release 2>&1 | grep -E \"^(error|warning: unused)|-->|Finished\" | head -40" > /data/exp18-blind-wrap/logs/build13.log 2>&1; echo EXIT $? >> /data/exp18-blind-wrap/logs/build13.log
