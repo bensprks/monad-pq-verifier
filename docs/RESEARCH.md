@@ -1,6 +1,6 @@
 # Architecture Research & Design Rationale
 
-This document summarizes the benchmarking and audit experiments used to select the verifier architecture for Monad: experiments 01–11 (archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive)), experiment 12 (LeanZK, §6, archived at [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)), experiment 13 (§7, [`research-archive-exp13`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp13/research/exp13-keccak-air)), experiment 14 (§8, [`research-archive-exp14`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp14/research/gkr-keccak)), and experiment 15 (§9, [`research-archive-exp15`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp15/research/exp15-browser-ram)).
+This document summarizes the benchmarking and audit experiments used to select the verifier architecture for Monad: experiments 01–11 (archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive)), experiment 12 (LeanZK, §6, archived at [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)), experiment 13 (§7, [`research-archive-exp13`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp13/research/exp13-keccak-air)), experiment 14 (§8, [`research-archive-exp14`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp14/research/gkr-keccak)), experiment 15 (§9, [`research-archive-exp15`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp15/research/exp15-browser-ram)), and experiment 16 (§10, branch [`research/exp16-lattice-pcs`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp16-lattice-pcs/research/exp16-lattice-pcs)).
 
 ---
 
@@ -369,3 +369,149 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+## 10. Experiment 16: Lattice-Based Polynomial Commitments
+
+Twenty Keccak-f permutations measure 132–175 KB and 8.9–11.9M gas on `HidingFriPcs` (§8.3). Could a lattice PCS (Module-SIS binding, Module-LWE hiding) do better? The bar was 55–65 KB and 3.5–4.5M Monad gas for one proof, covering PCS, Keccak PIOP and calldata, at 100 and 128 post-quantum bits. It also required complete, proven zero knowledge, a desktop browser prover within 10 s, and only Keccak-256 and standard lattice assumptions. This was an audit first, with a kill gate before any prover work.
+
+**Kill gate #1** fails if `21,000 + 10·tokens + execution` exceeds 5M gas, or if the proof, ZK included, exceeds 75 KB. Here `10·tokens` is the EIP-7623 calldata floor.
+
+- **Measured:** execution gas of lattice-verifier kernels, run as real transactions on `anvil --network monad`.
+- **Reported:** proof sizes and parameters from the papers, and from Akita's official schedule catalog.
+- **Estimated:** the combination, in `model/model.py`.
+
+Code, kernels and raw data are on branch [`research/exp16-lattice-pcs`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp16-lattice-pcs/research/exp16-lattice-pcs). No third-party code was built or run.
+
+**Verdict: gate #1 kills all five schemes (Akita, Hachi, Greyhound, Jindo, Serval).** No prover was built, the browser step was skipped, and no `IPcsVerifier` draft was written.
+
+- **Execution: regenerating the public matrices.**
+  - A lattice verifier checks linear relations against uniformly random public matrices, and on the EVM it must rebuild them from a seed. The matrices cannot be stored: 2^16 coefficients of 4 bytes is already 256 KB, twice the 128 KiB code limit.
+  - Measured: expanding them with Keccak-256 and scanning them costs 101–110 gas per coefficient. That is a hand-unrolled Yul scan for Akita's two profiles.
+  - The first fold Akita's verifier scans directly covers at least 65,536 coefficients (fp32, for a statement smaller than ours) or 262,144 (fp128, at our size). With the PIOP and the calldata floor, that gives 12.6M and 29.6M gas against the 5M gate.
+  - Hachi and Greyhound need 0.2–4M coefficients plus a LaBRADOR verifier. Their gas is estimated from the papers' parameter rules, not measured.
+- **Bytes.** Akita's current catalog puts its PCS alone at 67.9 KB (fp32, two 2^20 polynomials, still fewer elements than ours) and 73.9 KB (fp128, 2^22), without ZK. The Keccak PIOP adds at least 8.6 KB (estimate 15.5 KB). Jindo starts at 315 KB and Serval at 259 KB.
+- **Zero knowledge.** Of the schemes with small proofs, Akita and Hachi are binding-only and Greyhound's ZK is a sketch; Serval is binding-only too. Jindo, the only one with proven hiding, hides computationally (M-LWE), where §1 requires statistical ZK.
+- **Fiat–Shamir.** None has a QROM analysis, so none has a figure comparable to §5's ~50/~64 bits. Akita, the most complete, proves knowledge soundness in the classical ROM and names QROM as its main gap.
+
+One configuration comes in under 5M: Akita fp32 at the opcode floor, 4.78M. That figure assumes:
+
+- a smaller statement than ours;
+- the paper's 128-bit sizes;
+- no zero knowledge;
+- opcode prices with no loop or stack overhead, about a quarter (22%) of the measured scan.
+
+### 10.1 What exists (sources)
+
+| Scheme | Paper | Code (pinned commit) | Official? | Notes |
+|---|---|---|---|---|
+| Akita | ePrint [2026/1983](https://eprint.iacr.org/2026/1983) | [`LayerZero-Labs/akita`](https://github.com/LayerZero-Labs/akita) `8512fec` (2026-12-08), MIT or Apache-2.0, Rust | Yes (maintainers are the paper's authors) | Multilinear, transparent, batched openings, a schedule planner. **Not ZK:** the README says it "does not provide zero knowledge", and hiding-randomness columns are only now being added. The README also says it is not yet a formally audited production release. Its schedule catalog (`artifacts/schedule-catalog.tsv`) gives proof bytes, setup size and the padded setup-scan length of the first directly scanned fold for every supported shape. Jolt integrates it (`a16z/jolt` `fed4f30`, `crates/jolt-akita`), but not together with Jolt's `zk` feature. |
+| Hachi | ePrint [2026/156](https://eprint.iacr.org/2026/156) | [`georgeorourke/hachi-pcs`](https://github.com/georgeorourke/hachi-pcs) `6d90cac` (2026-04-13), no license, Rust | Very likely (a co-author's account; not linked from the paper) | Commit, prove and verify, without the Greyhound/LaBRADOR tail the paper's proof size assumes. `a16z/hachi` is Akita's predecessor, not the Hachi authors' code. |
+| Greyhound | ePrint [2024/1293](https://eprint.iacr.org/2024/1293) | [`lattice-dogs/labrador`](https://github.com/lattice-dogs/labrador) `8b6626b` (2024-09-04), Apache-2.0, C | Yes | AVX-512 only; ring degree 64, `q = 2^32 − 99`; not ZK; benchmarked at N = 2^26. |
+| Jindo | ePrint [2026/044](https://eprint.iacr.org/2026/044) | [`SNUCP/jindo`](https://github.com/SNUCP/jindo) `68ae757` (2026-06-02), no license, Go | Yes | Batching and evaluation hiding. Lattice parameters come from a root-Hermite rule of thumb (δ = 1.005), not an estimator. Predecessor CELPC: [`SNUCP/celpc`](https://github.com/SNUCP/celpc) `5485c86`, Apache-2.0, has a ZK mode. |
+| Serval | ePrint [2025/1903](https://eprint.iacr.org/2025/1903) | None found | — | — |
+| lattice-estimator | — | [`malb/lattice-estimator`](https://github.com/malb/lattice-estimator) `67e4e7d` (2026-11-27), LGPLv3+ | Reference tool | Default cost model MATZOV (classical). Core-SVP `ADPS16` takes 0.292β classical and 0.265β quantum. |
+| ZK sumcheck | ePrint [2026/391](https://eprint.iacr.org/2026/391) | Plonky3 `0d80373`, `sumcheck/src/zk` | — | Construction 6.3, for the PIOP side. Plonky3's own `security.rs` says the full hiding reduction is still unavailable. The paper's body could not be fetched, so overheads come from Plonky3's implementation. |
+
+All five papers were read in full. Every repository was read through GitHub at the pinned commit.
+
+### 10.2 Triage (step 1)
+
+| Scheme | Field and ring | Reported proof size (smallest or nearest N) | What the verifier must regenerate | ZK | Lattice security estimate | Fiat–Shamir |
+|---|---|---|---|---|---|---|
+| Akita | fp32: `q = 2^32 − 99`, opening field `F_{q^4}`. fp128: `q = 2^128 − 2^32 + 22537`. Ring degree 64–2048. | Paper, 128-bit SIS target: 57.7 KB (fp32, N = 2^22, Table 5), 61.7 KB (fp128, N = 2^20, Table 16). Catalog at `8512fec`, sized for 169-bit quantum core-SVP: 65.7 KB (fp32, one 2^20 polynomial), 67.9 KB (two), 73.9 KB (fp128, 2^22). | First directly scanned fold: a setup prefix padded to 2^17–2^18 (fp32) or 2^19 (fp128) coefficients, plus later folds and compression maps. The setup is derived with SHAKE256 (`Shake256PagedV1`), which the `KECCAK256` opcode cannot compute. Setup offloading starts at 2^24 coefficients (paper p. 117). | None (future work, p. 121) | Module-SIS only. Paper: 128-bit quantum core-SVP, own Rust port of the estimator, LGSA (pp. 148–152). Repository: 169-bit quantum core-SVP (ADPS16, 0.265β), policy `Quantum169BitADPS16`. | Classical ROM (transcript-tree extraction); QROM named the main gap (pp. 121, 158) |
+| Hachi | `q = 2^32 − 99` in code, `F_{q^4}`, ring degree 1024 | 55.1 KB, an estimate at N = 2^30 (p. 28). Nothing below 2^26. | A, B and D matrices: about 2·10^5 (N = 2^16) to 8·10^5 (N = 2^20) coefficients (our reading of the paper's parameter rules), then a full Greyhound/LaBRADOR verifier | None | M-SIS (ℓ∞). Paper: λ = 128 via the lattice estimator, version not stated. Code: 120-bit classical, MATZOV. | ROM |
+| Greyhound | `q ≈ 2^32`, ring degree 64, univariate | 46 KB at N = 2^26, without ZK (smallest reported) | A, B and D: about 10^6 (2^16) to 4·10^6 (2^20) coefficients, then a LaBRADOR verifier linear in that statement | Sketched: M-LWE commitment hiding and an HVZK outline (+0.75 KB); the LaBRADOR side is not costed | M-SIS; no estimator or cost model stated | Not analysed |
+| Jindo | About 256-bit prime field, multilinear | 315 KB (N = 2^14) to 1,207 KB (2^20), with hiding | — | Computational commitment hiding (M-LWE). HVZK evaluation via Lyubashevsky rejection sampling, about 100-bit statistical as implemented (rounded Gaussians, p. 12). | δ = 1.005 rule of thumb: about 83 bits classical and 76 quantum core-SVP by our conversion | Not analysed |
+| Serval | `q` of 88–128 bits, ring degree 64 | 259 KB (L = 2^10) to 436 KB (2^20) and 1.97 MB (2^22), estimates (Table 4) | — | None | No estimator. Our reading raised unconfirmed questions about its concrete parameters, which do not affect the verdict. | ROM |
+
+**Security basis.** A lattice PCS would change §5's model.
+
+- Today soundness rests on hash and code arguments.
+- A lattice PCS adds Module-SIS for binding, and Module-LWE wherever hiding is computational.
+- Their concrete hardness is an estimate tied to a tool, a version and a cost model, not a proof. The five schemes use five different methods (column above).
+- §5 would need a row for each assumption, labelled estimated. A deployment should pin the estimator commit and the BKZ cost model.
+
+**Statistical against computational hiding.**
+
+- Every hiding construction found hides the Ajtai commitment under M-LWE, which is computational: Jindo, Greyhound's sketch, and the hiding columns now landing in Akita.
+- Statistical hiding is possible in principle, in the leftover-hash regime. It needs about `(n·d·log2 q + 2λ) / log2(2β + 1)` short random coefficients per commitment, and larger opening norms, which raise the SIS rank or modulus.
+- No paper analyses or prices it. So even a ZK variant of these schemes would not meet §1's statistical-ZK criterion without new parameters.
+
+**Setup from a seed.** All five are transparent: their matrices are uniformly random from a seed. Their derivations, though, are SHAKE256 (Akita), AES (Greyhound's code) or a seeded PRNG (Hachi). An EVM verifier needs a new Keccak-256 counter-mode derivation. That is a protocol change for every scheme, and its parameters must be reviewed again.
+
+**The cheapest Keccak PIOP**, and why §8's GKR cost does not come back.
+
+- The design is an AIR zerocheck over experiment 13's lookup-free `register-file` layout: 441 columns × 2^13 rows, 770 constraints of degree 4, with 512 spare rows for random padding.
+- The verifier runs:
+  - one zerocheck sumcheck (13 rounds, degree 5);
+  - one batching sumcheck down to a single opening claim (22 rounds, degree 2);
+  - one evaluation of the constraints at one point: 3,544 multiplications, 2,139 by constants, 7,661 additions.
+- It receives 441 column values for the current row, and up to 441 more for the next row.
+- No wiring is evaluated, so §8's 27–48M gas of GKR wiring does not return.
+- Estimated cost:
+  - Over a 128-bit prime field: 8.6–15.5 KB and 0.16–0.33M gas.
+  - Over `F_{q^4}` with a 32-bit `q`: 0.62–3.38M gas. A multiply there costs 444 gas against 18.6 for `MULMOD` (both measured), so the field choice alone decides whether the PIOP fits.
+- ZK for the PIOP: masked sumcheck rounds (2026/391, Construction 6.3) plus random trace padding, estimated at +1.2 KB.
+
+### 10.3 Kernels (step 2, measured)
+
+Execution gas only (calldata excluded), from real transactions on `anvil --network monad` 1.9.0. Per-operation gas is the slope between two loop counts with calldata of equal length.
+
+| Kernel | Gas |
+|---|---:|
+| 128-bit prime field multiply or add (`MULMOD`/`ADDMOD`), straight-line / in a loop | 18.6 / 82 |
+| `F_{q^4}` (`q < 2^32`, 4 × 64-bit SWAR lanes): multiply / add / multiply by base | 444 / 100 / 186 |
+| `KoalaBear⁵` multiply, for comparison (§8) | 725 |
+| Goldilocks quadratic / cubic extension multiply | 184 / 306 |
+| Sumcheck round of degree `d`, Keccak-256 transcript, 128-bit prime | 770 (d = 2) to 2,567 (d = 8), ≈ 470 + 300·d |
+| Same, over `F_{q^4}` | 2,990 (d = 2) to 10,721 (d = 8), ≈ 430 + 1,290·d |
+| Exact ℓ2 norm, 16-bit coefficients, unrolled | 36.6 per coefficient |
+| SWAR digit range check | 93 per 32-byte word, so 1.5–5.8 per coefficient for 4–16-bit digits |
+| Radix-2 NTT over Goldilocks | 191–201 per butterfly: 38.6k gas at length 64, 977k at 1,024 |
+| Seed expansion by rejection sampling, generic loop | 145–162 per coefficient |
+| **Akita-style setup scan** (Keccak-256 expansion, SWAR rejection test, multiply-accumulate, per-ring weight): fp32 / fp128 | **104–110 / 101–102 per coefficient** |
+
+### 10.4 Kill gate #1 (estimate)
+
+Monad charges `21,000 + max(4·tokens + execution, 10·tokens)` at `gas_limit`, with random proof bytes at about 3.99 tokens per byte. The gate adds floor and execution, as written. 1 KB = 1,024 bytes. Three tiers:
+
+- **Opcode floor.** Lower-bound counts, priced at bare opcode costs. It uses the smallest published proof sizes, 441 opened values and no ZK bytes.
+- **Lower-bound counts, measured kernels.** The same counts, priced with §10.3.
+- **Estimate.**
+  - Catalog sizes, 882 opened values and the PIOP's ZK bytes.
+  - Measured kernels, with a 1.5–2× overhead margin.
+  - It still leaves out Akita's later folds, compression maps and terminal checks, the LaBRADOR verifiers, and every PCS-side ZK cost.
+
+| Scheme | ZK | Opcode floor: KB, gate value | Lower-bound counts, measured kernels: gate value (charge) | Estimate: KB, gate value ×1 / ×2 | Gate #1 |
+|---|---|---:|---:|---:|---|
+| Akita fp32 | None | 65.0 KB, 4.78M | 12.6M (11.0M) | 84.6 KB, 34.6M / 65.8M | **Kill:** gas; bytes too at estimate |
+| Akita fp128 | None | 68.9 KB, 14.1M | 29.6M (27.9M) | 90.6 KB, 57.1M / 110.6M | **Kill:** gas; bytes too at estimate |
+| Hachi | None | 62.4 KB, 7.64M | 26.2M (24.6M) | 70.5 KB, 88.1M / 173.2M | **Kill:** gas |
+| Greyhound | Sketch | 54.6 KB, 26.4M | 113.5M (112.2M) | 63.5 KB, 428M / 854M | **Kill:** gas |
+| Jindo | Computational | 323.6 KB, 13.4M | 13.6M (13.2M) | 1,224 KB, 50.3M / 50.7M | **Kill:** bytes and gas |
+| Serval | None | 267.8 KB, 11.1M | 11.3M (11.0M) | 2,034 KB, 83.4M / 83.7M | **Kill:** bytes and gas |
+
+Jindo and Serval are killed by the calldata floor alone, and their charge is the floor (`max()` takes `10·tokens`). For the other four, execution decides and the standard calldata term binds. Even for Akita fp32, lower-bound counts with measured kernels charge 11.0M. That is 2.4–3.1× the 3.5–4.5M bar, and above LeanZK's measured 5.87–7.72M (§8.3).
+
+**Steps 3 and 4.**
+
+- The browser prover (step 3) was not built. By the kill rule, gate #1 stops the experiment before any prover work.
+- The `IPcsVerifier` prototype was not written, since it required all gates to pass.
+
+### 10.5 Against the selection criteria (§1)
+
+| Criterion | Akita (best case) | Hachi / Greyhound | Jindo | Serval |
+|---|---|---|---|---|
+| Transparent, post-quantum | Yes (lattice) | Yes | Yes | Yes |
+| Proven soundness | Knowledge soundness proven in the classical ROM; M-SIS hardness estimated | ROM; M-SIS estimated with weaker or unstated methods | No Fiat–Shamir analysis; δ rule of thumb | ROM; parameters unverified |
+| Full statistical ZK | **No:** none | **No:** none / sketch | **No:** computational | **No:** none |
+| Keccak-256 only | Needs a new Keccak-256 matrix derivation (SHAKE256 today) | Needs one (seeded PRNG / AES) | Needs one | Needs one |
+| Browser ≤10 s | Not measured (gate #1 failed first) | Not measured | Not measured | Not measured |
+| Monad gas, incl. calldata | ≥ 11.0M charged with measured kernels (fp32) | ≥ 24.6M | ≥ 13.2M (floor) | ≥ 11.0M (floor) |
+
+**What would reopen this.**
+
+- **Gas.** Lattice verification costs milliseconds on a CPU but about 100 gas per public-matrix coefficient on the EVM. A verifier whose setup work is far smaller than 2^16 coefficients at N ≈ 2^22 would change the verdict. Examples: Akita's setup offloading at small sizes, or a precompile for matrix expansion and ring arithmetic.
+- **Bytes.** Akita's PCS (≥ 57.7 KB in the paper, 65.7–73.9 KB in today's catalog) plus the PIOP (≥ 8.6 KB) already leaves 0–9 KB under the 75 KB gate for all of the PCS's zero knowledge.
+- **Zero knowledge and Fiat–Shamir.** Statistical hiding and a QROM Fiat–Shamir analysis are open for every scheme.
+- **Aggregation.** If many users' statements share one lattice proof, its cost is spread across them. That was not estimated here.
