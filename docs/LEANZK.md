@@ -9,10 +9,10 @@ Keccak AIRs). Experiment 12, below, has the measurements.
 
 > **Status:** LeanZK is a **documented research candidate—not merged into `src/`**. This
 > repository maintains one canonical, general, proven PCS verifier on `main` (`HidingFriVerifier`
-> for Plonky3's `HidingFriPcs`, `21.9 KB`). Full statistical zero knowledge for LeanZK is **not
-> yet established** pending a formal joint-distribution HVZK simulator proof and external
-> cryptographic review, and the STARK-side changes (random rows, masked quotient chunks, the
-> extra vanishing factor) belong to the application's prover and constraint verifier. Experiment
+> for Plonky3's `HidingFriPcs`, `21.9 KB`). A draft statistical zero-knowledge proof for LeanZK,
+> [LEANZK_HVZK.md](LEANZK_HVZK.md), has **not been externally reviewed**; until it is, LeanZK must
+> not be used for production privacy. The STARK-side changes (random rows, masked quotient chunks,
+> the extra vanishing factor) belong to the application's prover and constraint verifier. Experiment
 > 12's prototype verifier, proxy-AIR prover, sweeps, and raw data are archived at git tag
 > [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12).
 
@@ -46,17 +46,19 @@ proof, so an extra tree or a doubled domain is expensive.
 | Trees opened per query (degree 3, with lookup) | 4 | 3 |
 
 **Random trace rows.** The last `r_T = 2·(Q + 2·ext)` rows of the trace are uniformly random
-(`Q` = FRI queries). Constraints are enforced on every other row: the prover divides the
-folded constraint polynomial by `Z_H / Z_S`, where `S` is the random rows and the one before
-them, and the verifier multiplies the claimed quotient by `Z_S(ζ)⁻¹`. Every committed
-polynomial still has degree < n, so FRI's degree bound is exact and Plonky3's proven report
-applies as is.
+(`Q` = FRI queries; the draft proof needs `r_T ≥ 2·(Q + ext)`, §3). Constraints are enforced on
+every other row: the prover divides the folded constraint polynomial by `Z_H / Z_S`, where `S` is
+the random rows and the one before them, and the verifier multiplies the claimed quotient by
+`Z_S(ζ)⁻¹`. Every committed polynomial still has degree < n, so FRI's degree bound is exact and
+Plonky3's proven report applies as is.
 
 **Quotient split by powers of X.** `q = C·Z_S / Z_H` has degree < `(d−1)n + r_T + 2 − d`. It
-is split as `q = Σ_j X^{jM} q_j` with `M = n − r_q`, `r_q = 2·(Q + ext)`, into `c = d` chunks
-(for `n ≥ 2^13`). Chunk `j` is committed as `q_j' = q_j − s_j + X^M s_{j+1}` with uniformly
-random `s_j` of degree < `r_q` and `s_0 = s_c = 0`. The masks telescope away in
-`Σ_j ζ^{jM} q_j'(ζ) = q(ζ)`, and every committed chunk has degree < n (ePrint 2024/1037 §4.2).
+is split as `q = Σ_j X^{jM} q_j` with `M = n − r_q`, `r_q = 2·(Q + ext)` (the proof needs
+`Q + ext`), into `c = d` chunks (for `n ≥ 2^13`). Chunk `j` is committed as
+`q_j' = q_j − s_j + X^M s_{j+1}` with uniformly random `s_j` of degree < `r_q` and
+`s_0 = s_c = 0`. The masks telescope away in `Σ_j ζ^{jM} q_j'(ζ) = q(ζ)`, and every committed chunk
+has degree < n. This is the canonical-decomposition randomization of ePrint 2024/1037 §4.1;
+`HidingFriPcs` uses the Lagrange decomposition of §4.2.
 
 **One FRI mask.** A uniformly random `R` of degree < n is committed in the quotient tree and
 opened at `ζ`, so the batched FRI polynomial carries `(R − R(ζ))/(X − ζ)`.
@@ -73,57 +75,58 @@ unconstrained trailing row. A workload has `n − r_T − 1` usable rows.
 **Verifier cost.** The constraint verifier evaluates `Z_S(ζ)`: `r_T + 1` extension-field
 multiplications, about 50k gas. The PCS verifier is unchanged apart from the layout flags.
 
-## 3. Zero-knowledge design notes (not yet formally proved)
+## 3. Zero knowledge (draft proof, not externally reviewed)
 
-This section summarizes the masking construction and minimum parameter conditions. **Full
-statistical zero knowledge is not yet established:** counting mask coefficients alone does not
-prove that FRI openings and the final polynomial are jointly hiding after conditioning on all
-other revealed values. A complete HVZK simulator proof over the joint transcript distribution
-and an external cryptographic review are required before using LeanZK for production privacy.
+[LEANZK_HVZK.md](LEANZK_HVZK.md) is a draft proof that the LeanZK polynomial layout (with truly
+uniform, independent masks and salts and a single random oracle instantiated by padded Keccak-256)
+is statistically zero knowledge in the programmable random-oracle model. It has **not been
+externally reviewed**, so LeanZK must not be used for production privacy yet. (The archived
+Experiment 12 prototype draws masks from a 256-bit `StdRng` seed—making it computational w.r.t. the
+PRG rather than statistical—and uses overwrite-mode `PaddingFreeSponge` for leaves/compression;
+see LEANZK_HVZK.md §11.1, §11.4.) The simulator samples every opened value and programs the random
+oracle only at opened input Merkle leaves; challenges and proof-of-work witnesses are computed
+honestly. Against `q_A` oracle queries the advantage is at most
+`2·p^-4 + (q_A + E[q_P] + N_in)·N_in·p^-5 + 4·(q_A + E[q_P])·2^-225`, where `N_in` is the number of
+input-tree leaves and `E[q_P]` the expected non-input-leaf queries made producing the proof: about
+`2^-67` at `q_A = 2^64` for Experiment 12's picks, dominated by the 155-bit salts as for
+`HidingFriPcs`. The conditions, with `ext = 5`:
 
-- **Trace and lookup columns.** With the last `r` rows uniformly random, each column polynomial
-  is `T = T_w + (Z_H / Z_R)·P`, with `P` uniform of degree < `r`. What the verifier observes:
-  1. `T(ζ)` and `T(gζ)`: `2·ext` base-field linear functionals of `P` (10 for `KoalaBear⁵`).
-  2. `T(x_k)` at the `Q` FRI query points `x_1, …, x_Q ∈ D_LDE`: `Q` base-field evaluations.
-  3. **Query-point quotient leak (`T(g·x_k)`):** because the telescoping quotient masks cancel at
-     *every* point—not just at `ζ`—the verifier can compute
-     `Σ_j x_k^{jM} q_j'(x_k) = q(x_k) = C(T(x_k), T(g·x_k))·Z_S(x_k) / Z_H(x_k)` from the opened
-     quotient row at `x_k`. For a 2-row AIR (reading `X` and `gX`), this exposes up to `Q`
-     additional evaluations `T(g·x_k)` on top of `T(x_k)`.
+- **Trace and lookup columns.** With the last `r_T` rows uniform, each column is
+  `T = T_w + (Z_H / Z_R)·P` with `P` uniform of degree < `r_T`. The verifier sees `T` at the 5
+  conjugates of `ζ` and of `gζ` (opening a base-field column at `ζ ∈ F_{p^5}` fixes it at every
+  conjugate), at the `Q` query points, and, through the quotient row at `x_k` where the telescoping
+  masks cancel, at `g·x_k`. That is at most `2Q + 2·ext` points (`gζ` is never a conjugate of
+  `ζ`, because `5 ∤ p − 1`), so the values are jointly uniform when **`r_T ≥ 2·(Q + ext)`**. An
+  AIR reading `k` rows (opened at those `k` rotations including `ζ`) needs `k·(Q + ext)` and
+  `r_T + k − 1 < n`. The configured `r_T = 2·(Q + 2·ext)` is Plonky3's `check_hiding_budget` rule,
+  which counts `gζ` as a second opening point on top of the factor 2 that already covers it. It
+  leaves `2·ext` rows of slack, which we keep.
+- **Quotient chunks.** Each chunk is committed as `ext` base-field columns, and each column is
+  opened at `ζ`, which reveals the chunk at all 5 conjugates of `ζ`. With the `Q` query rows that
+  is `Q + ext` points per mask, so **`r_q ≥ Q + ext`** (configured `2·(Q + ext)`). At every point
+  the chunks satisfy only `Σ_j x^{jM} q_j'(x) = q(x)`.
+- **FRI mask `R`.** `R` is `ext` uniform base-field columns of degree < `n`, adjacent in the
+  quotient matrix and opened only at `ζ`. FRI batches them as `α^K·Σ_e α^e R_e`. When `α ∉ F_p`
+  (failure probability `p^-4 ≈ 2^-124`; this relies on `ext` being prime), that sum is a uniform
+  polynomial of degree < `n`, and the batched FRI polynomial is uniform on an affine space fixed by
+  the simulated openings. FRI's commitments, siblings and final polynomial are then simulated
+  honestly, so no condition on `L`, fold arity or `Q` is needed beyond `n > ext`. All committed
+  matrices must have height `n`.
+- **Bad events.** Only `ζ ∈ F_p` or `α ∈ F_p` (each `p^-4`), plus negligible 256-bit challenger
+  collisions (`≤ 4·(q_A + E[q_P])·2^-225`) without domain separation.
+- **Merkle trees.** One 155-bit salt per leaf of each input tree. The proof holds even with
+  unsalted FRI commit-phase trees because FRI runs honestly on `B̃` without programming commit-phase
+  leaves (flagged for external review confirmation). In the quantum random-oracle model the
+  salt-only bound becomes vacuous near `2^66` queries, as it does for `HidingFriPcs`
+  (LEANZK_HVZK.md §11.3).
+- **Prover.** Fresh uniform masks, salts and `R` for every proof (computational w.r.t. the PRG if
+  expanded from a fixed-size seed); random rows of every column, real LogUp columns included,
+  uniform and independent of all other rows; no lookup terminals or other witness-dependent values
+  released outside the proof.
 
-  Counting all three gives **`2Q + 2·ext`** base-field evaluations of `P` for a 2-row AIR (and
-  `k·Q + 2·ext` if any AIR or lookup constraint reads `k` distinct row rotations). By the Chinese
-  remainder theorem these evaluations are jointly uniform whenever `r_T ≥ 2Q + 2·ext` (unless `ζ`
-  falls in `F_p` or `gζ` is a conjugate of `ζ`, probability negligible in `|F^5| ≈ 2^155`).
-  - Therefore `r_T = 2·(Q + 2·ext) = 2Q + 4·ext` is **required** for 2-row AIRs—not merely a 2×
-    safety margin—and **must not be reduced to `Q + 2·ext`**.
-  - Any AIR or lookup reading `k > 2` rows must raise `r_T` to at least `k·Q + 2·ext` (plus any
-    desired safety margin).
-- **Quotient chunks.** Each chunk `q_j'` is committed as `ext = 5` base-field columns, and each
-  telescoping mask `s_j` consists of `ext = 5` independent base-field polynomials `s_{j,e}` of
-  degree `< r_q`. Because `TwoAdicFriPcs` opens each base-field column individually at `ζ ∈ F_{p^5}`
-  (revealing `ext` base-field equations per `s_{j,e}`) and at `Q` query points `x_k ∈ F_p`
-  (revealing `Q` base-field equations per `s_{j,e}`), hiding requires **`r_q ≥ Q + ext`** (not
-  `Q + 1`). Keeping Plonky3's 2× budget `r_q = 2·(Q + ext)` stays safely above `Q + ext`;
-  lowering `r_q` below `Q + ext` breaks hiding. At `ζ` and each `x_k`, the chunks remain subject
-  to the single linear identity `Σ_j x^{jM} q_j'(x) = q(x)` (already accounted for above).
-- **FRI mask `R`.** `R` is committed as `ext = 5` base-field columns `R_0, …, R_4` of degree < `n`
-  in the quotient matrix and combined in the FRI batch as `R_eff(X) = Σ_{e=0}^4 α^e R_e(X)`.
-  - Because `ext = 5` is prime, `{1, α, α^2, α^3, α^4}` is an `F_p`-basis of `F_{p^5}` whenever
-    `α ∉ F_p` (fails with probability `p^{-4} ≈ 2^{-124}`). *(This relies on prime extension
-    degree; composite extensions like `d = 4` have a quadratic subfield where the failure
-    probability is `2^{-62}`.)*
-  - Opening `R_0(ζ), …, R_4(ζ) ∈ F_{p^5}` reveals `R_eff` at all 5 Frobenius conjugates of `ζ`
-    (`5` `F_{p^5}` equations), and opening the quotient tree at the `Q` query points reveals `Q`
-    direct evaluations `R_eff(x_k)`. Together with `L` final-polynomial coefficients and
-    `Q·Σ_r (a_r − 1)` FRI siblings, the conservative degree-of-freedom condition is:
-    `5 + Q + L + Q·Σ_r (a_r − 1) ≤ n`.
-    At `n = 2^13..2^15` with `L ≤ 512` and `Q ≤ 35`, the left-hand side is `< 1,000 ≪ n`, but the
-    STARK configuration must explicitly assert this bound for smaller traces or large `L`.
-    *(As noted above, this count is a necessary condition, not a complete joint-distribution ZK
-    proof.)*
-- **Merkle trees.** Every leaf is salted with 155 bits (`5 × 31`-bit elements), as in
-  `HidingFriPcs`.
+LEANZK_HVZK.md §8 lists what changed from the earlier version of this section, which treated
+`2·(Q + 2·ext)` as the minimum for `r_T`, gave `k·Q + 2·ext` for `k` rows, counted `gζ` being a
+conjugate of `ζ` as a bad event, and required `5 + Q + L + Q·Σ_r (a_r − 1) ≤ n`.
 
 ## 4. Modeled soundness accounting
 
