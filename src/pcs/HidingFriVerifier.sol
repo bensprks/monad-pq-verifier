@@ -35,7 +35,13 @@ contract HidingFriVerifier is IPcsVerifier {
     uint256 private constant NEG_G3_CUBE = 0x67b1c9b1; // -(g_3^3) mod P
     uint256 private constant NEG_G3 = 0x16cd01b7; // -g_3 mod P
 
+    enum Layout {
+        HidingFriPcs,
+        LeanZk
+    }
+
     // Pinned immutable PCS parameters (zero SLOADs during verification).
+    Layout public immutable layout;
     uint256 public immutable randomCodewords;
     bool public immutable traceDoubling;
     uint256 public immutable logTraceHeight;
@@ -63,11 +69,9 @@ contract HidingFriVerifier is IPcsVerifier {
     bytes private _friSeed;
 
     struct Config {
-        /// Random codewords appended to every committed matrix: 5 (the `EF5` dimension) for
-        /// `HidingFriPcs`, 0 for `TwoAdicFriPcs` over salted trees.
-        uint256 randomCodewords;
-        /// Whether the committed domain is twice the trace height (`HidingFriPcs`).
-        bool traceDoubling;
+        /// Pinned PCS layout: `HidingFriPcs` (`5` random codewords, doubled trace domain) or
+        /// `LeanZk` (`TwoAdicFriPcs` over salted trees: `0` random codewords, no doubling).
+        Layout layout;
         uint256 logTraceHeight;
         uint256 logBlowup;
         uint256 logFinalPolyLen;
@@ -89,11 +93,11 @@ contract HidingFriVerifier is IPcsVerifier {
             revert InvalidProof();
         }
         if (nBatches != cfg.numPoints.length) revert InvalidProof();
-        bool isHiding = cfg.randomCodewords == HIDING_RANDOM_CODEWORDS && cfg.traceDoubling;
-        bool isLean = cfg.randomCodewords == 0 && !cfg.traceDoubling;
-        if (!isHiding && !isLean) revert InvalidProof();
 
-        uint256 ldeH = cfg.logTraceHeight + (cfg.traceDoubling ? 1 : 0) + cfg.logBlowup;
+        bool isHiding = cfg.layout == Layout.HidingFriPcs;
+        uint256 randCodewords = isHiding ? HIDING_RANDOM_CODEWORDS : 0;
+
+        uint256 ldeH = cfg.logTraceHeight + (isHiding ? 1 : 0) + cfg.logBlowup;
         uint256 finalH = cfg.logBlowup + cfg.logFinalPolyLen;
         if (ldeH > 24 || ldeH < finalH) revert InvalidProof();
 
@@ -120,11 +124,12 @@ contract HidingFriVerifier is IPcsVerifier {
             pPoints |= np << (b * 8);
             ptsTotal += np;
             claimsLen += np * (1 + w) * 20;
-            alphaTotal += np * (w + cfg.randomCodewords);
+            alphaTotal += np * (w + randCodewords);
         }
 
-        randomCodewords = cfg.randomCodewords;
-        traceDoubling = cfg.traceDoubling;
+        layout = cfg.layout;
+        randomCodewords = randCodewords;
+        traceDoubling = isHiding;
         logTraceHeight = cfg.logTraceHeight;
         logBlowup = cfg.logBlowup;
         logLdeHeight = ldeH;

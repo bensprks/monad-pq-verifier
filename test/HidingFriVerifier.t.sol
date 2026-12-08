@@ -32,8 +32,7 @@ contract HidingFriVerifierTest is Test {
 
     function _config(string memory json) private pure returns (HidingFriVerifier.Config memory) {
         return HidingFriVerifier.Config({
-            randomCodewords: json.readUint(".config.random_codewords"),
-            traceDoubling: json.readBool(".config.trace_doubling"),
+            layout: HidingFriVerifier.Layout(json.readUint(".config.layout")),
             logTraceHeight: json.readUint(".config.log_trace_height"),
             logBlowup: json.readUint(".config.log_blowup"),
             logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -109,29 +108,17 @@ contract HidingFriVerifierTest is Test {
         _assertRejectsMutations("test/fixtures/lean_8_2/fixture.json");
     }
 
-    /// Only the two pinned layouts are valid: `HidingFriPcs` (`5, true`) and LeanZK (`0, false`).
-    function test_RejectsInvalidLayoutConfig() public {
-        HidingFriVerifier.Config memory cfg = _config(vm.readFile("test/fixtures/lean_8_2/fixture.json"));
+    /// Verify each `Layout` enum value derives the exact pinned PCS parameters.
+    function test_LayoutDerivesPinnedParameters() public {
+        Fixture memory h = _loadFixture("test/fixtures/arity_8_2/fixture.json");
+        assertEq(uint256(h.verifier.layout()), uint256(HidingFriVerifier.Layout.HidingFriPcs));
+        assertEq(h.verifier.randomCodewords(), 5);
+        assertTrue(h.verifier.traceDoubling());
 
-        cfg.randomCodewords = 0;
-        cfg.traceDoubling = true;
-        vm.expectRevert();
-        new HidingFriVerifier(cfg);
-
-        cfg.randomCodewords = 5;
-        cfg.traceDoubling = false;
-        vm.expectRevert();
-        new HidingFriVerifier(cfg);
-
-        cfg.randomCodewords = 3;
-        cfg.traceDoubling = true;
-        vm.expectRevert();
-        new HidingFriVerifier(cfg);
-
-        cfg.randomCodewords = 3;
-        cfg.traceDoubling = false;
-        vm.expectRevert();
-        new HidingFriVerifier(cfg);
+        Fixture memory l = _loadFixture("test/fixtures/lean_8_2/fixture.json");
+        assertEq(uint256(l.verifier.layout()), uint256(HidingFriVerifier.Layout.LeanZk));
+        assertEq(l.verifier.randomCodewords(), 0);
+        assertFalse(l.verifier.traceDoubling());
     }
 
     /// A lean opening checked by a verifier pinned to the hiding layout (same batches and FRI
@@ -140,8 +127,7 @@ contract HidingFriVerifierTest is Test {
         string memory json = vm.readFile("test/fixtures/lean_8_2/fixture.json");
         Fixture memory f = _loadFixture("test/fixtures/lean_8_2/fixture.json");
         HidingFriVerifier.Config memory cfg = _config(json);
-        cfg.randomCodewords = 5;
-        cfg.traceDoubling = true;
+        cfg.layout = HidingFriVerifier.Layout.HidingFriPcs;
         cfg.logTraceHeight -= 1; // same LDE height, so only the layout differs
         HidingFriVerifier hiding = new HidingFriVerifier(cfg);
         vm.expectRevert();
@@ -150,8 +136,7 @@ contract HidingFriVerifierTest is Test {
         json = vm.readFile("test/fixtures/arity_8_2/fixture.json");
         Fixture memory h = _loadFixture("test/fixtures/arity_8_2/fixture.json");
         cfg = _config(json);
-        cfg.randomCodewords = 0;
-        cfg.traceDoubling = false;
+        cfg.layout = HidingFriVerifier.Layout.LeanZk;
         cfg.logTraceHeight += 1;
         HidingFriVerifier lean = new HidingFriVerifier(cfg);
         vm.expectRevert();

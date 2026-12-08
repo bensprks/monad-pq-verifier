@@ -4,7 +4,7 @@ An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
 It verifies Plonky3 FRI proofs over the KoalaBear⁵ field with Keccak-256 commitments, in Plonky3's `HidingFriPcs` zero-knowledge layout or the leaner LeanZK layout ([`docs/LEANZK.md`](docs/LEANZK.md)). Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
 
-**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs for both layouts (`HidingFriPcs` and LeanZK) with standard 32-byte Keccak-256 Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited.**
+**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs for both pinned layouts (`Layout.HidingFriPcs`, production default, and `Layout.LeanZk`, experimental PCS capability) with standard 32-byte Keccak-256 Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited, and LeanZK's STARK-side zero-knowledge argument has not yet been formally proved or externally reviewed.**
 
 ---
 
@@ -20,8 +20,8 @@ Measured on local Monad (`anvil --network monad`) with proofs shaped like the pl
 
 - Gas is the most charged for any proof in the sample, calldata included. Spread is how much that varies across 20 proofs (5 for 128-bit).
 - Every mutated proof was rejected (32 of 32 per profile).
-- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17). Adding the LeanZK layout flag has negligible impact on execution gas for the same proofs.
-- The verifier contract is now 22.3 KB and costs ~5.15M gas to deploy, depending on the configuration.
+- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17). Adding `Layout` support costs <0.1% more execution gas on the same proofs.
+- The verifier contract is now 22.5 KB and costs ~5.22M gas to deploy, depending on the configuration.
 
 ### LeanZK (experiment 12)
 
@@ -71,7 +71,7 @@ import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
 import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 ```
 
-Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config`: layout (`randomCodewords`, `traceDoubling`), trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities and transcript seeds. Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
+Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config`: `layout` (`Layout.HidingFriPcs` or `Layout.LeanZk`), trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities and transcript seeds. Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
 ### Generate proofs
 
@@ -90,7 +90,7 @@ Other flags: `--pcs hiding|lean`, `--widths`, `--points`, `--log-blowup`, `--max
 
 - **Proof bytes are expensive.** Under EIP-7623, every nonzero calldata byte adds 40 gas to a minimum transaction cost, so a 100 KiB proof costs roughly 4.1M gas at minimum, however cheap it is to verify. Proofs are packed raw with no ABI padding, internal Merkle trees are binary (4-ary trees cost 10–15% more in sibling bytes), and the final FRI polynomial is kept small.
 - **Gas is predictable.** Monad bills a transaction's gas limit, not the gas it uses, so any headroom a wallet adds is paid for. Verification cost varies by under 2% between proofs, so that headroom can stay small.
-- **One contract.** All libraries are inlined into a single 22.3 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
+- **One contract.** All libraries are inlined into a single 22.5 KB contract, so there are no 10,100-gas cold calls between contracts. Monad's 128 KiB code limit leaves room to add an app's constraint checks to the same contract.
 - **Memory is cheap.** Monad prices memory linearly (1 MiB ≈ 16k gas), so Merkle multiproof deduplication and FRI folding run in flat scratch memory.
 - **One valid encoding per proof.** Every field element, Merkle row and PoW witness must be canonical (`< p`), and the proof length must match exactly.
 - **Swappable PCS.** `IPcsVerifier` (polynomial openings) is separate from `IStarkVerifier` (app constraints), so apps can share one PCS verifier and later move to leanPCS (EIP-8288).

@@ -106,4 +106,4 @@ Key findings:
 5. **Open items.**
    - LeanZK's HVZK argument has not been formally proved or externally reviewed; notably, `q(x_k)` leaks `T(g·x_k)` so `r_T ≥ 2Q + 2·ext` is required for 2-row AIRs, and `5 + L + Q·Σ(a_r − 1) ≤ n` must be enforced for `R`.
    - The STARK-side changes (random rows, `Z_S`, masked quotient chunks, relocating `when_last_row()` off the `r_T + 1` skipped rows, and live LogUp constraints) belong to the outer `UniStarkVerifier` and application AIR, not yet in this repo.
-   - Sizes and prover costs come from proxy AIRs of each design's shape (Experiment 12's raw scripts/data are preserved in git history at commit `653407f`).
+   - Sizes and prover costs come from proxy AIRs of each design's shape (Experiment 12's raw scripts/data are archived permanently at git tag [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)).

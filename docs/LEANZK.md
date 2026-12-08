@@ -7,10 +7,11 @@ commitments and browser budget, it makes proofs 34–36% smaller than `HidingFri
 verification on Monad 25–40% cheaper (33–40% for the two Keccak AIRs). Experiment 12, below,
 has the measurements.
 
-`HidingFriVerifier` verifies both layouts: deploy it with `randomCodewords = 0` and
-`traceDoubling = false` for LeanZK. The STARK-side changes (random rows, masked quotient
-chunks, the extra vanishing factor) belong to the application's prover and constraint
-verifier.
+`HidingFriVerifier` verifies both layouts via `HidingFriVerifier.Layout`: deploy it with
+`Layout.LeanZk` (`randomCodewords = 0`, `traceDoubling = false`) for LeanZK, or
+`Layout.HidingFriPcs` (`randomCodewords = 5`, `traceDoubling = true`) for Plonky3's default. The
+STARK-side changes (random rows, masked quotient chunks, the extra vanishing factor) belong to the
+application's prover and constraint verifier.
 
 ---
 
@@ -305,7 +306,7 @@ Notes and caveats:
 ## 7. Reproduce
 
 To keep `main` clean and minimal for `forge install` consumers, Experiment 12's heavy sweep
-scripts, proxy-AIR crate, and raw JSON dumps are kept out of `main` and preserved in git history
-at commit `653407f` (see `research/lean-zk/` in that commit). Production-shaped openings for gas
-come from this repo's exporter (`prover/`, `--pcs hiding|lean`) and are measured with
-`scripts/monad_bench.py` on `anvil --network monad`.
+scripts, proxy-AIR crate, and raw JSON dumps are kept out of `main` and archived permanently at
+git tag [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk).
+Production-shaped openings for gas come from this repo's exporter (`prover/`, `--pcs hiding|lean`)
+and are measured with `scripts/monad_bench.py` on `anvil --network monad`.

@@ -435,8 +435,7 @@ fn main() {
     let report = json!({
         "config": {
             "pcs": if cfg.pcs == PcsKind::Hiding { "hiding" } else { "lean" },
-            "random_codewords": if cfg.pcs == PcsKind::Hiding { RANDOM_CODEWORDS } else { 0 },
-            "trace_doubling": cfg.pcs == PcsKind::Hiding,
+            "layout": if cfg.pcs == PcsKind::Hiding { 0 } else { 1 },
             "log_trace_height": cfg.log_height,
             "log_lde_height": log_lde_height,
             "log_blowup": cfg.log_blowup,
