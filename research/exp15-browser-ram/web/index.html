@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment 15: browser prover benchmark</title>
+<style>
+  :root { color-scheme: light dark; font: 14px/1.45 system-ui, sans-serif; }
+  body { margin: 0 auto; padding: 12px; max-width: 1100px; }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
+  .muted { opacity: .7; }
+  fieldset { border: 1px solid #8884; border-radius: 6px; margin: 10px 0; padding: 8px 10px; }
+  legend { font-weight: 600; }
+  label { display: inline-block; margin: 3px 12px 3px 0; }
+  input[type=text] { width: min(28rem, 90vw); }
+  button { font: inherit; padding: 6px 12px; margin: 4px 6px 4px 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { border-bottom: 1px solid #8883; padding: 3px 6px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; }
+  .ok { color: #2a8a3a; } .bad { color: #c0392b; } .warn { color: #b9770e; }
+  pre { white-space: pre-wrap; font-size: 12px; max-height: 14rem; overflow: auto; background: #8881; padding: 6px; }
+  #env td, #env th { text-align: left; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Experiment 15: browser prover benchmark</h1>
+<p class="muted">Plonky3 STARK proofs (KoalaBear⁵, Keccak-256) in WebAssembly with SIMD, on Web Workers.
+Each job runs in a fresh wasm instance; <b>peak memory</b> is the size the instance's linear memory reached,
+which is what the browser charges the tab for. Results stay in this browser (local storage) until you clear them.</p>
+
+<fieldset><legend>This device</legend>
+  <label>Device and browser <input type="text" id="device" placeholder="e.g. iPhone 17, iOS 26.1, Safari"></label>
+  <table id="env"></table>
+</fieldset>
+
+<fieldset><legend>Run</legend>
+  <label>Suite <select id="suite"></select></label>
+  <label>Threads <select id="threads"></select></label>
+  <label>Memory cap <select id="cap">
+    <option value="4294967296">4 GiB (wasm32 limit)</option>
+    <option value="3221225472">3 GiB</option>
+    <option value="2147483648">2 GiB</option>
+    <option value="1073741824">1 GiB</option>
+    <option value="536870912">512 MiB</option>
+  </select></label>
+  <label>Repetitions <input type="number" id="reps" min="1" max="9" value="3" style="width:3em"></label>
+  <div id="suite-note" class="muted"></div>
+  <div>
+    <button id="run">Run suite</button>
+    <button id="stop" disabled>Stop</button>
+    <button id="resume" hidden>Resume</button>
+    <button id="download">Download results (JSON)</button>
+    <button id="copy">Copy results</button>
+    <button id="send">Send results to server</button>
+    <button id="clear">Clear results</button>
+  </div>
+  <div id="status" class="muted">Idle.</div>
+</fieldset>
+
+<fieldset><legend>Results</legend>
+  <div class="scroll"><table id="results">
+    <thead><tr>
+      <th>Job</th><th>Prover</th><th>Thr.</th><th>Time</th><th>Peak memory</th><th>Peak heap</th>
+      <th>Proof</th><th>Same as native</th><th>Status</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="muted"><b>Time</b>: proving only (median of the repetitions shown in the JSON), real grinding unless the job name ends in <code>pow1</code>.
+  <b>Same as native</b>: the proof's Keccak-256 digest equals the digest the native prover produced for the same job and seed.
+  For grinding jobs, Time is the measured rate.</p>
+</fieldset>
+
+<details><summary>Custom jobs (JSON)</summary>
+  <p class="muted">A list of items <code>{"kind": "prove" | "grind", "label", "job", "threads"?}</code>; see <code>presets.json</code>.</p>
+  <textarea id="custom" rows="8" style="width:100%"></textarea>
+  <button id="run-custom">Run custom jobs</button>
+</details>
+
+<details><summary>Log</summary><pre id="log"></pre></details>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

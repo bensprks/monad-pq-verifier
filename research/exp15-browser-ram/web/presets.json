@@ -1,0 +1,1619 @@
+{
+ "suites": {
+  "core": {
+   "label": "Core: grinding rate + Exp12's cheapest LeanZK picks, streaming",
+   "note": "Grinding at 1 thread and all threads, then Experiment 12's six cheapest LeanZK picks with their real grinding, streaming prover",
+   "items": [
+    {
+     "kind": "grind",
+     "label": "grind/20 (1 thread)",
+     "threads": 1,
+     "job": {
+      "bits": 20,
+      "trials": 12
+     }
+    },
+    {
+     "kind": "grind",
+     "label": "grind/20",
+     "job": {
+      "bits": 20,
+      "trials": 12
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "4866937aa897ba02be7988a9abdfc2628bea56bd1777963aa315577c37709c55"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "4174ebe149d9361b51cb2e96ed42766929a9572c87c8fb9fb052d8b54e74a38c"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "5ce14302894c69f25002db7886846f33b22fd1ad9f0cffbea545733bdbdc69d8"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "134a19beda1091588de526dacd7e4d223ba8e5626e79906b634e605f55ceabbd"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "c2f379367eb6a041ba7a4c99eb7dca80a67e252e88fffe7bd169683cf1164a1c"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "e058c7c3fcc8241a515ba1ca1a589146469b50b298ddec31bd974357231b4f56"
+    }
+   ]
+  },
+  "stock-vs-stream": {
+   "label": "Stock vs streaming (Exp12's settings, 1-bit grinding)",
+   "note": "The same six picks with 1-bit grinding as Experiment 12 measured them, stock prover then streaming; the stock prover needs 2.5-3.3 GiB and may crash a phone's tab",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 1,
+       "side_pow_bits": 1,
+       "commit_pow_bits": 1,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stock",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8"
+    }
+   ]
+  },
+  "baseline": {
+   "label": "Exp12's cheapest uni-stark (HidingFriPcs) picks, streaming",
+   "note": "Experiment 12's six cheapest baseline picks with real grinding, streaming prover",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/keccak-air-reshaped/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 25,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f43666aadc7e138b6f76f9ba3892278c52f708afc3ebe6fa05ec9ee687e267fb"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/keccak-air-reshaped/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 35,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f3154395c597c90819f4599053ac0b883cb236d148a859d77acbdc7d5d549cc5"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/state-floor/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/state-floor/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 47,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 47
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "a977a761fbdf9d11a612055e0e1e1faeb8327d606cf8fec4757eda5b90503fe6"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/state-floor/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/state-floor/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 47,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 47
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "0e40910178dade73ecf93e979ff4d14fd032af2a2a82fba58505ae88ba914469"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/zisk-narrow/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/zisk-narrow/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 5,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "7c92082f016ef908340715e39ef3854ae1a572dadb099aefe94b1bc01db2bb93"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/zisk-narrow/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/zisk-narrow/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 110,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 110
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 35,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "a9f02eecaab6b23bb1cbd68d7bd8be9667fbf7e39627fdd5453f7c14ec682bdd"
+    }
+   ]
+  },
+  "all": {
+   "label": "All 24 Exp12 picks, streaming",
+   "note": "Every Experiment 12 browser pick (both budgets, both layouts, both profiles) with real grinding, streaming prover",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "avg_15s/baseline/keccak-air-reshaped/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 13,
+       "width": 155,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 155
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "89a050154f89cca271aa2373b041dfe8e3178957147763f931bb4a51f9c2db6d"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "avg_15s/baseline/keccak-air-reshaped/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 13,
+       "width": 155,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 155
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 8,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "bc8476fe109503c225d6b66b7813333f2f3046d6155b1d65ac53352d871ec90d"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/state-floor/100/pow",
+     "job": {
+      "name": "avg_15s/baseline/state-floor/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 12,
+       "width": 188,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 188
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "246db441192f4eb6df7a76aa87c8ab53c72ffa27aef56a79700612661bd94057"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/state-floor/128/pow",
+     "job": {
+      "name": "avg_15s/baseline/state-floor/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 12,
+       "width": 188,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 188
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 9,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "6aa9ed3f76890be5d7769629dbe4652196a8643a920f6efa896d224826a406ef"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/zisk-narrow/100/pow",
+     "job": {
+      "name": "avg_15s/baseline/zisk-narrow/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 13,
+       "width": 220,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 220
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "45c8e5e020f18188364197b8b0b7c64d31a58e3d453a1f8afc394e3ff32076b9"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/baseline/zisk-narrow/128/pow",
+     "job": {
+      "name": "avg_15s/baseline/zisk-narrow/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 13,
+       "width": 220,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 220
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 31,
+       "pow_bits": 22,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 8,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "206e86653415735821e1468cd1a8d114c394433f5f1be2bf162d3d4f42f02dc9"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "avg_15s/lean/keccak-air-reshaped/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "5cb59394f41f67c64cd656da30579d0dcc9b5e0d34a324ddcc333b6d3e30f8c1"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "avg_15s/lean/keccak-air-reshaped/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "1aa2735a95aba570d300de435404ccb7251d7a53733175eb65f126d258d6d264"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/state-floor/100/pow",
+     "job": {
+      "name": "avg_15s/lean/state-floor/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 14,
+       "width": 48,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 48
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "2db36c31ab2772258793effa366bc597918fa0c50c83614fbd446ea4bfcfdc27"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/state-floor/128/pow",
+     "job": {
+      "name": "avg_15s/lean/state-floor/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 13,
+       "width": 95,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 95
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 24,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 9,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "7fca50b2d08ecc851b75d355b44dce44d6ff578c120a47c95c8c9aace24d158f"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/zisk-narrow/100/pow",
+     "job": {
+      "name": "avg_15s/lean/zisk-narrow/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 14,
+       "width": 110,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 110
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 20,
+       "pow_bits": 22,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 4,
+       "log_final_poly_len": 7,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "a4a569cfebc44f53278abab1b653f39055214f524fb6dd45de97deab728e6b88"
+    },
+    {
+     "kind": "prove",
+     "label": "avg_15s/lean/zisk-narrow/128/pow",
+     "job": {
+      "name": "avg_15s/lean/zisk-narrow/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 14,
+       "width": 111,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 111
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 27,
+       "pow_bits": 22,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 8,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "158d4928a5ac1a9c112c25cf3cd38695d3af47012c719fc73595c01f986e5235"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/keccak-air-reshaped/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 25,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f43666aadc7e138b6f76f9ba3892278c52f708afc3ebe6fa05ec9ee687e267fb"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/keccak-air-reshaped/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 78,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 78
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 35,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "f3154395c597c90819f4599053ac0b883cb236d148a859d77acbdc7d5d549cc5"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/state-floor/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/state-floor/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 47,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 47
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "a977a761fbdf9d11a612055e0e1e1faeb8327d606cf8fec4757eda5b90503fe6"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/state-floor/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/state-floor/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 47,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 47
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "0e40910178dade73ecf93e979ff4d14fd032af2a2a82fba58505ae88ba914469"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/zisk-narrow/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/zisk-narrow/100/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 5,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "7c92082f016ef908340715e39ef3854ae1a572dadb099aefe94b1bc01db2bb93"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/baseline/zisk-narrow/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/baseline/zisk-narrow/128/pow",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 14,
+       "width": 110,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 110
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 35,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "a9f02eecaab6b23bb1cbd68d7bd8be9667fbf7e39627fdd5453f7c14ec682bdd"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "4866937aa897ba02be7988a9abdfc2628bea56bd1777963aa315577c37709c55"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 39,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 39
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "4174ebe149d9361b51cb2e96ed42766929a9572c87c8fb9fb052d8b54e74a38c"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 19,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "5ce14302894c69f25002db7886846f33b22fd1ad9f0cffbea545733bdbdc69d8"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/state-floor/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/state-floor/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 24,
+       "preprocessed_width": 0,
+       "degree": 2,
+       "constraints": 24
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "134a19beda1091588de526dacd7e4d223ba8e5626e79906b634e605f55ceabbd"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "c2f379367eb6a041ba7a4c99eb7dca80a67e252e88fffe7bd169683cf1164a1c"
+    },
+    {
+     "kind": "prove",
+     "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow",
+     "job": {
+      "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow",
+      "layout": "lean",
+      "shape": {
+       "log_height": 15,
+       "width": 55,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 55
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 30,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 3,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": false
+     },
+     "expected_digest": "e058c7c3fcc8241a515ba1ca1a589146469b50b298ddec31bd974357231b4f56"
+    }
+   ]
+  },
+  "smoke": {
+   "label": "Smoke test (seconds)",
+   "note": "Two tiny proofs per prover, verified in the browser, and a short grind: checks the page works",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "smoke/lean",
+     "job": {
+      "name": "smoke/lean",
+      "layout": "lean",
+      "shape": {
+       "log_height": 10,
+       "width": 8,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 8
+      },
+      "fri": {
+       "log_blowup": 3,
+       "num_queries": 16,
+       "pow_bits": 8,
+       "side_pow_bits": 8,
+       "commit_pow_bits": 4,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stock",
+      "seed": 0,
+      "verify": true
+     },
+     "expected_digest": "d696f7992e7b79b07f791c1f468630339b90dd13315f7a94487f5e281e24b1c3"
+    },
+    {
+     "kind": "prove",
+     "label": "smoke/lean",
+     "job": {
+      "name": "smoke/lean",
+      "layout": "lean",
+      "shape": {
+       "log_height": 10,
+       "width": 8,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 8
+      },
+      "fri": {
+       "log_blowup": 3,
+       "num_queries": 16,
+       "pow_bits": 8,
+       "side_pow_bits": 8,
+       "commit_pow_bits": 4,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 2,
+      "prover": "stream",
+      "seed": 0,
+      "verify": true
+     },
+     "expected_digest": "d696f7992e7b79b07f791c1f468630339b90dd13315f7a94487f5e281e24b1c3"
+    },
+    {
+     "kind": "prove",
+     "label": "smoke/hiding",
+     "job": {
+      "name": "smoke/hiding",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 9,
+       "width": 8,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 8
+      },
+      "fri": {
+       "log_blowup": 3,
+       "num_queries": 16,
+       "pow_bits": 8,
+       "side_pow_bits": 8,
+       "commit_pow_bits": 4,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stock",
+      "seed": 0,
+      "verify": true
+     },
+     "expected_digest": "5e55c40f99be8ee9402334b4fd074714746cb9c5d4e86e7ad3cb716d9b628fea"
+    },
+    {
+     "kind": "prove",
+     "label": "smoke/hiding",
+     "job": {
+      "name": "smoke/hiding",
+      "layout": "hiding",
+      "shape": {
+       "log_height": 9,
+       "width": 8,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 8
+      },
+      "fri": {
+       "log_blowup": 3,
+       "num_queries": 16,
+       "pow_bits": 8,
+       "side_pow_bits": 8,
+       "commit_pow_bits": 4,
+       "max_log_arity": 2,
+       "log_final_poly_len": 2,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "prover": "stream",
+      "seed": 0,
+      "verify": true
+     },
+     "expected_digest": "5e55c40f99be8ee9402334b4fd074714746cb9c5d4e86e7ad3cb716d9b628fea"
+    },
+    {
+     "kind": "grind",
+     "label": "grind/16",
+     "job": {
+      "bits": 16,
+      "trials": 8
+     }
+    }
+   ]
+  }
+ }
+}
