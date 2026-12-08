@@ -197,6 +197,8 @@ RADII = {
     "frs_gg": lambda b, s: frs_gg_delta(s, 2.0 ** -b)[0] if s > 1 else 0.0,
     "frs_cz": lambda b, s: frs_cz_delta(s, 2.0 ** -b) if s > 1 else 0.0,
     "rs_capacity_conjecture": lambda b, s: 1 - 2.0 ** -b - 0.01 if s == 1 else 0.0,
+    # unique decoding (1 - rho)/2: the binding regime of VEIL's PCS layer as formalized
+    "unique_decoding": lambda b, s: (1 - 2.0 ** -b) / 2 if s == 1 else 0.0,
     # hypothetical FRS at capacity for every s (no such theorem; GG needs s >> 1/eps^2): break-even probe
     "frs_capacity_hypothetical": lambda b, s: 1 - 2.0 ** -b - 0.01 if s > 1 else 0.0,
 }
@@ -251,6 +253,7 @@ def main():
         for lam in (100, 128):
             for g in (0, 20, 26):
                 for radius, svals in (("johnson", [1]), ("dkt26_first_order", [1]), ("rs_capacity_conjecture", [1]),
+                                      ("unique_decoding", [1]),
                                       ("frs_gg", [16, 64, 256, 1024]), ("frs_cz", [16, 64, 256]),
                                       ("frs_capacity_hypothetical", [2, 4, 8, 16])):
                     for s in svals:

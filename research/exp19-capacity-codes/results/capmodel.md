@@ -24,6 +24,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 100 | 0 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 32 | 3.129 | 152.7 KB | 7.26M |
 | register-file | 100 | 0 | any | rs_capacity_conjecture | 1 | 8 | 8 | 17 | 6.168 | 98.9 KB | 4.73M |
 | register-file | 100 | 0 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 19 | 5.286 | 101.5 KB | 4.96M |
+| register-file | 100 | 0 | any | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 408.0 KB | 19.40M |
+| register-file | 100 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 408.0 KB | 19.40M |
 | register-file | 100 | 0 | any | frs_gg | 16 | 8 | 4 | 48 | 2.089 | 1881.5 KB | 95.07M |
 | register-file | 100 | 0 | b<=6 | frs_gg | 16 | 6 | 4 | 58 | 1.748 | 2244.4 KB | 113.97M |
 | register-file | 100 | 0 | any | frs_gg | 64 | 8 | 4 | 27 | 3.705 | 4073.4 KB | 207.46M |
@@ -52,6 +54,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 100 | 20 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 26 | 3.129 | 129.3 KB | 6.20M |
 | register-file | 100 | 20 | any | rs_capacity_conjecture | 1 | 8 | 8 | 13 | 6.168 | 81.3 KB | 3.98M |
 | register-file | 100 | 20 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 16 | 5.286 | 89.4 KB | 4.42M |
+| register-file | 100 | 20 | any | unique_decoding | 1 | 6 | 8 | 82 | 0.978 | 340.9 KB | 15.90M |
+| register-file | 100 | 20 | b<=6 | unique_decoding | 1 | 6 | 8 | 82 | 0.978 | 340.9 KB | 15.90M |
 | register-file | 100 | 20 | any | frs_gg | 16 | 8 | 4 | 39 | 2.089 | 1534.9 KB | 77.57M |
 | register-file | 100 | 20 | b<=6 | frs_gg | 16 | 6 | 4 | 46 | 1.748 | 1787.2 KB | 90.76M |
 | register-file | 100 | 20 | any | frs_gg | 64 | 8 | 4 | 22 | 3.705 | 3324.2 KB | 169.34M |
@@ -80,6 +84,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 100 | 26 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 24 | 3.129 | 121.4 KB | 5.85M |
 | register-file | 100 | 26 | any | rs_capacity_conjecture | 1 | 8 | 8 | 12 | 6.168 | 76.9 KB | 3.79M |
 | register-file | 100 | 26 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 14 | 5.286 | 81.3 KB | 4.06M |
+| register-file | 100 | 26 | any | unique_decoding | 1 | 6 | 8 | 76 | 0.978 | 318.8 KB | 14.87M |
+| register-file | 100 | 26 | b<=6 | unique_decoding | 1 | 6 | 8 | 76 | 0.978 | 318.8 KB | 14.87M |
 | register-file | 100 | 26 | any | frs_gg | 16 | 8 | 4 | 36 | 2.089 | 1419.2 KB | 71.73M |
 | register-file | 100 | 26 | b<=6 | frs_gg | 16 | 6 | 4 | 43 | 1.748 | 1672.8 KB | 84.96M |
 | register-file | 100 | 26 | any | frs_gg | 64 | 8 | 4 | 20 | 3.705 | 3024.5 KB | 154.09M |
@@ -108,6 +114,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 128 | 0 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 41 | 3.129 | 187.5 KB | 8.84M |
 | register-file | 128 | 0 | any | rs_capacity_conjecture | 1 | 8 | 8 | 21 | 6.168 | 116.2 KB | 5.48M |
 | register-file | 128 | 0 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 25 | 5.286 | 125.3 KB | 6.03M |
+| register-file | 128 | 0 | any | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 507.5 KB | 24.18M |
+| register-file | 128 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 507.5 KB | 24.18M |
 | register-file | 128 | 0 | any | frs_gg | 16 | 8 | 4 | 62 | 2.089 | 2419.8 KB | 122.26M |
 | register-file | 128 | 0 | b<=6 | frs_gg | 16 | 6 | 4 | 74 | 1.748 | 2853.0 KB | 144.90M |
 | register-file | 128 | 0 | any | frs_gg | 64 | 8 | 4 | 35 | 3.705 | 5271.7 KB | 268.43M |
@@ -136,6 +144,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 128 | 20 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 35 | 3.129 | 164.4 KB | 7.79M |
 | register-file | 128 | 20 | any | rs_capacity_conjecture | 1 | 8 | 8 | 18 | 6.168 | 103.2 KB | 4.92M |
 | register-file | 128 | 20 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 21 | 5.286 | 109.5 KB | 5.32M |
+| register-file | 128 | 20 | any | unique_decoding | 1 | 6 | 8 | 111 | 0.978 | 446.3 KB | 20.81M |
+| register-file | 128 | 20 | b<=6 | unique_decoding | 1 | 6 | 8 | 111 | 0.978 | 446.3 KB | 20.81M |
 | register-file | 128 | 20 | any | frs_gg | 16 | 8 | 4 | 52 | 2.089 | 2035.4 KB | 102.84M |
 | register-file | 128 | 20 | b<=6 | frs_gg | 16 | 6 | 4 | 62 | 1.748 | 2396.6 KB | 121.71M |
 | register-file | 128 | 20 | any | frs_gg | 64 | 8 | 4 | 30 | 3.705 | 4522.9 KB | 230.32M |
@@ -164,6 +174,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | register-file | 128 | 26 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 33 | 3.129 | 156.6 KB | 7.44M |
 | register-file | 128 | 26 | any | rs_capacity_conjecture | 1 | 8 | 8 | 17 | 6.168 | 98.9 KB | 4.73M |
 | register-file | 128 | 26 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 20 | 5.286 | 105.5 KB | 5.14M |
+| register-file | 128 | 26 | any | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 414.9 KB | 19.73M |
+| register-file | 128 | 26 | b<=6 | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 414.9 KB | 19.73M |
 | register-file | 128 | 26 | any | frs_gg | 16 | 8 | 4 | 49 | 2.089 | 1920.0 KB | 97.01M |
 | register-file | 128 | 26 | b<=6 | frs_gg | 16 | 6 | 4 | 59 | 1.748 | 2282.4 KB | 115.91M |
 | register-file | 128 | 26 | any | frs_gg | 64 | 8 | 4 | 28 | 3.705 | 4223.3 KB | 215.08M |
@@ -192,6 +204,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 100 | 0 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 32 | 3.129 | 110.2 KB | 4.88M |
 | state-floor | 100 | 0 | any | rs_capacity_conjecture | 1 | 8 | 8 | 17 | 6.168 | 70.6 KB | 3.04M |
 | state-floor | 100 | 0 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 19 | 5.286 | 70.4 KB | 3.15M |
+| state-floor | 100 | 0 | any | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 294.7 KB | 13.65M |
+| state-floor | 100 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 294.7 KB | 13.65M |
 | state-floor | 100 | 0 | any | frs_gg | 16 | 8 | 4 | 48 | 2.089 | 751.0 KB | 46.02M |
 | state-floor | 100 | 0 | b<=6 | frs_gg | 16 | 6 | 4 | 58 | 1.748 | 873.3 KB | 54.71M |
 | state-floor | 100 | 0 | any | frs_gg | 64 | 8 | 4 | 27 | 3.705 | 1490.0 KB | 96.53M |
@@ -220,6 +234,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 100 | 20 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 26 | 3.129 | 92.1 KB | 4.09M |
 | state-floor | 100 | 20 | any | rs_capacity_conjecture | 1 | 8 | 8 | 13 | 6.168 | 56.2 KB | 2.45M |
 | state-floor | 100 | 20 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 16 | 5.286 | 60.9 KB | 2.74M |
+| state-floor | 100 | 20 | any | unique_decoding | 1 | 5 | 8 | 84 | 0.956 | 242.0 KB | 11.14M |
+| state-floor | 100 | 20 | b<=6 | unique_decoding | 1 | 5 | 8 | 84 | 0.956 | 242.0 KB | 11.14M |
 | state-floor | 100 | 20 | any | frs_gg | 16 | 8 | 4 | 39 | 2.089 | 614.2 KB | 37.55M |
 | state-floor | 100 | 20 | b<=6 | frs_gg | 16 | 6 | 4 | 46 | 1.748 | 697.6 KB | 43.58M |
 | state-floor | 100 | 20 | any | frs_gg | 64 | 8 | 4 | 22 | 3.705 | 1216.7 KB | 78.78M |
@@ -248,6 +264,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 100 | 26 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 24 | 3.129 | 85.9 KB | 3.82M |
 | state-floor | 100 | 26 | any | rs_capacity_conjecture | 1 | 8 | 8 | 12 | 6.168 | 52.6 KB | 2.31M |
 | state-floor | 100 | 26 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 14 | 5.286 | 54.5 KB | 2.47M |
+| state-floor | 100 | 26 | any | unique_decoding | 1 | 5 | 8 | 78 | 0.956 | 226.7 KB | 10.42M |
+| state-floor | 100 | 26 | b<=6 | unique_decoding | 1 | 5 | 8 | 78 | 0.956 | 226.7 KB | 10.42M |
 | state-floor | 100 | 26 | any | frs_gg | 16 | 8 | 4 | 36 | 2.089 | 568.5 KB | 34.72M |
 | state-floor | 100 | 26 | b<=6 | frs_gg | 16 | 6 | 4 | 43 | 1.748 | 653.5 KB | 40.79M |
 | state-floor | 100 | 26 | any | frs_gg | 64 | 8 | 4 | 20 | 3.705 | 1107.3 KB | 71.67M |
@@ -276,6 +294,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 128 | 0 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 41 | 3.129 | 136.9 KB | 6.06M |
 | state-floor | 128 | 0 | any | rs_capacity_conjecture | 1 | 8 | 8 | 21 | 6.168 | 84.7 KB | 3.61M |
 | state-floor | 128 | 0 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 25 | 5.286 | 89.0 KB | 3.95M |
+| state-floor | 128 | 0 | any | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 365.6 KB | 17.08M |
+| state-floor | 128 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 365.6 KB | 17.08M |
 | state-floor | 128 | 0 | any | frs_gg | 16 | 8 | 4 | 62 | 2.089 | 962.7 KB | 59.17M |
 | state-floor | 128 | 0 | b<=6 | frs_gg | 16 | 6 | 4 | 74 | 1.748 | 1106.4 KB | 69.53M |
 | state-floor | 128 | 0 | any | frs_gg | 64 | 8 | 4 | 35 | 3.705 | 1926.6 KB | 124.92M |
@@ -304,6 +324,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 128 | 20 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 35 | 3.129 | 119.2 KB | 5.27M |
 | state-floor | 128 | 20 | any | rs_capacity_conjecture | 1 | 8 | 8 | 18 | 6.168 | 74.1 KB | 3.18M |
 | state-floor | 128 | 20 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 21 | 5.286 | 76.6 KB | 3.42M |
+| state-floor | 128 | 20 | any | unique_decoding | 1 | 5 | 8 | 114 | 0.956 | 316.9 KB | 14.72M |
+| state-floor | 128 | 20 | b<=6 | unique_decoding | 1 | 5 | 8 | 114 | 0.956 | 316.9 KB | 14.72M |
 | state-floor | 128 | 20 | any | frs_gg | 16 | 8 | 4 | 52 | 2.089 | 811.6 KB | 49.78M |
 | state-floor | 128 | 20 | b<=6 | frs_gg | 16 | 6 | 4 | 62 | 1.748 | 931.7 KB | 58.42M |
 | state-floor | 128 | 20 | any | frs_gg | 64 | 8 | 4 | 30 | 3.705 | 1653.8 KB | 107.18M |
@@ -332,6 +354,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | state-floor | 128 | 26 | b<=6 | dkt26_first_order | 1 | 6 | 8 | 33 | 3.129 | 113.2 KB | 5.01M |
 | state-floor | 128 | 26 | any | rs_capacity_conjecture | 1 | 8 | 8 | 17 | 6.168 | 70.6 KB | 3.04M |
 | state-floor | 128 | 26 | b<=6 | rs_capacity_conjecture | 1 | 6 | 8 | 20 | 5.286 | 73.5 KB | 3.29M |
+| state-floor | 128 | 26 | any | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 299.7 KB | 13.89M |
+| state-floor | 128 | 26 | b<=6 | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 299.7 KB | 13.89M |
 | state-floor | 128 | 26 | any | frs_gg | 16 | 8 | 4 | 49 | 2.089 | 766.2 KB | 46.96M |
 | state-floor | 128 | 26 | b<=6 | frs_gg | 16 | 6 | 4 | 59 | 1.748 | 888.0 KB | 55.64M |
 | state-floor | 128 | 26 | any | frs_gg | 64 | 8 | 4 | 28 | 3.705 | 1544.6 KB | 100.08M |
@@ -360,6 +384,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 100 | 0 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 38 | 2.639 | 132.2 KB | 5.79M |
 | stacked-2^22 | 100 | 0 | any | rs_capacity_conjecture | 1 | 5 | 8 | 22 | 4.599 | 84.5 KB | 3.56M |
 | stacked-2^22 | 100 | 0 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 22 | 4.599 | 84.5 KB | 3.56M |
+| stacked-2^22 | 100 | 0 | any | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 329.8 KB | 14.74M |
+| stacked-2^22 | 100 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 105 | 0.956 | 329.8 KB | 14.74M |
 | stacked-2^22 | 100 | 0 | any | frs_gg | 16 | 5 | 4 | 67 | 1.515 | 871.3 KB | 60.16M |
 | stacked-2^22 | 100 | 0 | b<=6 | frs_gg | 16 | 5 | 4 | 67 | 1.515 | 871.3 KB | 60.16M |
 | stacked-2^22 | 100 | 0 | any | frs_gg | 64 | 5 | 4 | 37 | 2.715 | 1650.3 KB | 123.87M |
@@ -388,6 +414,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 100 | 20 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 31 | 2.639 | 110.2 KB | 4.82M |
 | stacked-2^22 | 100 | 20 | any | rs_capacity_conjecture | 1 | 5 | 8 | 18 | 4.599 | 70.5 KB | 2.98M |
 | stacked-2^22 | 100 | 20 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 18 | 4.599 | 70.5 KB | 2.98M |
+| stacked-2^22 | 100 | 20 | any | unique_decoding | 1 | 5 | 8 | 84 | 0.956 | 269.7 KB | 11.98M |
+| stacked-2^22 | 100 | 20 | b<=6 | unique_decoding | 1 | 5 | 8 | 84 | 0.956 | 269.7 KB | 11.98M |
 | stacked-2^22 | 100 | 20 | any | frs_gg | 16 | 5 | 4 | 53 | 1.515 | 694.5 KB | 47.75M |
 | stacked-2^22 | 100 | 20 | b<=6 | frs_gg | 16 | 5 | 4 | 53 | 1.515 | 694.5 KB | 47.75M |
 | stacked-2^22 | 100 | 20 | any | frs_gg | 64 | 5 | 4 | 30 | 2.715 | 1340.8 KB | 100.54M |
@@ -416,6 +444,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 100 | 26 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 29 | 2.639 | 103.8 KB | 4.54M |
 | stacked-2^22 | 100 | 26 | any | rs_capacity_conjecture | 1 | 5 | 8 | 17 | 4.599 | 67.0 KB | 2.83M |
 | stacked-2^22 | 100 | 26 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 17 | 4.599 | 67.0 KB | 2.83M |
+| stacked-2^22 | 100 | 26 | any | unique_decoding | 1 | 5 | 8 | 78 | 0.956 | 252.3 KB | 11.18M |
+| stacked-2^22 | 100 | 26 | b<=6 | unique_decoding | 1 | 5 | 8 | 78 | 0.956 | 252.3 KB | 11.18M |
 | stacked-2^22 | 100 | 26 | any | frs_gg | 16 | 5 | 4 | 49 | 1.515 | 643.8 KB | 44.20M |
 | stacked-2^22 | 100 | 26 | b<=6 | frs_gg | 16 | 5 | 4 | 49 | 1.515 | 643.8 KB | 44.20M |
 | stacked-2^22 | 100 | 26 | any | frs_gg | 64 | 5 | 4 | 28 | 2.715 | 1252.3 KB | 93.87M |
@@ -444,6 +474,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 128 | 0 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 49 | 2.639 | 166.0 KB | 7.29M |
 | stacked-2^22 | 128 | 0 | any | rs_capacity_conjecture | 1 | 5 | 8 | 28 | 4.599 | 100.6 KB | 4.40M |
 | stacked-2^22 | 128 | 0 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 28 | 4.599 | 100.6 KB | 4.40M |
+| stacked-2^22 | 128 | 0 | any | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 411.0 KB | 18.51M |
+| stacked-2^22 | 128 | 0 | b<=6 | unique_decoding | 1 | 5 | 8 | 134 | 0.956 | 411.0 KB | 18.51M |
 | stacked-2^22 | 128 | 0 | any | frs_gg | 16 | 5 | 4 | 85 | 1.515 | 1096.9 KB | 76.06M |
 | stacked-2^22 | 128 | 0 | b<=6 | frs_gg | 16 | 5 | 4 | 85 | 1.515 | 1096.9 KB | 76.06M |
 | stacked-2^22 | 128 | 0 | any | frs_gg | 64 | 5 | 4 | 48 | 2.715 | 2135.7 KB | 160.52M |
@@ -472,6 +504,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 128 | 20 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 41 | 2.639 | 141.5 KB | 6.20M |
 | stacked-2^22 | 128 | 20 | any | rs_capacity_conjecture | 1 | 5 | 8 | 24 | 4.599 | 87.7 KB | 3.84M |
 | stacked-2^22 | 128 | 20 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 24 | 4.599 | 87.7 KB | 3.84M |
+| stacked-2^22 | 128 | 20 | any | unique_decoding | 1 | 5 | 8 | 114 | 0.956 | 355.2 KB | 15.91M |
+| stacked-2^22 | 128 | 20 | b<=6 | unique_decoding | 1 | 5 | 8 | 114 | 0.956 | 355.2 KB | 15.91M |
 | stacked-2^22 | 128 | 20 | any | frs_gg | 16 | 5 | 4 | 72 | 1.515 | 934.1 KB | 64.58M |
 | stacked-2^22 | 128 | 20 | b<=6 | frs_gg | 16 | 5 | 4 | 72 | 1.515 | 934.1 KB | 64.58M |
 | stacked-2^22 | 128 | 20 | any | frs_gg | 64 | 5 | 4 | 40 | 2.715 | 1782.8 KB | 133.87M |
@@ -500,6 +534,8 @@ Cheapest charged gas per radius and s (model; FRS rows are estimates, capacity r
 | stacked-2^22 | 128 | 26 | b<=6 | dkt26_first_order | 1 | 5 | 8 | 39 | 2.639 | 135.3 KB | 5.92M |
 | stacked-2^22 | 128 | 26 | any | rs_capacity_conjecture | 1 | 5 | 8 | 23 | 4.599 | 84.5 KB | 3.70M |
 | stacked-2^22 | 128 | 26 | b<=6 | rs_capacity_conjecture | 1 | 5 | 8 | 23 | 4.599 | 84.5 KB | 3.70M |
+| stacked-2^22 | 128 | 26 | any | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 335.5 KB | 15.00M |
+| stacked-2^22 | 128 | 26 | b<=6 | unique_decoding | 1 | 5 | 8 | 107 | 0.956 | 335.5 KB | 15.00M |
 | stacked-2^22 | 128 | 26 | any | frs_gg | 16 | 5 | 4 | 68 | 1.515 | 883.8 KB | 61.04M |
 | stacked-2^22 | 128 | 26 | b<=6 | frs_gg | 16 | 5 | 4 | 68 | 1.515 | 883.8 KB | 61.04M |
 | stacked-2^22 | 128 | 26 | any | frs_gg | 64 | 5 | 4 | 38 | 2.715 | 1694.5 KB | 127.21M |

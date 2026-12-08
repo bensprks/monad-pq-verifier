@@ -1,0 +1,5 @@
+import ArkLib.Data.CodingTheory.SubspaceDesign
+
+#print axioms Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn
+#print axioms CodingTheory.isSubspaceDesign_frsCode_sub_one_of_orderOf
+#print axioms CodingTheory.isSubspaceDesign_frsCode_cyclic

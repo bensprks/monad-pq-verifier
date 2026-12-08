@@ -1,0 +1,423 @@
+diff -ruN a/ArkLib/Data/CodingTheory/SubspaceDesign.lean b/ArkLib/Data/CodingTheory/SubspaceDesign.lean
+--- a/ArkLib/Data/CodingTheory/SubspaceDesign.lean	2026-12-09 02:17:48
++++ b/ArkLib/Data/CodingTheory/SubspaceDesign.lean	2026-12-09 02:17:48
+@@ -867,6 +867,248 @@
+   rw [← hprod]
+   exact le_trans hcount hWdegle
+ 
++/-- `isSubspaceDesign_frsCode_sub_one` with the generator hypothesis `orderOf ω = |F| - 1`
++replaced by `s * n ≤ orderOf ω` (and `ω ≠ 0`), and without finiteness of `F`.
++
++The proof is the same Wronskian root count; the only change is the nonvanishing of the
++folded Wronskian, which now comes from
++`Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`: in the regime
++`k ≤ s * n` the powers `ω ^ a`, `a < k`, are pairwise distinct. This covers folded
++Reed–Solomon codes over a two-adic subgroup `⟨ω⟩` of a prime field, where `ω` has order
++`s * n` but does not generate `Fˣ`; see `isSubspaceDesign_frsCode_cyclic`. -/
++theorem isSubspaceDesign_frsCode_sub_one_of_orderOf
++    {ι : Type*} [Fintype ι]
++    {F : Type*} [Field F]
++    (domain : ι ↪ F) (k s : ℕ) (ω : F)
++    (hω_adm : ReedSolomon.Folded.Admissible (Finset.univ.map domain) s ω)
++    (hω0 : ω ≠ 0) (hω_ord : s * Fintype.card ι ≤ orderOf ω) :
++    let τ : ℕ → ℝ := fun r ↦
++      if r ∈ Finset.Icc 1 s then
++        (s * (LinearCode.alphabetRate (ReedSolomon.Folded.frsCode domain k s ω) : ℝ)
++            - 1 / Fintype.card ι) /
++          (s - r + 1)
++      else 1
++    IsSubspaceDesign s τ (ReedSolomon.Folded.frsCode domain k s ω) := by
++  classical
++  rcases isEmpty_or_nonempty ι with h | h
++  · intro τ r A hAC hAr
++    simp [Module.finrank_zero_of_subsingleton]
++  have hadm : ReedSolomon.Folded.Admissible (Finset.univ.map domain) s ω := hω_adm
++  intro τ
++  refine isSubspaceDesign_sub_one_of_count _
++    (ReedSolomon.Folded.dim_frsCode_eq_min domain k s ω hadm hω0)
++    fun A hAC hσ1 hσs hk1 hk_le ↦ ?_
++  set σ := Module.finrank F ↥A with hσdef
++  have hpt_inj := ReedSolomon.Folded.admissible_foldedPoints_injective domain ω hadm hω0
++  have : NeZero k := ⟨by omega⟩
++  -- The FRS encoder and its injectivity on `degreeLT F k`.
++  set enc := ReedSolomon.Folded.frsEvalOnPoints domain s ω with henc
++  have hencinj := ReedSolomon.Folded.frsEvalOnPoints_domRestrict_injective
++    (k := k) (s := s) domain ω hadm hω0 hk_le
++  have hker : ∀ p ∈ Polynomial.degreeLT F k, enc p = 0 → p = 0 := by
++    intro p hp hp0
++    have h : (⟨p, hp⟩ : ↥(Polynomial.degreeLT F k)) = 0 := by
++      apply hencinj
++      simp only [LinearMap.domRestrict_apply, map_zero]
++      exact hp0
++    exact congrArg Subtype.val h
++  -- The message-side lift `B` of `A`.
++  set B : Submodule F (Polynomial F) :=
++    Polynomial.degreeLT F k ⊓ Submodule.comap enc A with hBdef
++  have hBmem : ∀ p : Polynomial F, p ∈ B ↔ (p ∈ Polynomial.degreeLT F k ∧ enc p ∈ A) := by
++    intro p
++    simp only [hBdef, Submodule.mem_inf, Submodule.mem_comap]
++  have hBmap : Submodule.map enc B = A := by
++    ext a
++    simp only [Submodule.mem_map]
++    constructor
++    · rintro ⟨p, hp, rfl⟩
++      exact ((hBmem p).mp hp).2
++    · intro ha
++      have haC := hAC ha
++      rw [ReedSolomon.Folded.frsCode, ← henc, Submodule.mem_map] at haC
++      obtain ⟨p, hp, hpa⟩ := haC
++      exact ⟨p, (hBmem p).mpr ⟨hp, by rw [hpa]; exact ha⟩, hpa⟩
++  have hrkB : Module.finrank F ↥B = σ := by
++    rw [hσdef]
++    exact LinearMap.finrank_eq_of_map_eq enc B A
++      (fun p hp h0 => hker p ((hBmem p).mp hp).1 h0) hBmap
++  have : FiniteDimensional F ↥(Polynomial.degreeLT F k) :=
++    FiniteDimensional.of_injective (Polynomial.degreeLTEquiv F k).toLinearMap
++      (Polynomial.degreeLTEquiv F k).injective
++  have : FiniteDimensional F ↥B := Submodule.finiteDimensional_of_le
++      (S₂ := Polynomial.degreeLT F k) (by rw [hBdef]; exact inf_le_left)
++  -- A basis of `B`, viewed as a family of low-degree polynomials.
++  set bas : Module.Basis (Fin σ) F ↥B := (Module.finBasis F ↥B).reindex (finCongr hrkB) with hbas
++  set P : Fin σ → Polynomial F := fun j => ((bas j : ↥B) : Polynomial F) with hPdef
++  have hPdeg : ∀ j, P j ∈ Polynomial.degreeLT F k := fun j => ((hBmem _).mp (bas j).2).1
++  have hPind : LinearIndependent F P :=
++    bas.linearIndependent.map' B.subtype (Submodule.ker_subtype B)
++  -- The folded Wronskian of that basis.
++  set W := Polynomial.foldedWronskian σ ω P with hWdef
++  have hWne : W ≠ 0 :=
++    Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn
++      (pow_injOn_Iio_orderOf.mono (Set.Iio_subset_Iio (hk_le.trans hω_ord))) P hPdeg hPind
++  have hWdegle : W.natDegree ≤ σ * (k - 1) :=
++    Polynomial.natDegree_foldedWronskian_le σ ω P (k - 1) (fun j => by
++      have := ReedSolomon.natDegree_lt_of_mem_degreeLT (hPdeg j)
++      omega)
++  -- The message-side lift of the block subspaces `A ⊓ ker (proj i)`.
++  set N : ι → Submodule F (Polynomial F) := fun i =>
++    B ⊓ Submodule.comap enc
++      (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i)) with hNdef
++  have hNle : ∀ i, N i ≤ B := fun i => inf_le_left
++  have hNmem : ∀ (i : ι) (p : Polynomial F), p ∈ N i ↔
++      (p ∈ B ∧ ∀ j : Fin s, p.eval (domain i * ω ^ (j : ℕ)) = 0) := by
++    intro i p
++    constructor
++    · intro hp
++      obtain ⟨h1, h2⟩ := Submodule.mem_inf.mp hp
++      exact ⟨h1, fun j => congrFun (LinearMap.mem_ker.mp (Submodule.mem_comap.mp h2)) j⟩
++    · rintro ⟨h1, h2⟩
++      refine Submodule.mem_inf.mpr ⟨h1, Submodule.mem_comap.mpr (LinearMap.mem_ker.mpr ?_)⟩
++      funext j
++      exact h2 j
++  have hNmap : ∀ i : ι, Submodule.map enc (N i) =
++      A ⊓ (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i)) := by
++    intro i
++    ext a
++    simp only [Submodule.mem_map, Submodule.mem_inf]
++    constructor
++    · rintro ⟨p, hp, rfl⟩
++      obtain ⟨h1, h2⟩ := Submodule.mem_inf.mp hp
++      exact ⟨((hBmem p).mp h1).2, Submodule.mem_comap.mp h2⟩
++    · rintro ⟨haA, hak⟩
++      rw [← hBmap] at haA
++      obtain ⟨p, hpB, hpa⟩ := Submodule.mem_map.mp haA
++      exact ⟨p, Submodule.mem_inf.mpr ⟨hpB, Submodule.mem_comap.mpr (by rw [hpa]; exact hak)⟩, hpa⟩
++  have hNrk : ∀ i : ι, Module.finrank F ↥(N i) = Module.finrank F ↥(A ⊓
++      (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i))) :=
++    fun i => LinearMap.finrank_eq_of_map_eq enc (N i) _
++      (fun p hp h0 => hker p ((hBmem p).mp ((hNmem i p).mp hp).1).1 h0) (hNmap i)
++  -- Each block contributes a root of multiplicity `≥ dim` at each of `s − σ + 1` points.
++  have hmult : ∀ (i : ι) (m : ℕ), m < s - σ + 1 →
++      (Polynomial.X - Polynomial.C (domain i * ω ^ m)) ^ (Module.finrank F ↥(A ⊓
++        (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i)))) ∣ W := by
++    intro i m hm
++    rw [← hNrk i, hWdef]
++    refine pow_dvd_foldedWronskian B bas (N i) (hNle i) _ ?_
++    intro Q hQ i'
++    rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot.def, Polynomial.eval_comp]
++    simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
++    have hidx : (i' : ℕ) + m < s := by have := i'.isLt; omega
++    have hv := ((hNmem i Q).mp hQ).2 ⟨(i' : ℕ) + m, hidx⟩
++    rw [show ω ^ ((i' : ℕ)) * (domain i * ω ^ m) = domain i * ω ^ ((i' : ℕ) + m) by
++      rw [pow_add]; ring]
++    exact hv
++  -- Count: the `n(s − σ + 1)` distinct roots against `deg W ≤ σ(k − 1)`.
++  set T : Finset (ι × ℕ) := Finset.univ ×ˢ Finset.range (s - σ + 1) with hTdef
++  have hTmem : ∀ x ∈ T, x.2 < s - σ + 1 := by
++    intro x hx
++    exact Finset.mem_range.mp (Finset.mem_product.mp hx).2
++  have hfinj : Set.InjOn (fun x : ι × ℕ => domain x.1 * ω ^ x.2) ↑T := by
++    rintro ⟨a, m⟩ ha ⟨b, m'⟩ hb hab
++    have hm := hTmem (a, m) (Finset.mem_coe.mp ha)
++    have hm' := hTmem (b, m') (Finset.mem_coe.mp hb)
++    have hms : m < s := by simp only at hm; omega
++    have hms' : m' < s := by simp only at hm'; omega
++    have h := hpt_inj (a₁ := (a, (⟨m, hms⟩ : Fin s))) (a₂ := (b, (⟨m', hms'⟩ : Fin s)))
++      (by simpa using hab)
++    simp only [Prod.mk.injEq, Fin.mk.injEq] at h
++    exact Prod.ext h.1 h.2
++  have hcount : ∑ x ∈ T, Module.finrank F ↥(A ⊓
++      (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) x.1))) ≤
++      W.natDegree := by
++    calc ∑ x ∈ T, Module.finrank F ↥(A ⊓
++          (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) x.1)))
++        ≤ ∑ x ∈ T, W.rootMultiplicity (domain x.1 * ω ^ x.2) := by
++          refine Finset.sum_le_sum fun x hx => ?_
++          exact (Polynomial.le_rootMultiplicity_iff hWne).mpr (hmult x.1 x.2 (hTmem x hx))
++      _ = ∑ a ∈ T.image (fun x : ι × ℕ => domain x.1 * ω ^ x.2), W.rootMultiplicity a :=
++          (Finset.sum_image (f := fun a : F => W.rootMultiplicity a)
++            (g := fun x : ι × ℕ => domain x.1 * ω ^ x.2) (s := T) hfinj).symm
++      _ ≤ W.natDegree := Polynomial.sum_rootMultiplicity_le_natDegree _
++  have hprod : ∑ x ∈ T, Module.finrank F ↥(A ⊓
++      (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) x.1))) =
++      (s - σ + 1) * ∑ i : ι, Module.finrank F ↥(A ⊓
++        (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i))) := by
++    rw [hTdef, Finset.sum_product, Finset.mul_sum]
++    refine Finset.sum_congr rfl fun i _ => ?_
++    change (∑ _y ∈ Finset.range (s - σ + 1), Module.finrank F ↥(A ⊓
++        (LinearMap.ker (LinearMap.proj (R := F) (φ := fun _ : ι ↦ Fin s → F) i)))) = _
++    rw [Finset.sum_const, Finset.card_range, smul_eq_mul]
++  rw [← hprod]
++  exact le_trans hcount hWdegle
++
++/-- The cyclic folded evaluation domain `i ↦ γ ^ (s * i)`, `i < n`, for `γ` of order `s * n`.
++Its `s`-orbits `{γ ^ (s * i + m) | m < s}` partition the cyclic group generated by `γ`: for
++`F = 𝔽_p` with `2^a ∣ p - 1` and `s * n = 2^a`, this is the folded Reed–Solomon domain over a
++two-adic subgroup. -/
++def cyclicDomain {F : Type*} [Field F] (γ : F) (s n : ℕ) (hγ : orderOf γ = s * n)
++    (hs : 0 < s) : Fin n ↪ F :=
++  ⟨fun i => γ ^ (s * (i : ℕ)), fun a b hab => by
++    have ha : s * (a : ℕ) < orderOf γ := by rw [hγ]; have := a.isLt; nlinarith
++    have hb : s * (b : ℕ) < orderOf γ := by rw [hγ]; have := b.isLt; nlinarith
++    exact Fin.ext (Nat.eq_of_mul_eq_mul_left hs (pow_injOn_Iio_orderOf ha hb hab))⟩
++
++theorem admissible_cyclicDomain {F : Type*} [Field F] (γ : F) (s n : ℕ)
++    (hγ : orderOf γ = s * n) (hs : 0 < s) :
++    ReedSolomon.Folded.Admissible (Finset.univ.map (cyclicDomain γ s n hγ hs)) s γ := by
++  have hlt : ∀ (a : Fin n) (i : ℕ), i < s → s * (a : ℕ) + i < orderOf γ := by
++    intro a i hi
++    rw [hγ]
++    have := a.isLt
++    nlinarith
++  have hlt0 : ∀ a : Fin n, s * (a : ℕ) < orderOf γ := fun a => by
++    simpa using hlt a 0 hs
++  have hpow : ∀ (a : Fin n) (i : ℕ),
++      cyclicDomain γ s n hγ hs a * γ ^ i = γ ^ (s * (a : ℕ) + i) := by
++    intro a i
++    rw [pow_add]
++    rfl
++  unfold ReedSolomon.Folded.Admissible
++  refine ⟨?_, ?_⟩
++  · intro α hα β hβ hne i hi heq
++    obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp hα
++    obtain ⟨b, -, rfl⟩ := Finset.mem_map.mp hβ
++    apply hne
++    rw [hpow] at heq
++    have h : s * (a : ℕ) + i = s * (b : ℕ) :=
++      pow_injOn_Iio_orderOf (hlt a i hi) (hlt0 b) heq
++    have hab : (a : ℕ) = b := by
++      have h' := congrArg (· / s) h
++      simp only [Nat.mul_add_div hs, Nat.div_eq_of_lt hi, add_zero,
++        Nat.mul_div_cancel_left _ hs] at h'
++      exact h'
++    rw [Fin.ext hab]
++  · intro α hα i hi hi0 heq
++    obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp hα
++    rw [hpow] at heq
++    have h : s * (a : ℕ) + i = s * (a : ℕ) + 0 :=
++      (pow_injOn_Iio_orderOf (hlt a i hi) (hlt0 a) heq).trans (Nat.add_zero _).symm
++    exact hi0.ne' (Nat.add_left_cancel h)
++
++/-- Folded Reed–Solomon codes over a cyclic domain are subspace designs, for any `γ` of order
++`s * n` — in particular over two-adic subgroups of a prime field, where `γ` does not generate
++`Fˣ`. Instantiates `isSubspaceDesign_frsCode_sub_one_of_orderOf`. -/
++theorem isSubspaceDesign_frsCode_cyclic {F : Type*} [Field F] (γ : F) (s n k : ℕ)
++    (hγ : orderOf γ = s * n) (hs : 0 < s) (hn : 0 < n) :
++    let τ : ℕ → ℝ := fun r ↦
++      if r ∈ Finset.Icc 1 s then
++        (s * (LinearCode.alphabetRate
++            (ReedSolomon.Folded.frsCode (cyclicDomain γ s n hγ hs) k s γ) : ℝ)
++            - 1 / Fintype.card (Fin n)) /
++          (s - r + 1)
++      else 1
++    IsSubspaceDesign s τ (ReedSolomon.Folded.frsCode (cyclicDomain γ s n hγ hs) k s γ) := by
++  have hγ0 : γ ≠ 0 := by
++    intro h0
++    rw [h0, orderOf_zero] at hγ
++    have : 0 < s * n := Nat.mul_pos hs hn
++    omega
++  exact isSubspaceDesign_frsCode_sub_one_of_orderOf (cyclicDomain γ s n hγ hs) k s γ
++    (admissible_cyclicDomain γ s n hγ hs) hγ0 (by rw [hγ, Fintype.card_fin])
++
+ /-- The `1/n`-relaxation from the `(k-1)`-level profile to [ABF26] Theorem 2.18's printed
+ profile `τ r = s * ρ / (s - r + 1)`, shared by `isSubspaceDesign_frsCode` and
+ `isSubspaceDesign_umCode`. -/
+diff -ruN a/ArkLib/Data/Polynomial/FoldedWronskian.lean b/ArkLib/Data/Polynomial/FoldedWronskian.lean
+--- a/ArkLib/Data/Polynomial/FoldedWronskian.lean	2026-12-09 02:17:48
++++ b/ArkLib/Data/Polynomial/FoldedWronskian.lean	2026-12-09 02:17:48
+@@ -15,6 +15,11 @@
+ public import Mathlib.RingTheory.AdjoinRoot
+ public import Mathlib.FieldTheory.Finite.Basic
+ public import Mathlib.FieldTheory.Finiteness
++public import Mathlib.LinearAlgebra.Vandermonde
++public import Mathlib.Data.Finset.Sort
++public import Mathlib.LinearAlgebra.Dimension.Constructions
++public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
++public import Mathlib.Algebra.Polynomial.BigOperators
+ 
+ /-!
+ # The folded Wronskian
+@@ -271,5 +276,155 @@
+   refine ⟨fun h => ?_, foldedWronskian_ne_zero_of_linearIndependent hω hk P hdeg⟩
+   by_contra hind
+   exact h (foldedWronskian_eq_zero_of_not_linearIndependent σ ω P hind)
++
++/-! ### Beyond generators of `Fˣ`
++
++The lemmas below remove the hypothesis that `ω` generates `Fˣ` (and that `F` is finite) from
++`foldedWronskian_ne_zero_of_linearIndependent`: it suffices that `ω ^ a`, `a < k`, are
++pairwise distinct. The proof passes to a basis of the same span with pairwise distinct
++degrees, whose folded Wronskian has a nonzero coefficient at the sum of the degrees: the
++product of the leading coefficients times a Vandermonde determinant in the `ω ^ deg`. -/
++
++/-- Base change: replacing the polynomials by the `F`-linear combinations with coefficient
++matrix `U` multiplies the folded Wronskian by `det U`. -/
++theorem foldedWronskian_linearComb {σ : ℕ} {ω : F} (P c : Fin σ → F[X])
++    (U : Matrix (Fin σ) (Fin σ) F) (hc : ∀ j, c j = ∑ i, U i j • P i) :
++    foldedWronskian σ ω c = foldedWronskian σ ω P * C U.det := by
++  classical
++  have hM : (Matrix.of fun i j : Fin σ => (c j).comp (C (ω ^ (i : ℕ)) * X))
++      = (Matrix.of fun i j : Fin σ => (P j).comp (C (ω ^ (i : ℕ)) * X))
++        * ((C : F →+* F[X]).mapMatrix U) := by
++    refine Matrix.ext fun i j => ?_
++    simp only [Matrix.of_apply, Matrix.mul_apply, RingHom.mapMatrix_apply, Matrix.map_apply]
++    rw [hc j, sum_comp]
++    exact Finset.sum_congr rfl fun i' _ => by
++      rw [smul_comp, smul_eq_C_mul, mul_comm]
++  unfold foldedWronskian
++  rw [hM, Matrix.det_mul, ← RingHom.map_det]
++
++/-- The coefficient of a product at the sum of per-factor degree bounds is the product of the
++corresponding coefficients. -/
++theorem coeff_prod_sum_of_natDegree_le {ι : Type*} (s : Finset ι) (f : ι → F[X]) (d : ι → ℕ)
++    (h : ∀ i ∈ s, (f i).natDegree ≤ d i) :
++    (∏ i ∈ s, f i).coeff (∑ i ∈ s, d i) = ∏ i ∈ s, (f i).coeff (d i) := by
++  classical
++  induction s using Finset.induction_on with
++  | empty => simp
++  | @insert a s ha ih =>
++    have hs : ∀ i ∈ s, (f i).natDegree ≤ d i := fun i hi => h i (Finset.mem_insert_of_mem hi)
++    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.prod_insert ha,
++      coeff_mul_add_eq_of_natDegree_le (h a (Finset.mem_insert_self a s))
++        ((natDegree_prod_le _ _).trans (Finset.sum_le_sum hs)), ih hs]
++
++/-- If every entry of column `i` of a polynomial matrix has degree at most `d i`, the
++coefficient of its determinant at `∑ i, d i` is the determinant of the matrix of the
++coefficients at `d i`. -/
++theorem coeff_det_of_natDegree_le {n : ℕ} (M : Matrix (Fin n) (Fin n) F[X]) (d : Fin n → ℕ)
++    (h : ∀ r i, (M r i).natDegree ≤ d i) :
++    M.det.coeff (∑ i, d i) = (Matrix.of fun r i => (M r i).coeff (d i)).det := by
++  rw [Matrix.det_apply', Matrix.det_apply', finsetSum_coeff]
++  refine Finset.sum_congr rfl fun g _ => ?_
++  rw [coeff_intCast_mul, coeff_prod_sum_of_natDegree_le _ _ _ fun i _ => h (g i) i]
++  rfl
++
++/-- A Vandermonde matrix with nonzero column scalings has nonzero determinant. -/
++theorem det_scaled_vandermonde_ne_zero {n : ℕ} (c v : Fin n → F)
++    (hc : ∀ i, c i ≠ 0) (hv : Function.Injective v) :
++    (Matrix.of fun r i : Fin n => c i * v i ^ (r : ℕ)).det ≠ 0 := by
++  have hM : (Matrix.of fun r i : Fin n => c i * v i ^ (r : ℕ)) =
++      Matrix.of fun r i => c i * (Matrix.vandermonde v)ᵀ r i := by
++    ext r i
++    simp only [Matrix.of_apply, Matrix.transpose_apply, Matrix.vandermonde_apply]
++  rw [hM, Matrix.det_mul_row, Matrix.det_transpose]
++  exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ => hc i)
++    (Matrix.det_vandermonde_ne_zero_iff.mpr hv)
++
++/-- Nonzero polynomials whose values `ω ^ deg` are pairwise distinct have a nonzero folded
++Wronskian: its coefficient at `∑ j, deg (Q j)` is `∏ j, lc (Q j)` times the Vandermonde
++determinant of the `ω ^ deg (Q j)`. -/
++theorem foldedWronskian_ne_zero_of_pow_natDegree_injective {σ : ℕ} {ω : F} (Q : Fin σ → F[X])
++    (hQ : ∀ j, Q j ≠ 0) (hω : Function.Injective fun j => ω ^ (Q j).natDegree) :
++    foldedWronskian σ ω Q ≠ 0 := by
++  intro hW
++  have hcoeff : (foldedWronskian σ ω Q).coeff (∑ j, (Q j).natDegree) = 0 := by
++    rw [hW, coeff_zero]
++  have htop := coeff_det_of_natDegree_le
++    (Matrix.of fun r j : Fin σ => (Q j).comp (C (ω ^ (r : ℕ)) * X))
++    (fun j => (Q j).natDegree)
++    (fun r j => by
++      simpa only [Matrix.of_apply] using natDegree_comp_C_mul_X_le (Q j) (ω ^ (r : ℕ)))
++  have hmat : (Matrix.of fun r j : Fin σ =>
++      ((Matrix.of fun r j : Fin σ => (Q j).comp (C (ω ^ (r : ℕ)) * X)) r j).coeff
++        (Q j).natDegree)
++      = Matrix.of fun r j : Fin σ => (Q j).leadingCoeff * (ω ^ (Q j).natDegree) ^ (r : ℕ) := by
++    ext r j
++    simp only [Matrix.of_apply, comp_C_mul_X_coeff, coeff_natDegree]
++    ring
++  unfold foldedWronskian at hcoeff
++  rw [htop, hmat] at hcoeff
++  exact det_scaled_vandermonde_ne_zero _ _ (fun j => leadingCoeff_ne_zero.mpr (hQ j)) hω hcoeff
++
++/-- Generalisation of `foldedWronskian_ne_zero_of_linearIndependent`: over any field,
++linearly independent polynomials of degree `< k` have a nonzero `ω`-folded Wronskian as soon
++as the powers `ω ^ a`, `a < k`, are pairwise distinct (for `ω ≠ 0` of finite order: as soon
++as `k ≤ orderOf ω`). Neither finiteness of `F` nor a generator hypothesis on `ω` is used.
++
++Proof: the degrees `D` attained by nonzero elements of `V = span P` number at least
++`dim V = σ`, since `v ↦ (coeff v e)_{e ∈ D}` is injective on `V`. Pick `σ` of them and a
++witness `Q j ∈ V` of each; `foldedWronskian_ne_zero_of_pow_natDegree_injective` applies to
++`Q`, and `W(Q) = W(P) * C (det U)` for the coefficient matrix `U` of `Q` in terms of `P`. -/
++theorem foldedWronskian_ne_zero_of_linearIndependent_of_injOn
++    {σ k : ℕ} {ω : F} (hω : Set.InjOn (fun a : ℕ => ω ^ a) (Set.Iio k))
++    (P : Fin σ → F[X]) (hdeg : ∀ j, P j ∈ degreeLT F k)
++    (hind : LinearIndependent F P) :
++    foldedWronskian σ ω P ≠ 0 := by
++  classical
++  have hVle : Submodule.span F (Set.range P) ≤ degreeLT F k :=
++    Submodule.span_le.mpr (Set.range_subset_iff.mpr hdeg)
++  -- the degrees attained by nonzero elements of `span P`; all are `< k`
++  let D : Finset ℕ := (Finset.range k).filter
++    (fun e => ∃ v ∈ Submodule.span F (Set.range P), v ≠ 0 ∧ v.natDegree = e)
++  -- `v ↦ (coeff v e)_{e ∈ D}` is injective on `span P`, so `σ ≤ |D|`
++  let φ : Submodule.span F (Set.range P) →ₗ[F] (D → F) :=
++    { toFun := fun v e => (v : F[X]).coeff e
++      map_add' := fun v w => by ext e; simp
++      map_smul' := fun a v => by ext e; simp }
++  have hφ : Function.Injective φ := by
++    refine (injective_iff_map_eq_zero φ).mpr fun v hv => ?_
++    by_contra hne
++    have hv0 : (v : F[X]) ≠ 0 := by simpa using hne
++    have hlt : (v : F[X]).natDegree < k :=
++      (natDegree_lt_iff_degree_lt hv0).mpr (mem_degreeLT.mp (hVle v.2))
++    have hmem : (v : F[X]).natDegree ∈ D :=
++      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, v.1, v.2, hv0, rfl⟩
++    have h0 : (v : F[X]).coeff (v : F[X]).natDegree = 0 := congrFun hv ⟨_, hmem⟩
++    rw [coeff_natDegree] at h0
++    exact hv0 (leadingCoeff_eq_zero.mp h0)
++  have hσD : σ ≤ D.card := by
++    have h := LinearMap.finrank_le_finrank_of_injective hφ
++    rwa [finrank_span_eq_card hind, Fintype.card_fin, Module.finrank_fintype_fun_eq_card,
++      Fintype.card_coe] at h
++  -- `σ` distinct degrees in `D`, and a witness `Q j ∈ span P` of each
++  let e : Fin σ → ℕ := fun j => D.orderEmbOfFin rfl (Fin.castLE hσD j)
++  have he_inj : Function.Injective e := fun a b hab =>
++    Fin.ext (congrArg Fin.val ((D.orderEmbOfFin rfl).injective hab))
++  have heD : ∀ j, e j ∈ D := fun j => D.orderEmbOfFin_mem rfl _
++  have hek : ∀ j, e j < k := fun j => Finset.mem_range.mp (Finset.mem_filter.mp (heD j)).1
++  have hex : ∀ j, ∃ v ∈ Submodule.span F (Set.range P), v ≠ 0 ∧ v.natDegree = e j :=
++    fun j => (Finset.mem_filter.mp (heD j)).2
++  choose Q hQV hQ0 hQdeg using hex
++  have hWQ : foldedWronskian σ ω Q ≠ 0 := by
++    refine foldedWronskian_ne_zero_of_pow_natDegree_injective Q hQ0 fun a b hab => he_inj ?_
++    have hab' : ω ^ e a = ω ^ e b := by simpa only [hQdeg] using hab
++    exact hω (Set.mem_Iio.mpr (hek a)) (Set.mem_Iio.mpr (hek b)) hab'
++  -- `Q j ∈ span P`, so `W(Q) = W(P) * C (det U)`
++  have hcomb : ∀ j, ∃ c : Fin σ → F, ∑ i, c i • P i = Q j := fun j =>
++    (Submodule.mem_span_range_iff_exists_fun F).mp (hQV j)
++  choose c hc using hcomb
++  intro hWP
++  apply hWQ
++  rw [foldedWronskian_linearComb P Q (Matrix.of fun i j => c j i)
++    (fun j => by simpa only [Matrix.of_apply] using (hc j).symm), hWP, zero_mul]
++
+ 
+ end Polynomial
