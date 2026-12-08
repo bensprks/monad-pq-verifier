@@ -1,6 +1,6 @@
 # Architecture Research & Design Rationale
 
-This document summarizes the 11 benchmarking and audit experiments used to select the verifier architecture for Monad. Every experiment's full code, scripts, raw summaries, and primary-source claims ledger are preserved permanently in git history at tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive).
+This document summarizes the benchmarking and audit experiments used to select the verifier architecture for Monad: experiments 01–11, and experiment 12 (LeanZK, §6), which shrinks the selected stack's proofs and verification gas. Every experiment's full code, scripts, raw summaries, and primary-source claims ledger are preserved permanently in git history at tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive).
 
 ---
 
@@ -10,7 +10,7 @@ This document summarizes the 11 benchmarking and audit experiments used to selec
 - **Full zero-knowledge:** Statistical or perfect hiding of the full witness.
 - **Proven soundness only:** Published proofs in the Johnson / unique-decoding regime (`DKT26`, `BCHKS25`, `BCGM26`). Disproven capacity conjectures and ethSTARK heuristics are excluded.
 - **Keccak-256 native:** Keccak-256 for Merkle commitments, Fiat–Shamir transcripts, and long-lived application state (avoiding algebraic-hash assumptions like Poseidon2 on notes and state trees).
-- **Client-side proving:** ≤10 s in a browser (Web Workers + WASM SIMD) on an M3-class laptop, ≤4 GB RAM.
+- **Client-side proving:** ≤10 s in a browser (Web Workers + WASM SIMD) on an M3-class laptop, ≤4 GB RAM. From experiment 12: ≤15 s mean on an average modern device (MacBook Air, iPhone 17, recent Galaxy), within the 4 GiB wasm32 memory limit, with verification gas and proof bytes (chain history) weighted above prover time.
 - **Monad-native verification:** Works on Monad today (`MonadTen`), within the 30M tx gas cap, 128 KiB contract limit, and EIP-7623 calldata floor.
 
 ---
@@ -35,7 +35,7 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 | Candidate | Experiment(s) | Measured / Audited Result | Verdict |
 |---|---|---|---|
-| **Plonky3 `HidingFriPcs` over `KoalaBear⁵` + Keccak-256** | 02, 04, 10 | **Chosen.** Full statistical ZK, proven Johnson-regime soundness, **105–117 KB / ~6.6–9.1M gas** at 100 proven bits and **137–152 KB / ~10.3–11.7M gas** at 128 proven bits (with fold grinding) on a narrow Keccak AIR; <1–8 s in browser. | **Selected** |
+| **Plonky3 `HidingFriPcs` over `KoalaBear⁵` + Keccak-256** | 02, 04, 10 | **Chosen.** Full statistical ZK, proven Johnson-regime soundness, **105–117 KB / ~6.6–9.1M gas** at 100 proven bits and **137–152 KB / ~10.3–11.7M gas** at 128 proven bits (with fold grinding) on a narrow Keccak AIR (model estimates); <1–8 s in browser. Experiment 12 (§6) measured the real verifier: execution runs about 2× experiment 10's kernel count, and the LeanZK layout cuts PCS verification to **87–88 KB / 5.9–6.1M gas** at 100 bits (**73–75 KB / 5.6–5.9M** with 25-byte digests) and **112–115 KB / 7.7–8.0M gas** at 128 bits. | **Selected** |
 | **Plonky3 `HidingWhirPcs` (ePrint 2026/391)** | 03, 11 | Plain WHIR is fast/small on Monad (2.2–7.1M gas), *but* adding proven full ZK breaks the budget: Plonky3's implementation has no complete proven bound (`0–8` bits on `KoalaBear⁵`), smaller masks (`ell_zk = 3–4`, rate 1/2–1/4) make proofs **1.35–2.6× larger**, and even Theorem 10.2's tighter one-mask-code protocol lands at **≥240 KB (9.6M floor)** at `2^16` and **458–563 KB (18–22M floor)** at `2^21`. | **Dropped for v1** *(revisit if `leanPCS` solves compact ZK)* |
 | **Binary fields & Flock (`GF(2^192)` + Monad LUTs)** | 02, 04, 07 | Flock proved 20 chained Keccak perms in 98 KB / 0.96 s without ZK, *but*: (1) `GF(2^192)` mul with Monad memory LUTs still costs **1,717 gas** (3,224 tower) because lookup opcodes—not memory—dominate; (2) Flock's linear-time verifier costs **12.1B gas** and needs >64 MiB RAM (>8 MiB cap); (3) **no proven ZK binary-field PCS exists** (`ePrint 2026/391` fails in char 2; Binius64 is 96-bit & non-succinct). | **Dropped for v1** *(CLMUL precompile candidate only if a succinct ZK binary PCS emerges)* |
 | **SmallWood+ (ePrint 2026/2880)** | 06 | Longfellow-style verifier evaluates circuit wiring in `GF(2^128)` → **≥120M gas** wiring floor for 20 Keccak perms (≥43M for 1 SHA-256). No public code, no Solidity verifier, no QROM analysis. | **Killed** |
@@ -58,10 +58,51 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 | Property | Mechanism | Classical (Proven) | Quantum (QROM) |
 |---|---|---:|---:|
-| **Proof Soundness (`100` profile)** | Plonky3 `HidingFriPcs`, `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 compiled) | ~50 bits (CMS19 Thm 8.6; `~2^50` sequential Keccak queries) |
+| **Proof Soundness (`100` profile)** | Plonky3 FRI (`HidingFriPcs` or LeanZK layout), `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 compiled) | ~50 bits (CMS19 Thm 8.6; `~2^50` sequential Keccak queries) |
 | **Proof Soundness (`128` profile)** | Same + fold-round grinding | ≥128 bits IOP (127.3 compiled) | ~64 bits (`~2^64` sequential Keccak queries) |
 | **Zero-Knowledge (Privacy)** | `HidingFriPcs`: 2× trace randomization, 5 random codewords, randomizer poly, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK + 256-bit preimage | **Post-quantum private** (statistical hiding; immune to "harvest now, decrypt later") |
+| **Zero-Knowledge, LeanZK layout (§6)** | Last `r_T = 2(Q + 2·ext)` trace rows random, `d` quotient chunks with telescoping masks, one randomizer `R`, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK (our argument, not yet externally reviewed) | Post-quantum private (statistical hiding) |
+| **Merkle Digests (`100` profile, optional)** | Keccak-256 truncated to 25 bytes (200 bits) in Merkle trees; transcript keeps full Keccak-256 | 100-bit collision (the profile's hash term) | ~67-bit collision (BHT; ~80 for low-memory CNS), above the ~50-bit soundness floor |
 | **Long-Lived State** | Keccak-256 notes, nullifiers, and 4-ary Merkle trees | 128-bit collision / 256-bit preimage | ~85-bit collision / ~128-bit preimage |
 | **Canonical Encodings** | Explicit `x < P` on every 4-byte field element, Merkle leaf, and PoW witness + exact `calldatasize()` check | Prevents transcript malleability | Same |
 
 **Migration & safety model for immutable apps (e.g. Quantum Pools):** Because on-chain notes and nullifiers use plain Keccak-256, they are independent of the proving system. Immutable v1 pools can pair opt-in v2 migration with a per-epoch withdrawal cap and a one-way emergency `freezeToRecoveryOnly` circuit breaker (permanently disabling ZK withdrawals while leaving public depositor recovery open—zero admin steal capability).
+
+---
+
+## 6. Experiment 12: LeanZK
+
+Experiment 10 found that Merkle digests are 62–69% of every hiding-FRI proof. Experiment 12 keeps Plonky3's FRI PCS, its proven soundness report and its Keccak-256 trees, and moves zero knowledge from `HidingFriPcs` into the STARK ([`LEANZK.md`](LEANZK.md)):
+
+- the last `r_T` trace rows are random, instead of doubling the trace;
+- `d` quotient chunks with telescoping masks, instead of `2·next_pow2(d)` chunks;
+- one FRI mask `R` in the quotient tree, instead of `ext` random codewords per matrix and a separate randomizer tree;
+- one salt per leaf.
+
+The 100-bit profile can also use 25-byte Keccak-256 Merkle digests (200 bits, its collision term). `HidingFriVerifier` verifies both layouts and both digest lengths, chosen at deployment.
+
+Measured PCS verification on `anvil --network monad`, gas-cheapest configuration that proves in ≤15 s on an average device. Each cell gives calldata and `gas_used`, with the change against `HidingFriPcs`:
+
+| Design | Profile | `HidingFriPcs` | LeanZK | LeanZK, 25-byte digests |
+|---|---|---:|---:|---:|
+| `keccak-air-reshaped` | 128 | 174.6 KB, 11.86M | **111.7 KB, 7.72M** (−35%) | — |
+| `keccak-air-reshaped` | 100 | 131.9 KB, 8.88M | 86.6 KB, 5.87M (−34%) | **72.6 KB, 5.62M** (−37%) |
+| `zisk-narrow` | 128 | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) | — |
+| `zisk-narrow` | 100 | 149.6 KB, 10.22M | 88.4 KB, 6.08M (−40%) | **74.9 KB, 5.87M** (−43%) |
+| `state-floor` | 128 | 117.7 KB, 8.12M | **86.3 KB, 5.77M** (−29%) | — |
+| `state-floor` | 100 | 89.5 KB, 6.15M | 64.7 KB, 4.29M (−30%) | **54.7 KB, 4.14M** (−33%) |
+
+Key findings:
+
+1. **The ZK layout, not FRI, was the overhead.** With the same proven report, field and hash, LeanZK proofs are 34–36% smaller at the smallest-proof frontier. PCS verification is 25–40% cheaper (33–40% on the two Keccak AIRs). Most of the saving comes from two steps:
+   - dropping per-matrix random codewords and the separate randomizer tree: 17–24%;
+   - not doubling the trace: another 12–20%.
+2. **25-byte digests trim bytes, not gas.** At the same FRI parameters they cut calldata by 13–17% and gas by 2–4%. They are worth having for chain history at the 100-bit profile. The 128-bit profile keeps 32-byte digests.
+3. **Execution sets Monad gas for these verifiers.** Execution is 76–85% of `gas_used`, and the EIP-7623 floor never binds.
+   - Measured execution is 1.8–2.6× experiment 10's kernel count, which left out memory, control flow and transcript work. Experiment 10's absolute gas estimates (§3) were therefore low, but relative comparisons hold.
+   - Smaller proofs, with large final polynomials and high rates, cost 9–28% more gas than the gas-cheapest picks.
+4. **The prover stays in budget.** The gas-cheapest LeanZK picks take 9.7–13.1 s on an average device and 2.4–3.3 GiB of wasm32 memory. That is measured single-thread V8 time plus projected grinding, divided by 2.8 for threads.
+5. **Open items.**
+   - The zero-knowledge argument is ours and has not been externally reviewed.
+   - The STARK-side changes (random rows, the `Z_S` factor, masked quotient chunks) belong to the application's prover and constraint verifier, which are not yet in this repo.
+   - Sizes and prover costs come from proxy AIRs of each design's shape.

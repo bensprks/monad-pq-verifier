@@ -4,7 +4,7 @@ A transparent, post-quantum, full-zero-knowledge STARK verifier architecture opt
 
 Designed as a clean, `forge install`-able reference for Monad applications (starting with **Quantum Pools** and **Community Passport**) that need client-side proving and practical on-chain verification without BN254/BN256, BLS12-381, or Poseidon2 state assumptions.
 
-> **Status:** Foundation & `KoalaBear⁵` field/interface package ready. The full `HidingFriPcs` Monad verifier + narrow Keccak AIR + Plonky3 differential test suite land in the next PR. All 11 prior architecture experiments are archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive) and summarized in [`docs/RESEARCH.md`](docs/RESEARCH.md).
+> **Status:** `KoalaBear⁵` field and interfaces, and `HidingFriVerifier`, the Plonky3 FRI opening verifier for Monad, with differential tests against Plonky3 proofs. The verifier supports `HidingFriPcs` and the leaner LeanZK layout ([`docs/LEANZK.md`](docs/LEANZK.md)), with 32-byte or 25-byte Keccak-256 Merkle digests. The STARK constraint verifier and narrow Keccak AIR come next. Experiments 01–11 are archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive). Experiment 12 is in [`research/lean-zk`](research/lean-zk). All twelve are summarized in [`docs/RESEARCH.md`](docs/RESEARCH.md).
 
 ---
 
@@ -14,7 +14,7 @@ Across 11 experiments on local Monad (`anvil --network monad`), every alternativ
 
 | Approach | Why It Won / Lost on Monad |
 |---|---|
-| **Hiding FRI + `KoalaBear⁵` + Keccak-256** *(Selected)* | **Only system that clears every bar today:** full statistical ZK, proven Johnson-regime soundness at **both 100 bits (~105–117 KB, ~6.6–9.1M gas) and 128 bits (~137–152 KB, ~10.3–11.7M gas)** using one field (`KoalaBear⁵` with fold grinding), and fast browser WASM proving. |
+| **Hiding FRI + `KoalaBear⁵` + Keccak-256** *(Selected)* | **Only system that clears every bar today:** full statistical ZK, proven Johnson-regime soundness at both 100 and 128 bits with one field (`KoalaBear⁵` with fold grinding), and browser WASM proving. With the LeanZK layout (experiment 12), measured PCS verification on Monad for a narrow Keccak AIR is **87–88 KB / 5.9–6.1M gas at 100 bits** (73–75 KB / 5.6–5.9M with 25-byte digests) and **112–115 KB / 7.7–8.0M gas at 128 bits**, 34–43% below `HidingFriPcs`. |
 | **Hiding WHIR (`ePrint 2026/391`)** | Plain WHIR verifies cheaply (2.2–7.1M gas), but proven full ZK balloons proofs to **≥240 KB (9.6M floor)** at `2^16` and **458–563 KB** at `2^21`. |
 | **Binary fields / Flock (`GF(2^192)`)** | Even with Monad memory LUTs, `GF(2^192)` mul costs 1,717–3,224 gas; Flock's verifier costs **12.1B gas** and exceeds Monad's 8 MiB memory cap; no proven ZK binary PCS exists. |
 | **SmallWood+** | Linear-time `GF(2^128)` wiring evaluation costs **≥120M gas** on Monad; no public code or QROM proof. |
@@ -41,15 +41,26 @@ src/
 ├── interfaces/
 │   ├── IPcsVerifier.sol      # PCS-modular opening verifier interface (leanPCS-ready)
 │   └── IStarkVerifier.sol    # Application-facing verifier interface
+├── pcs/
+│   └── HidingFriVerifier.sol # Plonky3 FRI opening verifier: HidingFriPcs or LeanZK layout, 32- or 25-byte digests
+├── crypto/
+│   ├── KeccakSponge.sol      # Plonky3 SerializingChallenger32 transcript over native Keccak-256
+│   └── PrunedMerkle.sol      # Plonky3 pruned binary Merkle multiproofs (full or truncated Keccak-256)
 └── fields/
     └── KoalaBear5.sol        # KoalaBear + quintic (X^5 + X^2 - 1) SWAR arithmetic & canonical checks
+prover/                       # Plonky3 prover + flat-calldata exporter for the test fixtures and gas benches
 test/
+├── HidingFriVerifier.t.sol   # Differential tests against Plonky3 proofs + structured mutation rejection
+├── fixtures/                 # Exported Plonky3 openings (hiding, lean, lean with 25-byte digests)
 ├── KoalaBear5.t.sol          # Foundry property fuzzing + surgical boundary/regression tests
 └── KoalaBear5.halmos.t.sol   # Halmos symbolic proofs for canonical range checks & SWAR add/sub
 scripts/
 └── monad_bench.py            # Local Monad (`anvil --network monad`) gas, spread & mutation harness
+research/
+└── lean-zk/                  # Experiment 12: LeanZK prover, size model, measurements and raw results
 docs/
-└── RESEARCH.md               # Concise record of all 11 experiments and design decisions
+├── RESEARCH.md               # Concise record of all experiments and design decisions
+└── LEANZK.md                 # LeanZK layout, zero-knowledge argument, results
 ```
 
 ---

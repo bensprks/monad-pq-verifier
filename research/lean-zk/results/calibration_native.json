@@ -1,0 +1,1454 @@
+{
+ "budget": "within_10s_optimistic",
+ "threads": [
+  8,
+  1
+ ],
+ "proofs": 3,
+ "results": [
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "keccak-air-reshaped",
+    "100"
+   ],
+   "variant": "baseline",
+   "design": "keccak-air-reshaped",
+   "profile": "100",
+   "log_height": 13,
+   "width": 155,
+   "fri": {
+    "log_blowup": 7,
+    "num_queries": 22,
+    "pow_bits": 26,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 102245,
+   "committed_elements": 510132224,
+   "projection": {
+    "committed_elements": 510132224,
+    "memory_bytes": 3168958915.8510027,
+    "grinding_hashes": 102760448,
+    "chromium_8t_s": [
+     5.019211943425462,
+     10.132952734920833
+    ],
+    "chromium_1t_s": 34.0736869368793
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      89444,
+      89444,
+      88324
+     ],
+     "postcard_bytes": [
+      99215,
+      99199,
+      97808
+     ],
+     "prove_ms": [
+      3092.227632,
+      3181.5161230000003,
+      3232.8576390000003
+     ],
+     "peak_rss_bytes": 2929307648
+    },
+    "1": {
+     "flat_bytes": [
+      89604,
+      90084,
+      89124
+     ],
+     "postcard_bytes": [
+      99349,
+      99898,
+      98826
+     ],
+     "prove_ms": [
+      18452.529055,
+      18461.400036,
+      18460.054283
+     ],
+     "peak_rss_bytes": 2929319936
+    }
+   },
+   "model_bytes_without_lookup": 89292,
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "keccak-air-reshaped",
+    "128"
+   ],
+   "variant": "baseline",
+   "design": "keccak-air-reshaped",
+   "profile": "128",
+   "log_height": 13,
+   "width": 155,
+   "fri": {
+    "log_blowup": 7,
+    "num_queries": 29,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 3,
+    "fold_bits": 6,
+    "cap_height": 0,
+    "final_poly_len": 256
+   },
+   "model_bytes": 137252,
+   "committed_elements": 557056000,
+   "projection": {
+    "committed_elements": 557056000,
+    "memory_bytes": 3460451025.787966,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     8.331926929772,
+     13.916047783794436
+    ],
+    "chromium_1t_s": 55.83648064094361
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      119252,
+      119796,
+      121236
+     ],
+     "postcard_bytes": [
+      131867,
+      132439,
+      134208
+     ],
+     "prove_ms": [
+      3374.756236,
+      3493.0409139999997,
+      3423.104636
+     ],
+     "peak_rss_bytes": 3118895104
+    },
+    "1": {
+     "flat_bytes": [
+      118836,
+      120276,
+      119636
+     ],
+     "postcard_bytes": [
+      131384,
+      133088,
+      132315
+     ],
+     "prove_ms": [
+      20096.850507,
+      20027.885842,
+      20016.591459
+     ],
+     "peak_rss_bytes": 3120173056
+    }
+   },
+   "model_bytes_without_lookup": 120123,
+   "ext": 5
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "state-floor",
+    "100"
+   ],
+   "variant": "baseline",
+   "design": "state-floor",
+   "profile": "100",
+   "log_height": 13,
+   "width": 94,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 19,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 70918,
+   "committed_elements": 579862528,
+   "projection": {
+    "committed_elements": 579862528,
+    "memory_bytes": 3602125961.902579,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     8.48805798745233,
+     14.300799318792391
+    ],
+    "chromium_1t_s": 56.91378493893788
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      69940,
+      70740,
+      71220
+     ],
+     "postcard_bytes": [
+      78633,
+      79641,
+      80157
+     ],
+     "prove_ms": [
+      3850.983282,
+      3979.761153,
+      3983.290364
+     ],
+     "peak_rss_bytes": 3949273088
+    },
+    "1": {
+     "flat_bytes": [
+      72180,
+      70900,
+      70420
+     ],
+     "postcard_bytes": [
+      81240,
+      79811,
+      79255
+     ],
+     "prove_ms": [
+      23548.566023,
+      23166.207337,
+      23379.616382999997
+     ],
+     "peak_rss_bytes": 3952537600
+    }
+   },
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "state-floor",
+    "128"
+   ],
+   "variant": "baseline",
+   "design": "state-floor",
+   "profile": "128",
+   "log_height": 13,
+   "width": 94,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 26,
+    "pow_bits": 26,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 98033,
+   "committed_elements": 626262016,
+   "projection": {
+    "committed_elements": 626262016,
+    "memory_bytes": 3890361176.756447,
+    "grinding_hashes": 102760448,
+    "chromium_8t_s": [
+     5.814224110694263,
+     12.092089861404665
+    ],
+    "chromium_1t_s": 39.55927089103403
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      98452,
+      96852,
+      97332
+     ],
+     "postcard_bytes": [
+      110324,
+      108287,
+      108988
+     ],
+     "prove_ms": [
+      4174.673816,
+      4217.626964,
+      4230.486538
+     ],
+     "peak_rss_bytes": 4200488960
+    },
+    "1": {
+     "flat_bytes": [
+      98612,
+      98132,
+      97812
+     ],
+     "postcard_bytes": [
+      110471,
+      109866,
+      109493
+     ],
+     "prove_ms": [
+      25447.659078,
+      25411.145803,
+      25404.477593
+     ],
+     "peak_rss_bytes": 4203012096
+    }
+   },
+   "ext": 5
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "zisk-narrow",
+    "100"
+   ],
+   "variant": "baseline",
+   "design": "zisk-narrow",
+   "profile": "100",
+   "log_height": 13,
+   "width": 220,
+   "fri": {
+    "log_blowup": 7,
+    "num_queries": 22,
+    "pow_bits": 26,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 110045,
+   "committed_elements": 646447104,
+   "projection": {
+    "committed_elements": 646447104,
+    "memory_bytes": 4015751637.4555874,
+    "grinding_hashes": 102760448,
+    "chromium_8t_s": [
+     5.9524090697906455,
+     12.432617082035037
+    ],
+    "chromium_1t_s": 40.51274710879907
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      98204,
+      97884,
+      97564
+     ],
+     "postcard_bytes": [
+      108146,
+      107763,
+      107460
+     ],
+     "prove_ms": [
+      3573.910777,
+      3698.192504,
+      3818.740358
+     ],
+     "peak_rss_bytes": 3474968576
+    },
+    "1": {
+     "flat_bytes": [
+      96444,
+      96924,
+      95644
+     ],
+     "postcard_bytes": [
+      106009,
+      106626,
+      105037
+     ],
+     "prove_ms": [
+      22162.024458,
+      22115.087776,
+      22098.062117
+     ],
+     "peak_rss_bytes": 3474546688
+    }
+   },
+   "model_bytes_without_lookup": 97092,
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "baseline",
+    "zisk-narrow",
+    "128"
+   ],
+   "variant": "baseline",
+   "design": "zisk-narrow",
+   "profile": "128",
+   "log_height": 14,
+   "width": 110,
+   "fri": {
+    "log_blowup": 6,
+    "num_queries": 34,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 256
+   },
+   "model_bytes": 152302,
+   "committed_elements": 462028800,
+   "projection": {
+    "committed_elements": 462028800,
+    "memory_bytes": 2870138791.9770775,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     7.681380856103962,
+     12.312916387969631
+    ],
+    "chromium_1t_s": 51.34771273263416
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      134420,
+      132020,
+      133140
+     ],
+     "postcard_bytes": [
+      149089,
+      146141,
+      147530
+     ],
+     "prove_ms": [
+      3112.173704,
+      3265.0732279999997,
+      3359.7500990000003
+     ],
+     "peak_rss_bytes": 2742992896
+    },
+    "1": {
+     "flat_bytes": [
+      132980,
+      135060,
+      132980
+     ],
+     "postcard_bytes": [
+      147312,
+      149778,
+      147307
+     ],
+     "prove_ms": [
+      18223.567896999997,
+      17485.401643999998,
+      17416.082063
+     ],
+     "peak_rss_bytes": 2744651776
+    }
+   },
+   "model_bytes_without_lookup": 132582,
+   "ext": 5
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "keccak-air-reshaped",
+    "100"
+   ],
+   "variant": "lean",
+   "design": "keccak-air-reshaped",
+   "profile": "100",
+   "log_height": 14,
+   "width": 78,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 19,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 66274,
+   "committed_elements": 428867584,
+   "projection": {
+    "committed_elements": 428867584,
+    "memory_bytes": 2664140177.971347,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     7.4543627090170475,
+     11.753478811219733
+    ],
+    "chromium_1t_s": 49.78128751773444
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      66248,
+      66088,
+      65128
+     ],
+     "postcard_bytes": [
+      75041,
+      74793,
+      73634
+     ],
+     "prove_ms": [
+      2454.572479,
+      2424.815895,
+      2447.0616280000004
+     ],
+     "peak_rss_bytes": 3082805248,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 595.134402,
+       "quotient": 35.274384999999995,
+       "quotient_commit": 423.23815199999996,
+       "total": 2454.572479,
+       "trace_commit": 1400.925119
+      },
+      {
+       "open": 568.713566,
+       "quotient": 34.473572000000004,
+       "quotient_commit": 415.381562,
+       "total": 2424.815895,
+       "trace_commit": 1406.246772
+      },
+      {
+       "open": 559.7412939999999,
+       "quotient": 33.621094,
+       "quotient_commit": 423.146079,
+       "total": 2447.0616280000004,
+       "trace_commit": 1430.552761
+      }
+     ],
+     "verify_ms": [
+      0.566774,
+      0.545473,
+      0.54908
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 46,
+      "random_rows": 54,
+      "split": 16338
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      66728,
+      67528,
+      66888
+     ],
+     "postcard_bytes": [
+      75599,
+      76419,
+      75714
+     ],
+     "prove_ms": [
+      16796.754901,
+      16774.487587,
+      16726.87732
+     ],
+     "peak_rss_bytes": 3083055104,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 3885.67444,
+       "quotient": 238.94917199999998,
+       "quotient_commit": 2739.3801030000004,
+       "total": 16796.754901,
+       "trace_commit": 9932.750835
+      },
+      {
+       "open": 3879.074158,
+       "quotient": 235.726187,
+       "quotient_commit": 2737.830625,
+       "total": 16774.487587,
+       "trace_commit": 9921.856217
+      },
+      {
+       "open": 3873.1917300000005,
+       "quotient": 233.986512,
+       "quotient_commit": 2736.6576880000002,
+       "total": 16726.87732,
+       "trace_commit": 9883.04096
+      }
+     ],
+     "verify_ms": [
+      0.578155,
+      0.574157,
+      0.5720729999999999
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 46,
+      "random_rows": 54,
+      "split": 16338
+     }
+    }
+   },
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "keccak-air-reshaped",
+    "128"
+   ],
+   "variant": "lean",
+   "design": "keccak-air-reshaped",
+   "profile": "128",
+   "log_height": 14,
+   "width": 78,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 26,
+    "pow_bits": 26,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 91169,
+   "committed_elements": 454295552,
+   "projection": {
+    "committed_elements": 454295552,
+    "memory_bytes": 2822099589.501433,
+    "grinding_hashes": 102760448,
+    "chromium_8t_s": [
+     4.636960043587415,
+     9.19097483889136
+    ],
+    "chromium_1t_s": 31.436148827996778
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      91260,
+      91900,
+      89660
+     ],
+     "postcard_bytes": [
+      102851,
+      103627,
+      101041
+     ],
+     "prove_ms": [
+      2564.5072349999996,
+      2594.7447509999997,
+      2594.634113
+     ],
+     "peak_rss_bytes": 3255209984,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 665.761699,
+       "quotient": 36.479706,
+       "quotient_commit": 441.039117,
+       "total": 2564.5072349999996,
+       "trace_commit": 1421.226212
+      },
+      {
+       "open": 655.892464,
+       "quotient": 36.299388,
+       "quotient_commit": 452.73481799999996,
+       "total": 2594.7447509999997,
+       "trace_commit": 1449.8175099999999
+      },
+      {
+       "open": 661.128206,
+       "quotient": 34.712431,
+       "quotient_commit": 461.94677,
+       "total": 2594.634113,
+       "trace_commit": 1436.846185
+      }
+     ],
+     "verify_ms": [
+      0.743225,
+      0.729789,
+      0.722936
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 62,
+      "random_rows": 72,
+      "split": 16322
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      90460,
+      90780,
+      92220
+     ],
+     "postcard_bytes": [
+      101917,
+      102309,
+      103994
+     ],
+     "prove_ms": [
+      17814.042715,
+      17815.479983999998,
+      17785.223649
+     ],
+     "peak_rss_bytes": 3252809728,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 4603.736069,
+       "quotient": 245.054356,
+       "quotient_commit": 2957.242252,
+       "total": 17814.042715,
+       "trace_commit": 10008.009528
+      },
+      {
+       "open": 4595.176794,
+       "quotient": 241.70892899999998,
+       "quotient_commit": 2956.8475799999997,
+       "total": 17815.479983999998,
+       "trace_commit": 10021.746078
+      },
+      {
+       "open": 4601.557337,
+       "quotient": 247.747325,
+       "quotient_commit": 2956.7010809999997,
+       "total": 17785.223649,
+       "trace_commit": 9979.217435
+      }
+     ],
+     "verify_ms": [
+      0.739036,
+      0.73521,
+      0.74081
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 62,
+      "random_rows": 72,
+      "split": 16322
+     }
+    }
+   },
+   "ext": 5
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "state-floor",
+    "100"
+   ],
+   "variant": "lean",
+   "design": "state-floor",
+   "profile": "100",
+   "log_height": 14,
+   "width": 48,
+   "fri": {
+    "log_blowup": 9,
+    "num_queries": 17,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 48682,
+   "committed_elements": 505413632,
+   "projection": {
+    "committed_elements": 505413632,
+    "memory_bytes": 3139646860.103152,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     7.978388787668266,
+     13.044828790753094
+    ],
+    "chromium_1t_s": 53.397067460427856
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      49044,
+      49684,
+      47892
+     ],
+     "postcard_bytes": [
+      55669,
+      56419,
+      54259
+     ],
+     "prove_ms": [
+      3178.559458,
+      3305.610807,
+      3301.168793
+     ],
+     "peak_rss_bytes": 4007636992,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 883.5571060000001,
+       "quotient": 12.893218,
+       "quotient_commit": 813.830819,
+       "total": 3178.559458,
+       "trace_commit": 1468.277844
+      },
+      {
+       "open": 1061.818174,
+       "quotient": 12.639512,
+       "quotient_commit": 768.252484,
+       "total": 3305.610807,
+       "trace_commit": 1462.900136
+      },
+      {
+       "open": 1033.7160039999999,
+       "quotient": 12.135264999999999,
+       "quotient_commit": 789.824383,
+       "total": 3301.168793,
+       "trace_commit": 1465.4927289999998
+      }
+     ],
+     "verify_ms": [
+      0.446988,
+      0.4423,
+      0.432491
+     ],
+     "layout": {
+      "aux": 0,
+      "chunks": 2,
+      "quotient_masks": 42,
+      "random_rows": 50,
+      "split": 16342
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      48020,
+      48148,
+      48660
+     ],
+     "postcard_bytes": [
+      54409,
+      54631,
+      55180
+     ],
+     "prove_ms": [
+      20868.796973999997,
+      21020.359151,
+      20806.780168999998
+     ],
+     "peak_rss_bytes": 4005781504,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 5253.0053880000005,
+       "quotient": 73.664505,
+       "quotient_commit": 5033.399093,
+       "total": 20868.796973999997,
+       "trace_commit": 10508.727538000001
+      },
+      {
+       "open": 5248.609672,
+       "quotient": 74.784485,
+       "quotient_commit": 5208.968134,
+       "total": 21020.359151,
+       "trace_commit": 10487.9964
+      },
+      {
+       "open": 5245.448501,
+       "quotient": 73.02836,
+       "quotient_commit": 5036.0795769999995,
+       "total": 20806.780168999998,
+       "trace_commit": 10452.2233
+      }
+     ],
+     "verify_ms": [
+      0.429746,
+      0.422833,
+      0.425659
+     ],
+     "layout": {
+      "aux": 0,
+      "chunks": 2,
+      "quotient_masks": 42,
+      "random_rows": 50,
+      "split": 16342
+     }
+    }
+   },
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "state-floor",
+    "128"
+   ],
+   "variant": "lean",
+   "design": "state-floor",
+   "profile": "128",
+   "log_height": 14,
+   "width": 48,
+   "fri": {
+    "log_blowup": 9,
+    "num_queries": 23,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 66464,
+   "committed_elements": 531103744,
+   "projection": {
+    "committed_elements": 531103744,
+    "memory_bytes": 3299234719.174785,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     8.154260553790936,
+     13.478227071555388
+    ],
+    "chromium_1t_s": 54.610582646674274
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      66172,
+      64636,
+      67196
+     ],
+     "postcard_bytes": [
+      74683,
+      72828,
+      75949
+     ],
+     "prove_ms": [
+      3244.480655,
+      3348.635769,
+      3268.9616309999997
+     ],
+     "peak_rss_bytes": 4243738624,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 939.008604,
+       "quotient": 13.526155,
+       "quotient_commit": 822.1331670000001,
+       "total": 3244.480655,
+       "trace_commit": 1469.812259
+      },
+      {
+       "open": 1003.9465670000001,
+       "quotient": 13.422540999999999,
+       "quotient_commit": 831.681369,
+       "total": 3348.635769,
+       "trace_commit": 1499.5843909999999
+      },
+      {
+       "open": 975.292733,
+       "quotient": 12.379083000000001,
+       "quotient_commit": 820.3208669999999,
+       "total": 3268.9616309999997,
+       "trace_commit": 1460.9684670000001
+      }
+     ],
+     "verify_ms": [
+      0.573325,
+      0.558999,
+      0.581581
+     ],
+     "layout": {
+      "aux": 0,
+      "chunks": 2,
+      "quotient_masks": 56,
+      "random_rows": 66,
+      "split": 16328
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      66940,
+      67324,
+      66044
+     ],
+     "postcard_bytes": [
+      75551,
+      76059,
+      74549
+     ],
+     "prove_ms": [
+      22174.027898999997,
+      22176.510214,
+      22124.999901
+     ],
+     "peak_rss_bytes": 4242272256,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 6253.40571,
+       "quotient": 75.53080600000001,
+       "quotient_commit": 5361.779775999999,
+       "total": 22174.027898999997,
+       "trace_commit": 10483.311157
+      },
+      {
+       "open": 6270.587683000001,
+       "quotient": 74.60391700000001,
+       "quotient_commit": 5363.720627000001,
+       "total": 22176.510214,
+       "trace_commit": 10467.597576999999
+      },
+      {
+       "open": 6246.603567,
+       "quotient": 73.79595,
+       "quotient_commit": 5360.61735,
+       "total": 22124.999901,
+       "trace_commit": 10443.982243
+      }
+     ],
+     "verify_ms": [
+      0.581701,
+      0.572103,
+      0.57052
+     ],
+     "layout": {
+      "aux": 0,
+      "chunks": 2,
+      "quotient_masks": 56,
+      "random_rows": 66,
+      "split": 16328
+     }
+    }
+   },
+   "ext": 5
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "zisk-narrow",
+    "100"
+   ],
+   "variant": "lean",
+   "design": "zisk-narrow",
+   "profile": "100",
+   "log_height": 15,
+   "width": 55,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 19,
+    "pow_bits": 28,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 8,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 68654,
+   "committed_elements": 664797184,
+   "projection": {
+    "committed_elements": 664797184,
+    "memory_bytes": 4129742965.363897,
+    "grinding_hashes": 304087040,
+    "chromium_8t_s": [
+     9.069511581572174,
+     15.73366710430201
+    ],
+    "chromium_1t_s": 60.92581473836482
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      68308,
+      68948,
+      68788
+     ],
+     "postcard_bytes": [
+      77437,
+      78141,
+      77998
+     ],
+     "prove_ms": [
+      4475.851672,
+      4379.273653,
+      4361.483709
+     ],
+     "peak_rss_bytes": 5353914368,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 1245.5692099999999,
+       "quotient": 53.762798000000004,
+       "quotient_commit": 840.677028,
+       "total": 4475.851672,
+       "trace_commit": 2335.8420349999997
+      },
+      {
+       "open": 1004.18688,
+       "quotient": 52.702109,
+       "quotient_commit": 882.807744,
+       "total": 4379.273653,
+       "trace_commit": 2439.5764299999996
+      },
+      {
+       "open": 1027.793165,
+       "quotient": 52.294323,
+       "quotient_commit": 885.183892,
+       "total": 4361.483709,
+       "trace_commit": 2396.211808
+      }
+     ],
+     "verify_ms": [
+      0.5965290000000001,
+      0.594956,
+      0.5913189999999999
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 46,
+      "random_rows": 54,
+      "split": 32722
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      68468,
+      69588,
+      69748
+     ],
+     "postcard_bytes": [
+      77633,
+      78957,
+      79159
+     ],
+     "prove_ms": [
+      28907.651425,
+      28883.674020000002,
+      28836.542069
+     ],
+     "peak_rss_bytes": 5352972288,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 6699.241185,
+       "quotient": 356.80388200000004,
+       "quotient_commit": 5583.345974,
+       "total": 28907.651425,
+       "trace_commit": 16268.259854
+      },
+      {
+       "open": 6696.771041,
+       "quotient": 357.600856,
+       "quotient_commit": 5582.273032,
+       "total": 28883.674020000002,
+       "trace_commit": 16247.028440000002
+      },
+      {
+       "open": 6691.575296,
+       "quotient": 351.604152,
+       "quotient_commit": 5585.991154,
+       "total": 28836.542069,
+       "trace_commit": 16207.370966999999
+      }
+     ],
+     "verify_ms": [
+      0.598804,
+      0.5917910000000001,
+      0.600707
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 46,
+      "random_rows": 54,
+      "split": 32722
+     }
+    }
+   },
+   "ext": 4
+  },
+  {
+   "key": [
+    "within_10s_optimistic",
+    "lean",
+    "zisk-narrow",
+    "128"
+   ],
+   "variant": "lean",
+   "design": "zisk-narrow",
+   "profile": "128",
+   "log_height": 14,
+   "width": 111,
+   "fri": {
+    "log_blowup": 8,
+    "num_queries": 26,
+    "pow_bits": 26,
+    "side_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "max_log_arity": 4,
+    "fold_bits": 7,
+    "cap_height": 0,
+    "final_poly_len": 128
+   },
+   "model_bytes": 95921,
+   "committed_elements": 592707584,
+   "projection": {
+    "committed_elements": 592707584,
+    "memory_bytes": 3681919891.4383955,
+    "grinding_hashes": 102760448,
+    "chromium_8t_s": [
+     5.584514048819756,
+     11.52601863749963
+    ],
+    "chromium_1t_s": 37.97427146409993
+   },
+   "runs": {
+    "8": {
+     "flat_bytes": [
+      96812,
+      95692,
+      96332
+     ],
+     "postcard_bytes": [
+      108672,
+      107233,
+      108011
+     ],
+     "prove_ms": [
+      3023.068776,
+      3063.402803,
+      3068.479235
+     ],
+     "peak_rss_bytes": 3806814208,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 790.621451,
+       "quotient": 47.776048,
+       "quotient_commit": 442.289448,
+       "total": 3023.068776,
+       "trace_commit": 1742.3812480000001
+      },
+      {
+       "open": 760.46123,
+       "quotient": 46.567620999999995,
+       "quotient_commit": 461.231804,
+       "total": 3063.402803,
+       "trace_commit": 1795.141717
+      },
+      {
+       "open": 812.852045,
+       "quotient": 46.322972,
+       "quotient_commit": 455.77956600000005,
+       "total": 3068.479235,
+       "trace_commit": 1753.524222
+      }
+     ],
+     "verify_ms": [
+      0.768712,
+      0.752652,
+      0.744006
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 62,
+      "random_rows": 72,
+      "split": 16322
+     }
+    },
+    "1": {
+     "flat_bytes": [
+      94572,
+      96172,
+      97292
+     ],
+     "postcard_bytes": [
+      105954,
+      107771,
+      109125
+     ],
+     "prove_ms": [
+      21309.662302,
+      21305.993907,
+      21274.781538
+     ],
+     "peak_rss_bytes": 3805827072,
+     "rejections": {
+      "final polynomial": true,
+      "mask value": true,
+      "opened trace row": true,
+      "out-of-domain proof of work": true,
+      "quotient chunk value": true,
+      "trace value at g\u00b7zeta": true,
+      "trace value at zeta": true,
+      "unsatisfied constraint": true
+     },
+     "timings_ms": [
+      {
+       "open": 5469.87571,
+       "quotient": 328.650881,
+       "quotient_commit": 2955.263779,
+       "total": 21309.662302,
+       "trace_commit": 12555.871511
+      },
+      {
+       "open": 5470.624665,
+       "quotient": 327.677014,
+       "quotient_commit": 2958.753164,
+       "total": 21305.993907,
+       "trace_commit": 12548.938672
+      },
+      {
+       "open": 5476.656961,
+       "quotient": 327.053494,
+       "quotient_commit": 2959.270454,
+       "total": 21274.781538,
+       "trace_commit": 12511.800175999999
+      }
+     ],
+     "verify_ms": [
+      0.7612180000000001,
+      0.760136,
+      0.7522810000000001
+     ],
+     "layout": {
+      "aux": 2,
+      "chunks": 3,
+      "quotient_masks": 62,
+      "random_rows": 72,
+      "split": 16322
+     }
+    }
+   },
+   "ext": 5
+  }
+ ]
+}
