@@ -10,7 +10,7 @@ Mechanical guardrails live in code and CI (`scripts/check_repo.py`, `scripts/ben
 2. **Standard 32-byte Keccak-256 only.** Do not introduce truncated Merkle digests (evaluated and rejected in Experiment 12), elliptic curves (BN254/BN256, BLS12-381), pairings, trusted setups, or algebraic hashes (Poseidon2) in long-lived on-chain state.
 3. **Zero-knowledge honesty.** Never advertise an unreviewed ZK construction (such as LeanZK's STARK-side masking) as production-ready statistical ZK. Production privacy claims require a complete formal HVZK simulator proof and external cryptographic review.
 4. **Canonical encodings & exact framing.** Every 4-byte field element, Merkle row element, and PoW witness must enforce `< P`. Zero-budget PoW witnesses must be `0`. Calldata proof length must be checked exactly (no trailing bytes).
-5. **PCS-modular & monolithic on Monad.** Keep polynomial opening verification (`IPcsVerifier`) decoupled from application constraints (`IStarkVerifier`) so Monad apps can share one verifier core and swap PCS backends independently (including if future aggregation proposals like EIP-8288 standardize a PCS). Keep the verifier monolithic (single contract `< 128 KiB`, zero `SLOAD`s in hot loops, no `DELEGATECALL`).
+5. **PCS-modular & monolithic on Monad.** Keep polynomial opening verification (`IPcsVerifier`) decoupled from application constraints (`IStarkVerifier`) so Monad apps can share one verifier core, review PCS and AIR logic independently, and swap PCS backends without changing app interfaces. Keep the verifier monolithic (single contract `< 128 KiB`, zero `SLOAD`s in hot loops, no `DELEGATECALL`).
 
 ## Benchmarking & Reporting Discipline
 

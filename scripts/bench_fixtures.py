@@ -2,12 +2,13 @@
 """1-proof-per-fixture local Monad smoke benchmark for Plonky3 test fixtures.
 
 Dynamically inspects `HidingFriVerifier`'s compiled constructor ABI so this
-script works across layout/config updates without hardcoding struct arities.
-Reports Monad charged gas (`gas_limit` billing), `gas_used`, execution gas (or
-`floor-bound` when EIP-7623 binds), and deployed runtime size. Multi-proof gas
-spread is measured separately with `scripts/monad_bench.py`, and proof-section
-mutation rejection is covered by the structured Foundry suite in
-`test/HidingFriVerifier.t.sol`.
+script works across layout/config updates without hardcoding struct arities,
+and ABI-encodes `verifyOpening(bytes32,bytes32[],bytes,bytes)` in pure Python
+so arbitrarily large proof fixtures never hit Linux's 128 KiB `MAX_ARG_STRLEN`
+limit. Reports Monad charged gas (`gas_limit` billing), `gas_used`, execution
+gas (or `floor-bound` when EIP-7623 binds), and deployed runtime size.
+Multi-proof gas spread is measured separately with `scripts/monad_bench.py`,
+and proof-section mutation rejection is covered by `test/HidingFriVerifier.t.sol`.
 """
 
 from __future__ import annotations
@@ -64,21 +65,29 @@ def encode_constructor(artifact: dict, cfg: dict) -> bytes:
     return bytes.fromhex(encoded[2:])
 
 
-def encode_verify_opening(fx: dict) -> bytes:
-    coms = "[" + ",".join(fx["commitments"]) + "]"
-    cd_hex = subprocess.check_output(
-        [
-            "cast",
-            "calldata",
-            "verifyOpening(bytes32,bytes32[],bytes,bytes)",
-            fx["transcript_state"],
-            coms,
-            fx["claims"],
-            fx["proof"],
-        ],
-        text=True,
-    ).strip()
-    return bytes.fromhex(cd_hex[2:])
+def _word(n: int) -> bytes:
+    return n.to_bytes(32, "big")
+
+
+def _encode_bytes(data: bytes) -> bytes:
+    pad = (-len(data)) % 32
+    return _word(len(data)) + data + (b"\x00" * pad)
+
+
+def encode_verify_opening(selector: bytes, fx: dict) -> bytes:
+    """ABI-encodes verifyOpening(bytes32,bytes32[],bytes,bytes) in Python (no argv size limit)."""
+    state = bytes.fromhex(fx["transcript_state"][2:])
+    assert len(state) == 32
+    coms_raw = [bytes.fromhex(c[2:]) for c in fx["commitments"]]
+    assert all(len(c) == 32 for c in coms_raw)
+    coms = _word(len(coms_raw)) + b"".join(coms_raw)
+    claims = _encode_bytes(bytes.fromhex(fx["claims"][2:]))
+    proof = _encode_bytes(bytes.fromhex(fx["proof"][2:]))
+    off_coms = 128
+    off_claims = off_coms + len(coms)
+    off_proof = off_claims + len(claims)
+    head = state + _word(off_coms) + _word(off_claims) + _word(off_proof)
+    return selector + head + coms + claims + proof
 
 
 def fmt_exec_gas(val: int | None) -> str:
@@ -95,6 +104,10 @@ def main() -> None:
         sys.exit("Missing compiled HidingFriVerifier artifact; run `forge build` first.")
     artifact = json.loads(art_path.read_text(encoding="utf-8"))
     bytecode = bytes.fromhex(artifact["bytecode"]["object"][2:])
+    sel_hex = subprocess.check_output(
+        ["cast", "sig", "verifyOpening(bytes32,bytes32[],bytes,bytes)"], text=True
+    ).strip()
+    selector = bytes.fromhex(sel_hex[2:])
 
     fixture_paths = sorted((ROOT / "test" / "fixtures").glob("*/fixture.json"))
     if not fixture_paths:
@@ -111,7 +124,7 @@ def main() -> None:
         name = fp.parent.name
         fx = json.loads(fp.read_text(encoding="utf-8"))
         initcode = bytecode + encode_constructor(artifact, fx["config"])
-        calldata = encode_verify_opening(fx)
+        calldata = encode_verify_opening(selector, fx)
         rep = mb.measure(initcode, [calldata], mutations=0)
         rt = rep["deployment"]["runtime_bytes"]
         exec_str = fmt_exec_gas(rep["execution_gas_max"])
