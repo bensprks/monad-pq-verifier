@@ -9,7 +9,7 @@ Keccak AIRs). Experiment 12, below, has the measurements.
 
 > **Status:** LeanZK is a **documented research candidate—not merged into `src/`**. This
 > repository maintains one canonical, general, proven PCS verifier on `main` (`HidingFriVerifier`
-> for Plonky3's `HidingFriPcs`, `21.9 KB`). A draft statistical zero-knowledge proof for LeanZK,
+> for Plonky3's `HidingFriPcs`, `33.2 KB`). A draft statistical zero-knowledge proof for LeanZK,
 > [LEANZK_HVZK.md](LEANZK_HVZK.md), has **not been externally reviewed**; until it is, LeanZK must
 > not be used for production privacy. The STARK-side changes (random rows, masked quotient chunks,
 > the extra vanishing factor) belong to the application's prover and constraint verifier. Experiment
@@ -343,7 +343,7 @@ Notes and caveats:
 
 ## 7. Reproduce
 
-To keep `main` focused on one canonical `HidingFriPcs` verifier (`21.9 KB`) and lightweight for
+To keep `main` focused on one canonical `HidingFriPcs` verifier (`33.2 KB`) and lightweight for
 `forge install` consumers, Experiment 12's prototype `HidingFriVerifier` layout extension,
 sweep scripts, proxy-AIR crate, and raw JSON dumps are kept out of `main` and archived
 permanently at git tag
