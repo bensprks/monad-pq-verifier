@@ -379,7 +379,22 @@ Key findings:
 1. The browser makes a statistically ZK Layer-1 proof `π1`, which never goes on chain.
 2. An untrusted relayer, or the user's own machine, proves "I verified a valid `π1` for public statement `x`". This Layer-2 proof is not ZK and is tuned for Monad gas: high blowup, heavy grinding, WHIR or FRI, optionally batching `B` users.
 
-**Status: in progress.** The composition theory and an analytic cost model are done. Box measurements are pending: Layer-1 verifier work counted in Plonky3's verifier, final-layer openings on `anvil --network monad`, relayer proving time, and browser Layer-1 time and memory. Every gas and byte figure below is an **estimate** from the model unless marked measured. Code and data are on branch [`research/exp18-blind-wrap`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp18-blind-wrap/research/exp18-blind-wrap). The proofs are in [`BLIND_WRAP.md`](BLIND_WRAP.md).
+**Answer.**
+
+- **Within AGENTS.md's invariants: no.** Every final layer that verifies a Keccak-hashed proof contains a Keccak AIR. Evaluating that AIR's constraints on chain costs 4.09–7.63M gas on its own (estimate), and its PCS opening at least another 13.3M (estimate, §12.4).
+- **With a Poseidon2 penultimate layer: yes at 100 bits, no at 128.**
+  - At 100 bits: 3.53–4.24M gas and 59.8 KB at `B = 1` (estimate, FRI final), or 3.78–4.49M and 53.4 KB with a WHIR final.
+  - At 128 bits: 4.64–5.35M and 87.7 KB.
+  - Poseidon2 never reaches the chain or long-lived state, but soundness would rest on it. **This needs Ben's decision (§12.8).**
+
+Measured here:
+
+- Layer-1 verifier work, counted in Plonky3's verifier;
+- browser Layer-1 time and memory (proxy shape, calibrated against the real AIR);
+- WHIR final-layer openings on `anvil --network monad`;
+- CPU proving throughput for the relayer.
+
+The end-to-end design figures are **estimates** from a model anchored on those measurements. Code and data are on branch [`research/exp18-blind-wrap`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp18-blind-wrap/research/exp18-blind-wrap). The proofs are in [`BLIND_WRAP.md`](BLIND_WRAP.md).
 
 ### 12.1 Privacy and soundness of the composition
 
@@ -389,14 +404,18 @@ Proven in [`BLIND_WRAP.md`](BLIND_WRAP.md). These are our proofs, not externally
   - choosing Layer-2 randomness, grinding nonces or batch-mates adversarially;
   - publishing `π1`.
 
-  So the on-chain proof is statistically zero knowledge, with Layer 1's error at the distinguisher's plus the relayer's oracle queries. No new random-oracle programming and no domain separation are needed.
+  So the on-chain proof is statistically zero knowledge, with Layer 1's error evaluated at the distinguisher's queries plus the relayer's. No new random-oracle programming and no domain separation are needed.
   - At the Layer-1 parameters studied here the error is about `2^-72` against `2^64` classical queries, even with `2^40` relayer hash calls (estimate).
   - The relayer learns `x`, `π1` and network metadata (IP, timing, batch-mates). It learns nothing about the witness beyond `x`.
-- **Knowledge soundness (Theorem 2).** The error is at most `κ2(t) + κ1(t)`. With every layer at ≥101 bits (Johnson regime, `p3-security`), the composition keeps ≥100 bits. Two assumptions are needed:
+- **Knowledge soundness (Theorem 2).** The error is at most the sum of the layers' errors.
+  - The deepest design has four layers: Layer 1, Layer 2, a compression layer and the final layer. Every layer is therefore set to 102 bits (Johnson regime, `p3-security`), and the composition keeps ≥100 bits.
+  - **128-bit profile.** `p3-security` caps a Keccak-256 layer at 128 bits (the digest-collision term), so there is no room for margin. Four layers at 128 bits compose to about 126 bits. **This is a ~2-bit shortfall at 128 bits, flagged.**
+- **Assumptions.** Two are needed:
   - **A1:** `Π1` with concrete Keccak is knowledge sound. The direct path needs the same.
   - **A2 (new):** Layer-2 Fiat–Shamir with Keccak stays sound although the relation it proves evaluates Keccak.
 
   A2 cannot be proven in the random-oracle model. The known Fiat–Shamir attacks (ePrint 2025/118, 2026/1838) need a prover-chosen or generated circuit, a GKR protocol, or a transcript prepared before the statement is bound. None of these holds here.
+  - The Poseidon2 variant adds **A3:** Poseidon2 over KoalaBear behaves as a random oracle at the layer's security level. This rests on algebraic cryptanalysis, not on Keccak.
   - Hardening: each layer absorbs a domain tag, its AIR digest and `x` before the first commitment. This costs one Keccak on chain.
 - **Non-malleability.** The relayer cannot redirect funds, provided the recipient, amount, fee, chain id, contract and expiry are public values of `x`. This rests on simulation-extractability of BCS arguments (ePrint 2024/724, read as abstract only).
 - **Quantum.**
@@ -404,108 +423,200 @@ Proven in [`BLIND_WRAP.md`](BLIND_WRAP.md). These are our proofs, not externally
   - **Privacy improves.** `π1` is never verified on chain, so Layer 1 can use 9-element (279-bit) input-leaf salts with no `src/` change. In the `V1` circuit this costs 0 extra Keccak-f permutations (estimate).
   - That makes the QROM salt bound meaningful, about `2^-66` at `2^64` quantum queries (bound form only, constants not derived). With today's 5-element salts it is vacuous (§5).
 
-### 12.2 What Layer 2 must recompute
+### 12.2 What Layer 2 must recompute (measured)
 
-Verifying one `register-file` `HidingFriPcs` proof (Experiment 13's 441-column AIR, `2^13` rows), at ≥101 bits. The counts are estimates from `model/v1_model.py`; measurement by instrumenting Plonky3's verifier is pending.
+Plonky3's verifier was instrumented to count Keccak-f permutations. It then verified real `register-file` `HidingFriPcs` proofs: Experiment 13's 441-column AIR, `2^13` rows, 20 permutations. Settings: 101 bits, `g20` grinding (20/20/16 bits), arity 8, final polynomial 4.
 
-| Layer-1 log blowup, grinding | Queries | Keccak-f permutations | Layer-2 cells (Keccak AIR, `2^x`) |
-|---|---:|---:|---:|
-| 1, `g20` | 171 | 9,472 | 30.8 |
-| 2, `g20` | 83 | 5,599 | 30.0 |
-| 3, `g20` | 55 | 4,299 | 29.6 |
-| 4, `g20` | 41 | 3,627 | 29.4 |
-| 6, `g30` | 24 | 2,642 | 28.9 |
+| Layer-1 log blowup | Queries | Keccak-f total | Leaf hashing | Merkle compressions | Transcript | `π1` |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 163 | 9,048 | 3,839 | 5,023 | 186 | 646 KB |
+| 2 | 82 | 5,596 | 2,026 | 3,394 | 176 | 361 KB |
+| 3 | 55 | 4,387 | 1,421 | 2,794 | 172 | 265 KB |
+| 4 | 41 | 3,693 | 1,081 | 2,441 | 171 | 214 KB |
+| 6 | 28 | 3,108 | 752 | 2,187 | 169 | 169 KB |
 
-- The statement itself has 20 permutations. Verifying `π1` costs 130–470× that.
-- Merkle paths and leaf hashing are 85–90% of it.
-- At ρ = 1/2, Johnson-regime FRI earns about 0.5 bit per query.
+At 128 bits the totals are 11,610, 7,251, 5,733, 4,876 and 4,095 (log blowup 1, 2, 3, 4, 6). Grinding at 26 bits saves 6–11%. Every proof verified.
 
-### 12.3 The final layer on Monad (B = 1)
+- The statement has 20 permutations. Verifying `π1` costs 155–450× that.
+- Merkle paths and leaf hashing are 95–98% of it. The transcript is under 6%.
+- The analytic `V1` model (`model/v1_model.py`) is within 5% of every count.
+- The extension-field work (about 57k–195k `KoalaBear⁵` operations at log blowup 1–4) is from the model, not counted.
 
-A final circuit that verifies a Keccak-hashed proof must contain a Keccak AIR. Its on-chain cost then has two parts that do not shrink together:
+### 12.3 Browser Layer 1 (measured)
 
-- **Constraint evaluation.** Experiment 13's `register-file` AIR evaluated at the out-of-domain point is 4.09–7.63M gas, whatever its height.
-- **The PCS opening of a `2^29`–`2^31`-cell circuit.**
+The page is Experiment 15's benchmark page, with a shape-equivalent proxy of the `register-file` AIR (441 columns, `2^13` rows, degree 4, 770 constraints) under `HidingFriPcs` with `g20` grinding.
 
-| Design (100-bit) | Final circuit | Final PCS | Gas (estimate) | Bytes (estimate) |
+- **Setup.** Headless Chromium 159 in the Playwright image, 4 cores, 8 GB, 4 Web Workers, `wasm32` with `simd128`. Each figure is the median of 3 runs.
+- **Calibration.** The proxy's quotient work is cheaper than the real AIR's. Both were therefore also run on one thread under Node's V8 without grinding: the real AIR from Experiment 13's `wasm32-wasip1` build, the proxy from Experiment 15's.
+- **Projection.** The real AIR's time in the browser is projected as the proxy's 4-worker time × that ratio.
+
+| Log blowup | Queries | Proxy, 4 workers (measured) | Memory (measured) | Real ÷ proxy, 1 thread (measured) | Real AIR, 4 workers (projection) | `π1` |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 163 | 1.05 s | 234 MiB | 1.27 | **1.3 s** | 670 KB |
+| 2 | 82 | 1.32 s | 190 MiB | 1.27 | **1.7 s** | 376 KB |
+| 3 | 55 | 1.76 s | 354 MiB | 1.14 | **2.0 s** | 278 KB |
+| 4 | 41 | 2.97 s | 683 MiB | 1.04 | **3.1 s** | 225 KB |
+
+- The table uses Plonky3's stock prover. Experiment 15's streaming prover holds memory at 234 MiB, taking 1.6–2.35 s on the proxy.
+- The real AIR's memory is within 7 MiB of the proxy's (1 thread, measured).
+- Layer 1 meets the ≤ 10 s and < 500 MiB bar with a wide margin at log blowup 1–3. The `< 0.5 s` and `< 50 MB` hypotheses are refuted.
+- Log blowup 2 or 3 balances browser time against `V1` work (§12.2).
+- No phone was measured.
+
+### 12.4 The final layer on Monad (B = 1)
+
+**WHIR openings (measured).** The archived plain-WHIR verifier (`research-archive`) was run at relayer parameters on `anvil --network monad`. Settings: folding factor 4, arity 2, 32-byte Keccak-256, `pow 30`, 5 proofs each. Every structured mutation was rejected.
+
+| Profile | `k` | `log 1/ρ` | Queries per round | Charged gas | Calldata | Model |
+|---|---:|---:|---|---:|---:|---:|
+| 100 | 24 | 4 | 39, 22, 16, 12, 10 | 4.47M | 78.7 KB | 4.45M |
+| 100 | 22 | 6 | 26, 17, 13, 10 | 3.31M | 55.1 KB | 3.19M |
+| 100 | 20 | 8 | 19, 14, 11, 9 | 2.64M | 44.7 KB | 2.63M |
+| 100 | 18 | 10 | 16, 12, 10 | 2.09M | 33.1 KB | 2.03M |
+| 100 | 16 | 12 | 13, 10, 9 | 1.69M | 27.6 KB | 1.73M |
+| 128 | 16 | 9 | 24, 18, 14 | 2.28M | 40.5 KB | — |
+
+These are PCS openings of one multilinear polynomial. A final layer adds a zerocheck sumcheck, the claimed column evaluations and constraint evaluation. Runtime code is 24–35 KB.
+
+**Two limits of KoalaBear at the pinned Plonky3 (measured).**
+
+- **Two-adicity 24.** An FRI codeword (rows × blowup) is at most `2^24`, and Plonky3's WHIR rejects `k + log 1/ρ > 28` (`FoldedDomainExceedsCapacity`).
+  - Very low rates are therefore available only on small circuits.
+  - A tall circuit must be laid side by side in more columns, which multiplies its constraint evaluation on chain.
+  - Our first model missed this. All figures here include it.
+- **Grinding above 28 bits is unreliable.** A proof-of-work witness is one field element (`< p ≈ 2^31`). At 30 bits, about `e^-2 ≈ 14%` of grinding sites have no witness, and the prover must restart.
+  - Two of the four 128-bit configurations swept (`k = 22`, `log 1/ρ = 5` and `k = 20`, `log 1/ρ = 6`) failed this way within five proofs.
+
+**Designs (estimates).** 100-bit, Layer 1 at log blowup 3 with `g20`. Ranges run from exp14's measured `KoalaBear⁵` kernel gas to Experiment 13's operand-in-memory gas.
+
+| Design | Final circuit | Final PCS | Gas | Bytes |
 |---|---:|---|---:|---:|
-| Keccak only, relayer codeword ≤ `2^35` elements | `2^29.6` | WHIR | 10.50–14.04M | 116.6 KB |
-| Keccak only, compression layers, GPU relayer codeword ≤ `2^40` (projection) | `2^29.1` | WHIR | 9.37–12.91M | 94.2 KB |
-| Same, constraint evaluation free (a lower bound for any Keccak AIR) | `2^29.1` | WHIR | 5.28M | 94.2 KB |
-| Poseidon2 penultimate layer (**needs Ben's decision**, see below) | `2^21.3` | WHIR | 3.85–4.56M | 54.3 KB |
+| Keccak only: Layer 2 on chain | `2^29.7` cells (`2^21` rows) | FRI, `ρ = 2^-3`, 49 queries | 17.4–20.9M | 285 KB |
+| Keccak only, compression layers (CPU or GPU relayer) | does not shrink (`2^29.7 → 2^30.0`) | same | 17.4–20.9M | 285 KB |
+| Same, constraint evaluation free (lower bound for any Keccak AIR) | | | 13.3M | 285 KB |
+| Poseidon2 penultimate, final verifies Layer 2 | `2^22.1` | FRI | 4.25–4.96M | 77.8 KB |
+| Poseidon2 penultimate + one compression layer | `2^19.5` (`2^12` rows) | FRI, `ρ = 2^-10`, 15 queries, `pow 28` | **3.53–4.24M** | **59.8 KB** |
+| Same, WHIR final | `2^19.5` | WHIR, `k = 20`, `log 1/ρ = 8`, `pow 30` | **3.78–4.49M** | **53.4 KB** |
 
-At 128 bits: Keccak only 12.1–15.7M and 149–175 KB; Poseidon2 penultimate 4.56–5.27M and 68.7 KB.
+At 128 bits:
 
-**Keccak only.** Verifying any Keccak-hashed STARK proof takes about 2,500–4,000 Keccak-f permutations at ≥100 bits, so the recursion settles near `2^29` cells.
+- Keccak only: 21.7–33.6M and 380–553 KB (Layer 1 at log blowup 4 or 3).
+- Poseidon2 with compression: 4.64–5.35M and 87.7 KB (FRI), or 5.1M and 79 KB (WHIR).
 
-- At that size even the WHIR opening alone is 3.9–4.2M gas and 67–73 KB at rates `2^-10`–`2^-12`. That is before the zerocheck sumcheck, the claimed evaluations and any constraint evaluation.
-- This holds whether the relayer is a CPU or a GPU, and for any Keccak AIR.
-- **Keccak-only blind wrap cannot meet the bar at B = 1.**
+**Why Keccak only cannot work.**
+
+1. **The recursion does not shrink.** Verifying any Keccak-hashed proof at ≥100 bits takes 3,100–9,000 permutations (§12.2). Re-proving that verifier gives a circuit of about `2^29.5`–`2^30` cells whatever the rate, and two-adicity caps that circuit's rate at `2^-3`.
+2. **Constraint evaluation alone breaks the budget.** Any final layer containing a Keccak AIR evaluates its constraints on chain, at 4.09–7.63M gas for the cheapest measured AIR, independent of height.
+3. **The transcript still needs Keccak.** A lattice hash (SIS) could take over the Merkle trees but not Fiat–Shamir, so the Keccak AIR stays (§12.7).
 
 **Poseidon2 penultimate layer.**
 
-- Layer 2 verifies `π1`'s Keccak (the browser proof is unchanged) but builds its own Merkle trees and transcript with Poseidon2 over KoalaBear.
-- The on-chain Layer 3 verifies Layer 2 with a Poseidon2 AIR in about `2^21` cells, using Keccak-256 trees and transcript.
-- The Poseidon2 proof is ephemeral: it is never on chain and never in long-lived state. AGENTS.md invariant 2, however, excludes algebraic hashes, and its soundness would rest on Poseidon2's cryptanalysis, not only on Keccak. **This departure needs Ben's explicit decision.** Without it, this row is out.
+- Layer 2 verifies `π1`'s Keccak (the browser proof is unchanged) but builds its own trees and transcript with Poseidon2 (KoalaBear, width 16).
+- A compression layer re-proves that verifier at a high rate.
+- The final layer verifies it with a Poseidon2 AIR of 164 columns, using Keccak-256 trees and transcript.
+- The Poseidon2 proofs are ephemeral: never on chain and never in long-lived state. Soundness, however, rests on Poseidon2 (A3), and AGENTS.md invariant 2 excludes algebraic hashes. **This departure needs Ben's explicit decision.**
+- Not built or measured:
+  - the final-layer verifier contract;
+  - the Poseidon2 AIR's constraint count (estimated from its round structure);
+  - a non-ZK FRI layout (modelled from the `HidingFriVerifier` gas model).
 
-### 12.4 Batching (per-user gas, 100-bit, estimate)
+### 12.5 Batching (per-user gas, 100-bit, estimate)
 
-| B | Keccak only | Poseidon2 penultimate |
+The on-chain proof's cost is nearly constant in `B`. Aggregation layers combine the users' Layer-2 proofs in a tree, and the compression layer verifies one proof whatever it attests. Each user's public statement adds about 200 B of calldata, about 8k gas.
+
+| B | Keccak only | Poseidon2 penultimate + compression |
 |---:|---:|---:|
-| 1 | 10.5–14.0M | 3.85–4.56M |
-| 4 | 2.9–3.8M | 0.94–1.11M |
-| 10 | 1.15–1.50M | 0.37–0.44M |
-| 32 | 0.36–0.47M | 0.12–0.14M |
+| 1 | 17.4–20.9M | 3.53–4.24M |
+| 4 | 4.3–5.2M | 0.89–1.07M |
+| 10 | 1.7–2.1M | 0.36–0.43M |
+| 32 | 0.54–0.65M | 0.12–0.14M |
 
-- For `B ≥ 2` the on-chain proof is a root over two children, so its cost is nearly constant in `B`.
-- Each user's public statement adds about 200 B of calldata, about 8k gas.
-- Latency is the batch-fill time plus relayer proving time. Relayer proving time is pending measurement.
+- Keccak only goes under 4.5M per user from `B = 4`–`5`, but each transaction still carries 285 KB.
+- The `B = 10` hypothesis of 250–350k gas per user is met only from `B ≈ 12`–`13` (Poseidon2).
 
-### 12.5 Other Layer-2 options
+### 12.6 Relayer and self-wrap time
+
+**Measured.** Plonky3's ZK `HidingFriPcs` prover proving `register-file` Keccak (native, 4 cores, 8 GB, 20 queries, no grinding, median of 3):
+
+| Permutations | Log blowup | Time | Peak RSS |
+|---:|---:|---:|---:|
+| 170 | 1 | 5.5 s | 1.36 GiB |
+| 170 | 2 | 4.8 s | 1.29 GiB |
+| 341 | 1 | 11.0 s | 2.71 GiB |
+| 341 | 2 | 9.7 s | 2.57 GiB |
+| 682 | 1 | 22.4 s | 5.41 GiB |
+
+Time and memory are linear in permutations: about 31–35 permutations per second and 7.5–8 MiB per permutation on 4 cores.
+
+**Projected Layer-2 prover (Poseidon2 design, `π1` at log blowup 3).**
+
+- **Layer 2** proves 4,387 permutations. That is about 2 minutes on 4 cores and about 33 GiB, using the ZK prover as an upper bound.
+  - A non-ZK prover commits one trace instead of two and no random codewords.
+- **Compression and final layers** are small circuits at `ρ = 2^-9`–`2^-10`, with codewords of `2^31` and `2^29.5` elements. Scaling by codeword size from the 682-permutation run gives about 3 and 1 minutes on 4 cores.
+- **Total** (projection): about 6 minutes on a 4-core desktop, or about 1.5–2 minutes on a 16-core server.
+  - A desktop self-wrap needs a streaming prover to stay below 16 GB.
+  - No GPU proving basis was measured. Grinding is negligible either way: an RTX 4090 runs Keccak-256 at 5.06 GH/s (hashcat 6.2.6, measured by others), so a 28-bit site takes about 0.05 s.
+
+### 12.7 Other Layer-2 options
 
 - **Lattice hash in the penultimate layer's Merkle trees.** Ajtai, SWIFFT or Module-SIS, with collision resistance from SIS.
   - These hashes are linear, so they cannot replace Keccak in Fiat–Shamir. The final circuit therefore still contains a Keccak AIR for the penultimate transcript, and with it the 4.09M+ constraint evaluation.
   - In-circuit cost is about 140k cells per compression via the NTT (n = 256 over KoalaBear), against about 170k per Keccak-f permutation (estimate). Digests are 32× larger.
   - Verdict: no gain at B = 1.
+- **A field with more two-adicity for the final layer** (BabyBear 27, Goldilocks 32). This would lift the rate cap on the Keccak-only final, roughly 15 instead of 49 queries.
+  - The 4.09M+ Keccak constraint evaluation would remain. The verifier, transcript and `src/` field code would change.
+  - Out.
 - **Binary-field final layer.** A Keccak AIR over GF(2^128): θ, ρ and π are linear, and a permutation is about `2^17` bits instead of about 5.3M bits of KoalaBear cells.
   - The final circuit would shrink to about `2^22` packed elements.
   - Its on-chain verifier needs GF(2^128) arithmetic, projected at 763 gas per multiply (§8). Random-combining Keccak's roughly 4,800 per-round constraints alone is about 3.7M gas (projection).
-  - No binary-field PCS verifier exists on the EVM. This layer needs no ZK, so a non-ZK binary WHIR or FRI would do.
-  - Unmeasured. It would need its own experiment: a GF(2^128) kernel and a binary WHIR verifier.
+  - No binary-field PCS verifier exists on the EVM. Unmeasured; it would need its own experiment.
 - **GKR-proved Keccak in the on-chain layer.** Out: §8 measured 27–36M gas for 20 permutations, and thousands of permutations only add sumcheck rounds.
 - **A GKR or multilinear Layer 1.** Out: its ZK composition has no proof (§8).
 
-### 12.6 Relayer, trust and user experience
+### 12.8 Relayer, trust and user experience
 
 | | Direct path (today) | Blind wrap via relayer | Blind wrap, self-wrap |
 |---|---|---|---|
-| User's steps | Prove in the browser, then submit a transaction from a wallet that pays gas. | Prove in the browser, then upload `π1` (about 0.3–1 MB, estimate) and `x`. The relayer submits and pays gas, and its fee is a public value of `x`. | Prove in the browser, then run the wrap prover locally and submit. |
-| Gas on Monad | 12.3–14.2M for the PCS (Experiment 13, `register-file`, 100-bit, measured; 14.2M within 10 s) plus 4.3–7.5M of constraint evaluation (projection), §7 | Per user: the final layer's cost divided by `B` (§12.4) | Same as relayer at B = 1 |
-| Latency | Browser proof | Browser proof, plus the batch fill time, plus relayer proving time (pending measurement) | Browser proof plus local proving time (pending measurement; needs a streaming prover below about 16 GB) |
-| Privacy | `π1` on chain (ZK). The paying wallet is linkable. | ZK on chain (Theorem 1). The relayer sees IP, timing and batch, and no paying wallet is needed. | ZK on chain. No third party sees anything. |
+| User's steps | Prove in the browser, then submit from a wallet that pays gas. | Prove in the browser, then upload `π1` (265–670 KB) and `x`. The relayer submits and pays gas, and its fee is a public value of `x`. | Prove in the browser, run the wrap prover locally, and submit. |
+| Gas on Monad | 12.3–14.2M for the PCS (§7, measured) plus 4.3–7.5M of constraint evaluation (projection) | Final layer ÷ `B` (§12.5) | As relayer at `B = 1` |
+| Latency | Browser proof at the direct path's parameters, up to about 10 s (§7, §9) | Browser proof, plus upload, plus batch fill, plus about 1.5–2 minutes of server proving (projection) | Browser proof plus about 6 minutes on a 4-core desktop (projection) |
+| Privacy | `π1` on chain (ZK). The paying wallet is linkable. | ZK on chain (Theorem 1). The relayer sees IP, timing and batch. No paying wallet is needed. | ZK on chain. No third party sees anything. |
 | Trust | None | Liveness only. The relayer can censor or delay but cannot steal, redirect or learn the witness (§12.1). | None |
 
-Two further notes:
+What changes for Ben:
 
-- **Censorship fallback.** A user the relayer refuses can self-wrap, or use the direct path at today's gas.
-- **Outsourced grinding (side result, our argument, unreviewed).** A browser could hand a proof-of-work search to a server. The transcript state it sends is computable from the finished `π1`, so it is a post-processing as in Theorem 1. One caveat: the server's choice among several valid nonces biases later challenges. That is safe only if `HidingFriPcs` masking covers *every* set of at most `Q` query positions, not only uniform ones. The draft LeanZK proof's simulator appears to handle arbitrary positions; this needs confirming.
-  - For the blind wrap it gains little: `g30` instead of `g20` saves about 9% of the `V1` work.
-  - For the direct path it could remove the grinding that keeps Experiment 15's picks over 10 s.
-  - GPU basis (measured by others): RTX 4090, hashcat 6.2.6, Keccak-256 at 5.06 GH/s, so `2^30` hashes take about 0.2 s.
+- **A new operator role.** It holds no keys and no funds and is replaceable. The user pays it through the fee field of `x`.
+- **Withdrawals become asynchronous.** Seconds in the browser, then minutes of relayer proving plus the batch fill, against one transaction today.
+- **The relayer sees metadata,** never the witness. The direct path's paying wallet leaks more.
+- **Censorship fallback.** A user the relayer refuses can self-wrap (minutes, a large native prover) or use the direct path at today's gas.
+- **Outsourced grinding** (side result, our argument, unreviewed). A browser could hand a proof-of-work search to a server. The transcript state it sends is computable from the finished `π1`, so it is a post-processing as in Theorem 1.
+  - Caveat: the server's choice among several valid nonces biases later challenges. That is safe only if `HidingFriPcs` masking covers *every* set of at most `Q` query positions, not only uniform ones. The draft LeanZK proof's simulator appears to handle arbitrary positions; this needs confirming.
+  - For the blind wrap this gains little: §12.3 already meets the browser bar.
 
-### 12.7 Pending
+### 12.9 Verdict against the bar
 
-Box measurements (allocation awaiting approval):
+| Criterion | Bar | Keccak-only blind wrap | Poseidon2 penultimate + compression |
+|---|---|---|---|
+| On-chain proof | 55–65 KB | 285 KB ✗ | 53–60 KB ✓ (100-bit); 79–88 KB ✗ (128-bit) |
+| Total gas, `B = 1` | 3.5–4.5M | 17.4–20.9M ✗ | 3.53–4.49M ✓ (100-bit); 4.64–5.35M ✗ (128-bit) |
+| Per user, `B = 10` | — | 1.7–2.1M | 0.36–0.43M |
+| Contract `< 128 KiB`, under 30M tx | | WHIR PCS 24–35 KB (measured); full verifier not built | Same |
+| Complete statistical ZK | | Theorem 1 (ours, unreviewed) ✓ | Same ✓ |
+| Browser ≤ 10 s, < 500 MiB | | 1.3–2.0 s, 190–360 MiB (projection from measured, log blowup 1–3) ✓ | Same ✓ |
+| Proven soundness | Johnson regime | ✓ under A1, A2. At 128 bits: about 126 composed (cap) | Adds A3 (Poseidon2) ✗ without Ben's decision |
+| QROM | Comparable to §5 | Same as the direct path | Same, plus Poseidon2 |
+| Keccak-256 Fiat–Shamir and state | | ✓ | On-chain ✓. The ephemeral Layer 2 uses Poseidon2. |
 
-- Layer-1 verifier work, counted in Plonky3's verifier on real `register-file` proofs.
-- WHIR and plain-FRI final-layer openings at relayer parameters on `anvil --network monad`.
-- Keccak-AIR proving throughput on CPU (relayer and self-wrap time).
-- Browser Layer-1 time and memory at log blowup 1–3 (wasm32, simd128, 4 workers).
-  - Existing anchors (Experiment 13, measured): the stock prover at log blowup 3 takes 5.5 s on one wasm thread without grinding, with 338 MiB.
-  - With 4 workers and `g20` grinding, projected about 2–2.5 s. The `< 0.5 s` hypothesis looks unlikely.
+The hypotheses:
 
-**Preliminary verdict (estimates).**
+- **`B = 1` at 2.2–3.5M gas and 30–45 KB: refuted.** Keccak only is 5–6× over. Poseidon2 lands at 3.5–4.5M and 53–60 KB.
+- **Browser < 0.5 s and < 50 MB: refuted** (1.3–2.0 s, 190–360 MiB), though well inside the bar.
+- **`B = 10` at 250–350k per user: refuted** (0.36–0.43M with Poseidon2).
+- **100% hash-based with proven Johnson soundness: holds only for Keccak only,** which misses the cost bar.
 
-- **No Keccak-only blind wrap meets the bar at B = 1.** The recursion floor of about `2^29` cells makes the WHIR opening alone about 4M gas and more than 65 KB.
-- **Keccak-only meets the gas bar per user from B = 4.**
-- **A Poseidon2 penultimate layer meets the gas and byte bar at 100 bits for B = 1** (3.85–4.56M, 54 KB). It is just over at 128 bits (4.56–5.27M, 69 KB). It is not allowed under AGENTS.md invariant 2 without Ben's decision.
+**Decisions for Ben.**
+
+1. **Poseidon2 in an ephemeral recursion layer.** Without it the blind wrap does not meet the bar at `B = 1` at either level. With it, it meets the 100-bit bar.
+2. **The 128-bit profile.** No design meets it. Four Keccak-256 layers also compose to about 126 bits, not 128.
+3. **If yes to 1:** build and measure the final-layer verifier (non-ZK FRI or WHIR, with a generated Poseidon2 + `KoalaBear⁵` constraint evaluator) and a non-ZK Layer-2 prover.
+   - Then Theorems 1 and 2 need external review before any canonical use.

@@ -34,8 +34,9 @@ The results:
      queries, even if the relayer makes `2^40` hash calls [est].
    - The relayer learns `x`, `π1` and network metadata. Beyond `x` it learns nothing about `w`.
 2. **Knowledge soundness [ours, under assumptions A1 and A2].** The error of the composition is at
-   most `κ2(t) + κ1(t)`. With each layer at ≥101 bits (Johnson regime, `p3-security`), the
-   composition keeps ≥100 bits classically.
+   most `κ2(t) + κ1(t)`. With each of up to four layers at 102 bits (Johnson regime,
+   `p3-security`), the composition keeps ≥100 bits classically. At the 128-bit profile
+   `p3-security` caps every Keccak-256 layer at 128 bits, so four layers compose to about 126.
    - A1 is the assumption the direct path already makes: `Π1` with concrete Keccak is knowledge
      sound.
    - A2 is new. `Π2`'s Fiat–Shamir with Keccak must stay sound even though the relation it proves
@@ -223,6 +224,19 @@ domain-separated Keccak-256 keeps the F1 error for `R2,B`, although `R2,B` evalu
 - Read A2 as "the Layer-1 and Layer-2 oracles are independent although both are Keccak". §3.3
   discusses why we believe it at the fixed relation used here.
 
+**A3 (Poseidon2 variant only) [assumption].** RESEARCH.md §12 also costs a variant whose Layer 2
+and compression layer build their Merkle trees and transcripts with Poseidon2 over KoalaBear
+(width 16). Only the final layer uses Keccak-256.
+
+- Theorem 2 then needs a second oracle `g`, instantiated by Poseidon2. A3 asserts that Poseidon2
+  meets F1's bound for those layers: collision resistance and Fiat–Shamir soundness at the layer's
+  security level.
+- A3 rests on algebraic cryptanalysis of a hash designed in 2023, not on Keccak. AGENTS.md
+  invariant 2 excludes algebraic hashes. The variant is costed, not proposed.
+- An assumption of A2's form is needed wherever a layer's relation evaluates a hash modelled as a
+  random oracle. In this variant that includes the compression layer, whose relation and
+  transcript both use Poseidon2.
+
 ### 3.2 Theorem
 
 **Theorem 2 (composition) [ours, under A1 and A2].** Suppose `Π2` (all `L` layers) has
@@ -251,9 +265,12 @@ gives the theorem. ∎
 
 - Per query, the composition's success probability is at most `t·max_layer ε_layer` plus the
   collision term `3.5·t²/2^256`. Each layer at `λ` bits keeps the composition at about `λ` bits.
-- Conservatively, we budget `log2(L + 1)` bits for the union over layers. Experiment 18 therefore
-  configures every layer at 101 bits, so the 100-bit target holds with one layer of margin. For
-  the 128-bit profile it uses 129.
+- Conservatively, we budget `log2(L + 1)` bits for the union over layers. Experiment 18's deepest
+  design has four layers: Layer 1, Layer 2, a compression layer and the final layer. It therefore
+  configures every layer at 102 bits, so the 100-bit target holds.
+- At the 128-bit profile there is no room for margin. `p3-security` counts a Keccak-256
+  digest-collision term that caps any layer at 128 bits, so four layers at 128 compose to about
+  126 bits. RESEARCH.md §12 flags this shortfall.
 - `t ≤ 2^64` keeps the collision term below `2^-125`.
 
 **Quantum.**
@@ -338,7 +355,7 @@ recipient, amount, fee, optional relayer address, chain id, contract address and
 | H2 | `x` carries every field to bind: recipient, amount, fee, chain id, contract, expiry, optional relayer. | §3.4 |
 | H3 | Every layer's challenger absorbs a domain tag, its AIR and configuration digest, and `x⃗` first. | A2, ePrint 2026/1838 |
 | H4 | The Layer-2 circuit implements `V1` exactly, including the `< P` canonical checks, exact proof-length framing and PoW-witness ranges. | AGENTS.md invariant 4; Theorem 2 |
-| H5 | Every layer has ≥101 bits (≥129 for the 128-bit profile) by `p3-security` in the Johnson regime, with PoW witnesses `< p`. | §3.2 |
+| H5 | Every layer has ≥`100 + log2(L + 1)` bits by `p3-security` in the Johnson regime (102 for four layers; 128, the cap, for the 128-bit profile), with PoW witnesses `< p`. | §3.2 |
 | H6 | Keccak-256 everywhere, with no truncated digests. | AGENTS.md invariant 2 |
 | H7 | The on-chain Layer-2 verifier keeps the `IPcsVerifier` / `IStarkVerifier` split, with a non-ZK PCS variant. | AGENTS.md invariant 5 |
 
