@@ -1,0 +1,80 @@
+{
+ "op_gas": {
+  "mul": {
+   "low": 776,
+   "high": 1018
+  },
+  "mul_const": {
+   "low": 178,
+   "high": 420
+  },
+  "add": {
+   "low": 151,
+   "high": 393
+  }
+ },
+ "pcs_verifier_runtime_bytes": 21927,
+ "code_limit": 131072,
+ "designs": [
+  {
+   "design": "logup-bus",
+   "ops": {
+    "mul": 3035,
+    "mul_const": 2298,
+    "add": 7470,
+    "constraints": 594
+   },
+   "ops_total": 12803,
+   "projected_gas": {
+    "low": 3892174,
+    "high": 6990500
+   },
+   "projected_bytes": {
+    "straight_line": 217651,
+    "table": 91669,
+    "straight_line_fits_with_pcs": false,
+    "table_fits_with_pcs": true
+   }
+  },
+  {
+   "design": "register-file",
+   "ops": {
+    "mul": 3544,
+    "mul_const": 2139,
+    "add": 7661,
+    "constraints": 770
+   },
+   "ops_total": 13344,
+   "projected_gas": {
+    "low": 4287697,
+    "high": 7516945
+   },
+   "projected_bytes": {
+    "straight_line": 226848,
+    "table": 95456,
+    "straight_line_fits_with_pcs": false,
+    "table_fits_with_pcs": true
+   }
+  },
+  {
+   "design": "wide",
+   "ops": {
+    "mul": 11924,
+    "mul_const": 0,
+    "add": 27045,
+    "constraints": 3182
+   },
+   "ops_total": 38969,
+   "projected_gas": {
+    "low": 13336819,
+    "high": 22767317
+   },
+   "projected_bytes": {
+    "straight_line": 662473,
+    "table": 274831,
+    "straight_line_fits_with_pcs": false,
+    "table_fits_with_pcs": false
+   }
+  }
+ ]
+}

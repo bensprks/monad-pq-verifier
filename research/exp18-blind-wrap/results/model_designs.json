@@ -1,0 +1,2452 @@
+[
+ {
+  "profile": 100,
+  "l1_blowup": 1,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 171,
+    "keccak_f": 9471.791438622715,
+    "ef5_ops": 195117,
+    "log2_cells": 30.783709697885566
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 5051.864566362807,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   },
+   "node_log2_cells": 30.875483304741607,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 171,
+    "keccak_f": 9471.791438622715
+   },
+   "l2": {
+    "log2_cells": 30.783709697885566,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 8008.864566362807,
+    "ef5_ops": 56168
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 2967870.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 3853897.242801888
+   },
+   "log2_cells_b1": 21.330781155942336,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 2884171.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 3738328.4281579996
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 1,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 171,
+    "keccak_f": 9471.791438622715,
+    "ef5_ops": 195117,
+    "log2_cells": 30.783709697885566
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 5051.864566362807,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   },
+   "node_log2_cells": 30.875483304741607,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 171,
+    "keccak_f": 9471.791438622715
+   },
+   "l2": {
+    "log2_cells": 30.783709697885566,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 8008.864566362807,
+    "ef5_ops": 56168
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 3670836.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 4556863.242801888
+   },
+   "log2_cells_b1": 21.330781155942336,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 3587137.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 4441294.428158
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 2,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 83,
+    "keccak_f": 5598.509062475841,
+    "ef5_ops": 101573,
+    "log2_cells": 30.024750765033474
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 5051.864566362807,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   },
+   "node_log2_cells": 30.875483304741607,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 83,
+    "keccak_f": 5598.509062475841
+   },
+   "l2": {
+    "log2_cells": 30.024750765033474,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 8008.864566362807,
+    "ef5_ops": 56168
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 2967870.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 3853897.242801888
+   },
+   "log2_cells_b1": 21.330781155942336,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 2884171.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 3738328.4281579996
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 2,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 83,
+    "keccak_f": 5598.509062475841,
+    "ef5_ops": 101573,
+    "log2_cells": 30.024750765033474
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 5051.864566362807,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   },
+   "node_log2_cells": 30.875483304741607,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 83,
+    "keccak_f": 5598.509062475841
+   },
+   "l2": {
+    "log2_cells": 30.024750765033474,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 8008.864566362807,
+    "ef5_ops": 56168
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 3670836.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 4556863.242801888
+   },
+   "log2_cells_b1": 21.330781155942336,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 3587137.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 4441294.428158
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 3,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 55,
+    "keccak_f": 4298.509952402055,
+    "ef5_ops": 71809,
+    "log2_cells": 29.643331581348612
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 4091290,
+    "exec_gas": 8623628.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 10500853.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 55,
+    "keccak_f": 4298.509952402055
+   },
+   "l2": {
+    "log2_cells": 29.643331581348612,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 2967870.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 3853897.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 2884171.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 3738328.4281579996
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 3,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 55,
+    "keccak_f": 4298.509952402055,
+    "ef5_ops": 71809,
+    "log2_cells": 29.643331581348612
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 7633855,
+    "exec_gas": 12166193.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 14043418.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 55,
+    "keccak_f": 4298.509952402055
+   },
+   "l2": {
+    "log2_cells": 29.643331581348612,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 3670836.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 4556863.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 3587137.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 4441294.428158
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 4,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 41,
+    "keccak_f": 3627.1231525027924,
+    "ef5_ops": 56927,
+    "log2_cells": 29.398170744195948
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 4091290,
+    "exec_gas": 8623628.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 10500853.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 41,
+    "keccak_f": 3627.1231525027924
+   },
+   "l2": {
+    "log2_cells": 29.398170744195948,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 2967870.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 3853897.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 2884171.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 3738328.4281579996
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 4,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 41,
+    "keccak_f": 3627.1231525027924,
+    "ef5_ops": 56927,
+    "log2_cells": 29.398170744195948
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 7633855,
+    "exec_gas": 12166193.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 14043418.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 41,
+    "keccak_f": 3627.1231525027924
+   },
+   "l2": {
+    "log2_cells": 29.398170744195948,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 3670836.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 4556863.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 3587137.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 4441294.428158
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 3,
+  "l1_grind": 30,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 49,
+    "keccak_f": 3898.1674827204424,
+    "ef5_ops": 65431,
+    "log2_cells": 29.50230265820087
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 4091290,
+    "exec_gas": 8623628.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 10500853.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 9293743.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 11453732.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 49,
+    "keccak_f": 3898.1674827204424
+   },
+   "l2": {
+    "log2_cells": 29.50230265820087,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 2967870.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 3853897.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 2884171.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 3738328.4281579996
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 100,
+  "l1_blowup": 3,
+  "l1_grind": 30,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 49,
+    "keccak_f": 3898.1674827204424,
+    "ef5_ops": 65431,
+    "log2_cells": 29.50230265820087
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 4653.964775287235,
+    "queries": 36
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     30,
+     19,
+     14,
+     11,
+     9,
+     8
+    ],
+    "whir_charged": 5353655.839507874,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 7633855,
+    "exec_gas": 12166193.495994195,
+    "calldata_bytes": 116597.05873531532,
+    "charged_gas": 14043418.671060415
+   },
+   "node_log2_cells": 30.757263965980172,
+   "node_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     38,
+     21,
+     15,
+     12,
+     10,
+     8,
+     7
+    ],
+    "whir_charged": 6299758.099195235,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 12836308.429172564,
+    "calldata_bytes": 134358.62343854885,
+    "charged_gas": 14996297.714314261
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 100,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 49,
+    "keccak_f": 3898.1674827204424
+   },
+   "l2": {
+    "log2_cells": 29.50230265820087,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 36,
+    "poseidon2_perms": 7574.089775287235,
+    "ef5_ops": 56024
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2694769.039799642,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 3670836.098424282,
+    "calldata_bytes": 54335.87590311594,
+    "charged_gas": 4556863.242801888
+   },
+   "log2_cells_b1": 21.283509673604023,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     15,
+     12,
+     10,
+     8
+    ],
+    "whir_charged": 2586656.7998010935,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 3587137.2559422534,
+    "calldata_bytes": 52333.9932296323,
+    "charged_gas": 4441294.428158
+   },
+   "log2_cells_root": 20.498816604612237
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 1,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 229,
+    "keccak_f": 12152.26211179077,
+    "ef5_ops": 256771,
+    "log2_cells": 31.14330403247521
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 7274.027689324547,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   },
+   "node_log2_cells": 31.401288842189352,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 229,
+    "keccak_f": 12152.26211179077
+   },
+   "l2": {
+    "log2_cells": 31.14330403247521,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 11315.152689324546,
+    "ef5_ops": 74336
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 3448896.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 4562917.206366058
+   },
+   "log2_cells_b1": 21.790053244615283,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 3347254.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 4421182.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 1,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 229,
+    "keccak_f": 12152.26211179077,
+    "ef5_ops": 256771,
+    "log2_cells": 31.14330403247521
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 7274.027689324547,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   },
+   "node_log2_cells": 31.401288842189352,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 1,
+    "grind": 20,
+    "queries": 229,
+    "keccak_f": 12152.26211179077
+   },
+   "l2": {
+    "log2_cells": 31.14330403247521,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 11315.152689324546,
+    "ef5_ops": 74336
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 4151862.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 5265883.206366058
+   },
+   "log2_cells_b1": 21.790053244615283,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 4050220.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 5124148.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 2,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 112,
+    "keccak_f": 7224.348095497349,
+    "ef5_ops": 132400,
+    "log2_cells": 30.392603037691355
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     53,
+     30,
+     21,
+     16,
+     13,
+     11,
+     10
+    ],
+    "whir_charged": 8365610.907143598,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 10700200.65889604,
+    "calldata_bytes": 175410.2793520816,
+    "charged_gas": 13513732.30618118
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 112,
+    "keccak_f": 7224.348095497349
+   },
+   "l2": {
+    "log2_cells": 30.392603037691355,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 3448896.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 4562917.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 3347254.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 4421182.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 2,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 112,
+    "keccak_f": 7224.348095497349,
+    "ef5_ops": 132400,
+    "log2_cells": 30.392603037691355
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     53,
+     30,
+     21,
+     16,
+     13,
+     11,
+     10
+    ],
+    "whir_charged": 8365610.907143598,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 14242765.65889604,
+    "calldata_bytes": 175410.2793520816,
+    "charged_gas": 17056297.306181177
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 2,
+    "grind": 20,
+    "queries": 112,
+    "keccak_f": 7224.348095497349
+   },
+   "l2": {
+    "log2_cells": 30.392603037691355,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 4151862.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 5265883.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 4050220.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 5124148.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 3,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 74,
+    "keccak_f": 5531.6463313182,
+    "ef5_ops": 92006,
+    "log2_cells": 30.007193365871643
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     53,
+     30,
+     21,
+     16,
+     13,
+     11,
+     10
+    ],
+    "whir_charged": 8365610.907143598,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 4091290,
+    "exec_gas": 10700200.65889604,
+    "calldata_bytes": 175410.2793520816,
+    "charged_gas": 13513732.30618118
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 74,
+    "keccak_f": 5531.6463313182
+   },
+   "l2": {
+    "log2_cells": 30.007193365871643,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 3448896.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 4562917.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 3347254.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 4421182.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 3,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 74,
+    "keccak_f": 5531.6463313182,
+    "ef5_ops": 92006,
+    "log2_cells": 30.007193365871643
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 31,
+    "lir": 4,
+    "pow": 30,
+    "queries": [
+     53,
+     30,
+     21,
+     16,
+     13,
+     11,
+     10
+    ],
+    "whir_charged": 8365610.907143598,
+    "sumcheck_gas": 169466,
+    "constraint_gas": 7633855,
+    "exec_gas": 14242765.65889604,
+    "calldata_bytes": 175410.2793520816,
+    "charged_gas": 17056297.306181177
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 20,
+    "queries": 74,
+    "keccak_f": 5531.6463313182
+   },
+   "l2": {
+    "log2_cells": 30.007193365871643,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 4151862.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 5265883.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 4050220.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 5124148.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 4,
+  "l1_grind": 20,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 56,
+    "keccak_f": 4731.680630106039,
+    "ef5_ops": 72872,
+    "log2_cells": 29.781654516885347
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6330.973213170119,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     42,
+     26,
+     19,
+     15,
+     12,
+     11
+    ],
+    "whir_charged": 6998746.796082036,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 4091290,
+    "exec_gas": 9742205.61035923,
+    "calldata_bytes": 149375.9638384818,
+    "charged_gas": 12141270.954667859
+   },
+   "node_log2_cells": 31.201173055624174,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 56,
+    "keccak_f": 4731.680630106039
+   },
+   "l2": {
+    "log2_cells": 29.781654516885347,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10269.22321317012,
+    "ef5_ops": 73724
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 3448896.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 4562917.206366058
+   },
+   "log2_cells_b1": 21.704026675582934,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 3347254.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 4421182.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 4,
+  "l1_grind": 20,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 56,
+    "keccak_f": 4731.680630106039,
+    "ef5_ops": 72872,
+    "log2_cells": 29.781654516885347
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6330.973213170119,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     42,
+     26,
+     19,
+     15,
+     12,
+     11
+    ],
+    "whir_charged": 6998746.796082036,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 7633855,
+    "exec_gas": 13284770.61035923,
+    "calldata_bytes": 149375.9638384818,
+    "charged_gas": 15683835.954667859
+   },
+   "node_log2_cells": 31.201173055624174,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 4,
+    "grind": 20,
+    "queries": 56,
+    "keccak_f": 4731.680630106039
+   },
+   "l2": {
+    "log2_cells": 29.781654516885347,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10269.22321317012,
+    "ef5_ops": 73724
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 4151862.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 5265883.206366058
+   },
+   "log2_cells_b1": 21.704026675582934,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 4050220.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 5124148.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 3,
+  "l1_grind": 30,
+  "bound": "low",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 68,
+    "keccak_f": 5147.290108467584,
+    "ef5_ops": 85628,
+    "log2_cells": 29.903297886390256
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     42,
+     26,
+     19,
+     15,
+     12,
+     11
+    ],
+    "whir_charged": 6998746.796082036,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 4091290,
+    "exec_gas": 9742205.61035923,
+    "calldata_bytes": 149375.9638384818,
+    "charged_gas": 12141270.954667859
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 4091290,
+    "exec_gas": 11714683.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 14947049.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 68,
+    "keccak_f": 5147.290108467584
+   },
+   "l2": {
+    "log2_cells": 29.903297886390256,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 703900,
+    "exec_gas": 3448896.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 4562917.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 703900,
+    "exec_gas": 3347254.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 4421182.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ },
+ {
+  "profile": 128,
+  "l1_blowup": 3,
+  "l1_grind": 30,
+  "bound": "high",
+  "keccak_only": {
+   "design": "keccak-only",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 68,
+    "keccak_f": 5147.290108467584,
+    "ef5_ops": 85628,
+    "log2_cells": 29.903297886390256
+   },
+   "child": {
+    "blowup": 4,
+    "pow": 30,
+    "keccak_f": 6871.411254996154,
+    "queries": 51
+   },
+   "leaf_final": {
+    "pcs": "whir",
+    "k": 30,
+    "lir": 5,
+    "pow": 30,
+    "queries": [
+     42,
+     26,
+     19,
+     15,
+     12,
+     11
+    ],
+    "whir_charged": 6998746.796082036,
+    "sumcheck_gas": 161763,
+    "constraint_gas": 7633855,
+    "exec_gas": 13284770.61035923,
+    "calldata_bytes": 149375.9638384818,
+    "charged_gas": 15683835.954667859
+   },
+   "node_log2_cells": 31.319220797706137,
+   "node_final": {
+    "pcs": "whir",
+    "k": 32,
+    "lir": 3,
+    "pow": 30,
+    "queries": [
+     71,
+     35,
+     23,
+     18,
+     14,
+     12,
+     10
+    ],
+    "whir_charged": 9793370.002034992,
+    "sumcheck_gas": 177169,
+    "constraint_gas": 7633855,
+    "exec_gas": 15257248.11268828,
+    "calldata_bytes": 201718.99524843064,
+    "charged_gas": 18489614.517043296
+   }
+  },
+  "poseidon2": {
+   "design": "poseidon2-penultimate",
+   "profile": 128,
+   "l1": {
+    "blowup": 3,
+    "grind": 30,
+    "queries": 68,
+    "keccak_f": 5147.290108467584
+   },
+   "l2": {
+    "log2_cells": 29.903297886390256,
+    "blowup": 4,
+    "pow": 30,
+    "queries": 51,
+    "poseidon2_perms": 10861.536254996154,
+    "ef5_ops": 73928
+   },
+   "final_b1": {
+    "pcs": "whir",
+    "k": 22,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3405830.9411438433,
+    "sumcheck_gas": 90398,
+    "constraint_gas": 1406866,
+    "exec_gas": 4151862.9686971586,
+    "calldata_bytes": 68657.0501048304,
+    "charged_gas": 5265883.206366058
+   },
+   "log2_cells_b1": 21.75219676051411,
+   "final_root": {
+    "pcs": "whir",
+    "k": 21,
+    "lir": 10,
+    "pow": 30,
+    "queries": [
+     21,
+     16,
+     13,
+     11
+    ],
+    "whir_charged": 3271479.6731356177,
+    "sumcheck_gas": 83941,
+    "constraint_gas": 1406866,
+    "exec_gas": 4050220.505293241,
+    "calldata_bytes": 66138.72448165742,
+    "charged_gas": 5124148.999041227
+   },
+   "log2_cells_root": 20.996065806865293
+  }
+ }
+]
