@@ -151,8 +151,7 @@ def other_experiments():
 
 
 def cmd_rerun(args):
-    # The first timing runs overlapped this experiment's own verify workers on other cores, so
-    # the log-blowup-6 picks (the ones near the 10 s target and Experiment 12's 15 s cap) are
+    # The log-blowup-6 picks (the ones near the 10 s target and Experiment 12's 15 s cap) are
     # timed again, after every other step, under the lock: once each, and `--runs 3 --preset g20`
     # for the picks that decide the 10 s comparison. Start/end times, the host's 1-minute load
     # average and other experiments' containers seen at start and end are recorded.

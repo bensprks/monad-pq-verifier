@@ -327,9 +327,14 @@ Not built:
   the `wasm32-wasip1` build with `+simd128` (Plonky3's batched Keccak-256 has a simd128 kernel;
   KoalaBear arithmetic has none at this revision) under Node 22's V8, one thread, no grinding.
   Medians of 3 runs. Settings over 4 GiB were run as wasm32 once per design, to confirm they fail.
-  The first runs overlapped this experiment's own verify workers on other cores, so every
-  log-blowup-6 pick was timed once more, alone, after all other steps had finished
+  Every log-blowup-6 pick (the settings near the 10 s target and Experiment 12's 15 s cap) was
+  timed again, under the same lock, after all other steps had finished
   (`results/timing_rerun.jsonl`, with start and end times and the host's load average).
+  Build-slot work on cores 0–7 (builds, `anvil` gas runs, this experiment's sweep workers,
+  other experiments' untimed jobs) was allowed during timing. Those cores are on the other
+  CCD, with their own L3, so they share only DRAM and Infinity Fabric bandwidth with the
+  timing cores. The 9 timed runs known to overlap one such job are within 0.6% of their
+  repetitions.
   The browser figure is a **projection**, made as Experiment 12 made it: wasm32 time plus
   grinding at Experiment 03's measured 1-thread Chromium Keccak rate (10.3 MH/s), divided by
   2.8 (Experiment 03's worst measured multi-thread speedup). † marks configurations projected
