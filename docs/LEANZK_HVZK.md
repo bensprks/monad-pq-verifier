@@ -9,12 +9,19 @@
 
 ## 0. Result in brief
 
-Under conditions C1–C6 (§5), a LeanZK proof (Plonky3 uni-stark, `TwoAdicFriPcs` and the hiding
-MMCS at Plonky3 rev `0d803737`, laid out as in Experiment 12's prototype) is statistically zero
-knowledge in the programmable random-oracle model. The simulator samples every opened value itself
-and programs the random oracle only at the opened Merkle leaves. All Fiat–Shamir challenges and
-proof-of-work witnesses are computed honestly. Against a distinguisher making at most `q_A` oracle
-queries, the advantage is at most
+Under conditions C1–C6 (§5), the LeanZK polynomial layout compiled with Plonky3 uni-stark,
+`TwoAdicFriPcs` and `MerkleTreeHidingMmcs` (Plonky3 rev `0d803737`) is **statistically zero
+knowledge in the programmable random-oracle model** when the hash is modeled as a random oracle
+(instantiated by standard padded Keccak-256 as in `prover/src/main.rs`) and masks and salts are
+truly uniform and independent (C4–C5). Note that Experiment 12's archived prototype differs from
+the theorem's assumptions in two ways: it expands masks and salts from a single 256-bit `StdRng`
+seed (making the prototype computational w.r.t. the PRG, not statistical — an unbounded adversary
+with zero oracle queries distinguishes it from one opened row, §11.1) and uses Plonky3's
+overwrite-mode `PaddingFreeSponge` for leaves and compression (§11.4).
+
+The simulator samples every opened value itself and programs the random oracle only at the opened
+input Merkle leaves. All Fiat–Shamir challenges and proof-of-work witnesses are computed honestly.
+Against a distinguisher making at most `q_A` oracle queries, the advantage is at most
 
 ```text
 ε = 2·p^-4 + (q_A + q_P + N_in)·N_in·p^-5
@@ -32,7 +39,7 @@ The conditions, with `D = ext = 5` and `Q` FRI queries:
 | C1 | `r_T ≥ 2·(Q + D)` random trace and lookup rows (AIRs that read the next row) | `2·(Q + 2·D)` |
 | C2 | `r_q ≥ Q + D` coefficients per telescoping quotient mask | `2·(Q + D)` |
 | C3 | FRI mask `R`: `D` uniform base-field columns of degree `< n`, adjacent in the quotient matrix, opened only at `ζ`; all committed matrices of height `n` | as stated |
-| C4 | fresh 5-element salt per input-tree leaf; fresh masks per proof | as stated |
+| C4 | fresh uniform 5-element salt per input-tree leaf; fresh uniform masks per proof | seeded via 256-bit `StdRng` (§11.1) |
 | C5 | random rows uniform and independent of each other and of all non-random rows; nothing witness-dependent released outside the proof | stand-in lookup columns |
 | C6 | `r_T + 1 < n`, `r_q < n`, `n > D`, `c·M > deg q` | as stated |
 
@@ -74,11 +81,13 @@ The bound also covers queries `A` makes before `π` is produced. For `N` proofs 
 randomness a hybrid over proofs gives at most `N·ε`, with `q_A` replaced by `q_A + (N − 1)·q_P`
 because the reduction produces the other proofs itself.
 
-**Oracle.** The Fiat–Shamir challenger uses Keccak-256 in the prototype and in this repo's
-production prover (`prover/src/main.rs`), which also uses Keccak-256 for leaves and compression.
-The prototype hashes leaves and compresses with a padding-free Keccak-f sponge
-(`PaddingFreeSponge<KeccakF, 25, 17, 4>`, `stark.rs:37–39` at the archive tag). All of them are
-modeled as one random oracle without domain separation (§11.4).
+**Oracle.** The theorem models leaves, binary Merkle compression, and the Fiat–Shamir challenger as
+one random oracle `RO: {0,1}^* → {0,1}^{256}` without domain separation, which standard padded
+Keccak-256 instantiates in this repo's production prover (`prover/src/main.rs`) and verifier
+(`src/`). Experiment 12's archived prototype uses Keccak-256 for the challenger but Plonky3's
+overwrite-mode `PaddingFreeSponge<KeccakF, 25, 17, 4>` for leaves and compression (`stark.rs:37–39`
+at the archive tag); §11.4 explains why that sponge is not a variable-length random oracle and how
+it is analyzed in the ideal-permutation model instead.
 
 **In scope.** Everything in the proof and everything derived from it: the three input-tree roots;
 the out-of-domain PoW witness; all values opened at `ζ` and `gζ`; the batching PoW witness; FRI
@@ -504,9 +513,13 @@ its `ε` has the same form. We have not checked its construction further.
 
 ## 11. Assumptions and caveats
 
-**11.1 Prover randomness.** The prototype draws masks, `R` and salts from `rand` 0.10 `StdRng`
-seeded from the OS (`lean.rs:187`). The result is then computational with respect to that
-generator. Seeds must be unpredictable and never reused, as `hiding_pcs.rs:59–69` also requires.
+**11.1 Prover randomness.** The statistical theorem (C4–C5) assumes truly uniform, independent
+masks, `R`, and salts. The archived prototype instead draws all trace masks, quotient masks, `R`
+and salts from `rand` 0.10 `StdRng` seeded with one 32-byte OS seed (`lean.rs:187`). Against an
+unbounded distinguisher, that prototype is **not** statistically zero knowledge (there are at most
+`2^256` possible mask matrices, so one opened trace row of 10+ columns distinguishes two witnesses
+with zero oracle queries); its zero-knowledge guarantee is computational with respect to `StdRng`.
+Seeds must be unpredictable and never reused, as `hiding_pcs.rs:59–69` also requires.
 
 **11.2 Production lookups.** The prototype's aux columns are uniform stand-ins. A real LogUp
 argument must keep the rows `R_T` of every aux column uniform; the constraints skip `S`, so the
@@ -531,14 +544,24 @@ large quantum computers exist. The same holds for `HidingFriPcs` with 155-bit sa
 - **Mask entropy.** Unopened leaves also contain mask-dependent values that keep entropy when `r_T`
   and `r_q` exceed their minima, as the configured values do. Crediting it rigorously is open (§12).
 
-**11.4 Oracle instantiation.** Keccak is modeled as one random oracle for leaves, compression and
-the challenger, without domain separation. The argument tolerates this because the only programmed
-points carry fresh 155-bit salts and every collision with other queries is counted in `ε`. The
-prototype's padding-free Keccak-f sponge is not a random oracle on inputs of different lengths: an
-input and its zero-extension within a rate block hash alike. We model it as a random oracle applied
-to the input zero-padded to whole blocks. That padding is injective on inputs of one length, and
-every programmed point keeps its uniform salt, so the bound is unchanged. Padded Keccak-256, as in
-this repo's production prover, avoids the question.
+**11.4 Oracle instantiation.** The theorem models leaves, binary Merkle compression, and the
+Fiat–Shamir challenger as one random oracle `RO: {0,1}^* → {0,1}^{256}` without domain separation,
+which standard padded Keccak-256 (`prover/src/main.rs` and `src/`) instantiates. The proof
+tolerates no domain separation because programmed points carry fresh 155-bit salts (bounded in
+G0 → G1) and internal/pre-proof collisions along the challenger spine are bounded explicitly in
+G1 → G2.
+
+Experiment 12's archived prototype instead uses Plonky3's `PaddingFreeSponge<KeccakF, 25, 17, 4>`
+for leaves and compression (`stark.rs:37–39`). That sponge is an **overwrite-mode** sponge
+(`p3-symmetric/src/sponge.rs:199–231`), not a zero-padded XOR sponge: on multi-block inputs
+(`> 17` `u64` words = `> 34` base-field elements, which includes `keccak-air-reshaped` and
+`zisk-narrow` trace leaves), the final partial block leaves the unoverwritten rate words holding
+the previous `KeccakF` permutation output rather than zeros. It therefore cannot be modeled as a
+variable-length random oracle (or as a zero-padded random oracle). Analyzing the prototype's
+`PaddingFreeSponge` directly requires the ideal-permutation model for `KeccakF` (where the
+5-element salt still lies in the final absorbed block before the last permutation call, giving the
+same `p^-5` leaf-guessing term plus `2^-256` inverse-query and `2^-512` capacity terms). Production
+padded Keccak-256 avoids this gap entirely.
 
 **11.5 Masks are single-use.** Reusing masks across two proofs adds a second `ζ` and its conjugates
 and breaks C1 and C2.

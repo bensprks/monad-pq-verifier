@@ -77,10 +77,14 @@ multiplications, about 50k gas. The PCS verifier is unchanged apart from the lay
 
 ## 3. Zero knowledge (draft proof, not externally reviewed)
 
-[LEANZK_HVZK.md](LEANZK_HVZK.md) is a draft proof that LeanZK is statistically zero knowledge in
-the programmable random-oracle model. It has **not been externally reviewed**, so LeanZK must not
-be used for production privacy yet. Its simulator samples every opened value and programs the
-random oracle only at opened Merkle leaves; challenges and proof-of-work witnesses are computed
+[LEANZK_HVZK.md](LEANZK_HVZK.md) is a draft proof that the LeanZK polynomial layout (with truly
+uniform, independent masks and salts and a single random oracle instantiated by padded Keccak-256)
+is statistically zero knowledge in the programmable random-oracle model. It has **not been
+externally reviewed**, so LeanZK must not be used for production privacy yet. (The archived
+Experiment 12 prototype draws masks from a 256-bit `StdRng` seed—making it computational w.r.t. the
+PRG rather than statistical—and uses overwrite-mode `PaddingFreeSponge` for leaves/compression;
+see LEANZK_HVZK.md §11.1, §11.4.) The simulator samples every opened value and programs the random
+oracle only at opened input Merkle leaves; challenges and proof-of-work witnesses are computed
 honestly. Against `q_A` oracle queries the advantage is at most
 `2·p^-4 + (q_A + q_P + N_in)·N_in·p^-5`, where `N_in` is the number of input-tree leaves and `q_P`
 the queries made producing the proof: about `2^-67` at `q_A = 2^64` for Experiment 12's picks,
@@ -111,9 +115,10 @@ dominated by the 155-bit salts as for `HidingFriPcs`. The conditions, with `ext 
   not need salts for zero knowledge under LeanZK; this is an open question for review. In the
   quantum random-oracle model the salt-only bound becomes vacuous near `2^66` queries, as it does
   for `HidingFriPcs` (LEANZK_HVZK.md §11.3).
-- **Prover.** Fresh masks, salts and `R` for every proof from an unpredictable source; random rows
-  of every column, real LogUp columns included, uniform and independent of all other rows; no
-  lookup terminals or other witness-dependent values released outside the proof.
+- **Prover.** Fresh uniform masks, salts and `R` for every proof (computational w.r.t. the PRG if
+  expanded from a fixed-size seed); random rows of every column, real LogUp columns included,
+  uniform and independent of all other rows; no lookup terminals or other witness-dependent values
+  released outside the proof.
 
 LEANZK_HVZK.md §8 lists what changed from the earlier version of this section, which treated
 `2·(Q + 2·ext)` as the minimum for `r_T`, gave `k·Q + 2·ext` for `k` rows, counted `gζ` being a
