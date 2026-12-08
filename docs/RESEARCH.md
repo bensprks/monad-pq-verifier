@@ -369,3 +369,21 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 14. Experiment 20: Statement Shrink
+
+What is the smallest withdrawal statement that keeps the application's soundness and long-term privacy, and does any such statement meet the target of a proof of 55–65 KB and 3.5–4.5M Monad gas (proof verification including calldata, `gas_limit` billing), with complete statistical zero knowledge, a desktop browser prover within 10 s and 500 MiB, proven soundness at 100 and 128 bits, and Keccak-256 for Fiat–Shamir and long-lived application state?
+
+Today's statement is 20 Keccak-f[1600] permutations (a 4-ary Keccak-256 tree of depth 16, plus the note, leaf, nullifier and change-note hashes), arithmetized as Experiment 13's lookup-free `register-file` AIR: 441 columns × 2^13 rows, 770 constraints of degree 4.
+
+Data and scripts: branch [`research/exp20-statement-shrink`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp20-statement-shrink/research/exp20-statement-shrink).
+
+Labels used below: **proven** (in the cited literature), **proven here** (unreviewed), **measured**, **estimated** (from a model calibrated on measurements), **conjectured** (never counted towards a result).
+
+### 14.1 Method
+
+- Query counts: Plonky3's `p3-security` at the pinned revision (Johnson-regime list decoding), with the uni-STARK's grinding sites; it reproduces all 540 query counts of Experiment 13.
+- Gas and proof size: the fitted `HidingFriVerifier` execution-gas model (held-out error under 2%) applied to each layout's committed trees, plus the measured `UniStarkVerifier` overhead and the constraint evaluation priced from operation counts at measured `KoalaBear5` operation gas.
+- Browser time and memory: fitted on Experiment 15's Chromium (4 threads, streaming prover) phase timings and measured grinding rate.
