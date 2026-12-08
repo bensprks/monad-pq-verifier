@@ -123,8 +123,11 @@ mcaError(lines, FRS(γ, s, k), 1 − τ(2t) − 3/(2t)) ≤ (t·n + 4t³)/|F|,  
 At `|F| = p^5`, `n ≤ 2^24` and `t ≤ 64` the error is below `2^-110`, so the MCA error never binds;
 only the radius does. Lean status: ArkLib proves `IsSubspaceDesign` for FRS
 (`isSubspaceDesign_frsCode_sub_one`) only under `orderOf ω = card F − 1`. Replacing that hypothesis
-by L1 is the one missing lemma; everything downstream consumes `IsSubspaceDesign` alone. L1 and C1
-are **not machine-checked** here.
+by L1 is the one missing lemma; everything downstream consumes `IsSubspaceDesign` alone. A Lean
+patch against ArkLib `30b8a9bbe53b` states L1
+(`Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`) and C1 for the domain
+`i ↦ γ^{si}` with `orderOf γ = sn` (`CodingTheory.isSubspaceDesign_frsCode_cyclic`); it is in
+`lean/` on the research branch. It has not been compiled, so L1 and C1 are **not machine-checked**.
 
 **Univariate multiplicity codes** [Lean]. ArkLib's `isSubspaceDesign_umCode` needs only
 `ringChar F = 0 ∨ k ≤ ringChar F` and any domain, so C2's bound already holds, machine-checked, for

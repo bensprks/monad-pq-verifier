@@ -369,3 +369,132 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 13. Experiment 19: Capacity-Regime Codes
+
+Under proven Johnson-regime bounds, query openings and their Merkle paths dominate proof size. Experiment 19 asks whether proven proximity gaps beyond the Johnson radius can lower that floor, up to list-decoding capacity, for any code family the verifier can use over KoalaBear two-adic domains with `KoalaBear⁵` challenges. It also audits the published statistically zero-knowledge (ZK) layers and prices grinding. Proofs, the literature account and the cost model are in [`CAPACITY_PROXIMITY.md`](CAPACITY_PROXIMITY.md). Scripts, data, a Lean patch and a WebGPU grinding page are on branch [`research/exp19-capacity-codes`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp19-capacity-codes/research/exp19-capacity-codes).
+
+> **Status.** This is unreviewed research and changes nothing in `src/` or §5. Any bound beyond the Johnson radius departs from the "Johnson / unique-decoding regime" rule in `AGENTS.md`. Nothing here is adopted unless that rule is changed explicitly. No new on-chain or browser measurements were taken. Every gas figure is an **estimate** from the per-component model fitted to `HidingFriVerifier` after #24, whose held-out error is ≤ 2% on execution gas and ≤ 4.3% on charged gas.
+
+Labels: **[lit]** proven in the cited paper; **[here]** proven in `CAPACITY_PROXIMITY.md`, unreviewed; **[Lean]** machine-checked (tool, commit and theorem named); **[estimate]** from the fitted gas model; **[conjecture]** not proven, never used for parameters.
+
+**Hypotheses against results:**
+
+| Hypothesis | Result |
+|---|---|
+| Capacity-regime codes need about 2× fewer queries | **No.** A 1.66× reduction needs folding parameter `s = 1024` (ρ = 1/64), and each query then reads 1024 elements per round [here, estimate]. |
+| About 6 bits per query at ρ = 1/64 | **Not for any usable code.** Proven folded RS (FRS): 5.0 bits at `s = 1024`. RS: 2.99 at Johnson, 3.13 at DKT26's first-order radius [lit]. |
+| Blowup 2⁴ at capacity beats Johnson at 2⁶ | **Not proven for RS** on these domains. For FRS it needs `s ≈ 256`, and the reads then cost far more than the queries saved. |
+| 30–50 KB at 2.5–4.5M gas | **No.** Under proven bounds the cheapest PCS alone is 78–108 KB and 3.3–5.1M gas at 100 bits [estimate]. Even the RS-capacity conjecture would give 53–77 KB and 2.3–3.8M [conjecture], before constraint evaluation. |
+| VEIL adds ~12% proof size and ~22% verifier work | **Not supported.** No readable source (Lean repository, audit page, frontend) contains the 12% figure. The 22% is off-chain verifier time from the abstract. As formalized, its binding is unique-decoding: 76 queries instead of 19 at 100 bits, about 3× the PCS gas [estimate]. |
+| Plain WHIR + VEIL ≈ 2.7–3.5M gas | **No.** VEIL's full-ZK step alone projects to ≥ 10⁸ gas on chain. The proven ZK-WHIR (ePrint 2026/391 Thm 10.2) reaches neither profile on `KoalaBear⁵` at 2²² (§3). |
+
+### 13.1 What is proven
+
+1. **Two-adic FRS codes are subspace designs.**
+   - Lemma 1 [here]: the folded Wronskian of linearly independent polynomials of degree `< k` is nonzero whenever `ω^a`, `a < k`, are pairwise distinct. The literature and ArkLib assume that `ω` generates `F^×`. On KoalaBear's two-adic subgroups `ω` has order `N = sn` and never generates `F_{p^5}^×`.
+   - Corollary 1 [here] then gives the subspace-design profile `τ(r) = (k − 1)/(n(s − r + 1))`.
+   - From that profile, [GG25] Thm 4.8 gives mutual correlated agreement (MCA) along lines at radius `1 − τ(2t) − 3/(2t)` with error `(tn + 4t³)/|F| < 2^-110` [lit]. ArkLib formalizes this step as `subspace_design_mcaError_le` [Lean].
+   - A Lean patch against ArkLib `30b8a9bbe53b` (`lean/arklib-injon.patch` on the branch) states both results: `Polynomial.foldedWronskian_ne_zero_of_linearIndependent_of_injOn`, and `CodingTheory.isSubspaceDesign_frsCode_cyclic` for the domain `i ↦ γ^{si}` with `orderOf γ = s·n`. **It has not been compiled, so Lemma 1 and Corollary 1 are not machine-checked.**
+2. **Univariate multiplicity codes** reach the same MCA bound over any domain with `char F ≥ k`. Here this is machine-checked end to end [Lean]: ArkLib `isSubspaceDesign_umCode` with `subspace_design_mcaError_le`.
+3. **Every query must read whole symbols** [here].
+   - FRI folding maps `FRS(γ, s, k)` onto `FRS(γ², s, ⌈k/2⌉)`, so each round's leaves hold `2^a` whole symbols.
+   - A tester that reads `c < s` coordinates of a symbol rejects with probability at most `δc/s`.
+   - Compressing a symbol to one field element yields a code of rate `sρ`.
+   - With STIR or WHIR, folding only the first round turns its `t0` queries into `t0·s` constraints: about 12.5M gas at `t0 = 15`, `s = 64` [estimate].
+4. **Reed–Solomon (RS) beyond Johnson on these domains.**
+   - The only applicable proven radius is DKT26's first order, `1 − a₁(ρ) − η` [lit; Lean: ArkLib `automaticFirstOrder_hybrid_mcaError_le`]. It gives at most 4% more bits per query, with MCA error `2^-59…2^-75` at `n = 2^24`.
+   - Every other beyond-Johnson RS theorem needs characteristic of `2^72` or more, random or non-FFT evaluation points, or block lengths of at least `2^36`.
+   - Lower bounds rule out RS capacity near `1 − ρ` on `F_p` subgroups. One is [Lean] ArkLib `subfield_epsCa_lower_bound`: correlated-agreement error is at least 1/2 within 0.005–0.03 of capacity, however large the challenge field.
+
+### 13.2 Cost [estimate]
+
+Cheapest charged Monad gas and PCS calldata, with 26-bit query PoW. "≤ 2⁶" caps the log blowup at 6, the largest that fits a wasm32 prover (§7). `†` marks blowup 2⁸, which has not been timed in a browser.
+
+| Shape | Bits | RS, Johnson (proven) | RS, DKT26 (proven) | Cheapest proven FRS (`s = 16`) | RS at capacity [conjecture] |
+|---|---:|---:|---:|---:|---:|
+| `register-file` (441 + 40 cols) | 100 | 5.11M, 108 KB † / 6.03M, 125 KB (≤ 2⁶) | 5.11M † / 5.85M (≤ 2⁶) | 72M | 3.79M, 77 KB † |
+| `register-file` | 128 | 6.40M, 138 KB † / 7.79M, 164 KB (≤ 2⁶) | 6.40M † / 7.44M (≤ 2⁶) | 97M | 4.73M, 99 KB † |
+| `state-floor` (Experiment 12) | 100 | 3.33M, 78 KB † / 3.95M, 89 KB (≤ 2⁶) | 3.33M † / 3.82M (≤ 2⁶) | 35M | 2.31M, 53 KB † |
+| `state-floor` | 128 | 4.33M, 102 KB † / 5.27M, 119 KB (≤ 2⁶) | 4.33M † / 5.01M (≤ 2⁶) | 47M | 3.04M, 71 KB † |
+
+- **FRS at the proven radius costs 9–15× the gas of RS at Johnson at the cheapest `s`, and 20–34× at `s = 64`.** That is the smallest `s` at which its radius passes Johnson's.
+- **Even granted the full capacity radius, FRS costs 13–67% more at `s = 4`.** At `s = 2` it ranges from 21% cheaper to 6% dearer, but no proof route goes beyond Johnson at `s = 2`.
+- **The conjectured RS-capacity radius is the whole prize: 0.58–0.74× the gas and 0.58–0.72× the bytes of RS at Johnson.** It is not provable on these domains near capacity (§13.1).
+- **No FRS verifier was built.** The model's error is a few percent, and the gap is an order of magnitude.
+
+All rows (100/128 bits, 20/26-bit PoW, both blowup caps, three shapes) are in `results/capmodel.md`.
+
+### 13.3 Zero-knowledge layer
+
+The audit covered four layers.
+
+- **VEIL** (ePrint 2026/683): its Lean 4 formalization, `succinctlabs/zkifyer-formal-verification` at `064fb9e`, read in full but not built.
+- **ePrint 2026/391's ZK-WHIR**: through Experiment 11's reading of the paper and unreviewed third-party notes.
+- **`HidingFriPcs`** and **LeanZK**, in this repository.
+
+The VEIL and 2026/391 PDFs were not accessible.
+
+| Layer | Zero-knowledge proof | Binding regime | Cost at our parameters |
+|---|---|---|---|
+| **`HidingFriPcs`** (shipped) | IOP-level perfect HVZK on paper (Haböck–Al Kindi, ePrint 2024/1037 Thm 8). The compiled (salted-Merkle, Fiat–Shamir) argument has no written proof. | Johnson, proven | Measured (Experiment 13): 137–208 KB, 12.3–18.9M PCS gas before #24 |
+| **LeanZK** (§6) | Complete draft proof of the compiled argument in the programmable ROM, ε ≈ 2^-67 at 2^64 queries. Not externally reviewed. | Johnson, proven | Measured: −13–14% PCS gas on a proxy of the real AIR's shape (Experiment 13); −25 to −40% on Experiment 12's proxies |
+| **VEIL** | [Lean, not built] Each lemma is perfect HVZK at the IOP level, under assumed code properties. Not composed end to end, never instantiated with RS codes or a concrete PCS, and Fiat–Shamir and Merkle trees are not modeled. | Unique decoding, plus an unproven "IOPP strength" assumption on the base PCS | [estimate] PCS part on `register-file`: 14.9M gas and 319 KB (100 bits), 19.7M and 415 KB (128 bits), 2.9–3.1× Johnson. Its full-ZK step (a Ligero-style ZK evaluation of the verifier's checks) adds roughly 0.25–0.5 MB and ≥ 10⁸ gas, assuming a 1–4k-gate check circuit |
+| **ZK-WHIR** (2026/391 Thm 10.2) | Perfect HVZK IOP plus salted compilation, on paper | Johnson, proven | Not reached on `KoalaBear⁵` at 2²²; 318–563 KB on `KoalaBear⁸` (§3). No EVM verifier |
+
+The VEIL formalization has a modelling gap. `ZkFinalCompilation.compiledAccepts` (`Defs.lean`) requires `BaseMIOPParams.verifierAccepts` on the base view. That predicate checks each claimed evaluation against `multilinearEval` of the cheating prover's own oracle vectors. A real compiled verifier sees only the commitments, never those vectors. As a result, the soundness theorem `soundness ≤ ε₀ + ε_bind` follows from base-protocol soundness alone and never uses the PCS's binding property. Lemma numbers in the Lean comments also differ from those on the audit page.
+
+**Choice:**
+
+1. Keep `HidingFriPcs` in production.
+2. Make LeanZK the cost-reduction track, gated on external review of `LEANZK_HVZK.md`.
+3. Reject VEIL and ZK-WHIR for v1.
+
+To call `HidingFriPcs` complete statistical HVZK, its compiled-argument proof still has to be written (adapting LeanZK's games) and reviewed together with HAK Thm 8 as Plonky3 implements it. VEIL's `ZkMultilinearPCS.full_partial_zk` is the closest machine-checked analogue of LeanZK's mask lemma, and a pattern for formalizing LeanZK's IOP-level lemmas.
+
+### 13.4 Grinding
+
+- **Accounting.** A `g`-bit PoW replaces `g` bits of query soundness classically. In the QROM, Grover finds a witness in about `2^{g/2}` queries. That is the same halving §5 applies to the IOP bits ([CMS19] Thm 8.6), so the trade stays one bit for one bit.
+- **Witness cap.** The witness is one KoalaBear element (`< P`), so a slot offers fewer than 2³¹ attempts. No witness exists with probability `e^{−(P−1)/2^g}`: 0.04% at 28 bits, 1.9% at 29, 14% at 30. Past about 29 bits the prover must restart with a fresh transcript, or the format must change.
+- **What it saves.** Each 4 bits of query PoW saves one query at log blowup 8: about 0.20M gas and 4.6 KB on `register-file`, and 0.16M gas and 3.8 KB on `state-floor` [estimate].
+- **Browser cost.** At Experiment 15's measured 18 MH/s (4 Chromium wasm threads), 26 bits take 3.7 s and 28 bits 15 s.
+- **WebGPU benchmark page.** `grinding/index.html` on the branch grinds this exact PoW on the GPU.
+  - It checks its kernel against a JavaScript Keccak-256 and known answers, and checks every witness it finds on the CPU.
+  - Open it from disk or from `localhost`. WebGPU needs a secure context, so a plain-http host will not work.
+  - `check_kernel.mjs` checks the kernel logic in Node without a GPU.
+  - **No device has been measured.**
+
+### 13.5 Verdict against the target
+
+Target: a withdrawal of 20 Keccak-f permutations at 100- and 128-bit proven soundness, with:
+
+- proof ≤ 55–65 KB;
+- total Monad gas ≤ 3.5–4.5M (PCS + constraints + calldata, `gas_limit` billing, < 128 KiB, under the 30M cap);
+- complete statistical ZK;
+- a browser prover ≤ 10 s on 4-thread desktop wasm, in < 500 MiB;
+- Keccak-256 throughout.
+
+| Criterion | Best proven today, `register-file` AIR | Met? |
+|---|---|---|
+| Proof size | 108–125 KB (100 bits) and 138–164 KB (128 bits) of PCS calldata [estimate, #24 verifier] | No: about 2× over |
+| Gas | 5.1–6.0M PCS (100 bits) [estimate], plus 4.3–7.5M constraint evaluation (Experiment 13 projection): 9.4–13.5M | No: constraint evaluation alone reaches the bar |
+| ZK | `HidingFriPcs`: IOP proof on paper, compiled argument unwritten | Not yet complete |
+| Browser | Experiment 12's cheapest picks with the streaming prover: 269–461 MiB, 9.1–13.6 s in Chromium (§9). The `register-file` AIR has not been timed with it | Memory yes; time at the edge |
+| Soundness, hash | Johnson, `p3-security`; Keccak-256 | Yes |
+
+**The target is not reachable through the PCS floor for the 441-column Keccak AIR.** The gains stop for four reasons:
+
+1. **Capacity codes trade queries for reads.** The proven capacity-regime gaps (FRS, multiplicity codes) multiply every query's read and hashing cost by `s`. They pass Johnson only at `s ≥ 64`.
+2. **RS beyond Johnson on two-adic KoalaBear domains is proven only to DKT26's first order.** That is worth 0–3 queries (≤ 6% gas), and only if each fold round grinds ≥ 25 more bits. Lower bounds forbid going near capacity.
+3. **Even an RS-capacity theorem would not reach the target.** It would cut PCS gas by 26–42% (to 3.8M at 100 bits), and the constraint evaluation would remain.
+4. **The remaining levers are elsewhere:**
+   - constraint-evaluation gas (13.3k `KoalaBear⁵` operations at the out-of-domain point, priced at Experiment 13's measured per-operation costs);
+   - LeanZK (−13–14%);
+   - WebGPU grinding toward the ~29-bit witness cap (about one query per 4 bits);
+   - smaller AIRs.
+
+`state-floor`, a narrower proxy, already sits at 3.3–4.0M PCS gas and 78–89 KB at 100 bits [estimate].
+
+**What an external reviewer should check:** `CAPACITY_PROXIMITY.md` §8 (Lemma 1, Corollary 1, the FRI-over-FRS reduction, the DKT26 numbers), and the Lean patch once compiled (`#print axioms` should list only `propext`, `Classical.choice`, `Quot.sound`). For the ZK layer: HAK Thm 8 against Plonky3's `HidingFriPcs`, the compiled-argument simulator, LeanZK's conditions C1–C6, the QROM salt bound, and a true CSPRNG per proof.
