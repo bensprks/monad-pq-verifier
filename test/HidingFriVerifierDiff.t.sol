@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {stdJson} from "forge-std/StdJson.sol";
 import {IPcsVerifier} from "../src/interfaces/IPcsVerifier.sol";
 import {KoalaBear5} from "../src/fields/KoalaBear5.sol";
+import {HidingFriCore} from "../src/pcs/HidingFriCore.sol";
 import {HidingFriVerifier} from "../src/pcs/HidingFriVerifier.sol";
 import {HidingFriVerifierRef} from "./reference/HidingFriVerifierRef.sol";
 
@@ -35,7 +36,7 @@ contract HidingFriVerifierDiffTest is Test {
     function _load(uint256 k, string memory path) private {
         string memory json = vm.readFile(path);
         fx[k].opt = new HidingFriVerifier(
-            HidingFriVerifier.Config({
+            HidingFriCore.Config({
                 logTraceHeight: json.readUint(".config.log_trace_height"),
                 logBlowup: json.readUint(".config.log_blowup"),
                 logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -45,6 +46,7 @@ contract HidingFriVerifierDiffTest is Test {
                 queryPowBits: json.readUint(".config.query_pow_bits"),
                 publicWidths: json.readUintArray(".config.public_widths"),
                 numPoints: json.readUintArray(".config.num_points"),
+                matricesPerCommitment: json.readUintArray(".config.matrices_per_commitment"),
                 logArities: json.readUintArray(".config.log_arities"),
                 pcsSeed: json.readBytes(".config.pcs_seed"),
                 friSeed: json.readBytes(".config.fri_seed")

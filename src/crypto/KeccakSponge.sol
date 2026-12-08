@@ -35,6 +35,16 @@ library KeccakSponge {
         s.bufLen = 32;
     }
 
+    /// @notice Allocates an empty flat memory buffer of `capacity` bytes (`bufLen == 0`).
+    function initEmpty(uint256 capacity) internal pure returns (State memory s) {
+        uint256 ptr;
+        assembly ("memory-safe") {
+            ptr := mload(0x40)
+            mstore(0x40, add(ptr, and(add(capacity, 31), not(31))))
+        }
+        s.bufPtr = ptr;
+    }
+
     /// @notice Appends raw memory bytes into the sponge input buffer (invalidates pending output).
     function observeBytes(State memory s, bytes memory data) internal pure {
         uint256 len = data.length;

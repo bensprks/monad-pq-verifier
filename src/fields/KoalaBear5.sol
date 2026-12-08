@@ -182,6 +182,23 @@ library KoalaBear5 {
         }
     }
 
+    /// @notice Reads 20 pre-validated little-endian Montgomery bytes from `calldata[offset]` and converts
+    ///         them to canonical EF5 form (`m * R_INV mod P`) without repeating `< P` checks.
+    /// @dev Callers MUST have validated `calldata[offset : offset + 20]` with `checkCalldataFieldsLE` first.
+    function readCalldataCanonicalLE(uint256 offset) internal pure returns (EF5 e) {
+        assembly ("memory-safe") {
+            let w := calldataload(offset)
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            let c0 := mulmod(shr(224, w), R_INV, P)
+            let c1 := mulmod(and(shr(192, w), M32), R_INV, P)
+            let c2 := mulmod(and(shr(160, w), M32), R_INV, P)
+            let c3 := mulmod(and(shr(128, w), M32), R_INV, P)
+            let c4 := mulmod(and(shr(96, w), M32), R_INV, P)
+            e := or(or(or(c0, shl(48, c1)), shl(96, c2)), or(shl(144, c3), shl(192, c4)))
+        }
+    }
+
     /// @notice Memory counterpart of `readMontLE`: reads 20 little-endian bytes at `memPtr` without conversion.
     function readMemMontLE(uint256 memPtr) internal pure returns (EF5 e) {
         assembly ("memory-safe") {

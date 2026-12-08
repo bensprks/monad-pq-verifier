@@ -32,6 +32,8 @@ jobs:
         run: python3 -I scripts/monad_bench.py --selftest
       - name: Local Monad fixture smoke benchmark
         run: python3 -I scripts/bench_fixtures.py
+      - name: Local Monad uni-STARK benchmark and rejection checks
+        run: python3 -I scripts/bench_stark.py
 
   symbolic:
     runs-on: ubuntu-latest
@@ -58,13 +60,35 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.96.0"
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: prover
-      - name: Build Rust exporter & verify byte-for-byte fixture parity
+      - name: Lint, test & build Rust exporter; verify byte-for-byte fixture parity
         run: |
-          (cd prover && cargo build --release)
+          (cd prover && cargo clippy --all-targets -- -D warnings && cargo test && cargo build --release --bins)
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-prover \
             --log-height 8 --queries 8 --out-dir "$TMP/arity_8_2"
           diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"
+          ./prover/target/release/monad-pq-prover \
+            --log-height 6 --widths 1,7,3 --points 1,2,1 --groups 3 --log-blowup 2 --queries 8 --seed 42 \
+            --out-dir "$TMP/grouped_mixed"
+          diff -u test/fixtures/grouped_mixed/fixture.json "$TMP/grouped_mixed/fixture.json"
+      - name: Verify uni-STARK fixtures and generated verifiers are reproducible
+        run: |
+          TMP=$(mktemp -d)
+          for dir in test/fixtures/stark/*/; do
+            name=$(basename "$dir")
+            contract=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["contract"])' "$dir/fixture.json")
+            cmd=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["command"])' "$dir/fixture.json")
+            case "$cmd" in
+              "monad-pq-stark "*) ;;
+              *) echo "unexpected regeneration command in $dir: $cmd"; exit 1 ;;
+            esac
+            # shellcheck disable=SC2086 # the recorded flags are whitespace-separated
+            ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } \
+              --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
+            diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
+            diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
+          done
