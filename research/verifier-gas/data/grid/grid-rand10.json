@@ -1,0 +1,79 @@
+{
+ "name": "grid-rand10",
+ "label": "grid",
+ "args": [
+  "--log-height",
+  10,
+  "--widths",
+  "155,155",
+  "--points",
+  "2,1",
+  "--max-log-arity",
+  1,
+  "--log-final-poly",
+  8,
+  "--log-blowup",
+  6,
+  "--queries",
+  32,
+  "--batch-pow",
+  0,
+  "--commit-pow",
+  0,
+  "--query-pow",
+  24
+ ],
+ "config": {
+  "batch_pow_bits": 0,
+  "commit_pow_bits": 0,
+  "fri_seed": "0xbcfeff43a050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002116ae5dc848ea37f03edd0e05eabf792bffdd53e4149c1aae328351c89e3637dce1482294acb56adc4a03230000000088ffff77e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "log_arities": [
+   1,
+   1,
+   1
+  ],
+  "log_blowup": 6,
+  "log_final_poly_len": 8,
+  "log_lde_height": 17,
+  "log_trace_height": 10,
+  "max_log_arity": 1,
+  "num_points": [
+   2,
+   1
+  ],
+  "num_queries": 32,
+  "pcs_seed": "0xbcfeff43a050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009cd77b635116b92e59e5c625e6c3021957f535272d78fe515fe47c1f7768e3085d3d62215523502acc62c9320000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "public_widths": [
+   155,
+   155
+  ],
+  "query_pow_bits": 24
+ },
+ "proof_bytes": 104682,
+ "claims_bytes": 9360,
+ "proof_bytes_max": 104682,
+ "monad": {
+  "deployment": {
+   "gas_used": 7361358,
+   "runtime_bytes": 32715,
+   "exceeds_code_limit": false
+  },
+  "proofs_measured": 1,
+  "bytes_max": 114372,
+  "gas_used_min": 5569478,
+  "gas_used_median": 5569478,
+  "gas_used_max": 5569478,
+  "gas_spread": 0,
+  "charged_gas_max": 5569478,
+  "execution_gas_max": 3727310,
+  "exceeds_tx_gas_cap": false,
+  "mutations": {
+   "tried": 4,
+   "rejected": 4
+  },
+  "noncanonical": {
+   "tried": 8,
+   "rejected": 8
+  }
+ }
+}

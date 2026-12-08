@@ -1,0 +1,78 @@
+{
+ "name": "grid-w32",
+ "label": "gridbase",
+ "args": [
+  "--log-height",
+  13,
+  "--widths",
+  "32",
+  "--points",
+  "1",
+  "--max-log-arity",
+  3,
+  "--log-final-poly",
+  2,
+  "--log-blowup",
+  6,
+  "--queries",
+  26,
+  "--batch-pow",
+  0,
+  "--commit-pow",
+  0,
+  "--query-pow",
+  24
+ ],
+ "config": {
+  "batch_pow_bits": 0,
+  "commit_pow_bits": 0,
+  "fri_seed": "0xa4feff5ba050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000106167d96898a68c4b98b3aacd871532d62d452ec7c8d13055a4479c25b5b3d193a4466a285e45c3122394d000000006fffff10e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f6fdfe09",
+  "log_arities": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "log_blowup": 6,
+  "log_final_poly_len": 2,
+  "log_lde_height": 20,
+  "log_trace_height": 13,
+  "max_log_arity": 3,
+  "num_points": [
+   1
+  ],
+  "num_queries": 26,
+  "pcs_seed": "0xecfeff13a050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007d4812029ee41161b6b3da49c2a2ea3c92b77d6dacd6f953c220833cb249964db830ee46c445243bf623150800000000b8ffff47e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "public_widths": [
+   32
+  ],
+  "query_pow_bits": 24
+ },
+ "proof_bytes": 55142,
+ "claims_bytes": 660,
+ "proof_bytes_max": 55142,
+ "monad": {
+  "deployment": {
+   "gas_used": 5058101,
+   "runtime_bytes": 21927,
+   "exceeds_code_limit": false
+  },
+  "proofs_measured": 1,
+  "bytes_max": 56100,
+  "gas_used_min": 4415510,
+  "gas_used_median": 4415510,
+  "gas_used_max": 4415510,
+  "gas_spread": 0,
+  "charged_gas_max": 4415510,
+  "execution_gas_max": 3502406,
+  "exceeds_tx_gas_cap": false,
+  "mutations": {
+   "tried": 4,
+   "rejected": 4
+  },
+  "noncanonical": {
+   "tried": 8,
+   "rejected": 8
+  }
+ }
+}

@@ -1,0 +1,89 @@
+{
+ "name": "grid-rand01",
+ "label": "gridbase",
+ "args": [
+  "--log-height",
+  12,
+  "--widths",
+  "200,20,155",
+  "--points",
+  "1,2,1",
+  "--max-log-arity",
+  1,
+  "--log-final-poly",
+  2,
+  "--log-blowup",
+  6,
+  "--queries",
+  26,
+  "--batch-pow",
+  0,
+  "--commit-pow",
+  0,
+  "--query-pow",
+  24
+ ],
+ "config": {
+  "batch_pow_bits": 0,
+  "commit_pow_bits": 0,
+  "fri_seed": "0xfafdff05a050985f7366190c2dffff5200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000017916b67987f956763fe011b84d9d57ad058092f5f14e220036bcd7b0fa8786f2775ce576bf8eb14b878f64600000000c6feff39e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "log_arities": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "log_blowup": 6,
+  "log_final_poly_len": 2,
+  "log_lde_height": 19,
+  "log_trace_height": 12,
+  "max_log_arity": 1,
+  "num_points": [
+   1,
+   2,
+   1
+  ],
+  "num_queries": 26,
+  "pcs_seed": "0x8cfeff73a050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b8e57f46dca59022b46d914b3f69573f2fd74350e06b171ed6d1f729339ded4c847a247b53f8ef2bbaae3b440000000057ffff28e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "public_widths": [
+   200,
+   20,
+   155
+  ],
+  "query_pow_bits": 24
+ },
+ "proof_bytes": 154696,
+ "claims_bytes": 7980,
+ "proof_bytes_max": 154696,
+ "monad": {
+  "deployment": {
+   "gas_used": 5163162,
+   "runtime_bytes": 21927,
+   "exceeds_code_limit": false
+  },
+  "proofs_measured": 1,
+  "bytes_max": 163044,
+  "gas_used_min": 11967024,
+  "gas_used_median": 11967024,
+  "gas_used_max": 11967024,
+  "gas_spread": 0,
+  "charged_gas_max": 11967024,
+  "execution_gas_max": 9348972,
+  "exceeds_tx_gas_cap": false,
+  "mutations": {
+   "tried": 4,
+   "rejected": 4
+  },
+  "noncanonical": {
+   "tried": 8,
+   "rejected": 8
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{"0": "setup", "1": "absorb_claims_random", "2": "batch_pow_alpha", "3": "commit_phase", "4": "final_poly_load",
+ "5": "query_pow_indices", "6": "input_canonical", "7": "input_leaf_hash", "8": "input_merkle_sort", "9": "input_merkle_walk",
+ "10": "deep_alpha_powers", "11": "deep_sum_at_z", "12": "deep_xq_denoms", "13": "deep_batch_inv", "14": "deep_row_dot",
+ "15": "deep_combine", "16": "fri_canonical", "17": "fri_leaf_hash", "18": "fri_fold_x", "19": "fri_fold_arith",
+ "20": "fri_merkle_sort", "21": "fri_merkle_walk", "22": "final_x", "23": "final_horner", "24": "misc"}

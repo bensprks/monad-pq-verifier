@@ -1,0 +1,82 @@
+{
+ "name": "exp12-avg_15s_a8-zisk-narrow-100",
+ "label": "final",
+ "args": [
+  "--log-height",
+  13,
+  "--widths",
+  "5,220,10,75",
+  "--points",
+  "1,2,2,1",
+  "--log-blowup",
+  7,
+  "--max-log-arity",
+  3,
+  "--log-final-poly",
+  8,
+  "--queries",
+  22,
+  "--batch-pow",
+  24,
+  "--commit-pow",
+  20,
+  "--query-pow",
+  24
+ ],
+ "config": {
+  "batch_pow_bits": 24,
+  "commit_pow_bits": 20,
+  "fri_seed": "0xd4feff2ba050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fc036202de17ed210321e27c5f97ec1f0decc272016cf47d49c288363d0694425f642c1f9e21ce60f427940a00000000a0ffff5fe0efff1f0000000000000000f2ffff0de0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f6fdfe09",
+  "log_arities": [
+   3,
+   3
+  ],
+  "log_blowup": 7,
+  "log_final_poly_len": 8,
+  "log_lde_height": 21,
+  "log_trace_height": 13,
+  "max_log_arity": 3,
+  "num_points": [
+   1,
+   2,
+   2,
+   1
+  ],
+  "num_queries": 22,
+  "pcs_seed": "0x5bfeff24a050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038b487c2bf1095441f8ef3d80d5347ed085042e07930b771179516dc006b33f275bc058b009994e0bcf75730000000027ffff58e0efff1f0000000000000000f8ffff07e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "public_widths": [
+   5,
+   220,
+   10,
+   75
+  ],
+  "query_pow_bits": 24
+ },
+ "proof_bytes": 104900,
+ "claims_bytes": 10920,
+ "proof_bytes_max": 104900,
+ "monad": {
+  "deployment": {
+   "gas_used": 7398551,
+   "runtime_bytes": 32715,
+   "exceeds_code_limit": false
+  },
+  "proofs_measured": 5,
+  "bytes_max": 116228,
+  "gas_used_min": 5454826,
+  "gas_used_median": 5461795,
+  "gas_used_max": 5491218,
+  "gas_spread": 36392,
+  "charged_gas_max": 5491218,
+  "execution_gas_max": 3619342,
+  "exceeds_tx_gas_cap": false,
+  "mutations": {
+   "tried": 32,
+   "rejected": 32
+  },
+  "noncanonical": {
+   "tried": 64,
+   "rejected": 64
+  }
+ }
+}

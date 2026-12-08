@@ -1,0 +1,81 @@
+{
+ "name": "grid-fp0",
+ "label": "gridbase",
+ "args": [
+  "--log-height",
+  13,
+  "--widths",
+  "96,20",
+  "--points",
+  "2,1",
+  "--max-log-arity",
+  3,
+  "--log-final-poly",
+  0,
+  "--log-blowup",
+  6,
+  "--queries",
+  26,
+  "--batch-pow",
+  0,
+  "--commit-pow",
+  0,
+  "--query-pow",
+  24
+ ],
+ "config": {
+  "batch_pow_bits": 0,
+  "commit_pow_bits": 0,
+  "fri_seed": "0x8cfeff73a050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004d2c3a3267bacb1884f8867bfc4b5702751ecf09def7df212b063a538e820571dca45d23154dfc688c7100720000000057ffff28e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+  "log_arities": [
+   3,
+   3,
+   3,
+   3,
+   2
+  ],
+  "log_blowup": 6,
+  "log_final_poly_len": 0,
+  "log_lde_height": 20,
+  "log_trace_height": 13,
+  "max_log_arity": 3,
+  "num_points": [
+   2,
+   1
+  ],
+  "num_queries": 26,
+  "pcs_seed": "0xbcfeff43a050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000693e9f15552aac2a9073486e7dbdba02657d9d1959eea225332d9f4c75f7e8091dbe76614fb806303baf7c430000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+  "public_widths": [
+   96,
+   20
+  ],
+  "query_pow_bits": 24
+ },
+ "proof_bytes": 80138,
+ "claims_bytes": 4300,
+ "proof_bytes_max": 80138,
+ "monad": {
+  "deployment": {
+   "gas_used": 5077608,
+   "runtime_bytes": 21927,
+   "exceeds_code_limit": false
+  },
+  "proofs_measured": 1,
+  "bytes_max": 84772,
+  "gas_used_min": 6926151,
+  "gas_used_median": 6926151,
+  "gas_used_max": 6926151,
+  "gas_spread": 0,
+  "charged_gas_max": 6926151,
+  "execution_gas_max": 5556359,
+  "exceeds_tx_gas_cap": false,
+  "mutations": {
+   "tried": 4,
+   "rejected": 4
+  },
+  "noncanonical": {
+   "tried": 8,
+   "rejected": 8
+  }
+ }
+}

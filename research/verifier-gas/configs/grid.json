@@ -1,0 +1,2230 @@
+[
+ {
+  "name": "grid-base",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-q8",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   8,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 8,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-q16",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   16,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 16,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-q36",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   36,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 36,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-q48",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   48,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 48,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-q64",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   64,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 64,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-arity1",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-arity2",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w8",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "8",
+   "--points",
+   "1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    8
+   ],
+   "points": [
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w32",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "32",
+   "--points",
+   "1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    32
+   ],
+   "points": [
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w96",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96",
+   "--points",
+   "2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96
+   ],
+   "points": [
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w200-20",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "200,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    200,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w400-20",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "400,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    400,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w96-20-50",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20,50",
+   "--points",
+   "2,1,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20,
+    50
+   ],
+   "points": [
+    2,
+    1,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-w5-155-10-75",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "5,155,10,75",
+   "--points",
+   "1,2,2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    5,
+    155,
+    10,
+    75
+   ],
+   "points": [
+    1,
+    2,
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-p1-1",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "1,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    1,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-p1-2",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "1,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    1,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-p2-2",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-p2-2-w200",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "200,20",
+   "--points",
+   "2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    200,
+    20
+   ],
+   "points": [
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-h10",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   10,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 10,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-h12",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-h14",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   14,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 14,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-h16",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   16,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 16,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-fp0",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 0,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-fp4",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   4,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 4,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-fp6",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   6,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 6,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-fp8",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   8,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 8,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup1",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   1,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 1,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup2",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   2,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 2,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup3",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   3,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 3,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup4",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   4,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 4,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup5",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   5,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 5,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-blowup8",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   8,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 8,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-pow24-20-24",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "96,20",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   24,
+   "--commit-pow",
+   20,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    96,
+    20
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 24,
+   "commit_pow": 20,
+   "query_pow": 24
+  }
+ },
+ {
+  "name": "grid-rand00",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   13,
+   "--widths",
+   "47,5",
+   "--points",
+   "2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   4,
+   "--log-blowup",
+   4,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 13,
+   "widths": [
+    47,
+    5
+   ],
+   "points": [
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 4,
+   "log_blowup": 4,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand01",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "200,20,155",
+   "--points",
+   "1,2,1",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   6,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    200,
+    20,
+    155
+   ],
+   "points": [
+    1,
+    2,
+    1
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 2,
+   "log_blowup": 6,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand02",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "47",
+   "--points",
+   "2",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   3,
+   "--log-blowup",
+   5,
+   "--queries",
+   20,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    47
+   ],
+   "points": [
+    2
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 3,
+   "log_blowup": 5,
+   "queries": 20,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand03",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   15,
+   "--widths",
+   "20,20,47",
+   "--points",
+   "1,2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   8,
+   "--log-blowup",
+   6,
+   "--queries",
+   20,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 15,
+   "widths": [
+    20,
+    20,
+    47
+   ],
+   "points": [
+    1,
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 8,
+   "log_blowup": 6,
+   "queries": 20,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand04",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   14,
+   "--widths",
+   "96,5,20",
+   "--points",
+   "1,1,2",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   8,
+   "--log-blowup",
+   5,
+   "--queries",
+   40,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 14,
+   "widths": [
+    96,
+    5,
+    20
+   ],
+   "points": [
+    1,
+    1,
+    2
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 8,
+   "log_blowup": 5,
+   "queries": 40,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand05",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "47,47,5",
+   "--points",
+   "1,2,1",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   4,
+   "--queries",
+   26,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    47,
+    47,
+    5
+   ],
+   "points": [
+    1,
+    2,
+    1
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 4,
+   "queries": 26,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand06",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   14,
+   "--widths",
+   "47",
+   "--points",
+   "1",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   4,
+   "--log-blowup",
+   7,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 14,
+   "widths": [
+    47
+   ],
+   "points": [
+    1
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 4,
+   "log_blowup": 7,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand07",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   14,
+   "--widths",
+   "47,20",
+   "--points",
+   "1,1",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   6,
+   "--queries",
+   56,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 14,
+   "widths": [
+    47,
+    20
+   ],
+   "points": [
+    1,
+    1
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 0,
+   "log_blowup": 6,
+   "queries": 56,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand08",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   16,
+   "--widths",
+   "10",
+   "--points",
+   "2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   4,
+   "--log-blowup",
+   6,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 16,
+   "widths": [
+    10
+   ],
+   "points": [
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 4,
+   "log_blowup": 6,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand09",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   10,
+   "--widths",
+   "47",
+   "--points",
+   "1",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   6,
+   "--queries",
+   20,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 10,
+   "widths": [
+    47
+   ],
+   "points": [
+    1
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 0,
+   "log_blowup": 6,
+   "queries": 20,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand10",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   10,
+   "--widths",
+   "155,155",
+   "--points",
+   "2,1",
+   "--max-log-arity",
+   1,
+   "--log-final-poly",
+   8,
+   "--log-blowup",
+   6,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 10,
+   "widths": [
+    155,
+    155
+   ],
+   "points": [
+    2,
+    1
+   ],
+   "max_log_arity": 1,
+   "log_final_poly": 8,
+   "log_blowup": 6,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand11",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "5,5",
+   "--points",
+   "1,2",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   5,
+   "--queries",
+   40,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    5,
+    5
+   ],
+   "points": [
+    1,
+    2
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 0,
+   "log_blowup": 5,
+   "queries": 40,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand12",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   14,
+   "--widths",
+   "47,20,5,5",
+   "--points",
+   "1,1,2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   4,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 14,
+   "widths": [
+    47,
+    20,
+    5,
+    5
+   ],
+   "points": [
+    1,
+    1,
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 0,
+   "log_blowup": 4,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand13",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   15,
+   "--widths",
+   "155,5,20,5",
+   "--points",
+   "2,2,1,2",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   0,
+   "--log-blowup",
+   4,
+   "--queries",
+   12,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 15,
+   "widths": [
+    155,
+    5,
+    20,
+    5
+   ],
+   "points": [
+    2,
+    2,
+    1,
+    2
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 0,
+   "log_blowup": 4,
+   "queries": 12,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand14",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "47,10",
+   "--points",
+   "2,2",
+   "--max-log-arity",
+   3,
+   "--log-final-poly",
+   2,
+   "--log-blowup",
+   2,
+   "--queries",
+   32,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    47,
+    10
+   ],
+   "points": [
+    2,
+    2
+   ],
+   "max_log_arity": 3,
+   "log_final_poly": 2,
+   "log_blowup": 2,
+   "queries": 32,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ },
+ {
+  "name": "grid-rand15",
+  "seeds": 1,
+  "args": [
+   "--log-height",
+   12,
+   "--widths",
+   "200,5,47,20",
+   "--points",
+   "2,1,1,2",
+   "--max-log-arity",
+   2,
+   "--log-final-poly",
+   4,
+   "--log-blowup",
+   7,
+   "--queries",
+   56,
+   "--batch-pow",
+   0,
+   "--commit-pow",
+   0,
+   "--query-pow",
+   24
+  ],
+  "params": {
+   "log_height": 12,
+   "widths": [
+    200,
+    5,
+    47,
+    20
+   ],
+   "points": [
+    2,
+    1,
+    1,
+    2
+   ],
+   "max_log_arity": 2,
+   "log_final_poly": 4,
+   "log_blowup": 7,
+   "queries": 56,
+   "batch_pow": 0,
+   "commit_pow": 0,
+   "query_pow": 24
+  },
+  "holdout": true
+ }
+]
