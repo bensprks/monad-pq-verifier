@@ -61,19 +61,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: prover
-      - name: Build Rust exporter & verify byte-for-byte fixture parity (hiding & lean)
+      - name: Build Rust exporter & verify byte-for-byte fixture parity
         run: |
           (cd prover && cargo build --release)
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-prover \
-            --pcs hiding --log-height 8 --widths 16,8 --points 2,1 \
-            --log-blowup 3 --max-log-arity 3 --log-final-poly 2 --queries 8 \
-            --batch-pow 8 --commit-pow 8 --query-pow 8 --seed 42 \
-            --out-dir "$TMP/arity_8_2"
+            --log-height 8 --queries 8 --out-dir "$TMP/arity_8_2"
           diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"
-          ./prover/target/release/monad-pq-prover \
-            --pcs lean --log-height 9 --widths 16,10,20 --points 2,2,1 \
-            --log-blowup 3 --max-log-arity 3 --log-final-poly 2 --queries 8 \
-            --batch-pow 8 --commit-pow 8 --query-pow 8 --seed 42 \
-            --out-dir "$TMP/lean_8_2"
-          diff -u test/fixtures/lean_8_2/fixture.json "$TMP/lean_8_2/fixture.json"

@@ -1,10 +1,6 @@
 //! Plonky3 HidingFriPcs (KoalaBear^5, Keccak-256) prover and flat-calldata exporter.
 //!
-//! `--pcs lean` exports Plonky3's `TwoAdicFriPcs` over the same salted Keccak-256 trees
-//! instead: no doubled domain and no random codewords, for STARKs that make the trace and
-//! quotient hiding themselves (`docs/LEANZK.md`).
-//!
-//! Uses native EVM 32-byte `KECCAK256` (`p3_keccak::Keccak256Hash`) for Merkle leaves,
+//! Uses native EVM `KECCAK256` (`p3_keccak::Keccak256Hash`) for Merkle leaves,
 //! binary Merkle internal nodes, and the `SerializingChallenger32` Fiat-Shamir sponge.
 //! Every generated proof is verified by Plonky3's own Rust verifier before export.
 
@@ -14,14 +10,12 @@ use std::path::PathBuf;
 
 use p3_challenger::{CanObserve, CanSample, HashChallenger, SerializingChallenger32};
 use p3_commit::{
-    CommitmentOpening, ExtensionMmcs, MatrixOpening, OpenedValues, OpeningRequest, Pcs,
-    PointOpening,
+    CommitmentOpening, ExtensionMmcs, MatrixOpening, OpeningRequest, Pcs, PointOpening,
 };
 use p3_dft::Radix2DitParallel;
-use p3_field::coset::TwoAdicMultiplicativeCoset;
 use p3_field::extension::QuinticTrinomialExtensionField;
 use p3_field::{BasedVectorSpace, PrimeField32, TwoAdicField};
-use p3_fri::{FriParameters, FriShape, HidingFriPcs, PcsShape, TwoAdicFriPcs, fold_schedule};
+use p3_fri::{FriParameters, FriShape, HidingFriPcs, PcsShape, fold_schedule};
 use p3_keccak::Keccak256Hash;
 use p3_koala_bear::KoalaBear;
 use p3_matrix::dense::RowMajorMatrix;
@@ -46,17 +40,6 @@ type ValMmcs = MerkleTreeHidingMmcs<F, u8, FieldHash, Compress, StdRng, 2, 32, S
 type ChallengeMmcs = ExtensionMmcs<F, EF, ValMmcs>;
 type Dft = Radix2DitParallel<F>;
 type MyPcs = HidingFriPcs<F, Dft, ValMmcs, ChallengeMmcs, StdRng>;
-type LeanPcs = TwoAdicFriPcs<F, Dft, ValMmcs, ChallengeMmcs>;
-type Coset = TwoAdicMultiplicativeCoset<F>;
-
-/// Which PCS to export.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PcsKind {
-    /// `HidingFriPcs`: doubled domain, random codewords on every matrix.
-    Hiding,
-    /// `TwoAdicFriPcs` over salted trees: the matrices as committed.
-    Lean,
-}
 type Challenger = SerializingChallenger32<F, HashChallenger<u8, ByteHash, 32>>;
 
 /// Recording wrapper that captures the exact byte sequence a Plonky3 `DomainSeparator::seed`
@@ -92,7 +75,6 @@ fn hex_bytes(b: &[u8]) -> String {
 }
 
 struct Config {
-    pcs: PcsKind,
     log_height: usize,
     widths: Vec<usize>,
     num_points: Vec<usize>,
@@ -125,11 +107,6 @@ fn parse_args() -> Config {
         .collect();
     assert_eq!(widths.len(), num_points.len(), "widths and points count must match");
     Config {
-        pcs: match get("--pcs", "hiding").as_str() {
-            "hiding" => PcsKind::Hiding,
-            "lean" => PcsKind::Lean,
-            other => panic!("--pcs must be hiding or lean, not {other}"),
-        },
         log_height: get("--log-height", "9").parse().unwrap(),
         widths,
         num_points,
@@ -146,88 +123,6 @@ fn parse_args() -> Config {
             .find(|w| w[0] == "--out-dir")
             .map(|w| PathBuf::from(&w[1])),
     }
-}
-
-/// One PCS run: commitments, opening points, claimed values and the opening proof.
-struct Openings<P: Pcs<EF, Challenger, Domain = Coset>> {
-    init_state: [u8; 32],
-    commitments: Vec<P::Commitment>,
-    points: Vec<Vec<Vec<EF>>>,
-    opened_values: OpenedValues<EF>,
-    proof: P::Proof,
-    claims: Vec<CommitmentOpening<EF, P::Commitment, Coset>>,
-}
-
-/// Commit one random matrix per batch (mirrors Plonky3 STARK batches: e.g. trace + quotient),
-/// open each at its points, and check the opening with Plonky3's own verifier.
-fn prove_openings<P>(pcs: &P, domain: Coset, cfg: &Config, rng: &mut StdRng) -> Openings<P>
-where
-    P: Pcs<EF, Challenger, Domain = Coset>,
-{
-    let height = 1usize << cfg.log_height;
-    let mut commitments = Vec::new();
-    let mut prover_datas = Vec::new();
-    for &w in &cfg.widths {
-        let mat = RowMajorMatrix::<F>::rand(rng, height, w);
-        let (com, data) = pcs.commit(vec![(domain, mat)]).expect("commit");
-        commitments.push(com);
-        prover_datas.push(data);
-    }
-
-    // Seed challenger cleanly with a 32-byte initial transcript state (what an outer STARK PIOP hands to IPcsVerifier).
-    let mut init_state = [0u8; 32];
-    rng.fill(&mut init_state);
-    // Draw distinct OOD opening points outside the coset from a separate challenger (simulating outer PIOP OOD points).
-    let mut point_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
-    let zeta: EF = point_challenger.sample();
-    let g_step = F::two_adic_generator(cfg.log_height);
-    let zeta_next = zeta * g_step;
-
-    let points: Vec<Vec<Vec<EF>>> = cfg
-        .num_points
-        .iter()
-        .map(|&np| match np {
-            1 => vec![vec![zeta]],
-            2 => vec![vec![zeta, zeta_next]],
-            _ => panic!("only 1 or 2 opening points per matrix supported in exporter"),
-        })
-        .collect();
-
-    // Open with a challenger starting from `init_state` (matching IPcsVerifier.verifyOpening).
-    let mut p_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
-    let open_reqs: Vec<_> = prover_datas
-        .iter()
-        .zip(points.iter())
-        .map(|(prover_data, pts)| OpeningRequest { prover_data, points: pts.clone() })
-        .collect();
-    let (opened_values, proof) = pcs.open(open_reqs, &mut p_challenger).expect("open");
-
-    // Verify in Plonky3's own Rust verifier first!
-    let claims: Vec<_> = commitments
-        .iter()
-        .zip(points.iter())
-        .zip(opened_values.iter())
-        .map(|((com, pts), vals)| {
-            let mat_openings = pts
-                .iter()
-                .zip(vals.iter())
-                .map(|(p_list, v_list)| {
-                    let point_openings = p_list
-                        .iter()
-                        .zip(v_list.iter())
-                        .map(|(&point, values)| PointOpening { point, values: values.clone() })
-                        .collect();
-                    MatrixOpening { domain, points: point_openings }
-                })
-                .collect();
-            CommitmentOpening { commitment: com.clone(), matrices: mat_openings }
-        })
-        .collect();
-    let mut v_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
-    pcs.verify(claims.clone(), &proof, &mut v_challenger)
-        .expect("Plonky3 verifier must accept its own proof");
-
-    Openings { init_state, commitments, points, opened_values, proof, claims }
 }
 
 fn main() {
@@ -258,34 +153,84 @@ fn main() {
     };
     let mut pcs_seed = [0u8; 32];
     rng.fill(&mut pcs_seed);
-    let height = 1usize << cfg.log_height;
+    let pcs = MyPcs::new(
+        Dft::default(),
+        input_mmcs,
+        fri_params.clone(),
+        RANDOM_CODEWORDS,
+        StdRng::from_seed(pcs_seed),
+    );
 
-    // HidingFriPcs doubles the trace height with interleaved random rows and appends random
-    // codewords to every matrix; the lean PCS commits the matrices as they are.
-    let (init_state, commitments, points_per_batch, opened_values, rand_openings, fri_proof, verify_rounds) = match cfg.pcs {
-        PcsKind::Hiding => {
-            let pcs = MyPcs::new(
-                Dft::default(),
-                input_mmcs,
-                fri_params.clone(),
-                RANDOM_CODEWORDS,
-                StdRng::from_seed(pcs_seed),
-            );
-            let domain = <MyPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height * 2);
-            let run = prove_openings(&pcs, domain, &cfg, &mut rng);
-            let (rand_openings, fri_proof) = run.proof;
-            (run.init_state, run.commitments, run.points, run.opened_values, rand_openings, fri_proof, run.claims)
-        }
-        PcsKind::Lean => {
-            let pcs = LeanPcs::new(Dft::default(), input_mmcs, fri_params.clone());
-            let domain = <LeanPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height);
-            let run = prove_openings(&pcs, domain, &cfg, &mut rng);
-            (run.init_state, run.commitments, run.points, run.opened_values, Vec::new(), run.proof, run.claims)
-        }
-    };
+    let height = 1usize << cfg.log_height;
+    // HidingFriPcs doubles the trace height with interleaved random rows, so its committed domain has size 2 * height.
+    let domain = <MyPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height * 2);
+
+    // Commit one matrix per batch (mirrors Plonky3 STARK batches: e.g. trace + quotient).
+    let mut commitments = Vec::new();
+    let mut prover_datas = Vec::new();
+    for &w in &cfg.widths {
+        let mat = RowMajorMatrix::<F>::rand(&mut rng, height, w);
+        let (com, data) =
+            <MyPcs as Pcs<EF, Challenger>>::commit(&pcs, vec![(domain, mat)]).expect("commit");
+        commitments.push(com);
+        prover_datas.push(data);
+    }
+
+    // Seed challenger cleanly with a 32-byte initial transcript state (what an outer STARK PIOP hands to IPcsVerifier).
+    let mut init_state = [0u8; 32];
+    rng.fill(&mut init_state);
+    // Draw distinct OOD opening points outside the coset from a separate challenger (simulating outer PIOP OOD points).
+    let mut point_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
+    let zeta: EF = point_challenger.sample();
+    let g_step = F::two_adic_generator(cfg.log_height);
+    let zeta_next = zeta * g_step;
+
+    let points_per_batch: Vec<Vec<Vec<EF>>> = cfg
+        .num_points
+        .iter()
+        .map(|&np| match np {
+            1 => vec![vec![zeta]],
+            2 => vec![vec![zeta, zeta_next]],
+            _ => panic!("only 1 or 2 opening points per matrix supported in exporter"),
+        })
+        .collect();
+
+    // Open with a challenger starting from `init_state` (matching IPcsVerifier.verifyOpening).
+    let mut p_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
+    let open_reqs: Vec<_> = prover_datas
+        .iter()
+        .zip(points_per_batch.iter())
+        .map(|(prover_data, pts)| OpeningRequest { prover_data, points: pts.clone() })
+        .collect();
+    let (opened_values, proof) = pcs.open(open_reqs, &mut p_challenger).expect("open");
+
+    // Verify in Plonky3's own Rust verifier first!
+    let verify_rounds: Vec<_> = commitments
+        .iter()
+        .zip(points_per_batch.iter())
+        .zip(opened_values.iter())
+        .map(|((com, pts), vals)| {
+            let mat_openings = pts
+                .iter()
+                .zip(vals.iter())
+                .map(|(p_list, v_list)| {
+                    let point_openings = p_list
+                        .iter()
+                        .zip(v_list.iter())
+                        .map(|(&point, values)| PointOpening { point, values: values.clone() })
+                        .collect();
+                    MatrixOpening { domain, points: point_openings }
+                })
+                .collect();
+            CommitmentOpening { commitment: com.clone(), matrices: mat_openings }
+        })
+        .collect();
+    let mut v_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
+    pcs.verify(verify_rounds.clone(), &proof, &mut v_challenger)
+        .expect("Plonky3 verifier must accept its own proof");
 
     // Capture the exact domain-separator byte sequences for PcsShape and FriShape.
-    // The random-codeword evaluations are part of what HidingFriPcs claims.
+    let (rand_openings, fri_proof) = &proof;
     let mut full_claims = verify_rounds;
     for (round, rand_round) in full_claims.iter_mut().zip(rand_openings.iter()) {
         for (mat, rand_mat) in round.matrices.iter_mut().zip(rand_round.iter()) {
@@ -298,9 +243,8 @@ fn main() {
     let mut pcs_rec = SeedRecorder::default();
     pcs_shape.domain_separator::<F, EF>().seed(&mut pcs_rec);
 
-    // HidingFriPcs commits a domain of twice the trace height.
-    let doubling = usize::from(cfg.pcs == PcsKind::Hiding);
-    let log_lde_height = cfg.log_height + doubling + cfg.log_blowup;
+    // Note: HidingFriPcs doubles the committed domain height!
+    let log_lde_height = cfg.log_height + 1 + cfg.log_blowup;
     let input_log_heights = vec![log_lde_height];
     let log_arities = fold_schedule(
         &input_log_heights,
@@ -339,7 +283,7 @@ fn main() {
 
     // Section 1: Hiding random-codeword openings
     let s1 = proof_bytes.len();
-    for rand_round in &rand_openings {
+    for rand_round in rand_openings {
         for rand_mat in rand_round {
             for rand_pt in rand_mat {
                 assert_eq!(rand_pt.len(), RANDOM_CODEWORDS);
@@ -434,8 +378,6 @@ fn main() {
 
     let report = json!({
         "config": {
-            "pcs": if cfg.pcs == PcsKind::Hiding { "hiding" } else { "lean" },
-            "layout": if cfg.pcs == PcsKind::Hiding { 0 } else { 1 },
             "log_trace_height": cfg.log_height,
             "log_lde_height": log_lde_height,
             "log_blowup": cfg.log_blowup,

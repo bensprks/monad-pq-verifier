@@ -7,11 +7,10 @@ import {KoalaBear5} from "../src/fields/KoalaBear5.sol";
 import {HidingFriVerifier} from "../src/pcs/HidingFriVerifier.sol";
 
 /// @title HidingFriVerifierTest
-/// @notice End-to-end differential tests verifying real Plonky3 `HidingFriPcs` and salted
-///         `TwoAdicFriPcs` (LeanZK layout) openings (`KoalaBear^5`, native Keccak-256) on-chain and
-///         asserting 100% rejection under structured adversarial mutations (every proof section,
-///         non-canonical `x + p`, non-canonical PoW witnesses, wrong roots/claims, trailing/truncated
-///         calldata, a proof checked under the other layout).
+/// @notice End-to-end differential tests verifying real Plonky3 `HidingFriPcs` (`KoalaBear^5`,
+///         native Keccak-256) proofs on-chain and asserting 100% rejection under structured
+///         adversarial mutations (every proof section, non-canonical `x + p`, non-canonical PoW
+///         witnesses, wrong roots/claims, trailing/truncated calldata).
 contract HidingFriVerifierTest is Test {
     using stdJson for string;
 
@@ -30,9 +29,10 @@ contract HidingFriVerifierTest is Test {
         uint256[2] secFriOpenings;
     }
 
-    function _config(string memory json) private pure returns (HidingFriVerifier.Config memory) {
-        return HidingFriVerifier.Config({
-            layout: HidingFriVerifier.Layout(json.readUint(".config.layout")),
+    function _loadFixture(string memory path) private returns (Fixture memory f) {
+        string memory json = vm.readFile(path);
+
+        HidingFriVerifier.Config memory cfg = HidingFriVerifier.Config({
             logTraceHeight: json.readUint(".config.log_trace_height"),
             logBlowup: json.readUint(".config.log_blowup"),
             logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -46,12 +46,8 @@ contract HidingFriVerifierTest is Test {
             pcsSeed: json.readBytes(".config.pcs_seed"),
             friSeed: json.readBytes(".config.fri_seed")
         });
-    }
 
-    function _loadFixture(string memory path) private returns (Fixture memory f) {
-        string memory json = vm.readFile(path);
-
-        f.verifier = new HidingFriVerifier(_config(json));
+        f.verifier = new HidingFriVerifier(cfg);
         f.transcriptState = json.readBytes32(".transcript_state");
         f.commitments = json.readBytes32Array(".commitments");
         f.claims = json.readBytes(".claims");
@@ -95,74 +91,8 @@ contract HidingFriVerifierTest is Test {
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
-    function test_AcceptsLeanProof_Arities8And2_ThreeBatches_AllPow() public {
-        Fixture memory f = _loadFixture("test/fixtures/lean_8_2/fixture.json");
-        f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
-    }
-
     function test_RejectsMutationInEveryProofSection() public {
-        _assertRejectsMutations("test/fixtures/arity_8_2/fixture.json");
-    }
-
-    function test_RejectsMutationInEveryProofSection_Lean() public {
-        _assertRejectsMutations("test/fixtures/lean_8_2/fixture.json");
-    }
-
-    /// Verify each `Layout` enum value derives the exact pinned PCS parameters.
-    function test_LayoutDerivesPinnedParameters() public {
-        Fixture memory h = _loadFixture("test/fixtures/arity_8_2/fixture.json");
-        assertEq(uint256(h.verifier.layout()), uint256(HidingFriVerifier.Layout.HidingFriPcs));
-        assertEq(h.verifier.randomCodewords(), 5);
-        assertTrue(h.verifier.traceDoubling());
-
-        Fixture memory l = _loadFixture("test/fixtures/lean_8_2/fixture.json");
-        assertEq(uint256(l.verifier.layout()), uint256(HidingFriVerifier.Layout.LeanZk));
-        assertEq(l.verifier.randomCodewords(), 0);
-        assertFalse(l.verifier.traceDoubling());
-    }
-
-    /// A lean opening checked by a verifier pinned to the hiding layout (same batches and FRI
-    /// parameters, random codewords and doubled domain), and the reverse, must both fail—both raw
-    /// and when padded/trimmed to match the target layout's exact proof length.
-    function test_RejectsProofUnderTheOtherLayout() public {
-        string memory json = vm.readFile("test/fixtures/lean_8_2/fixture.json");
-        Fixture memory f = _loadFixture("test/fixtures/lean_8_2/fixture.json");
-        HidingFriVerifier.Config memory cfg = _config(json);
-        cfg.layout = HidingFriVerifier.Layout.HidingFriPcs;
-        cfg.logTraceHeight -= 1; // same LDE height, so only the layout differs
-        HidingFriVerifier hiding = new HidingFriVerifier(cfg);
-        vm.expectRevert();
-        hiding.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
-
-        // Length-matched lean -> hiding: prepend valid zero random openings (5 pts * 5 EF5 * 20 B)
-        // and pad 3 batches * 8 queries * 5 random base cols * 4 B so proof.length matches exactly.
-        bytes memory paddedLean = bytes.concat(new bytes(500), f.proof, new bytes(480));
-        vm.expectRevert();
-        hiding.verifyOpening(f.transcriptState, f.commitments, f.claims, paddedLean);
-
-        json = vm.readFile("test/fixtures/arity_8_2/fixture.json");
-        Fixture memory h = _loadFixture("test/fixtures/arity_8_2/fixture.json");
-        cfg = _config(json);
-        cfg.layout = HidingFriVerifier.Layout.LeanZk;
-        cfg.logTraceHeight += 1;
-        HidingFriVerifier lean = new HidingFriVerifier(cfg);
-        vm.expectRevert();
-        lean.verifyOpening(h.transcriptState, h.commitments, h.claims, h.proof);
-
-        // Length-matched hiding -> lean: strip the 300-byte random_openings prefix and trim the
-        // 2 batches * 8 queries * 5 random base cols * 4 B (320 B) difference so rejection happens
-        // inside transcript/PoW/Merkle checks rather than on length alone.
-        uint256 targetLen = h.proof.length - h.secRandom[1] - 320;
-        bytes memory trimmedHiding = new bytes(targetLen);
-        for (uint256 i = 0; i < targetLen; ++i) {
-            trimmedHiding[i] = h.proof[h.secRandom[1] + i];
-        }
-        vm.expectRevert();
-        lean.verifyOpening(h.transcriptState, h.commitments, h.claims, trimmedHiding);
-    }
-
-    function _assertRejectsMutations(string memory path) private {
-        Fixture memory f = _loadFixture(path);
+        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/fixture.json");
 
         // 1. Wrong transcript state
         vm.expectRevert();
@@ -187,14 +117,7 @@ contract HidingFriVerifierTest is Test {
         vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
         f.verifier.verifyOpening(f.transcriptState, f.commitments, _addModLE(f.claims, 0), f.proof);
 
-        bool hasRandom = f.secRandom[1] > f.secRandom[0];
-        assertEq(hasRandom, f.verifier.layout() == HidingFriVerifier.Layout.HidingFriPcs);
-        if (!hasRandom) {
-            assertEq(f.secRandom[0], 0);
-            assertEq(f.secRandom[1], 0);
-        }
-
-        // 5. Flip one byte in every non-empty proof section
+        // 5. Flip one byte in every single proof section
         uint256[7] memory probeOffsets = [
             f.secRandom[0],
             f.secBatchPow[0],
@@ -204,7 +127,7 @@ contract HidingFriVerifierTest is Test {
             f.secInputOpenings[0],
             f.secFriOpenings[0]
         ];
-        for (uint256 i = hasRandom ? 0 : 1; i < probeOffsets.length; ++i) {
+        for (uint256 i = 0; i < probeOffsets.length; ++i) {
             bytes memory badProof = bytes.concat(f.proof);
             uint256 off = probeOffsets[i];
             badProof[off] = bytes1(uint8(badProof[off]) ^ 1);
@@ -218,7 +141,7 @@ contract HidingFriVerifierTest is Test {
         vm.expectRevert();
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, badSib);
 
-        // 7. Non-canonical `x + p` across every non-empty field-bearing proof section (including PoW)
+        // 7. Non-canonical `x + p` across field-bearing proof sections (including PoW witnesses)
         uint256[6] memory ncOffsets = [
             f.secRandom[0],
             f.secBatchPow[0],
@@ -227,7 +150,7 @@ contract HidingFriVerifierTest is Test {
             f.secInputOpenings[0],
             f.secFriOpenings[0]
         ];
-        for (uint256 i = hasRandom ? 0 : 1; i < ncOffsets.length; ++i) {
+        for (uint256 i = 0; i < ncOffsets.length; ++i) {
             vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
             f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, _addModLE(f.proof, ncOffsets[i]));
         }

@@ -81,7 +81,7 @@ Experiment 10 found that Merkle digests are 62–69% of every hiding-FRI proof. 
 - one FRI mask `R` in the quotient tree, instead of `ext` random codewords per matrix and a separate randomizer tree;
 - one salt per leaf.
 
-`HidingFriVerifier` verifies both layouts (`Layout.HidingFriPcs` and `Layout.LeanZk`), pinned at deployment, using standard 32-byte Keccak-256 digests.
+LeanZK is kept out of `src/` as a documented research candidate until its formal HVZK simulator proof, external review, and end-to-end `IStarkVerifier` comparison are complete; `src/` on `main` ships the single canonical `HidingFriPcs` verifier (`21.9 KB`).
 
 Archived Experiment 12 PCS verification comparison on `anvil --network monad` (`22,677 B` prototype verifier, 1 opening per config, seed 7; selected under a **projected** 15 s desktop WASM criterion). Each cell gives calldata and `gas_used`, with the change against `HidingFriPcs`:
 
@@ -94,7 +94,7 @@ Archived Experiment 12 PCS verification comparison on `anvil --network monad` (`
 | `state-floor` | 128 | 117.7 KB, 8.12M | **86.3 KB, 5.77M** (−29%) |
 | `state-floor` | 100 | 89.5 KB, 6.15M | **64.7 KB, 4.29M** (−30%) |
 
-On the current `22,474 B` verifier (32-byte Keccak-256, `Layout.LeanZk`), a 20-proof run of `keccak-air-reshaped` 100-bit LeanZK (`seeds 1..20`, `0%` headroom) measured `5.85M` max charged gas (`1.93%` spread, `4.44M` max exec, `32/32` random calldata mutations rejected).
+On a cleaned-up `22,474 B` 32-byte prototype verifier, a 20-proof run of `keccak-air-reshaped` 100-bit LeanZK (`seeds 1..20`, `0%` headroom) measured `5.85M` max charged gas (`1.93%` charged-gas spread, `4.44M` max exec, `32/32` random calldata mutations rejected).
 
 Key findings:
 
