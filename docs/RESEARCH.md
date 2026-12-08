@@ -461,7 +461,39 @@ At 128 bits: Keccak only 12.1–15.7M and 149–175 KB; Poseidon2 penultimate 4.
 - Each user's public statement adds about 200 B of calldata, about 8k gas.
 - Latency is the batch-fill time plus relayer proving time. Relayer proving time is pending measurement.
 
-### 12.5 Pending
+### 12.5 Other Layer-2 options
+
+- **Lattice hash in the penultimate layer's Merkle trees.** Ajtai, SWIFFT or Module-SIS, with collision resistance from SIS.
+  - These hashes are linear, so they cannot replace Keccak in Fiat–Shamir. The final circuit therefore still contains a Keccak AIR for the penultimate transcript, and with it the 4.09M+ constraint evaluation.
+  - In-circuit cost is about 140k cells per compression via the NTT (n = 256 over KoalaBear), against about 170k per Keccak-f permutation (estimate). Digests are 32× larger.
+  - Verdict: no gain at B = 1.
+- **Binary-field final layer.** A Keccak AIR over GF(2^128): θ, ρ and π are linear, and a permutation is about `2^17` bits instead of about 5.3M bits of KoalaBear cells.
+  - The final circuit would shrink to about `2^22` packed elements.
+  - Its on-chain verifier needs GF(2^128) arithmetic, projected at 763 gas per multiply (§8). Random-combining Keccak's roughly 4,800 per-round constraints alone is about 3.7M gas (projection).
+  - No binary-field PCS verifier exists on the EVM. This layer needs no ZK, so a non-ZK binary WHIR or FRI would do.
+  - Unmeasured. It would need its own experiment: a GF(2^128) kernel and a binary WHIR verifier.
+- **GKR-proved Keccak in the on-chain layer.** Out: §8 measured 27–36M gas for 20 permutations, and thousands of permutations only add sumcheck rounds.
+- **A GKR or multilinear Layer 1.** Out: its ZK composition has no proof (§8).
+
+### 12.6 Relayer, trust and user experience
+
+| | Direct path (today) | Blind wrap via relayer | Blind wrap, self-wrap |
+|---|---|---|---|
+| User's steps | Prove in the browser, then submit a transaction from a wallet that pays gas. | Prove in the browser, then upload `π1` (about 0.3–1 MB, estimate) and `x`. The relayer submits and pays gas, and its fee is a public value of `x`. | Prove in the browser, then run the wrap prover locally and submit. |
+| Gas on Monad | 12.3–14.2M for the PCS (Experiment 13, `register-file`, 100-bit, measured; 14.2M within 10 s) plus 4.3–7.5M of constraint evaluation (projection), §7 | Per user: the final layer's cost divided by `B` (§12.4) | Same as relayer at B = 1 |
+| Latency | Browser proof | Browser proof, plus the batch fill time, plus relayer proving time (pending measurement) | Browser proof plus local proving time (pending measurement; needs a streaming prover below about 16 GB) |
+| Privacy | `π1` on chain (ZK). The paying wallet is linkable. | ZK on chain (Theorem 1). The relayer sees IP, timing and batch, and no paying wallet is needed. | ZK on chain. No third party sees anything. |
+| Trust | None | Liveness only. The relayer can censor or delay but cannot steal, redirect or learn the witness (§12.1). | None |
+
+Two further notes:
+
+- **Censorship fallback.** A user the relayer refuses can self-wrap, or use the direct path at today's gas.
+- **Outsourced grinding (side result, our argument, unreviewed).** A browser could hand a proof-of-work search to a server. The transcript state it sends is computable from the finished `π1`, so it is a post-processing as in Theorem 1. One caveat: the server's choice among several valid nonces biases later challenges. That is safe only if `HidingFriPcs` masking covers *every* set of at most `Q` query positions, not only uniform ones. The draft LeanZK proof's simulator appears to handle arbitrary positions; this needs confirming.
+  - For the blind wrap it gains little: `g30` instead of `g20` saves about 9% of the `V1` work.
+  - For the direct path it could remove the grinding that keeps Experiment 15's picks over 10 s.
+  - GPU basis (measured by others): RTX 4090, hashcat 6.2.6, Keccak-256 at 5.06 GH/s, so `2^30` hashes take about 0.2 s.
+
+### 12.7 Pending
 
 Box measurements (allocation awaiting approval):
 
@@ -472,4 +504,8 @@ Box measurements (allocation awaiting approval):
   - Existing anchors (Experiment 13, measured): the stock prover at log blowup 3 takes 5.5 s on one wasm thread without grinding, with 338 MiB.
   - With 4 workers and `g20` grinding, projected about 2–2.5 s. The `< 0.5 s` hypothesis looks unlikely.
 
-Still to write: relayer economics and censorship fallbacks (self-wrap time, direct path), and the verdict.
+**Preliminary verdict (estimates).**
+
+- **No Keccak-only blind wrap meets the bar at B = 1.** The recursion floor of about `2^29` cells makes the WHIR opening alone about 4M gas and more than 65 KB.
+- **Keccak-only meets the gas bar per user from B = 4.**
+- **A Poseidon2 penultimate layer meets the gas and byte bar at 100 bits for B = 1** (3.85–4.56M, 54 KB). It is just over at 128 bits (4.56–5.27M, 69 KB). It is not allowed under AGENTS.md invariant 2 without Ben's decision.
