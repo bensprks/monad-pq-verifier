@@ -369,3 +369,107 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 12. Experiment 18: Blind Wrap
+
+**Question.** Can a two-layer design meet the bar for a 20-Keccak-f withdrawal at 100 and 128 bits? The bar is a 55–65 KB proof and 3.5–4.5M total Monad gas, with complete statistical ZK, a browser prover within 10 s on a desktop (WASM, 4 workers, < 500 MiB), proven soundness, and Keccak-256 Fiat–Shamir and state. The design:
+
+1. The browser makes a statistically ZK Layer-1 proof `π1`, which never goes on chain.
+2. An untrusted relayer, or the user's own machine, proves "I verified a valid `π1` for public statement `x`". This Layer-2 proof is not ZK and is tuned for Monad gas: high blowup, heavy grinding, WHIR or FRI, optionally batching `B` users.
+
+**Status: in progress.** The composition theory and an analytic cost model are done. Box measurements are pending: Layer-1 verifier work counted in Plonky3's verifier, final-layer openings on `anvil --network monad`, relayer proving time, and browser Layer-1 time and memory. Every gas and byte figure below is an **estimate** from the model unless marked measured. Code and data are on branch [`research/exp18-blind-wrap`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp18-blind-wrap/research/exp18-blind-wrap). The proofs are in [`BLIND_WRAP.md`](BLIND_WRAP.md).
+
+### 12.1 Privacy and soundness of the composition
+
+Proven in [`BLIND_WRAP.md`](BLIND_WRAP.md). These are our proofs, not externally reviewed.
+
+- **Privacy (Theorem 1).** Whatever the relayer does is a post-processing of `(x, π1)`. That includes:
+  - choosing Layer-2 randomness, grinding nonces or batch-mates adversarially;
+  - publishing `π1`.
+
+  So the on-chain proof is statistically zero knowledge, with Layer 1's error at the distinguisher's plus the relayer's oracle queries. No new random-oracle programming and no domain separation are needed.
+  - At the Layer-1 parameters studied here the error is about `2^-72` against `2^64` classical queries, even with `2^40` relayer hash calls (estimate).
+  - The relayer learns `x`, `π1` and network metadata (IP, timing, batch-mates). It learns nothing about the witness beyond `x`.
+- **Knowledge soundness (Theorem 2).** The error is at most `κ2(t) + κ1(t)`. With every layer at ≥101 bits (Johnson regime, `p3-security`), the composition keeps ≥100 bits. Two assumptions are needed:
+  - **A1:** `Π1` with concrete Keccak is knowledge sound. The direct path needs the same.
+  - **A2 (new):** Layer-2 Fiat–Shamir with Keccak stays sound although the relation it proves evaluates Keccak.
+
+  A2 cannot be proven in the random-oracle model. The known Fiat–Shamir attacks (ePrint 2025/118, 2026/1838) need a prover-chosen or generated circuit, a GKR protocol, or a transcript prepared before the statement is bound. None of these holds here.
+  - Hardening: each layer absorbs a domain tag, its AIR digest and `x` before the first commitment. This costs one Keccak on chain.
+- **Non-malleability.** The relayer cannot redirect funds, provided the recipient, amount, fee, chain id, contract and expiry are public values of `x`. This rests on simulation-extractability of BCS arguments (ePrint 2024/724, read as abstract only).
+- **Quantum.**
+  - **Soundness.** It stays at §5's `~λ/2` per layer. Knowledge extraction in the QROM is unproven for non-interactive BCS, the same gap the direct path has.
+  - **Privacy improves.** `π1` is never verified on chain, so Layer 1 can use 9-element (279-bit) input-leaf salts with no `src/` change. In the `V1` circuit this costs 0 extra Keccak-f permutations (estimate).
+  - That makes the QROM salt bound meaningful, about `2^-66` at `2^64` quantum queries (bound form only, constants not derived). With today's 5-element salts it is vacuous (§5).
+
+### 12.2 What Layer 2 must recompute
+
+Verifying one `register-file` `HidingFriPcs` proof (Experiment 13's 441-column AIR, `2^13` rows), at ≥101 bits. The counts are estimates from `model/v1_model.py`; measurement by instrumenting Plonky3's verifier is pending.
+
+| Layer-1 log blowup, grinding | Queries | Keccak-f permutations | Layer-2 cells (Keccak AIR, `2^x`) |
+|---|---:|---:|---:|
+| 1, `g20` | 171 | 9,472 | 30.8 |
+| 2, `g20` | 83 | 5,599 | 30.0 |
+| 3, `g20` | 55 | 4,299 | 29.6 |
+| 4, `g20` | 41 | 3,627 | 29.4 |
+| 6, `g30` | 24 | 2,642 | 28.9 |
+
+- The statement itself has 20 permutations. Verifying `π1` costs 130–470× that.
+- Merkle paths and leaf hashing are 85–90% of it.
+- At ρ = 1/2, Johnson-regime FRI earns about 0.5 bit per query.
+
+### 12.3 The final layer on Monad (B = 1)
+
+A final circuit that verifies a Keccak-hashed proof must contain a Keccak AIR. Its on-chain cost then has two parts that do not shrink together:
+
+- **Constraint evaluation.** Experiment 13's `register-file` AIR evaluated at the out-of-domain point is 4.09–7.63M gas, whatever its height.
+- **The PCS opening of a `2^29`–`2^31`-cell circuit.**
+
+| Design (100-bit) | Final circuit | Final PCS | Gas (estimate) | Bytes (estimate) |
+|---|---:|---|---:|---:|
+| Keccak only, relayer codeword ≤ `2^35` elements | `2^29.6` | WHIR | 10.50–14.04M | 116.6 KB |
+| Keccak only, compression layers, GPU relayer codeword ≤ `2^40` (projection) | `2^29.1` | WHIR | 9.37–12.91M | 94.2 KB |
+| Same, constraint evaluation free (a lower bound for any Keccak AIR) | `2^29.1` | WHIR | 5.28M | 94.2 KB |
+| Poseidon2 penultimate layer (**needs Ben's decision**, see below) | `2^21.3` | WHIR | 3.85–4.56M | 54.3 KB |
+
+At 128 bits: Keccak only 12.1–15.7M and 149–175 KB; Poseidon2 penultimate 4.56–5.27M and 68.7 KB.
+
+**Keccak only.** Verifying any Keccak-hashed STARK proof takes about 2,500–4,000 Keccak-f permutations at ≥100 bits, so the recursion settles near `2^29` cells.
+
+- At that size even the WHIR opening alone is 3.9–4.2M gas and 67–73 KB at rates `2^-10`–`2^-12`. That is before the zerocheck sumcheck, the claimed evaluations and any constraint evaluation.
+- This holds whether the relayer is a CPU or a GPU, and for any Keccak AIR.
+- **Keccak-only blind wrap cannot meet the bar at B = 1.**
+
+**Poseidon2 penultimate layer.**
+
+- Layer 2 verifies `π1`'s Keccak (the browser proof is unchanged) but builds its own Merkle trees and transcript with Poseidon2 over KoalaBear.
+- The on-chain Layer 3 verifies Layer 2 with a Poseidon2 AIR in about `2^21` cells, using Keccak-256 trees and transcript.
+- The Poseidon2 proof is ephemeral: it is never on chain and never in long-lived state. AGENTS.md invariant 2, however, excludes algebraic hashes, and its soundness would rest on Poseidon2's cryptanalysis, not only on Keccak. **This departure needs Ben's explicit decision.** Without it, this row is out.
+
+### 12.4 Batching (per-user gas, 100-bit, estimate)
+
+| B | Keccak only | Poseidon2 penultimate |
+|---:|---:|---:|
+| 1 | 10.5–14.0M | 3.85–4.56M |
+| 4 | 2.9–3.8M | 0.94–1.11M |
+| 10 | 1.15–1.50M | 0.37–0.44M |
+| 32 | 0.36–0.47M | 0.12–0.14M |
+
+- For `B ≥ 2` the on-chain proof is a root over two children, so its cost is nearly constant in `B`.
+- Each user's public statement adds about 200 B of calldata, about 8k gas.
+- Latency is the batch-fill time plus relayer proving time. Relayer proving time is pending measurement.
+
+### 12.5 Pending
+
+Box measurements (allocation awaiting approval):
+
+- Layer-1 verifier work, counted in Plonky3's verifier on real `register-file` proofs.
+- WHIR and plain-FRI final-layer openings at relayer parameters on `anvil --network monad`.
+- Keccak-AIR proving throughput on CPU (relayer and self-wrap time).
+- Browser Layer-1 time and memory at log blowup 1–3 (wasm32, simd128, 4 workers).
+  - Existing anchors (Experiment 13, measured): the stock prover at log blowup 3 takes 5.5 s on one wasm thread without grinding, with 338 MiB.
+  - With 4 workers and `g20` grinding, projected about 2–2.5 s. The `< 0.5 s` hypothesis looks unlikely.
+
+Still to write: relayer economics and censorship fallbacks (self-wrap time, direct path), and the verdict.
