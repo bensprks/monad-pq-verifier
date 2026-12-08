@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
-import {EF5, KoalaBear5} from "../src/fields/KoalaBear5.sol";
+import {EF5, KoalaBear5, M48, PL48} from "../src/fields/KoalaBear5.sol";
 
 /// @title KoalaBear5SymbolicTest
 /// @notice Halmos-compatible symbolic checks (`check_*`) proving canonical range checking
@@ -87,58 +87,77 @@ contract KoalaBear5SymbolicTest is Test {
         assert(r4 == a3);
     }
 
-    /// @notice Proves `FriFold`'s unreduced butterfly subtraction biases (arities 2, 4, 8) never
-    ///         underflow, keep every lane `< 8P < 2^34` (no 48-bit cross-lane carry), and match
-    ///         exact mod-`P` values over all canonical lane inputs `< P`.
-    function check_friFold_butterflyBiases(
-        uint32 y0,
-        uint32 y1,
-        uint32 y2,
-        uint32 y3,
-        uint32 y4,
-        uint32 y5,
-        uint32 y6,
-        uint32 y7,
-        uint32 a3_0,
-        uint32 a3_1,
+    /// @notice Proves `FriFold.ifft4`'s packed 48-bit SWAR butterfly biases never underflow or carry
+    ///         between lanes and satisfy the exact lane bounds (`c0, c2 < 4P`; `c1, c3 < 3P`).
+    function check_friFold_ifft4_bounds(uint32 y0, uint32 y1, uint32 y2, uint32 y3, uint32 a3) public pure {
+        vm.assume(y0 < P && y1 < P && y2 < P && y3 < P && a3 < P);
+        // Pack identical worst-case-capable lanes across all 5 48-bit slots (`PL48` tests cross-lane carry).
+        uint256 p0 = EF5.unwrap(KoalaBear5.pack(y0, y1, y2, y3, y0));
+        uint256 p1 = EF5.unwrap(KoalaBear5.pack(y1, y2, y3, y0, y1));
+        uint256 p2 = EF5.unwrap(KoalaBear5.pack(y2, y3, y0, y1, y2));
+        uint256 p3 = EF5.unwrap(KoalaBear5.pack(y3, y0, y1, y2, y3));
+        uint256 pa3 = EF5.unwrap(KoalaBear5.pack(a3, a3, a3, a3, a3));
+
+        uint256 a0 = p0 + p1;
+        uint256 a1 = (p0 + PL48) - p1;
+        uint256 a2 = p2 + p3;
+        uint256 c0 = a0 + a2;
+        uint256 c1 = a1 + pa3;
+        uint256 c2 = (a0 + (PL48 << 1)) - a2;
+        uint256 c3 = (a1 + PL48) - pa3;
+
+        // Lane 0 exact match (zero cross-lane borrow/carry) and strict bounds across all 5 lanes.
+        assert((c0 & M48) == uint256(y0) + y1 + y2 + y3);
+        assert((c1 & M48) == uint256(y0) + P - y1 + a3);
+        assert((c2 & M48) == uint256(y0) + y1 + 2 * P - y2 - y3);
+        assert((c3 & M48) == uint256(y0) + 2 * P - y1 - a3);
+        assert((c0 & M48) < 4 * P && ((c0 >> 192) & M48) < 4 * P);
+        assert((c1 & M48) < 3 * P && ((c1 >> 192) & M48) < 3 * P);
+        assert((c2 & M48) < 4 * P && ((c2 >> 192) & M48) < 4 * P && (c2 & M48) >= 2);
+        assert((c3 & M48) < 3 * P && ((c3 >> 192) & M48) < 3 * P && (c3 & M48) >= 2);
+    }
+
+    /// @notice Proves `FriFold`'s arity-8 packed 48-bit SWAR subtraction biases never underflow or
+    ///         carry between lanes and keep every lane `< 8P < 2^34` for all valid `ifft4` outputs.
+    function check_friFold_arity8_bounds(
+        uint64 b0,
+        uint64 b1,
+        uint64 b2,
+        uint64 b3,
+        uint64 b4,
         uint32 t1,
         uint32 t2,
         uint32 t3
     ) public pure {
-        vm.assume(y0 < P && y1 < P && y2 < P && y3 < P && y4 < P && y5 < P && y6 < P && y7 < P);
-        vm.assume(a3_0 < P && a3_1 < P && t1 < P && t2 < P && t3 < P);
+        vm.assume(b0 < 4 * P && b1 < 3 * P && b2 < 4 * P && b3 < 3 * P && b4 < 4 * P);
+        vm.assume(t1 < P && t2 < P && t3 < P);
+        // Pack across all 5 48-bit lanes to verify zero cross-lane borrow/carry in `FriFold.sol:107-115`.
+        uint256 mult = 1 | (uint256(1) << 48) | (uint256(1) << 96) | (uint256(1) << 144) | (uint256(1) << 192);
+        uint256 pb0 = uint256(b0) * mult;
+        uint256 pb1 = uint256(b1) * mult;
+        uint256 pb2 = uint256(b2) * mult;
+        uint256 pb3 = uint256(b3) * mult;
+        uint256 pb4 = uint256(b4) * mult;
+        uint256 pt1 = uint256(t1) * mult;
+        uint256 pt2 = uint256(t2) * mult;
+        uint256 pt3 = uint256(t3) * mult;
 
-        // First 4-point butterfly (`ifft4` on y0..y3, with `a3_0 < P` the reduced twiddle product).
-        uint256 a0 = uint256(y0) + uint256(y1);
-        uint256 a1 = uint256(y0) + P - uint256(y1);
-        uint256 a2 = uint256(y2) + uint256(y3);
-        uint256 b0 = a0 + a2;
-        uint256 b1 = a1 + uint256(a3_0);
-        uint256 b2 = a0 + 2 * P - a2;
-        uint256 b3 = a1 + P - uint256(a3_0);
-        assert(a1 >= 1 && b2 >= 2 && b3 >= 2);
-        assert(b0 < 4 * P && b1 < 3 * P && b2 < 4 * P && b3 < 3 * P);
-        assert(b0 % P == addmod(addmod(y0, y1, P), addmod(y2, y3, P), P));
-        assert(b1 % P == addmod(addmod(y0, P - y1, P), a3_0, P));
-        assert(b2 % P == addmod(addmod(y0, y1, P), P - addmod(y2, y3, P), P));
-        assert(b3 % P == addmod(addmod(y0, P - y1, P), P - a3_0, P));
+        uint256 c0 = pb0 + pb4;
+        uint256 c1 = pb1 + pt1;
+        uint256 c2 = pb2 + pt2;
+        uint256 c3 = pb3 + pt3;
+        uint256 c4 = (pb0 + (PL48 << 2)) - pb4;
+        uint256 c5 = (pb1 + PL48) - pt1;
+        uint256 c6 = (pb2 + PL48) - pt2;
+        uint256 c7 = (pb3 + PL48) - pt3;
 
-        // Second 4-point butterfly (`ifft4` on y4..y7) and 8-point recombination with `t1, t2, t3 < P`.
-        uint256 b4 = uint256(y4) + uint256(y5) + uint256(y6) + uint256(y7);
-        uint256 c0 = b0 + b4;
-        uint256 c1 = b1 + uint256(t1);
-        uint256 c2 = b2 + uint256(t2);
-        uint256 c3 = b3 + uint256(t3);
-        uint256 c4 = b0 + 4 * P - b4;
-        uint256 c5 = b1 + P - uint256(t1);
-        uint256 c6 = b2 + P - uint256(t2);
-        uint256 c7 = b3 + P - uint256(t3);
-        assert(c4 >= 4 && c5 >= 2 && c6 >= 3 && c7 >= 2);
-        assert(c0 < 8 * P && c1 < 4 * P && c2 < 5 * P && c3 < 4 * P);
-        assert(c4 < 8 * P && c5 < 4 * P && c6 < 5 * P && c7 < 4 * P);
-        assert(c4 % P == addmod(b0 % P, P - (b4 % P), P));
-        assert(c5 % P == addmod(b1 % P, P - t1, P));
-        assert(c6 % P == addmod(b2 % P, P - t2, P));
-        assert(c7 % P == addmod(b3 % P, P - t3, P));
+        assert((c0 & M48) == uint256(b0) + b4 && (c0 >> 192) < 8 * P);
+        assert((c1 & M48) == uint256(b1) + t1 && (c1 >> 192) < 4 * P);
+        assert((c2 & M48) == uint256(b2) + t2 && (c2 >> 192) < 5 * P);
+        assert((c3 & M48) == uint256(b3) + t3 && (c3 >> 192) < 4 * P);
+        assert((c4 & M48) == uint256(b0) + 4 * P - b4 && (c4 >> 192) < 8 * P && (c4 & M48) >= 1);
+        assert((c5 & M48) == uint256(b1) + P - t1 && (c5 >> 192) < 4 * P && (c5 & M48) >= 1);
+        assert((c6 & M48) == uint256(b2) + P - t2 && (c6 >> 192) < 5 * P && (c6 & M48) >= 1);
+        assert((c7 & M48) == uint256(b3) + P - t3 && (c7 >> 192) < 4 * P && (c7 & M48) >= 1);
     }
 }
