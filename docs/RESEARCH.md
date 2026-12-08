@@ -392,9 +392,9 @@ Code, data and the long proofs are on branch [`research/exp17-lattice-monad`](ht
 
 Nothing here is formally verified.
 
-**Verdict: no lattice route clears the bar.** Gas is no longer what kills them. Proof size and zero knowledge are:
+**Verdict: no lattice route clears the bar.** Gas is no longer what kills them. Proof size, zero knowledge and QROM soundness are:
 
-- **Lattice PCS + Keccak PIOP (Route A):** fails on bytes and ZK.
+- **Lattice PCS + Keccak PIOP (Route A):** fails on bytes, ZK and QROM.
   - KRF, the new lever below, cuts Experiment 16's dominant setup-scan cost about 8×. Akita over a 32-bit field drops from a 32.6M to an 8.7M charge (estimate). At the lower-bound counts it drops from 11.0M to 5.1M.
   - Even so, the proof is 67–87 KB **without** zero knowledge, and no published lattice PCS in this class has ZK.
 - **LaBRADOR-style succinct proofs (B), polylog-verifier hierarchical PCS (C), folding (D):** eliminated.
@@ -405,7 +405,10 @@ Nothing here is formally verified.
   - A lattice Merkle tree breaks the Keccak-256 long-lived-state invariant.
   - Its membership witness is ≥ 56k–111k bits (ours, core-SVP sizing). That is 14–28× the ~4,000-integer witness hypothesised for it.
   - Linear-size lattice ZK then costs 135–277 KB (estimate). The best published lattice Merkle membership is 143.7 KB at depth 32.
-- **Statistical ZK (F):** every compact lattice proof system we read is only computationally hiding (M-LWE). Statistically hiding commitments cost roughly 3–6× in proof size (estimate).
+- **Zero knowledge and QROM (F): a second, independent elimination.**
+  - Every compact lattice proof system we read is only computationally hiding (M-LWE). Statistically hiding commitments cost roughly 3–6× in proof size (estimate).
+  - No theorem gives a non-vacuous concrete QROM soundness bound for a multi-round Fiat–Shamir argument built on M-SIS commitments. The best generic bound (DFM20) leaves 20.8 bits at three challenge rounds for a 2^-128 interactive error, and the M-SIS extraction term makes even that vacuous.
+  - §5's FRI figures (~50 / ~64 bits) rest on round-by-round bounds that need hash commitments, so they do not carry over.
 - **BARGs and other asymptotic constructions (G):** dropped; none is concrete.
 
 **The lever.** Kronecker random-prime fingerprints (KRF) are a new verifier technique.
@@ -418,7 +421,8 @@ Nothing here is formally verified.
 - **Cost.**
   - **measured:** 12.9 gas per matrix coefficient, including the `EXTCODECOPY`, and 1,069 gas per `d = 64` ring element of a matrix row. A 256 KiB ROM loads for 49,502 gas.
   - **ours, unreviewed:** one prime gives soundness error ≤ 2^-112 at `d = k = 64`; the 128-bit profile uses two primes.
-- KRF only lowers execution gas. It does not shorten proofs or add zero knowledge, and those now bind.
+  - **measured, end to end:** a prototype checks one lifted `d = 64` row (transcript hash, Proth prime, lane range checks, ROM and prover fingerprints) in 18.3k gas plus 3.8k per matrix ring element. It agrees with the Python reference on all 66 honest, cheating and malformed test proofs.
+- KRF only lowers execution gas. It does not shorten proofs, add zero knowledge or give QROM soundness, and those now bind.
 
 ### 11.1 EVM levers (measured)
 
@@ -431,6 +435,7 @@ Nothing here is formally verified.
 | KRF row check, `d = 64` | 1,069 / ring element | stride-512 ROM rows |
 | Prover vectors as offset lanes: spread fingerprint / Horner (unrolled) / exact ℓ2 (unrolled) | 43.8 / 63.3 / 44.8 per coefficient | ℓ∞ is structural (every lane value is in range) |
 | Proth prime certificate (one 256-bit `MODEXP`) | 4,784 | |
+| KRF row verifier, end-to-end prototype (`d = 64`, m = 1–8 matrix ring elements) | 18,350 + 3,820 per ring element | transcript hash, Proth prime, SWAR lane bounds, fingerprints; 66/66 differential cases against `krf.py`; one row's transaction is calldata-floor-bound at 75k–138k gas (64-bit slots, unpacked) |
 | `R_q` product, `d = 64`: NTT straight-line / NTT loop / schoolbook | 16,452 / 37,025 / 502,436 | NTT per transform; straight-line built via-IR without the optimizer |
 | `R_q` product, `d = 64`: Kronecker via `MODEXP` | 79,929 | EIP-7883 pricing; EIP-7823 caps operands at 1,024 bytes (`d ≤ 64` at 64-bit slots) |
 
@@ -498,16 +503,29 @@ KRF's construction, proof and limits are in [`KRF.md`](https://github.com/benspr
 - **State.** A lattice Merkle tree as long-lived state breaks AGENTS.md invariant 2. Each deposit would also have to prove its path's node computations to the contract: about 1.4M gas at depth 32 with KRF (estimate), against 16 Keccak-f for the 4-ary Keccak tree.
 - **Verdict: eliminated.**
 
-**Route F: zero knowledge and QROM.**
+**Route F: zero knowledge and QROM.** These limits apply to every lattice argument above.
 
-- **Statistical ZK.**
-  - Rejection sampling makes the responses statistically independent of the witness. This is a statistical HVZK argument for the response layer (Lyubashevsky 2012).
-  - The commitments are hidden only computationally, under M-LWE, in every compact system we read: LNP22, LaZer, SMILE and their descendants.
-  - Statistically hiding commitments, by the leftover hash lemma, need randomness entropy ≥ (rows)·d·log q + 2λ. On the 13.1 KB Lantern instance that grows one response vector from 3.5–5.8 KB to ~75 KB. A rough fixed point is 3–6× the computational size (estimate).
-- **QROM.**
-  - Fiat–Shamir for multi-round lattice arguments has no QROM proof in LNP22 (its thesis says so) or LaBRADOR.
-  - Generic multi-round QROM reductions lose a factor that grows with the number of rounds.
-  - The KRF step alone, by the one-round bound `(2Q+1)²·ε`, needs about 2^55 quantum queries. That is in line with §5's ~50 bits.
+- **Statistical hiding of commitments.**
+  - Regularity (Micciancio 2007 Thm 4.2; SSTX09 Lemma 6) bounds the statistical distance by ½·√((1 + (q^κ/3^m)^{d/k})^k − 1). This holds for ternary randomness of m ring elements, prime q, and `X^d+1` splitting into k factors.
+  - Reaching 2^-128 needs m ≥ [κ·log2 q + (k/d)(254 + log2 k)]/log2 3. At `d = 64`, `q ≈ 2^32` and one row, that is 26–31 ring elements for k = 2–4, and 185 if q splits fully (ours, a κ-row generalization; unreviewed).
+  - κ counts every row that shares the randomness. On LNP22's 13.1 KB instance (~27 rows) that is ~550 ring elements, roughly 3–6× the proof (estimate).
+  - LNP22's ABDLOP commitment is only computationally hiding.
+- **Statistical HVZK of responses.**
+  - Gaussian rejection sampling (Lyubashevsky 2012) is statistical, with SD ≤ 2^-κ/M. At M = 3 it costs about log2‖v‖ + 5.7 bits per response coefficient.
+  - Uniform rejection (Dilithium-style) is perfect, at ~17 bits per coefficient in the same example.
+  - Bimodal and one-bit rejection (BLISS, LNS21, LNP22) are cheaper (~9.3 bits), but only computational as proven (Extended-MLWE).
+  - Rényi-based flooding gives no statistical-distance bound, and statistical flooding costs ~137 bits per coefficient.
+- **ZK in the QROM.** Adaptive reprogramming (GHHM21 Prop. 2) costs (3R/2)·√(q·p_max). Hashed prover messages therefore need ≥ 253 bits of min-entropy for 2^-64 over 2^30 proofs and 2^64 queries.
+- **Soundness in the QROM.**
+  - **Σ-protocols** lose (2Q+1)² (DFM20 Thm 2). KRF's own step uses this bound: about 2^55 queries at ε = 2^-112.
+  - **(2μ+1)-message protocols** lose (2Q+μ+1)^{2μ}/μ! (DFM20 Cor. 13). This is tight up to a factor that depends only on μ. For an interactive error of 2^-128 it leaves 63.0 / 20.8 / 12.5 / 6.5 QROM bits at μ = 1 / 3 / 5 / 10 challenge rounds (`model/qrom_fs.py`).
+  - **The interactive protocol must itself be sound against quantum provers.** For M-SIS arguments that means quantum rewinding (collapsing; LZ19, CMSZ21), whose extractor succeeds with probability O(ε³/Q⁶). With an M-SIS advantage of 2^-128, the bound is vacuous even for one round.
+  - **§5's bounds do not carry over.** The round-count-independent bounds behind §5 (CMS19 round-by-round; DFMS22) need hash commitments and statistical soundness, and Ajtai binding is computational.
+  - **No published proofs.** LaBRADOR, Greyhound, Akita and RoKoko are proven in the ROM only; Akita lists a QROM proof as future work.
+  - **The exits:**
+    - straight-line extraction, which Katsumata 2021 reports at about 2.6× the proof size for 5-round lattice protocols (author slides);
+    - a hash-committed, BCS-style structure.
+- **Verdict.** Statistical ZK is achievable at a 3–6× size cost. QROM soundness comparable to §5 is not available for any lattice argument today. That alone eliminates Routes A–E as specified, whatever their size and gas.
 
 **Route G: BARGs / SNARGs from LWE, correlation-intractable hashing.** All are asymptotic. Designated-verifier lattice SNARKs cannot be verified by a public contract. **Dropped.**
 
@@ -517,11 +535,12 @@ KRF's construction, proof and limits are in [`KRF.md`](https://github.com/benspr
 
 | Route | Best proof size | Best charge | Statistical ZK | Assumptions | Verdict |
 |---|---|---|---|---|---|
-| A: Akita/Hachi PCS + Keccak PIOP, KRF | 64.7–86.9 KB, no ZK (estimate) | 5.1–8.7M at counts / 2.8M floor (estimate) | none exists | M-SIS | fails ZK; ≤ 65 KB only for Hachi, whose tail fails B; gas only at floor |
+| A: Akita/Hachi PCS + Keccak PIOP, KRF | 64.7–86.9 KB, no ZK (estimate) | 5.1–8.7M at counts / 2.8M floor (estimate) | none exists | M-SIS | fails ZK, QROM; ≤ 65 KB only for Hachi, whose tail fails B; gas only at floor |
 | B: LaBRADOR binary R1CS | ~49 KB, no ZK (literature) | ≥ 268M (JL; estimate) | computational only | M-SIS | eliminated |
 | C: polylog / hierarchical Ajtai | ≥ 112 KB (literature) | ≥ 4.6M in bytes alone | no | vSIS below 120 KB | eliminated |
 | D: folding / IVC | 76–118 KB, no ZK (literature) | ≥ 3.1M in bytes alone | no | M-SIS | eliminated |
 | E: native lattice pool | 135–277 KB (estimate); 143.7 KB published | ≥ 5.9M in bytes alone | computational | M-SIS/M-LWE; breaks Keccak state | eliminated |
+| F: statistical ZK + QROM (applies to A–E) | +3–6× for statistically hiding commitments (estimate) | — | achievable (Gaussian or uniform rejection, regularity-regime commitments) | no non-vacuous QROM bound for multi-round M-SIS Fiat–Shamir | binds every route |
 | G: BARG / CI-hash | asymptotic | — | — | LWE | dropped |
 
 ### 11.4 Concrete hardness
@@ -551,7 +570,7 @@ The search covers `d` from 16 to 256 and `log2 q` from 6 to 32. The minimum is s
 - M-SIS binding and M-LWE hiding, with named core-SVP models and an estimator commit;
 - KRF soundness, ≤ 2^-112 per prime per query (ours, unreviewed);
 - the ROM contracts' integrity, pinned by code hash at deploy;
-- a QROM row that today has no proof for multi-round lattice Fiat–Shamir.
+- a QROM row that today has no non-vacuous proof. DFM20 leaves 20.8 bits at three rounds for ε = 2^-128, before the extraction loss. A lattice route would need straight-line extraction (about 2.6× proof size, Katsumata 2021) or a hash-committed structure.
 
 Statistical ZK would become computational ZK under M-LWE unless the 3–6× statistically hiding parameters were paid. That would relax criterion 2 of §1 and must be flagged, never silent.
 
@@ -560,13 +579,15 @@ Statistical ZK would become computational ZK under M-LWE unless the 3–6× stat
 - A lattice PCS with zero knowledge and a proof of 40 KB or less at N ≈ 2^20, without JL in the verifier. Route A's gas then fits at about the opcode floor, given KRF and floor-level F_{q^4} arithmetic.
 - A projection-free norm check that a fixed ROM matrix plus KRF can verify.
 - A statistically hiding commitment at under 1.5× the M-LWE size.
+- A QROM proof for an M-SIS argument whose loss does not grow with the round count, or straight-line extraction at under ~1.5× the proof size.
 
 KRF itself is reusable outside this question. It applies to on-chain verification of other lattice objects whose public polynomial can live in a ROM, for example a Falcon-style check `s1 + s2·h = c` against a stored key `h`. That use was not evaluated here.
 
 ### 11.7 Open items
 
 - Re-run the kernel measurements on the shared benchmark box, and cross-check §11.4 with the lattice estimator at a pinned commit in a pinned container.
-- Lean 4 statements of KRF's two lemmas (Kronecker injectivity; prime-factor count), and an end-to-end Yul check of the lifted relation against `ref/krf.py`.
+- Lean 4 statements of KRF's two lemmas: Kronecker injectivity and the prime-factor count.
+- Formal verification of the rest is out of reach today. EasyCrypt mechanizes Dilithium's ROM proof, but its QROM part is on paper. Nothing mechanizes Gaussian rejection, BDLOP hiding, module regularity or QROM Fiat–Shamir.
 - ePrint bodies not fetched (Cloudflare 403); numbers from them come from abstracts, slides, code or citing papers:
   - LaBRADOR 2022/1341, CMNW24 2024/281, RPS 2024/1972, RoK-and-Roll 2025/1220, HyperWolf 2025/922, SALSAA 2025/2124;
   - LaBinius 2026/2103, the LaBRADOR ZK toolkit 2026/1289, Orthus 2026/398, TTRP 2026/2146, PikkuFold 2026/1809;
