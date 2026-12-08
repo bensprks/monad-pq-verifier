@@ -49,3 +49,31 @@ jobs:
         run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
       - name: Halmos symbolic checks (KoalaBear5.isCanonicalWord, SWAR add/sub)
         run: halmos --contract KoalaBear5SymbolicTest
+
+  exporter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain from prover/rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.96.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: prover
+      - name: Build Rust exporter & verify byte-for-byte fixture parity (hiding & lean)
+        run: |
+          (cd prover && cargo build --release)
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-prover \
+            --pcs hiding --log-height 8 --widths 16,8 --points 2,1 \
+            --log-blowup 3 --max-log-arity 3 --log-final-poly 2 --queries 8 \
+            --batch-pow 8 --commit-pow 8 --query-pow 8 --seed 42 \
+            --out-dir "$TMP/arity_8_2"
+          diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"
+          ./prover/target/release/monad-pq-prover \
+            --pcs lean --log-height 9 --widths 16,10,20 --points 2,2,1 \
+            --log-blowup 3 --max-log-arity 3 --log-final-poly 2 --queries 8 \
+            --batch-pow 8 --commit-pow 8 --query-pow 8 --seed 42 \
+            --out-dir "$TMP/lean_8_2"
+          diff -u test/fixtures/lean_8_2/fixture.json "$TMP/lean_8_2/fixture.json"

@@ -2,9 +2,9 @@
 
 An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
-It verifies Plonky3 FRI proofs over the KoalaBear⁵ field with Keccak-256 commitments, in Plonky3's `HidingFriPcs` zero-knowledge layout or the leaner LeanZK layout ([`docs/LEANZK.md`](docs/LEANZK.md)). Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
+It verifies Plonky3 FRI proofs over the KoalaBear⁵ field with standard 32-byte Keccak-256 commitments, in Plonky3's `HidingFriPcs` zero-knowledge layout or the candidate LeanZK layout ([`docs/LEANZK.md`](docs/LEANZK.md)). Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
 
-**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs for both pinned layouts (`Layout.HidingFriPcs`, production default, and `Layout.LeanZk`, experimental PCS capability) with standard 32-byte Keccak-256 Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited, and LeanZK's STARK-side zero-knowledge argument has not yet been formally proved or externally reviewed.**
+**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) opening verifier, is implemented and passes differential tests against real Plonky3 proofs for both pinned layouts (`Layout.HidingFriPcs`, production default, and `Layout.LeanZk`, experimental PCS opening support) with standard 32-byte Keccak-256 Merkle digests. The application layer (`IStarkVerifier`, which checks an app's AIR constraints, including LeanZK's STARK-side changes) is not implemented yet. **This code has not been audited; LeanZK is a candidate zero-knowledge construction whose formal joint-distribution HVZK simulator proof and external review are pending.**
 
 ---
 
@@ -20,12 +20,12 @@ Measured on local Monad (`anvil --network monad`) with proofs shaped like the pl
 
 - Gas is the most charged for any proof in the sample, calldata included. Spread is how much that varies across 20 proofs (5 for 128-bit).
 - Every mutated proof was rejected (32 of 32 per profile).
-- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17). Adding `Layout` support costs <0.1% more execution gas on the same proofs.
-- The verifier contract is now 22.5 KB and costs ~5.22M gas to deploy, depending on the configuration.
+- These were measured with the verifier from [#17](https://github.com/bensprks/monad-pq-verifier/pull/17), before `Layout` support was added.
+- The current verifier contract is 22.5 KB (`22,474 B`) and costs ~5.22M gas to deploy, depending on the configuration.
 
 ### LeanZK (experiment 12)
 
-LeanZK moves zero knowledge from the PCS into the STARK, keeping the same proven soundness, field, and standard 32-byte Keccak-256 commitments. The table below covers experiment 10's two Keccak AIR designs, at the gas-cheapest configuration within experiment 12's 15 s desktop WASM cap. Each cell gives calldata and gas for PCS verification on local Monad. These designs carry lookup columns and a degree-3 quotient, so they are larger than the opening shape above; compare within this table.
+LeanZK is a candidate layout that moves zero knowledge from the PCS into the STARK while keeping standard 32-byte Keccak-256 commitments. The table below is the archived Experiment 12 comparison (`22,677 B` prototype verifier, 1 opening per config, seed 7) for Experiment 10's two Keccak AIR designs, selected under a **projected** 15 s desktop WASM criterion. Each cell gives calldata and `gas_used` for PCS verification on local Monad. These designs carry lookup columns and a degree-3 quotient, so they are larger than the opening shape above; compare within this table.
 
 | Design | Profile | `HidingFriPcs` | LeanZK |
 |---|---|---:|---:|
@@ -34,8 +34,9 @@ LeanZK moves zero knowledge from the PCS into the STARK, keeping the same proven
 | `zisk-narrow` | 128-bit | 179.6 KB, 12.53M | **115.2 KB, 8.04M** (−36%) |
 | `zisk-narrow` | 100-bit | 149.6 KB, 10.22M | **88.4 KB, 6.08M** (−40%) |
 
-- LeanZK's zero-knowledge argument has not been formally proved or externally reviewed (see [`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge)).
-- Full results, smallest-proof configurations, rejected 25-byte digest findings, and prover RAM/time measurements are in [`docs/LEANZK.md`](docs/LEANZK.md#6-results-experiment-12).
+- On the current `22,474 B` verifier, a 20-proof run of `keccak-air-reshaped` 100-bit LeanZK (`seeds 1..20`, `0%` headroom) measured **5.85M max charged gas** (`1.93%` charged-gas spread, `4.44M` max exec, `32/32` random calldata mutations rejected).
+- Shipped LeanZK support covers PCS opening verification only; statistical ZK is not yet established pending a formal simulator proof and external review ([`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge-design-notes-not-yet-formally-proved)).
+- Full results, modeled soundness assumptions, rejected 25-byte digest findings, and projected desktop WASM prover measurements are in [`docs/LEANZK.md`](docs/LEANZK.md#6-results-experiment-12).
 
 ---
 
@@ -73,6 +74,8 @@ import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 
 Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config`: `layout` (`Layout.HidingFriPcs` or `Layout.LeanZk`), trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities and transcript seeds. Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
+> **Upgrading from pre-`Layout` configs:** Adding `layout` changes the constructor tuple ABI (set `layout: HidingFriVerifier.Layout.HidingFriPcs` in Solidity and `"layout": 0` in fixture JSONs for existing `HidingFriPcs` deployments). The deployed `verifyOpening` ABI is unchanged.
+
 ### Generate proofs
 
 `prover/` is a Rust CLI pinned to Plonky3 `0d80373`. It generates a `HidingFriPcs` (or `--pcs lean`) proof, checks it with Plonky3's own verifier, and exports it as a test fixture. This command reproduces `test/fixtures/arity_8_2/fixture.json` byte for byte:
@@ -107,21 +110,21 @@ Eleven experiments (benchmarks on local Monad plus paper audits) tested the alte
 - **Large prime fields (P191, BN254 Fr):** multiplication is cheap, but larger elements cost more in calldata than they save.
 - **ProveKit:** 39 s to prove in a browser, and not fully zero-knowledge.
 
-A twelfth experiment kept this design and moved zero knowledge from the PCS into the STARK (LeanZK, [`docs/LEANZK.md`](docs/LEANZK.md)). At the same proven soundness it uses 25–40% less verification gas and makes proofs 34–36% smaller.
+A twelfth experiment explored moving zero knowledge from the PCS into the STARK (LeanZK, [`docs/LEANZK.md`](docs/LEANZK.md)). Under modeled parameters it uses 25–40% less verification gas and makes proofs 34–36% smaller.
 
-Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). The experiment code is preserved at tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive).
+Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). Experiment code is preserved at tags [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive) (experiments 01–11) and [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk) (experiment 12).
 
 ---
 
 ## Security
 
-| Profile | Classical soundness (proven) | Quantum soundness (QROM) |
+| Profile (`HidingFriPcs`) | Classical soundness (proven) | Quantum soundness (QROM) |
 |---|---:|---:|
 | 100-bit | 100 bits | ~50 bits |
 | 128-bit | 127.3 bits | ~64 bits |
 
-- Soundness uses proven bounds only (Johnson regime), with no conjectures.
-- Zero-knowledge is statistical, so proofs stay private even against future quantum computers ("harvest now, decrypt later"). With LeanZK this rests on our own argument ([`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge)), which has not been formally proved or externally reviewed.
+- Soundness uses proven Johnson-regime bounds (`p3-security`), with no conjectures. LeanZK's 100/128-bit figures are **modeled** over proxy AIRs and require the outer `IStarkVerifier` to enforce `ood_pow_bits`, live LogUp constraints, and `Z_S` boundaries ([`docs/LEANZK.md`](docs/LEANZK.md#4-modeled-soundness-accounting)).
+- Under `Layout.HidingFriPcs`, zero-knowledge is statistical (Plonky3's hiding PCS), so proofs stay private against future quantum computers ("harvest now, decrypt later"). Under `Layout.LeanZk`, statistical zero-knowledge is **not yet established**: this repo ships PCS opening verification only, and a formal joint-distribution HVZK simulator proof and external review are pending ([`docs/LEANZK.md`](docs/LEANZK.md#3-zero-knowledge-design-notes-not-yet-formally-proved)).
 - This code has not been audited.
 
 See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the full model.
