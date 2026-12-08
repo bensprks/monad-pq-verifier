@@ -97,9 +97,10 @@ input-tree leaves and `E[q_P]` the expected non-input-leaf queries made producin
   conjugate), at the `Q` query points, and, through the quotient row at `x_k` where the telescoping
   masks cancel, at `g·x_k`. That is at most `2Q + 2·ext` points (`gζ` is never a conjugate of
   `ζ`, because `5 ∤ p − 1`), so the values are jointly uniform when **`r_T ≥ 2·(Q + ext)`**. An
-  AIR reading `k` rows needs `k·(Q + ext)`. The configured `r_T = 2·(Q + 2·ext)` is Plonky3's
-  `check_hiding_budget` rule, which counts `gζ` as a second opening point on top of the factor 2
-  that already covers it. It leaves `2·ext` rows of slack, which we keep.
+  AIR reading `k` rows (opened at those `k` rotations including `ζ`) needs `k·(Q + ext)` and
+  `r_T + k − 1 < n`. The configured `r_T = 2·(Q + 2·ext)` is Plonky3's `check_hiding_budget` rule,
+  which counts `gζ` as a second opening point on top of the factor 2 that already covers it. It
+  leaves `2·ext` rows of slack, which we keep.
 - **Quotient chunks.** Each chunk is committed as `ext` base-field columns, and each column is
   opened at `ζ`, which reveals the chunk at all 5 conjugates of `ζ`. With the `Q` query rows that
   is `Q + ext` points per mask, so **`r_q ≥ Q + ext`** (configured `2·(Q + ext)`). At every point
@@ -113,10 +114,11 @@ input-tree leaves and `E[q_P]` the expected non-input-leaf queries made producin
   matrices must have height `n`.
 - **Bad events.** Only `ζ ∈ F_p` or `α ∈ F_p` (each `p^-4`), plus negligible 256-bit challenger
   collisions (`≤ 4·(q_A + E[q_P])·2^-225`) without domain separation.
-- **Merkle trees.** One 155-bit salt per leaf of each input tree. The FRI commit-phase trees should
-  not need salts for zero knowledge under LeanZK; this is an open question for review. In the
-  quantum random-oracle model the salt-only bound becomes vacuous near `2^66` queries, as it does
-  for `HidingFriPcs` (LEANZK_HVZK.md §11.3).
+- **Merkle trees.** One 155-bit salt per leaf of each input tree. The proof holds even with
+  unsalted FRI commit-phase trees because FRI runs honestly on `B̃` without programming commit-phase
+  leaves (flagged for external review confirmation). In the quantum random-oracle model the
+  salt-only bound becomes vacuous near `2^66` queries, as it does for `HidingFriPcs`
+  (LEANZK_HVZK.md §11.3).
 - **Prover.** Fresh uniform masks, salts and `R` for every proof (computational w.r.t. the PRG if
   expanded from a fixed-size seed); random rows of every column, real LogUp columns included,
   uniform and independent of all other rows; no lookup terminals or other witness-dependent values

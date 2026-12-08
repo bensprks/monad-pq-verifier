@@ -40,12 +40,12 @@ The conditions, with `D = ext = 5` and `Q` FRI queries:
 
 | | Condition | Configured in Experiment 12 |
 |---|---|---|
-| C1 | `r_T ≥ 2·(Q + D)` random trace and lookup rows (AIRs that read the next row) | `2·(Q + 2·D)` |
+| C1 | `r_T ≥ 2·(Q + D)` random trace and lookup rows (AIRs that read the next row); in general `r_T ≥ D·o + Q·k` with `0 ∈ K ⊆ O` | `2·(Q + 2·D)` |
 | C2 | `r_q ≥ Q + D` coefficients per telescoping quotient mask | `2·(Q + D)` |
 | C3 | FRI mask `R`: `D` uniform base-field columns of degree `< n`, adjacent in the quotient matrix, opened only at `ζ`; all committed matrices of height `n` | as stated |
 | C4 | fresh uniform 5-element salt per input-tree leaf; fresh uniform masks per proof | seeded via 256-bit `StdRng` (§11.1) |
 | C5 | random rows uniform and independent of each other and of all non-random rows; nothing witness-dependent released outside the proof | stand-in lookup columns |
-| C6 | `r_T + 1 < n`, `r_q < n`, `n > D`, `c·M > deg q` | as stated |
+| C6 | `r_T + 1 < n` (in general `r_T + k − 1 < n` for `k` consecutive rows), `r_q < n`, `n > D`, `c·M > deg q` | as stated |
 
 What this changes in [LEANZK.md](LEANZK.md) §3 (§8 has the full list):
 
@@ -317,13 +317,15 @@ unmasked (Appendix B, check C).
 **Theorem (draft).** Consider LeanZK as in §2 with `D = 5`, a single random oracle `RO: {0,1}^* →
 {0,1}^{256}` (instantiated by padded Keccak-256), and
 
-- **C1** every trace and aux base column has `r_T ≥ D·o + Q·k`, where `o` is the number of
-  out-of-domain points at which it is opened and `k` the number of row offsets at which the
-  constraints read it, counting offset 0 (corollary of L4). Plonky3 uni-stark at `0d803737` opens
-  all main columns at `[ζ, gζ]` when any column is read at the next row and at `[ζ]` otherwise
-  (`uni-stark/src/prover.rs:412–422`), so this is `r_T ≥ 2·(Q + D)` for AIRs that read the next row
-  and `r_T ≥ Q + D` for AIRs that do not. The prototype always opens trace and aux at `[ζ, gζ]`
-  (`lean.rs:305–307`), where an AIR that never reads the next row needs `r_T ≥ 2D + Q`;
+- **C1** every trace and aux base column has `r_T ≥ D·o + Q·k` with `0 ∈ K ⊆ O`, where `O ⊂ {0, …,
+  n − 1}` is the set of rotations at which it is opened out of domain (`o = |O|`) and `K` is the
+  set of row offsets at which the constraints read it, counting offset 0 (`k = |K|`; corollary of
+  L4). (`K ⊆ O` lets S5 evaluate `q(σ^i(ζ))` from the out-of-domain openings; `0 ∈ O` lets S7
+  compute `W(σ^i(ζ))`.) Plonky3 uni-stark at `0d803737` opens all main columns at `[ζ, gζ]` when
+  any column is read at the next row and at `[ζ]` otherwise (`uni-stark/src/prover.rs:412–422`), so
+  this is `r_T ≥ 2·(Q + D)` for AIRs that read the next row and `r_T ≥ Q + D` for AIRs that do not.
+  The prototype always opens trace and aux at `[ζ, gζ]` (`lean.rs:305–307`), where an AIR that
+  never reads the next row needs `r_T ≥ 2D + Q`;
 - **C2** `r_q ≥ Q + D`;
 - **C3** `R` as in L6, in `D` adjacent columns of the quotient matrix, opened only at `ζ`, and all
   committed matrices have height `n`, so FRI has one input;
@@ -333,7 +335,8 @@ unmasked (Appendix B, check C).
   and of everything else, including the non-random rows of every column (so a real LogUp running-sum
   or multiplicity column must not depend on trace rows in `R_T`); the statement (AIR, `n`, public
   values, preprocessed columns) is public; nothing witness-dependent is released outside the proof;
-- **C6** `r_T + 1 < n`, `r_q < n`, `n > D` and `c·M > deg q`.
+- **C6** `r_T + 1 < n` for 2-row AIRs (`K ⊆ {0, 1}`; in general `r_T + k − 1 < n` when reading `k`
+  consecutive rows so `|S| = r_T + k − 1 < n`), `r_q < n`, `n > D` and `c·M > deg q`.
 
 Then the simulator `S` of §6 achieves advantage at most
 
@@ -359,26 +362,33 @@ table for its own challenger, Merkle and grinding computations.
 - **S2** Sample the lookup challenge honestly. Do S1 for the aux matrix. Sample `λ` honestly.
 - **S3** Do S1 for the quotient matrix.
 - **S4** Run the out-of-domain grind honestly and sample `ζ`. Abort if `ζ ∈ F`.
-- **S5** For every trace and aux base column, sample its value at each out-of-domain point where it
-  is opened (`ζ`, and `gζ` if opened there) uniform in `E`. Compute `q(σ^i(ζ))` for `0 ≤ i < D`:
-  conjugate the base-column openings (`T(σ^i(ζ)) = σ^i(T(ζ))` and `T(g·σ^i(ζ)) = σ^i(T(gζ))`),
-  recombine each extension aux column as `A(σ^i(ζ)) = Σ_e β_e·σ^i(A_e(ζ))` (L3(i)), and evaluate the
-  constraints with `λ`, the lookup challenge and public data left unconjugated, so in general
-  `q(σ^i(ζ)) ≠ σ^i(q(ζ))`. For each `i`, sample chunk values `(v_{j,i})_{j<c}` uniform subject to
+- **S5** For every trace and aux base column, sample its value at each out-of-domain point `g^j·ζ`
+  (`j ∈ O`) uniform in `E`. Compute `q(σ^i(ζ))` for `0 ≤ i < D` by evaluating the polynomial
+  identity `q(X) = C_λ(…)·Z_S(X)/Z_H(X)` at `X = σ^i(ζ)`: conjugate the base-column openings
+  (`T(g^j·σ^i(ζ)) = σ^i(T(g^j·ζ))` since `g ∈ F`), recombine each extension aux column as
+  `A(g^j·σ^i(ζ)) = Σ_e β_e·σ^i(A_e(g^j·ζ))` (L3(i)), evaluate public polynomials (preprocessed
+  columns `P(g^j·σ^i(ζ))`, row selectors, `Z_S(σ^i(ζ))`, `Z_H(σ^i(ζ))`) at `σ^i(ζ)`, and leave the
+  scalar challenges `λ`, lookup challenge, and public scalar values unconjugated (so in general
+  `q(σ^i(ζ)) ≠ σ^i(q(ζ))`). For each `i`, sample chunk values `(v_{j,i})_{j<c}` uniform subject to
   `Σ_j σ^i(ζ)^{jM}·v_{j,i} = q(σ^i(ζ))`, and convert each chunk's `(v_{j,i})_i` into its `D`
   base-column openings with L3(i). Sample `(R_e(ζ))_e` uniform in `E^D`.
 - **S6** Observe the openings, run the batching grind and sample `α`. Abort if `α ∈ F`.
-- **S7** From the openings compute `W(σ^i(ζ))` and `δ_i` for `1 ≤ i < D`, where `W` is `B` without
-  the `R` terms. Sample `B̃` uniform on `A_B`: take a uniform polynomial of degree `< n − 1` and add
-  the polynomial of degree `< D − 1` that corrects its values at the `D − 1` points. Run the FRI
-  commit phase on `B̃` honestly (salted trees, round PoW, folding challenges), then the final
-  polynomial, the query PoW and the query indices.
+- **S7** From the openings (and public preprocessed columns, if any) compute `W(σ^i(ζ))` and `δ_i`
+  for `1 ≤ i < D`, where `W` is `B` without the `R` terms. Every denominator `g^j·ζ − σ^i(ζ)` is
+  nonzero (`ζ ∉ F` and L2), and every numerator uses `f(σ^i(ζ)) = σ^i(f(ζ))` (available because
+  `0 ∈ O` by C1, or `f` is public). Sample `B̃` uniform on `A_B`: take a uniform `P_0 ∈ E[X]_{<n−1}`
+  and add the unique polynomial `E_0 ∈ E[X]_{<D−1}` matching `target_i − P_0(σ^i(ζ))` at the
+  `D − 1` points `σ^1(ζ), …, σ^{D−1}(ζ)`. (Since `n > D` by C6, `E[X]_{<n−1} = V ⊕ E[X]_{<D−1}`
+  where `V` vanishes at those `D − 1` points, so `P_0 + E_0` is exactly uniform on `A_B`.) Run the
+  FRI commit phase on `B̃` honestly (commit-phase trees, round PoW, folding challenges), then the
+  final polynomial, the query PoW and the query indices.
 - **S8** For every trace and aux base column, sample `T(y)` uniform in `F` for every `y ∈ ∪_{j∈K}
   g^j·X_Q`, where `K` is the column's set of read offsets (corollary of L4), consistently on
-  repeats. For each `x ∈ X_Q`, compute `q(x)` from those values and public columns, sample chunk
-  values `(q_j'(x))_{j<c}` uniform in `E^c` subject to `Σ_j x^{jM}·q_j'(x) = q(x)`, compute `W(x)`,
-  set `R_α(x) = ρ_0 − (ζ − x)·(B̃(x) − W(x)) / α^K`, and take `(R_e(x))_e` as its coordinates in the
-  basis `(α^e)`.
+  repeats (including `g`-shift collisions `x_{k'} = g^j·x_k`). For each `x ∈ X_Q`, compute `q(x)`
+  from those values and public polynomials, sample chunk values `(q_j'(x))_{j<c}` uniform in `E^c`
+  subject to `Σ_j x^{jM}·q_j'(x) = q(x)`, compute `W(x)` (including public preprocessed columns if
+  any), set `R_α(x) = ρ_0 − (ζ − x)·(B̃(x) − W(x)) / α^K`, and take `(R_e(x))_e` as its coordinates
+  in the basis `(α^e)`.
 - **S9** For every distinct opened input leaf (query indices can repeat), sample a fresh 5-element
   salt. Abort if `row ‖ salt` is already in the table; otherwise program `RO(row ‖ salt)` to that
   leaf's digest from S1–S3. Read the Merkle paths off the S1–S3 trees, and the commit-phase openings
@@ -426,12 +436,15 @@ Each game outputs a proof and an oracle for `A = (A_1, A_2)`.
   `R_e(x_k)` by L6(d). Outside the unopened leaves, whose digests no longer depend on the rows after
   G1, `R` affects the view only through `(R_e(ζ))_e`, `B` and `(R_e(x_k))_e`. L6(a) gives
   `(R_e(ζ))_e`; `α` then depends on `R` only through those values, so L6(b)–(d) apply (with
-  `α ∉ F`, `ζ ∉ F`, C3) and the joint distribution is unchanged. Distance 0.
+  `α ∉ F`, `ζ ∉ F`, C3) and the joint distribution is unchanged. Because FRI runs honestly on `B`
+  in G2 and on identically distributed `B̃` in G3 without programming commit-phase leaves, the
+  commit-phase trees, siblings, final polynomial and query indices have the exact same joint
+  distribution (whether commit-phase trees are salted or unsalted). Distance 0.
 - **G3 → G4 (quotient chunks).** Replace the chunk openings at `ζ` and at `X_Q` with samples on the
   hyperplanes of L5, using the real `q`, and recompute `R_e(x_k)` from them by L6(d). The query
-  points depend on the openings at `ζ` and on
-  randomness independent of the masks (`B̃`, the roots, the challenges), so the adaptive L5 with
-  `Y = conj(ζ) ∪ X_Q` and C2 applies. Distance 0.
+  points depend on the openings at `ζ` and on randomness independent of the masks (`B̃`, the
+  commitments, the challenges), so the adaptive L5 with `Y = conj(ζ) ∪ X_Q` and C2 applies.
+  Distance 0.
 - **G4 → G5 (trace and aux).** Replace each trace and aux column's values on its set `Y` (corollary
   of L4) with uniform samples, and recompute `q` there and `R_e(x_k)` by L6(d). By the corollary of
   L4 (adaptive L1, C1, C5), together with `ζ ∉ F` and L2, the distribution is unchanged.
@@ -613,9 +626,10 @@ and breaks C1 and C2.
 3. **Tighter C1.** The real next-row leak is one `E`-relation per query across all columns, while
    the proof reveals every column's next-row value. A tighter count would lower `r_T` only by rows,
    so it matters little for cost.
-4. **FRI commit-phase salts.** By L6, `B̃` is independent of the witness given the simulated
-   openings, so the commit-phase trees should not need salts for zero knowledge. Please confirm.
-   Dropping them would change the verifier layout.
+4. **FRI commit-phase salts.** In G2 → G3, `B̃` has the exact same distribution as `B` before FRI
+   starts and commit-phase leaves are never programmed, so the proof already holds with unsalted
+   FRI commit-phase trees. Please confirm before considering any layout change (dropping them would
+   change the verifier layout).
 5. **Several FRI inputs.** Whether one mask per distinct height suffices when lower-height inputs
    are rolled in at later FRI rounds.
 6. **Production lookups and multi-table proofs** (§11.2).
