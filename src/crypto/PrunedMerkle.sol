@@ -8,9 +8,10 @@ import {LibSort} from "solady/utils/LibSort.sol";
 /// @title PrunedMerkle
 /// @notice Binary Merkle multiproof verifier matching Plonky3's `PrunedMerklePaths` frontier walk
 ///         with native EVM `KECCAK256` node compression (`cap_height = 0`).
-/// @dev Uses Solady's audited `LibSort.insertionSort` to sort queried indices and deduplicates
-///      shared parents bottom-up in flat linear memory, rejecting inconsistent duplicate openings,
-///      wrong roots, and unconsumed/excess sibling digests.
+/// @dev Leaves are walked bottom-up in ascending index order in flat linear memory, deduplicating
+///      shared nodes and rejecting inconsistent duplicate openings, wrong roots, and unconsumed or
+///      excess sibling digests. `verify` sorts arbitrary query order with Solady's audited
+///      `LibSort.insertionSort`; `verifyFrontier` takes leaves that are already sorted.
 library PrunedMerkle {
     error InvalidMerkleProof();
 
@@ -43,80 +44,115 @@ library PrunedMerkle {
         }
         LibSort.insertionSort(keys);
 
-        // Deduplicate sorted frontier and run the bottom-up frontier walk in flat linear memory.
-        // Exact mirror of `p3-merkle-tree/src/pruning.rs::walk_frontier`.
-        uint256 sibEnd = sibCdOff + (numSiblings << 5);
+        // Lay the sorted leaves out as the frontier `(index, digest)` pairs `verifyFrontier` expects.
+        uint256 frontier;
         assembly ("memory-safe") {
-            // Allocate two contiguous `q`-word scratch arrays (`fIdx`, `fHash`) from free memory.
-            let fIdx := mload(0x40)
-            let fHash := add(fIdx, shl(5, q))
-            mstore(0x40, add(fHash, shl(5, q)))
-
+            frontier := mload(0x40)
+            mstore(0x40, add(frontier, shl(6, add(q, 1))))
             let kPtr := add(keys, 32)
             let lhPtr := add(leafHashes, 32)
-            let len := 0
-
             for { let i := 0 } lt(i, q) { i := add(i, 1) } {
                 let k := mload(add(kPtr, shl(5, i)))
-                let idx := shr(32, k)
-                let h := mload(add(lhPtr, shl(5, and(k, 0xffffffff))))
-                switch and(gt(len, 0), eq(mload(add(fIdx, shl(5, sub(len, 1)))), idx))
+                let e := add(frontier, shl(6, i))
+                mstore(e, shr(32, k))
+                mstore(add(e, 0x20), mload(add(lhPtr, shl(5, and(k, 0xffffffff)))))
+            }
+        }
+        verifyFrontier(frontier, q, root, treeDepth, sibCdOff, numSiblings);
+    }
+
+    /// @notice Verifies `n` leaves given as `(index, digest)` word pairs at `frontier`, sorted by index.
+    /// @dev Exact mirror of `p3-merkle-tree/src/pruning.rs::walk_frontier`. The buffer must have room for
+    ///      `n + 1` pairs (one sentinel) and is overwritten. Indices must be non-decreasing (else revert);
+    ///      equal indices must carry equal digests (else revert) and are merged. Each level is rewritten in
+    ///      place: a node is written at or before the position of the first child it consumes.
+    /// @param frontier Memory pointer to `n` sorted `(index, digest)` pairs (64 bytes each) plus one free pair.
+    /// @param n Number of leaves (`> 0`).
+    /// @param root Expected 32-byte Merkle root.
+    /// @param treeDepth Height of the binary tree (`log2(numLeaves)`); leaves outside `[0, 2^treeDepth)` are
+    ///        rejected by the final root-index check. Indices must be `< 2^224`.
+    /// @param sibCdOff Byte offset in `calldata` where the pruned sibling digests start.
+    /// @param numSiblings Declared number of 32-byte sibling digests at `sibCdOff`.
+    function verifyFrontier(
+        uint256 frontier,
+        uint256 n,
+        bytes32 root,
+        uint256 treeDepth,
+        uint256 sibCdOff,
+        uint256 numSiblings
+    ) internal pure {
+        assembly ("memory-safe") {
+            if iszero(n) {
+                mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
+                revert(0x1c, 0x04)
+            }
+            // Merge equal indices (rejecting mismatched digests or a decreasing index).
+            let w := frontier
+            let end := add(frontier, shl(6, n))
+            for { let r := add(frontier, 0x40) } lt(r, end) { r := add(r, 0x40) } {
+                let idx := mload(r)
+                let last := mload(w)
+                switch eq(idx, last)
                 case 1 {
-                    if iszero(eq(mload(add(fHash, shl(5, sub(len, 1)))), h)) {
+                    if iszero(eq(mload(add(r, 0x20)), mload(add(w, 0x20)))) {
                         mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
                         revert(0x1c, 0x04)
                     }
                 }
                 default {
-                    mstore(add(fIdx, shl(5, len)), idx)
-                    mstore(add(fHash, shl(5, len)), h)
-                    len := add(len, 1)
+                    if lt(idx, last) {
+                        mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
+                        revert(0x1c, 0x04)
+                    }
+                    w := add(w, 0x40)
+                    mstore(w, idx)
+                    mstore(add(w, 0x20), mload(add(r, 0x20)))
                 }
             }
+            end := add(w, 0x40)
 
-            let sibPtr := sibCdOff
+            // Bottom-up walk. A sentinel index (`2^256 - 1`) after the last pair ends every sibling search.
+            // Sibling reads are not bounds-checked one by one: the final `sib == sibEnd` check rejects both
+            // over- and under-consumption (reads past `sibEnd` stay inside calldata or return zeros).
+            let sib := sibCdOff
             for { let level := 0 } lt(level, treeDepth) { level := add(level, 1) } {
-                let nextLen := 0
-                for { let i := 0 } lt(i, len) {} {
-                    let idx := mload(add(fIdx, shl(5, i)))
-                    let h := mload(add(fHash, shl(5, i)))
+                mstore(end, not(0))
+                w := frontier
+                for { let r := frontier } lt(r, end) {} {
+                    let idx := mload(r)
                     switch and(idx, 1)
                     case 0 {
-                        mstore(0x00, h)
-                        let nextI := add(i, 1)
-                        switch and(lt(nextI, len), eq(mload(add(fIdx, shl(5, nextI))), add(idx, 1)))
+                        mstore(0x00, mload(add(r, 0x20)))
+                        switch eq(mload(add(r, 0x40)), add(idx, 1))
                         case 1 {
-                            mstore(0x20, mload(add(fHash, shl(5, nextI))))
-                            i := add(i, 2)
+                            mstore(0x20, mload(add(r, 0x60)))
+                            r := add(r, 0x80)
                         }
                         default {
-                            if iszero(lt(sibPtr, sibEnd)) {
-                                mstore(0x00, 0xb05e92fa)
-                                revert(0x1c, 0x04)
-                            }
-                            mstore(0x20, calldataload(sibPtr))
-                            sibPtr := add(sibPtr, 32)
-                            i := nextI
+                            mstore(0x20, calldataload(sib))
+                            sib := add(sib, 0x20)
+                            r := add(r, 0x40)
                         }
                     }
                     default {
-                        if iszero(lt(sibPtr, sibEnd)) {
-                            mstore(0x00, 0xb05e92fa)
-                            revert(0x1c, 0x04)
-                        }
-                        mstore(0x00, calldataload(sibPtr))
-                        mstore(0x20, h)
-                        sibPtr := add(sibPtr, 32)
-                        i := add(i, 1)
+                        mstore(0x00, calldataload(sib))
+                        mstore(0x20, mload(add(r, 0x20)))
+                        sib := add(sib, 0x20)
+                        r := add(r, 0x40)
                     }
-                    mstore(add(fIdx, shl(5, nextLen)), shr(1, idx))
-                    mstore(add(fHash, shl(5, nextLen)), keccak256(0x00, 0x40))
-                    nextLen := add(nextLen, 1)
+                    mstore(w, shr(1, idx))
+                    mstore(add(w, 0x20), keccak256(0x00, 0x40))
+                    w := add(w, 0x40)
                 }
-                len := nextLen
+                end := w
             }
 
-            if iszero(and(and(eq(len, 1), iszero(mload(fIdx))), and(eq(mload(fHash), root), eq(sibPtr, sibEnd)))) {
+            if iszero(
+                and(
+                    and(eq(end, add(frontier, 0x40)), iszero(mload(frontier))),
+                    and(eq(mload(add(frontier, 0x20)), root), eq(sib, add(sibCdOff, shl(5, numSiblings))))
+                )
+            ) {
                 mstore(0x00, 0xb05e92fa) // InvalidMerkleProof()
                 revert(0x1c, 0x04)
             }

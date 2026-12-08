@@ -6,7 +6,8 @@ import {EF5, KoalaBear5} from "../src/fields/KoalaBear5.sol";
 
 /// @title KoalaBear5SymbolicTest
 /// @notice Halmos-compatible symbolic checks (`check_*`) proving canonical range checking
-///         and branchless SWAR add/sub correctness over the entire input domain.
+///         (big- and little-endian), branchless SWAR add/sub and `mulX` correctness over the entire
+///         input domain.
 /// @dev Run with `halmos --contract KoalaBear5SymbolicTest` (and also runnable as Foundry fuzz tests).
 contract KoalaBear5SymbolicTest is Test {
     uint256 private constant P = KoalaBear5.P;
@@ -55,5 +56,31 @@ contract KoalaBear5SymbolicTest is Test {
         assert(d2 == addmod(a2, P - b2, P));
         assert(d3 == addmod(a3, P - b3, P));
         assert(d4 == addmod(a4, P - b4, P));
+    }
+
+    /// @notice Proves the rotate-by-8 little-endian check: for every word, `isCanonicalWord(rot8Lanes(w))`
+    ///         holds iff every 32-bit lane, read as a little-endian value, is `< P`.
+    function check_rot8LittleEndian_exact(uint256 word) public pure {
+        bool expected = true;
+        for (uint256 i = 0; i < 8; ++i) {
+            uint256 y = (word >> (32 * i)) & 0xffffffff;
+            uint256 x = ((y & 0xff) << 24) | (((y >> 8) & 0xff) << 16) | (((y >> 16) & 0xff) << 8) | (y >> 24);
+            if (x >= P) {
+                expected = false;
+            }
+        }
+        assert(KoalaBear5.isCanonicalWord(KoalaBear5.rot8Lanes(word)) == expected);
+    }
+
+    /// @notice Proves `mulX` (multiplication by `X`, `X^5 = 1 - X^2`) exact on canonical inputs.
+    function check_mulX_exact(uint32 a0, uint32 a1, uint32 a2, uint32 a3, uint32 a4) public pure {
+        vm.assume(a0 < P && a1 < P && a2 < P && a3 < P && a4 < P);
+        (uint256 r0, uint256 r1, uint256 r2, uint256 r3, uint256 r4) =
+            KoalaBear5.unpack(KoalaBear5.mulX(KoalaBear5.pack(a0, a1, a2, a3, a4)));
+        assert(r0 == a4);
+        assert(r1 == a0);
+        assert(r2 == addmod(a1, P - a4, P));
+        assert(r3 == a2);
+        assert(r4 == a3);
     }
 }

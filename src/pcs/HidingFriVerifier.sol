@@ -4,9 +4,11 @@ pragma solidity ^0.8.30;
 // forge-lint: disable-start(require-revert-in-loop)
 // Bounded proof-verification loops intentionally revert on malformed proofs.
 import {IPcsVerifier} from "../interfaces/IPcsVerifier.sol";
-import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
+import {EF5, KoalaBear5, M48} from "../fields/KoalaBear5.sol";
+import {FriFold} from "./FriFold.sol";
 import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 import {PrunedMerkle} from "../crypto/PrunedMerkle.sol";
+import {LibSort} from "solady/utils/LibSort.sol";
 
 /// @title HidingFriVerifier
 /// @notice Monolithic, PCS-modular Plonky3 `HidingFriPcs` verifier for Monad over `KoalaBear^5`
@@ -17,18 +19,13 @@ import {PrunedMerkle} from "../crypto/PrunedMerkle.sol";
 contract HidingFriVerifier is IPcsVerifier {
     using KoalaBear5 for EF5;
 
-    uint256 private constant P = KoalaBear5.P;
+    uint256 private constant P = 0x7f000001; // KoalaBear5.P (a literal so inline assembly can use it)
     uint256 private constant SALT_ELEMS = 5; // 155 bits of leaf salt
     uint256 private constant SALT_BYTES = 20; // SALT_ELEMS * 4 bytes
     uint256 private constant RANDOM_CODEWORDS = 5; // EF5 dimension
 
-    // Exact KoalaBear inverse constants for Plonky3 `fold_row` (arities 2, 4, 8).
-    uint256 private constant INV2 = 0x3f800001;
-    uint256 private constant INV4 = 0x5f400001;
-    uint256 private constant INV8 = 0x6f200001;
-    uint256 private constant FOURTH_ROOT_INV = 0x00feffff; // -g_2 mod P
-    uint256 private constant NEG_G3_CUBE = 0x67b1c9b1; // -(g_3^3) mod P
-    uint256 private constant NEG_G3 = 0x16cd01b7; // -g_3 mod P
+    /// @dev `g_3^t` (8th roots of unity) for t = 0..7, 32 bits each, t = 0 in the lowest bits.
+    uint256 private constant OMEGA8_POWERS = 0x67b1c9b100feffff16cd01b77f000000174e36507e0100026832fe4a00000001;
 
     // Pinned immutable PCS parameters (zero SLOADs during verification).
     uint256 public immutable logTraceHeight;
@@ -54,6 +51,16 @@ contract HidingFriVerifier is IPcsVerifier {
     // Domain-separator seeds (read once per verification from storage).
     bytes private _pcsSeed;
     bytes private _friSeed;
+
+    /// @dev Per-query state, in ascending order of the sampled index (ties broken by query position).
+    struct Queries {
+        uint256[] idx; // leaf index in the current tree (shifted right by each FRI fold)
+        uint256[] slot; // position `q` of the query in the proof (its rows sit at `q * rowBytes`)
+        uint256[] rev; // reverse_bits(sampled index, logLdeHeight)
+        EF5[] val; // reduced opening, then folded value, in Montgomery form (`R * value`)
+        uint256 frontier; // Merkle walk buffer: `numQueries + 1` (index, digest) pairs
+        uint256 powTable; // `_buildPowTable(logLdeHeight)`
+    }
 
     struct Config {
         uint256 logTraceHeight;
@@ -238,18 +245,12 @@ contract HidingFriVerifier is IPcsVerifier {
             }
         }
 
-        // 4. Final polynomial.
+        // 4. Final polynomial: range-checked and absorbed here, read in Montgomery form at step 11.
         uint256 finalPolyBytes = finalPolyLen * 20;
         if (cursor + finalPolyBytes > proofEnd) revert InvalidProof();
         KoalaBear5.checkCalldataFieldsLE(cursor, finalPolyBytes);
         KeccakSponge.observeCalldata(sponge, cursor, finalPolyBytes);
-        EF5[] memory finalPoly = new EF5[](finalPolyLen);
-        for (uint256 i = 0; i < finalPolyLen;) {
-            finalPoly[i] = KoalaBear5.loadCalldataMontLE(cursor + i * 20);
-            unchecked {
-                ++i;
-            }
-        }
+        uint256 finalPolyOff = cursor;
         cursor += finalPolyBytes;
 
         // 5. Query PoW + query indices.
@@ -265,71 +266,140 @@ contract HidingFriVerifier is IPcsVerifier {
             }
         }
 
-        // 6. Verify input batch Merkle openings (Section 6) and record authenticated row offsets.
-        uint256[] memory rowOffsets = new uint256[](numBatches * nq);
-        cursor = _verifyInputBatches(commitments, indices, rowOffsets, cursor, proofEnd);
+        // 6. Sort the queries once (see `_sortQueries`).
+        Queries memory qs = _sortQueries(indices);
 
-        // 7. Compute DEEP-ALI reduced openings per query using one batched inversion.
-        EF5[] memory folded = _computeReducedOpenings(alpha, openZ, claimValOff, randValOff, indices, rowOffsets);
+        // 7. Verify input batch Merkle openings (Section 6) and record where each batch's rows start.
+        uint256[] memory rowBase = new uint256[](numBatches);
+        cursor = _verifyInputBatches(commitments, qs, rowBase, cursor, proofEnd);
 
-        // 8. Walk FRI folding rounds, authenticate reconstructed rows via PrunedMerkle (Section 7).
-        cursor = _verifyFriRounds(folded, indices, roundRoots, betas, cursor, proofEnd);
+        // 8. Compute DEEP-ALI reduced openings per query using one batched inversion.
+        _computeReducedOpenings(alpha, openZ, claimValOff, randValOff, qs, rowBase);
 
-        // 9. Exact calldata length check (rejects trailing bytes).
+        // 9. Walk FRI folding rounds, authenticate reconstructed rows via PrunedMerkle (Section 7).
+        cursor = _verifyFriRounds(qs, roundRoots, betas, cursor, proofEnd);
+
+        // 10. Exact calldata length check (rejects trailing bytes).
         if (cursor != proofEnd) revert InvalidProof();
 
-        // 10. Check final folded evaluation against `finalPoly(x_final)` for every query.
-        uint256 gLde = _twoAdicGenerator(logLdeHeight);
-        for (uint256 q = 0; q < nq;) {
-            uint256 xFinal = KoalaBear5.powBase(gLde, _reverseBits(indices[q], logLdeHeight));
-            EF5 polyEval = _hornerBase(finalPoly, xFinal);
-            if (EF5.unwrap(polyEval) != EF5.unwrap(folded[q])) revert InvalidProof();
+        // 11. Check final folded evaluation against `finalPoly(x_final)` for every query.
+        _checkFinalPolynomial(qs, finalPolyOff);
+    }
+
+    /// @dev Sorts the sampled indices once. Folding maps index `i` to `i >> logArity`, which preserves
+    ///      this order, so every Merkle tree (input batches and all FRI rounds) is walked in it.
+    ///      Queries keep their proof position (`slot`) to locate their rows and sibling values.
+    function _sortQueries(uint256[] memory indices) private view returns (Queries memory qs) {
+        uint256 nq = indices.length;
+        uint256 h = logLdeHeight;
+        uint256[] memory keys = new uint256[](nq);
+        assembly ("memory-safe") {
+            for { let q := 0 } lt(q, nq) { q := add(q, 1) } {
+                let o := shl(5, add(q, 1))
+                mstore(add(keys, o), or(shl(32, mload(add(indices, o))), q))
+            }
+        }
+        LibSort.insertionSort(keys);
+
+        uint256[] memory idx = new uint256[](nq);
+        uint256[] memory slot = new uint256[](nq);
+        uint256[] memory rev = new uint256[](nq);
+        for (uint256 j = 0; j < nq;) {
+            uint256 k;
+            assembly ("memory-safe") {
+                k := mload(add(keys, shl(5, add(j, 1))))
+            }
+            uint256 i = k >> 32;
+            uint256 r = KoalaBear5.reverseBits(i, h);
+            assembly ("memory-safe") {
+                let o := shl(5, add(j, 1))
+                mstore(add(idx, o), i)
+                mstore(add(slot, o), and(k, 0xffffffff))
+                mstore(add(rev, o), r)
+            }
             unchecked {
-                ++q;
+                ++j;
+            }
+        }
+        qs.idx = idx;
+        qs.slot = slot;
+        qs.rev = rev;
+        qs.val = new EF5[](nq);
+        uint256 frontier;
+        assembly ("memory-safe") {
+            frontier := mload(0x40)
+            mstore(0x40, add(frontier, shl(6, add(nq, 1))))
+        }
+        qs.frontier = frontier;
+        qs.powTable = _buildPowTable(h);
+    }
+
+    /// @dev Builds `T[16t + w] = g^(w * 16^t)` for `t < ceil(h / 4)`, `w < 16`, where `g` generates the
+    ///      order-`2^h` subgroup. `g^(16^t) = g_{h - 4t}` because Plonky3's two-adic generators satisfy
+    ///      `g_{k-1} = g_k^2`, so `g^e = prod_t T[16t + nibble_t(e)]` for every `e < 2^h` (`_powG`).
+    function _buildPowTable(uint256 h) private pure returns (uint256 tbl) {
+        uint256 nt = (h + 3) >> 2;
+        assembly ("memory-safe") {
+            tbl := mload(0x40)
+            mstore(0x40, add(tbl, shl(9, nt)))
+        }
+        for (uint256 t = 0; t < nt;) {
+            uint256 base = _twoAdicGenerator(h - 4 * t);
+            assembly ("memory-safe") {
+                let row := add(tbl, shl(9, t))
+                let v := 1
+                for { let w := 0 } lt(w, 16) { w := add(w, 1) } {
+                    mstore(add(row, shl(5, w)), v)
+                    v := mulmod(v, base, P)
+                }
+            }
+            unchecked {
+                ++t;
+            }
+        }
+    }
+
+    /// @dev `g^e` for `e < 2^logLdeHeight`, with `g` and the table from `_buildPowTable(logLdeHeight)`.
+    function _powG(uint256 tbl, uint256 e) private view returns (uint256 acc) {
+        uint256 nt = (logLdeHeight + 3) >> 2;
+        assembly ("memory-safe") {
+            acc := 1
+            for { let t := 0 } lt(t, nt) { t := add(t, 1) } {
+                acc := mulmod(acc, mload(add(tbl, shl(5, or(shl(4, t), and(shr(shl(2, t), e), 15))))), P)
             }
         }
     }
 
     function _verifyInputBatches(
         bytes32[] calldata commitments,
-        uint256[] memory indices,
-        uint256[] memory rowOffsets,
+        Queries memory qs,
+        uint256[] memory rowBase,
         uint256 cursor,
         uint256 proofEnd
     ) private view returns (uint256) {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
-        bytes32[] memory leafHashes = new bytes32[](nq);
-        uint256 scratch;
-        assembly ("memory-safe") {
-            scratch := mload(0x40)
-        }
+        uint256 frontier = qs.frontier;
+        uint256[] memory idx = qs.idx;
+        uint256[] memory slot = qs.slot;
 
         for (uint256 b = 0; b < nb;) {
             uint256 rowAndSaltBytes = (_publicWidth(b) + RANDOM_CODEWORDS) * 4 + SALT_BYTES;
             uint256 batchRowsBytes = nq * rowAndSaltBytes;
             if (cursor + batchRowsBytes + 2 > proofEnd) revert InvalidProof();
 
-            assembly ("memory-safe") {
-                if lt(mload(0x40), add(scratch, add(rowAndSaltBytes, 32))) {
-                    mstore(0x40, add(scratch, and(add(rowAndSaltBytes, 63), not(31))))
-                }
-            }
-
             KoalaBear5.checkCalldataFieldsLE(cursor, batchRowsBytes);
+            rowBase[b] = cursor;
 
-            uint256 baseRowIdx = b * nq;
-            for (uint256 q = 0; q < nq;) {
-                uint256 off = cursor + q * rowAndSaltBytes;
-                rowOffsets[baseRowIdx + q] = off;
-                bytes32 h;
-                assembly ("memory-safe") {
-                    calldatacopy(scratch, off, rowAndSaltBytes)
-                    h := keccak256(scratch, rowAndSaltBytes)
-                }
-                leafHashes[q] = h;
-                unchecked {
-                    ++q;
+            // Leaf digests `keccak256(row || salt)` in sorted query order, written as frontier pairs.
+            assembly ("memory-safe") {
+                let scratch := mload(0x40)
+                for { let j := 0 } lt(j, nq) { j := add(j, 1) } {
+                    let o := shl(5, add(j, 1))
+                    calldatacopy(scratch, add(cursor, mul(mload(add(slot, o)), rowAndSaltBytes)), rowAndSaltBytes)
+                    let e := add(frontier, shl(6, j))
+                    mstore(e, mload(add(idx, o)))
+                    mstore(add(e, 0x20), keccak256(scratch, rowAndSaltBytes))
                 }
             }
             cursor += batchRowsBytes;
@@ -342,7 +412,7 @@ contract HidingFriVerifier is IPcsVerifier {
             uint256 sibBytes = nSibs * 32;
             if (cursor + sibBytes > proofEnd) revert InvalidProof();
 
-            PrunedMerkle.verify(indices, leafHashes, commitments[b], logLdeHeight, cursor, nSibs);
+            PrunedMerkle.verifyFrontier(frontier, nq, commitments[b], logLdeHeight, cursor, nSibs);
             cursor += sibBytes;
             unchecked {
                 ++b;
@@ -351,59 +421,70 @@ contract HidingFriVerifier is IPcsVerifier {
         return cursor;
     }
 
+    /// @dev Computes every query's DEEP-ALI reduced opening
+    ///      `sum_p (sum_i alpha^(off_p + i) * (p_i(z_p) - p_i(x_q))) / (z_p - x_q)` in Montgomery form
+    ///      (`R * value`): claimed values and rows are used as raw Montgomery words, so no per-element
+    ///      conversion is needed and FRI leaves can be rebuilt from `qs.val` byte for byte.
+    ///      With `a_p = alpha^(off_p)`, `S_p = a_p * sum_i alpha^i p_i(z_p)`, `B_b(x) = sum_i alpha^i row_b(x)[i]`
+    ///      and `1 / (z_p - x) = -Q_p(x) / D_p(x)` (`KoalaBear5.linearInverseCoeffs`; `D_p` has base-field
+    ///      coefficients), point `p` of batch `b` contributes
+    ///      `(S_p - a_p B_b(x)) / (z_p - x) = (B_b(x) V_p(x) + U_p(x)) / D_p(x)`, `V_p = a_p Q_p`, `U_p = -S_p Q_p`.
+    ///      `U_p` and `V_p` are computed once per point; per query this costs one base-field `D_p(x)` (all
+    ///      inverted in one batch), lazy wide sums of `U_p` and `V_p` at `x` scaled by `1 / D_p(x)`, and one
+    ///      extension multiplication per batch.
     function _computeReducedOpenings(
         EF5 alpha,
         EF5[] memory openZ,
         uint256[] memory claimValOff,
         uint256[] memory randValOff,
-        uint256[] memory indices,
-        uint256[] memory rowOffsets
-    ) private view returns (EF5[] memory reduced) {
+        Queries memory qs,
+        uint256[] memory rowBase
+    ) private view {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
         uint256 nPts = totalOpenPoints;
 
-        // Precompute powers of `alpha` once.
-        EF5[] memory alphaPow = new EF5[](maxAlphaLen);
-        EF5 cur = KoalaBear5.ONE;
-        for (uint256 i = 0; i < maxAlphaLen;) {
-            alphaPow[i] = cur;
-            cur = cur.mul(alpha);
+        uint256 maxW = 0;
+        for (uint256 b = 0; b < nb;) {
+            uint256 w = _publicWidth(b) + RANDOM_CODEWORDS;
+            if (w > maxW) maxW = w;
             unchecked {
-                ++i;
+                ++b;
             }
         }
 
-        // Precompute `sum_i alpha^(off + i) * p_i(z)` once per opening point (shared across all queries).
-        EF5[] memory sumAtZ = new EF5[](nPts);
-        uint256[] memory ladderOff = new uint256[](nPts);
+        // `storeMat(alpha)`, the wide layout of alpha^0 .. alpha^(maxW - 1) for row dot products, and alpha^maxW.
+        uint256 matAlpha;
+        uint256 wide;
+        assembly ("memory-safe") {
+            matAlpha := mload(0x40)
+            wide := add(matAlpha, 0x140)
+            mstore(0x40, add(wide, shl(6, maxW)))
+        }
+        KoalaBear5.storeMat(matAlpha, alpha);
+        EF5 alphaMaxW = KoalaBear5.storePowersWide(matAlpha, wide, maxW);
+
+        // Per opening point: packed `D_p` coefficients and, at `uv + 640 p`, the wide `U_p` (k = 0..4) then
+        // `V_p` (k = 0..4) coefficients.
+        uint256[] memory dCoef = new uint256[](nPts);
+        uint256 uv;
+        assembly ("memory-safe") {
+            uv := mload(0x40)
+            mstore(0x40, add(uv, mul(nPts, 640)))
+        }
         {
             uint256 ptIdx = 0;
-            uint256 alphaOff = 0;
+            EF5 a = KoalaBear5.ONE;
             for (uint256 b = 0; b < nb;) {
                 uint256 pubW = _publicWidth(b);
                 uint256 np = _batchPoints(b);
                 for (uint256 p = 0; p < np;) {
-                    ladderOff[ptIdx] = alphaOff;
-                    EF5 acc = KoalaBear5.ZERO;
-                    uint256 cOff = claimValOff[ptIdx];
-                    for (uint256 c = 0; c < pubW;) {
-                        EF5 v = KoalaBear5.loadCalldataMontLE(cOff + c * 20);
-                        acc = acc.add(alphaPow[alphaOff + c].mul(v));
-                        unchecked {
-                            ++c;
-                        }
-                    }
-                    uint256 rOff = randValOff[ptIdx];
-                    for (uint256 c = 0; c < RANDOM_CODEWORDS;) {
-                        EF5 v = KoalaBear5.loadCalldataMontLE(rOff + c * 20);
-                        acc = acc.add(alphaPow[alphaOff + pubW + c].mul(v));
-                        unchecked {
-                            ++c;
-                        }
-                    }
-                    sumAtZ[ptIdx] = acc;
-                    alphaOff += pubW + RANDOM_CODEWORDS;
+                    // sum_i alpha^i p_i(z_p) over the public then the random-codeword values (Horner).
+                    EF5 s =
+                        KoalaBear5.hornerMatCalldataLE(matAlpha, randValOff[ptIdx], RANDOM_CODEWORDS, KoalaBear5.ZERO);
+                    s = KoalaBear5.hornerMatCalldataLE(matAlpha, claimValOff[ptIdx], pubW, s);
+                    dCoef[ptIdx] = _storeDeepCoeffs(uv + 640 * ptIdx, openZ[ptIdx], a, s);
+                    a = a.mul(_wideAlphaPow(wide, pubW + RANDOM_CODEWORDS, maxW, alphaMaxW));
                     unchecked {
                         ++ptIdx;
                         ++p;
@@ -415,112 +496,136 @@ contract HidingFriVerifier is IPcsVerifier {
             }
         }
 
-        // Batch-invert every `(z - x_q)` denominator across all queries and opening points in one `inv`.
-        uint256 gLde = _twoAdicGenerator(logLdeHeight);
-        EF5[] memory denoms = new EF5[](nq * nPts);
-        for (uint256 q = 0; q < nq;) {
-            uint256 xq =
-                mulmod(KoalaBear5.GENERATOR, KoalaBear5.powBase(gLde, _reverseBits(indices[q], logLdeHeight)), P);
-            uint256 baseIdx = q * nPts;
-            for (uint256 ptIdx = 0; ptIdx < nPts;) {
-                EF5 d = openZ[ptIdx].subBase(xq);
-                if (EF5.unwrap(d) == 0) revert InvalidProof();
-                denoms[baseIdx + ptIdx] = d;
+        // `x_q` and every `1 / D_p(x_q)` (one batched base-field inversion).
+        uint256[] memory xs = new uint256[](nq);
+        uint256[] memory dInv = new uint256[](nq * nPts);
+        {
+            uint256 tbl = qs.powTable;
+            uint256[] memory rev = qs.rev;
+            bool zero = false;
+            for (uint256 j = 0; j < nq;) {
+                uint256 x = mulmod(KoalaBear5.GENERATOR, _powG(tbl, rev[j]), P);
+                xs[j] = x;
+                assembly ("memory-safe") {
+                    let out := add(dInv, shl(5, add(mul(j, nPts), 1)))
+                    let dc := add(dCoef, 0x20)
+                    for { let p := 0 } lt(p, nPts) { p := add(p, 1) } {
+                        let d := mload(add(dc, shl(5, p)))
+                        // D(x) = x^5 + d4 x^4 + ... + d0 by Horner; partial sums `< 2P` feed MULMOD directly.
+                        let v := add(x, shr(192, d))
+                        v := add(mulmod(v, x, P), and(shr(144, d), M48))
+                        v := add(mulmod(v, x, P), and(shr(96, d), M48))
+                        v := add(mulmod(v, x, P), and(shr(48, d), M48))
+                        v := addmod(mulmod(v, x, P), and(d, M48), P)
+                        zero := or(zero, iszero(v))
+                        mstore(add(out, shl(5, p)), v)
+                    }
+                }
                 unchecked {
-                    ++ptIdx;
+                    ++j;
                 }
             }
-            unchecked {
-                ++q;
-            }
+            // `D_p(x) = 0` iff `x == z_p`.
+            if (zero) revert InvalidProof();
+            KoalaBear5.batchInvBase(dInv);
         }
-        KoalaBear5.batchInv(denoms);
 
-        // Compute `baseRowDot = sum_{i=0..fullW-1} alpha^i * row[i]` ONCE per (batch, query),
-        // then scale by `alphaPow[ladderOff[ptIdx]]` for each opening point `p` of that batch!
-        reduced = new EF5[](nq);
-        for (uint256 q = 0; q < nq;) {
+        // ro = sum_b B_b(x) * sum_(p in b) V_p(x) / D_p(x) + sum_p U_p(x) / D_p(x). Wide lanes sum at most
+        // `5 * totalOpenPoints <= 5 * 16 * 255` products `< 2^62`, so they stay `< 2^77`.
+        uint256[] memory slot = qs.slot;
+        EF5[] memory val = qs.val;
+        for (uint256 j = 0; j < nq;) {
+            uint256 x = xs[j];
+            uint256 rowOff = slot[j];
+            uint256 ua = 0;
+            uint256 ub = 0;
             EF5 ro = KoalaBear5.ZERO;
             uint256 ptIdx = 0;
-            uint256 baseIdx = q * nPts;
             for (uint256 b = 0; b < nb;) {
                 uint256 fullW = _publicWidth(b) + RANDOM_CODEWORDS;
-                EF5 baseDot = _dotAlpha0WithBaseRow(alphaPow, rowOffsets[b * nq + q], fullW);
-                uint256 np = _batchPoints(b);
-                for (uint256 p = 0; p < np;) {
-                    uint256 off = ladderOff[ptIdx];
-                    EF5 rowDot = off == 0 ? baseDot : baseDot.mul(alphaPow[off]);
-                    EF5 diff = sumAtZ[ptIdx].sub(rowDot);
-                    ro = ro.add(diff.mul(denoms[baseIdx + ptIdx]));
-                    unchecked {
-                        ++ptIdx;
-                        ++p;
+                uint256 ptEnd = ptIdx + _batchPoints(b);
+                uint256 va = 0;
+                uint256 vb = 0;
+                assembly ("memory-safe") {
+                    let ip := add(dInv, shl(5, add(mul(j, nPts), 1)))
+                    for { let p := ptIdx } lt(p, ptEnd) { p := add(p, 1) } {
+                        let t := mload(add(ip, shl(5, p))) // x^k / D_p(x), k = 0..4
+                        let c := add(uv, mul(p, 640))
+                        ua := add(ua, mul(t, mload(c)))
+                        ub := add(ub, mul(t, mload(add(c, 0x20))))
+                        va := add(va, mul(t, mload(add(c, 0x140))))
+                        vb := add(vb, mul(t, mload(add(c, 0x160))))
+                        t := mulmod(t, x, P)
+                        ua := add(ua, mul(t, mload(add(c, 0x40))))
+                        ub := add(ub, mul(t, mload(add(c, 0x60))))
+                        va := add(va, mul(t, mload(add(c, 0x180))))
+                        vb := add(vb, mul(t, mload(add(c, 0x1a0))))
+                        t := mulmod(t, x, P)
+                        ua := add(ua, mul(t, mload(add(c, 0x80))))
+                        ub := add(ub, mul(t, mload(add(c, 0xa0))))
+                        va := add(va, mul(t, mload(add(c, 0x1c0))))
+                        vb := add(vb, mul(t, mload(add(c, 0x1e0))))
+                        t := mulmod(t, x, P)
+                        ua := add(ua, mul(t, mload(add(c, 0xc0))))
+                        ub := add(ub, mul(t, mload(add(c, 0xe0))))
+                        va := add(va, mul(t, mload(add(c, 0x200))))
+                        vb := add(vb, mul(t, mload(add(c, 0x220))))
+                        t := mulmod(t, x, P)
+                        ua := add(ua, mul(t, mload(add(c, 0x100))))
+                        ub := add(ub, mul(t, mload(add(c, 0x120))))
+                        va := add(va, mul(t, mload(add(c, 0x240))))
+                        vb := add(vb, mul(t, mload(add(c, 0x260))))
                     }
                 }
+                EF5 rowDot = KoalaBear5.dotWideCalldataLE(wide, rowBase[b] + rowOff * (fullW * 4 + SALT_BYTES), fullW);
+                ro = ro.add(rowDot.mul(KoalaBear5.fromWide(va, vb)));
+                ptIdx = ptEnd;
                 unchecked {
                     ++b;
                 }
             }
-            reduced[q] = ro;
+            val[j] = ro.add(KoalaBear5.fromWide(ua, ub));
             unchecked {
-                ++q;
+                ++j;
             }
         }
     }
 
-    /// @dev Computes `R_INV * sum_{i=0..width-1} alphaPow[i] * rawMontLE[i]` in chunks of 8 elements per
-    ///      `calldataload` with one SWAR byte-swap per word and one `mulmod(..., R_INV, P)` per lane at the end.
-    function _dotAlpha0WithBaseRow(EF5[] memory alphaPow, uint256 rowCdOff, uint256 width)
-        private
-        pure
-        returns (EF5 res)
-    {
+    /// @dev `alpha^k` for `k <= maxW`, from the wide table (`k < maxW`) or `alpha^maxW`.
+    function _wideAlphaPow(uint256 wide, uint256 k, uint256 maxW, EF5 alphaMaxW) private pure returns (EF5) {
+        if (k == maxW) return alphaMaxW;
+        uint256 w0;
+        uint256 w1;
         assembly ("memory-safe") {
-            let a0 := 0
-            let a1 := 0
-            let a2 := 0
-            let a3 := 0
-            let a4 := 0
-            let apPtr := add(alphaPow, 32)
-            let m48 := 0xffffffffffff
-            let bs8 := 0x00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff
-            let bs16 := 0x0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff0000ffff
-
-            let i := 0
-            for {} lt(i, width) {} {
-                let w := calldataload(add(rowCdOff, shl(2, i)))
-                w := or(shl(8, and(w, bs8)), and(shr(8, w), bs8))
-                w := or(shl(16, and(w, bs16)), and(shr(16, w), bs16))
-
-                let chunk := sub(width, i)
-                if gt(chunk, 8) { chunk := 8 }
-                for { let j := 0 } lt(j, chunk) { j := add(j, 1) } {
-                    let v := and(shr(sub(224, shl(5, j)), w), 0xffffffff)
-                    let ap := mload(add(apPtr, shl(5, add(i, j))))
-                    a0 := add(a0, mul(and(ap, m48), v))
-                    a1 := add(a1, mul(and(shr(48, ap), m48), v))
-                    a2 := add(a2, mul(and(shr(96, ap), m48), v))
-                    a3 := add(a3, mul(and(shr(144, ap), m48), v))
-                    a4 := add(a4, mul(shr(192, ap), v))
-                }
-                i := add(i, chunk)
-            }
-
-            let pMod := 0x7f000001
-            let rInv := 0x3f010000
-            res := or(
-                or(
-                    or(mulmod(a0, rInv, pMod), shl(48, mulmod(a1, rInv, pMod))),
-                    or(shl(96, mulmod(a2, rInv, pMod)), shl(144, mulmod(a3, rInv, pMod)))
-                ),
-                shl(192, mulmod(a4, rInv, pMod))
-            )
+            w0 := mload(add(wide, shl(6, k)))
+            w1 := mload(add(add(wide, shl(6, k)), 0x20))
         }
+        return KoalaBear5.fromWide(w0, w1);
+    }
+
+    /// @dev Stores the wide `U_p = -S_p Q_p` and `V_p = a_p Q_p` coefficients (k = 0..4, `q_4 = 1`) of point `z`
+    ///      at `ptr` (see `_computeReducedOpenings`), with `S_p = a_p * s`, and returns the packed `D_p`.
+    function _storeDeepCoeffs(uint256 ptr, EF5 z, EF5 a, EF5 s) private pure returns (uint256 d) {
+        EF5 q0;
+        EF5 q1;
+        EF5 q2;
+        EF5 q3;
+        (q0, q1, q2, q3, d) = KoalaBear5.linearInverseCoeffs(z);
+        EF5 ns = a.mul(s).neg();
+        KoalaBear5.storeWide(ptr, ns.mul(q0));
+        KoalaBear5.storeWide(ptr + 0x40, ns.mul(q1));
+        KoalaBear5.storeWide(ptr + 0x80, ns.mul(q2));
+        KoalaBear5.storeWide(ptr + 0xc0, ns.mul(q3));
+        KoalaBear5.storeWide(ptr + 0x100, ns);
+        KoalaBear5.storeWide(ptr + 0x140, a.mul(q0));
+        KoalaBear5.storeWide(ptr + 0x180, a.mul(q1));
+        KoalaBear5.storeWide(ptr + 0x1c0, a.mul(q2));
+        KoalaBear5.storeWide(ptr + 0x200, a.mul(q3));
+        KoalaBear5.storeWide(ptr + 0x240, a);
     }
 
     function _verifyFriRounds(
-        EF5[] memory folded,
-        uint256[] memory indices,
+        Queries memory qs,
         bytes32[] memory roundRoots,
         EF5[] memory betas,
         uint256 cursor,
@@ -528,15 +633,37 @@ contract HidingFriVerifier is IPcsVerifier {
     ) private view returns (uint256) {
         uint256 nq = numQueries;
         uint256 nr = numRounds;
-        bytes32[] memory leafHashes = new bytes32[](nq);
+        uint256 frontier = qs.frontier;
+        uint256[] memory idx = qs.idx;
+        uint256[] memory slot = qs.slot;
+        uint256[] memory rev = qs.rev;
+        EF5[] memory val = qs.val;
+        // Row buffer (`8 * 20 + 20` bytes), `storeMat(beta^i)` for `1 <= i < 8`, and 8 butterfly outputs.
         uint256 scratch;
+        uint256 mats;
+        uint256 cb;
         assembly ("memory-safe") {
             scratch := mload(0x40)
-            mstore(0x40, add(scratch, 256))
+            mats := add(scratch, 0x100)
+            cb := add(mats, 0x8c0)
+            mstore(0x40, add(cb, 0x100))
         }
 
-        EF5[8] memory row;
+        // Fold factor `s = g_n^(-(rev mod 2^m))` of each query for round 0 (`n` = current, `m` = folded log height).
         uint256 logCurHeight = logLdeHeight;
+        uint256[] memory sFold = new uint256[](nq);
+        if (nr > 0) {
+            uint256 mask = (1 << (logCurHeight - _roundLogArity(0))) - 1;
+            uint256 full = (1 << logCurHeight) - 1;
+            uint256 tbl = qs.powTable;
+            for (uint256 j = 0; j < nq;) {
+                sFold[j] = _powG(tbl, ((1 << logCurHeight) - (rev[j] & mask)) & full);
+                unchecked {
+                    ++j;
+                }
+            }
+        }
+
         for (uint256 r = 0; r < nr;) {
             uint256 logArity = _roundLogArity(r);
             uint256 arity = 1 << logArity;
@@ -547,48 +674,26 @@ contract HidingFriVerifier is IPcsVerifier {
 
             KoalaBear5.checkCalldataFieldsLE(cursor, allEntriesBytes);
 
-            uint256 gCur = _twoAdicGenerator(logCurHeight);
-            uint256 order = 1 << logCurHeight;
-            EF5 beta = betas[r];
-            uint256 leafBytes = arity * 20 + SALT_BYTES;
-
-            for (uint256 q = 0; q < nq;) {
-                uint256 idx = indices[q];
-                uint256 pos = idx & (arity - 1);
-                uint256 groupIdx = idx >> logArity;
-                indices[q] = groupIdx;
-
-                uint256 entryOff = cursor + q * entryBytes;
-                uint256 sibIdx = 0;
-                for (uint256 j = 0; j < arity;) {
-                    if (j == pos) {
-                        row[j] = folded[q];
-                        KoalaBear5.storeMontLE(scratch + j * 20, folded[q]);
-                    } else {
-                        uint256 sOff = entryOff + sibIdx * 20;
-                        row[j] = KoalaBear5.loadCalldataMontLE(sOff);
-                        assembly ("memory-safe") {
-                            calldatacopy(add(scratch, mul(j, 20)), sOff, 20)
-                        }
-                        unchecked {
-                            ++sibIdx;
-                        }
-                    }
-                    unchecked {
-                        ++j;
-                    }
-                }
-                uint256 saltOff = entryOff + (arity - 1) * 20;
-                bytes32 lh;
+            FriFold.storeMats(mats, betas[r], arity);
+            uint256 nextLogArity = r + 1 < nr ? _roundLogArity(r + 1) : 0;
+            for (uint256 j = 0; j < nq;) {
+                uint256 i = idx[j];
+                uint256 groupIdx = i >> logArity;
+                uint256 entryOff = cursor + slot[j] * entryBytes;
+                bytes32 leaf = _assembleFriLeaf(scratch, entryOff, i & (arity - 1), entryBytes, val[j]);
                 assembly ("memory-safe") {
-                    calldatacopy(add(scratch, mul(arity, 20)), saltOff, SALT_BYTES)
-                    lh := keccak256(scratch, leafBytes)
+                    let e := add(frontier, shl(6, j))
+                    mstore(e, groupIdx)
+                    mstore(add(e, 0x20), leaf)
                 }
-                leafHashes[q] = lh;
-
-                folded[q] = _foldRow(groupIdx, logFoldedHeight, logArity, gCur, order, beta, row);
+                uint256 s = sFold[j];
+                val[j] = FriFold.foldRow(scratch, logArity, mats, s, cb);
+                idx[j] = groupIdx;
+                if (nextLogArity != 0) {
+                    sFold[j] = _nextFoldFactor(s, logArity, nextLogArity, rev[j], logFoldedHeight);
+                }
                 unchecked {
-                    ++q;
+                    ++j;
                 }
             }
             cursor += allEntriesBytes;
@@ -601,7 +706,7 @@ contract HidingFriVerifier is IPcsVerifier {
             uint256 sibBytes = nSibs * 32;
             if (cursor + sibBytes > proofEnd) revert InvalidProof();
 
-            PrunedMerkle.verify(indices, leafHashes, roundRoots[r], logFoldedHeight, cursor, nSibs);
+            PrunedMerkle.verifyFrontier(frontier, nq, roundRoots[r], logFoldedHeight, cursor, nSibs);
             cursor += sibBytes;
             logCurHeight = logFoldedHeight;
             unchecked {
@@ -611,74 +716,66 @@ contract HidingFriVerifier is IPcsVerifier {
         return cursor;
     }
 
-    function _foldRow(
-        uint256 groupIdx,
-        uint256 logFoldedHeight,
-        uint256 logArity,
-        uint256 gCur,
-        uint256 order,
-        EF5 beta,
-        EF5[8] memory row
-    ) private pure returns (EF5) {
-        uint256 revPower = _reverseBits(groupIdx, logFoldedHeight);
-        uint256 invStart = revPower == 0 ? 1 : KoalaBear5.powBase(gCur, order - revPower);
-
-        if (logArity == 1) {
-            EF5 sum = row[0].add(row[1]).mulBase(INV2);
-            EF5 diff = row[0].sub(row[1]).mul(beta).mulBase(mulmod(INV2, invStart, P));
-            return sum.add(diff);
-        }
-
-        EF5 x = beta.mulBase(invStart);
-        if (logArity == 2) {
-            (EF5 c0, EF5 c1, EF5 c2, EF5 c3) = _ifft4(row[0], row[1], row[2], row[3]);
-            EF5 acc = c3.mul(x).add(c2).mul(x).add(c1).mul(x).add(c0);
-            return acc.mulBase(INV4);
-        }
-
-        (EF5 b0, EF5 b1, EF5 b2, EF5 b3) = _ifft4(row[0], row[1], row[2], row[3]);
-        (EF5 b4, EF5 b5, EF5 b6, EF5 b7) = _ifft4(row[4], row[5], row[6], row[7]);
-        EF5 t1 = b5.mulBase(NEG_G3_CUBE);
-        EF5 t2 = b6.mulBase(FOURTH_ROOT_INV);
-        EF5 t3 = b7.mulBase(NEG_G3);
-
-        EF5 acc8 = b3.sub(t3);
-        acc8 = acc8.mul(x).add(b2.sub(t2));
-        acc8 = acc8.mul(x).add(b1.sub(t1));
-        acc8 = acc8.mul(x).add(b0.sub(b4));
-        acc8 = acc8.mul(x).add(b3.add(t3));
-        acc8 = acc8.mul(x).add(b2.add(t2));
-        acc8 = acc8.mul(x).add(b1.add(t1));
-        acc8 = acc8.mul(x).add(b0.add(b4));
-        return acc8.mulBase(INV8);
-    }
-
-    function _ifft4(EF5 y0, EF5 y2, EF5 y1, EF5 y3) private pure returns (EF5 c0, EF5 c1, EF5 c2, EF5 c3) {
-        EF5 a0 = y0.add(y2);
-        EF5 a1 = y0.sub(y2);
-        EF5 a2 = y1.add(y3);
-        EF5 a3 = y1.sub(y3).mulBase(FOURTH_ROOT_INV);
-        c0 = a0.add(a2);
-        c1 = a1.add(a3);
-        c2 = a0.sub(a2);
-        c3 = a1.sub(a3);
-    }
-
-    function _hornerBase(EF5[] memory coeffs, uint256 x) private pure returns (EF5 acc) {
-        acc = KoalaBear5.ZERO;
-        for (uint256 i = coeffs.length; i > 0;) {
-            unchecked {
-                --i;
-            }
-            acc = acc.mulBase(x).add(coeffs[i]);
-        }
-    }
-
-    function _reverseBits(uint256 x, uint256 bitLen) private pure returns (uint256 r) {
+    /// @dev Writes the opened FRI row `siblings[0..pos) || folded || siblings[pos..) || salt` (20 bytes per
+    ///      EF5, little-endian Montgomery) at `scratch` and returns its leaf digest. `entryBytes` covers the
+    ///      `arity - 1` sibling values plus the salt.
+    function _assembleFriLeaf(uint256 scratch, uint256 entryOff, uint256 pos, uint256 entryBytes, EF5 folded)
+        private
+        pure
+        returns (bytes32 leaf)
+    {
+        uint256 before = pos * 20;
+        KoalaBear5.writeMemMontLE(scratch + before, folded);
         assembly ("memory-safe") {
-            for { let i := 0 } lt(i, bitLen) { i := add(i, 1) } {
-                r := or(shl(1, r), and(x, 1))
-                x := shr(1, x)
+            calldatacopy(scratch, entryOff, before)
+            // Overwrites the 12 zero bytes `writeMemMontLE` stored past the folded value.
+            calldatacopy(add(add(scratch, before), 20), add(entryOff, before), sub(entryBytes, before))
+            leaf := keccak256(scratch, add(entryBytes, 20))
+        }
+    }
+
+    /// @dev Next round's fold factor. With `e_r = rev mod 2^(m_r)` and `s_r = g_(n_r)^(-e_r)`, where round `r`
+    ///      folds height `n_r` to `m_r = n_r - k_r` and `n_(r+1) = m_r`:
+    ///      `s_r^(2^k_r) = g_(m_r)^(-e_r) = s_(r+1) * g_(k_(r+1))^(-h)` with `h = (rev >> m_(r+1)) mod 2^k_(r+1)`,
+    ///      so `s_(r+1) = s_r^(2^k_r) * g_(k_(r+1))^h`, and `g_k^h = g_3^(h * 2^(3 - k))` is an 8th root of unity.
+    function _nextFoldFactor(uint256 s, uint256 logArity, uint256 nextLogArity, uint256 rev, uint256 logFoldedHeight)
+        private
+        pure
+        returns (uint256 r)
+    {
+        assembly ("memory-safe") {
+            r := s
+            for { let i := 0 } lt(i, logArity) { i := add(i, 1) } { r := mulmod(r, r, P) }
+            let h := and(shr(sub(logFoldedHeight, nextLogArity), rev), sub(shl(nextLogArity, 1), 1))
+            let root := and(shr(shl(5, shl(sub(3, nextLogArity), h)), OMEGA8_POWERS), 0xffffffff)
+            r := mulmod(r, root, P)
+        }
+    }
+
+    /// @dev `finalPoly(x_final) == folded` for every query, both sides in Montgomery form. The final domain
+    ///      has log height `h_f = logBlowup + logFinalPolyLen`, and `x_final = g_(h_f)^(rev mod 2^(h_f))`
+    ///      `= g^((rev mod 2^(h_f)) << (logLdeHeight - h_f))` with `g` of order `2^logLdeHeight`.
+    function _checkFinalPolynomial(Queries memory qs, uint256 polyOff) private view {
+        uint256 n = finalPolyLen;
+        uint256 wide;
+        assembly ("memory-safe") {
+            wide := mload(0x40)
+            mstore(0x40, add(wide, shl(6, n)))
+        }
+        KoalaBear5.storeWideCalldataLE(wide, polyOff, n);
+
+        uint256 logFinalHeight = logBlowup + logFinalPolyLen;
+        uint256 mask = (1 << logFinalHeight) - 1;
+        uint256 shift = logLdeHeight - logFinalHeight;
+        uint256 tbl = qs.powTable;
+        uint256[] memory rev = qs.rev;
+        EF5[] memory val = qs.val;
+        uint256 nq = numQueries;
+        for (uint256 j = 0; j < nq;) {
+            uint256 xFinal = _powG(tbl, (rev[j] & mask) << shift);
+            if (EF5.unwrap(KoalaBear5.evalWideAtBase(wide, n, xFinal)) != EF5.unwrap(val[j])) revert InvalidProof();
+            unchecked {
+                ++j;
             }
         }
     }

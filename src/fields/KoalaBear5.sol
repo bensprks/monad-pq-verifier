@@ -8,6 +8,19 @@ pragma solidity ^0.8.30;
 ///      Top 17 bits of each 48-bit lane are always zero, giving headroom for branchless SWAR add/sub.
 type EF5 is uint256;
 
+// Lane-layout constants, at file level so inline assembly in other units can import them.
+uint256 constant M32 = 0xffffffff;
+uint256 constant M48 = 0xffffffffffff;
+// P in each 48-bit lane.
+uint256 constant PL48 = 0x00007f000001_00007f000001_00007f000001_00007f000001_00007f000001;
+// SWAR byte-swap masks for reversing byte order within each of 8 packed 32-bit lanes.
+uint256 constant BS8 = 0x00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff;
+uint256 constant BS16 = 0x0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff;
+// Wide (unreduced) layout of an EF5 element for lazy products with base-field scalars:
+// word 0 = c0 | c1 << 85 | c2 << 170, word 1 = c3 | c4 << 128.
+uint256 constant M85 = 0x1fffffffffffffffffffff; // 2^85 - 1
+uint256 constant M128 = 0xffffffffffffffffffffffffffffffff;
+
 /// @title KoalaBear5
 /// @notice Minimal, gas-optimized KoalaBear (p = 2^31 - 2^24 + 1) and quintic extension arithmetic
 ///         plus branchless SWAR canonical range checks for Plonky3 Hiding FRI verification on Monad.
@@ -33,22 +46,20 @@ library KoalaBear5 {
     /// @notice Additive identity in EF5.
     EF5 internal constant ZERO = EF5.wrap(0);
 
-    // 48-bit lane masks for 5-coefficient SWAR arithmetic.
-    uint256 private constant M48 = 0xffffffffffff;
-    uint256 private constant M32 = 0xffffffff;
+    // SWAR constants for 5-coefficient arithmetic in 48-bit lanes.
     uint256 private constant ADJ48 = 0x000080ffffff_000080ffffff_000080ffffff_000080ffffff_000080ffffff; // (2^32 - P) in each 48b lane
     uint256 private constant LSB48 = 0x000000000001_000000000001_000000000001_000000000001_000000000001;
-    uint256 private constant PL48 = 0x00007f000001_00007f000001_00007f000001_00007f000001_00007f000001;
     uint256 private constant BIAS = 0x7f0000010000000000; // P << 40: multiple of P strictly exceeding 4*(P-1)^2
+    uint256 private constant M192 = 0xffffffffffffffffffffffffffffffffffffffffffffffff; // lanes 0..3
 
     // 32-bit SWAR canonical range-check masks (8 big-endian u32s per EVM word).
     uint256 private constant EM32 = 0x00000000ffffffff_00000000ffffffff_00000000ffffffff_00000000ffffffff;
     uint256 private constant CE32 = 0x0000000080ffffff_0000000080ffffff_0000000080ffffff_0000000080ffffff;
     uint256 private constant CM32 = 0x0000000100000000_0000000100000000_0000000100000000_0000000100000000;
 
-    // SWAR byte-swap masks for reversing byte order within each of 8 packed 32-bit lanes.
-    uint256 private constant BS8 = 0x00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff_00ff00ff00ff00ff;
-    uint256 private constant BS16 = 0x0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff;
+    // SWAR masks for rotating each of 8 packed 32-bit lanes right by 8 bits.
+    uint256 private constant ROT_LO = 0x00ffffff00ffffff_00ffffff00ffffff_00ffffff00ffffff_00ffffff00ffffff;
+    uint256 private constant ROT_HI = 0x000000ff000000ff_000000ff000000ff_000000ff000000ff_000000ff000000ff;
 
     /// @notice Packs five canonical base-field coefficients (< P) into an EF5 element.
     function pack(uint256 c0, uint256 c1, uint256 c2, uint256 c3, uint256 c4) internal pure returns (EF5 r) {
@@ -102,6 +113,10 @@ library KoalaBear5 {
 
     /// @notice Verifies every 4-byte little-endian KoalaBear element in `calldata[offset : offset + len]` is `< P`.
     /// @dev Reverts with `NonCanonicalFieldElement()` if `len` is not a multiple of 4 or any lane is `>= P`.
+    ///      A little-endian lane read big-endian is `y = b0 b1 b2 b3` (b3 = most significant byte of the value
+    ///      `x`). Rotating `y` right by 8 bits gives `b3 << 24 | L`, where `L` holds the other three bytes of `x`
+    ///      in another order, so `L == 0` iff they are all zero. Since `P = 0x7f << 24 | 1`, `x >= P` iff
+    ///      `b3 > 0x7f` or (`b3 == 0x7f` and `L != 0`) iff `rot8(y) >= P`: one rotation replaces the byte swap.
     function checkCalldataFieldsLE(uint256 offset, uint256 len) internal pure {
         assembly ("memory-safe") {
             if and(len, 3) {
@@ -109,21 +124,429 @@ library KoalaBear5 {
                 revert(0x1c, 0x04)
             }
             let bad := 0
-            for { let i := 0 } lt(i, len) { i := add(i, 32) } {
-                let w := calldataload(add(offset, i))
-                let left := sub(len, i)
-                if lt(left, 32) {
-                    w := and(w, not(shr(shl(3, left), not(0))))
-                }
-                // Swap each 32-bit lane from little-endian to big-endian, then SWAR range-check.
-                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
-                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            let tail := and(len, 31)
+            let end := add(offset, sub(len, tail))
+            let p := offset
+            // Two words per iteration, then at most one more full word.
+            for { let end2 := add(offset, and(len, not(63))) } lt(p, end2) { p := add(p, 64) } {
+                let w := calldataload(p)
+                w := or(and(shr(8, w), ROT_LO), shl(24, and(w, ROT_HI)))
+                let v := calldataload(add(p, 32))
+                v := or(and(shr(8, v), ROT_LO), shl(24, and(v, ROT_HI)))
+                bad := or(
+                    bad,
+                    or(
+                        or(add(and(w, EM32), CE32), add(and(shr(32, w), EM32), CE32)),
+                        or(add(and(v, EM32), CE32), add(and(shr(32, v), EM32), CE32))
+                    )
+                )
+            }
+            if lt(p, end) {
+                let w := calldataload(p)
+                w := or(and(shr(8, w), ROT_LO), shl(24, and(w, ROT_HI)))
+                bad := or(bad, or(add(and(w, EM32), CE32), add(and(shr(32, w), EM32), CE32)))
+            }
+            if tail {
+                // Zero the bytes past `len`; zero lanes are canonical.
+                let w := and(calldataload(end), not(shr(shl(3, tail), not(0))))
+                w := or(and(shr(8, w), ROT_LO), shl(24, and(w, ROT_HI)))
                 bad := or(bad, or(add(and(w, EM32), CE32), add(and(shr(32, w), EM32), CE32)))
             }
             if and(bad, CM32) {
                 mstore(0x00, 0xdacac2dd) // NonCanonicalFieldElement()
                 revert(0x1c, 0x04)
             }
+        }
+    }
+
+    /// @notice Rotates each of the 8 packed 32-bit lanes of `w` right by 8 bits (see `checkCalldataFieldsLE`).
+    function rot8Lanes(uint256 w) internal pure returns (uint256 r) {
+        assembly ("memory-safe") {
+            r := or(and(shr(8, w), ROT_LO), shl(24, and(w, ROT_HI)))
+        }
+    }
+
+    /// @notice Reads 20 bytes of little-endian Plonky3 Montgomery values from `calldata[offset]` as the EF5
+    ///         element `R * x` (no conversion, no range check).
+    /// @dev Callers must range-check the bytes first (`checkCalldataFieldsLE`). `x -> R * x` is F_p-linear, so
+    ///      sums, base-field scalings and products with canonical elements of such values stay in this form.
+    function readMontLE(uint256 offset) internal pure returns (EF5 e) {
+        assembly ("memory-safe") {
+            let w := calldataload(offset)
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            e := or(
+                or(or(shr(224, w), shl(48, and(shr(192, w), M32))), shl(96, and(shr(160, w), M32))),
+                or(shl(144, and(shr(128, w), M32)), shl(192, and(shr(96, w), M32)))
+            )
+        }
+    }
+
+    /// @notice Memory counterpart of `readMontLE`: reads 20 little-endian bytes at `memPtr` without conversion.
+    function readMemMontLE(uint256 memPtr) internal pure returns (EF5 e) {
+        assembly ("memory-safe") {
+            let w := mload(memPtr)
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            e := or(
+                or(or(shr(224, w), shl(48, and(shr(192, w), M32))), shl(96, and(shr(160, w), M32))),
+                or(shl(144, and(shr(128, w), M32)), shl(192, and(shr(96, w), M32)))
+            )
+        }
+    }
+
+    /// @notice Writes the 5 coefficients of `a` as 20 little-endian bytes at `memPtr` (no conversion).
+    /// @dev Writes 32 bytes (20 valid bytes + 12 trailing zero bytes); callers overwrite or stop at `+20`.
+    function writeMemMontLE(uint256 memPtr, EF5 a) internal pure {
+        assembly ("memory-safe") {
+            let w :=
+                or(
+                    or(or(shl(224, and(a, M48)), shl(192, and(shr(48, a), M48))), shl(160, and(shr(96, a), M48))),
+                    or(shl(128, and(shr(144, a), M48)), shl(96, shr(192, a)))
+                )
+            w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+            w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+            mstore(memPtr, w)
+        }
+    }
+
+    /// @notice Stores the wide (unreduced dot-product) layout of canonical `a` at `memPtr` (2 words).
+    function storeWide(uint256 memPtr, EF5 a) internal pure {
+        assembly ("memory-safe") {
+            mstore(memPtr, or(or(and(a, M48), shl(85, and(shr(48, a), M48))), shl(170, and(shr(96, a), M48))))
+            mstore(add(memPtr, 0x20), or(and(shr(144, a), M48), shl(128, shr(192, a))))
+        }
+    }
+
+    /// @notice Lazy dot product `sum_{i < n} a_i * v_i` of wide EF5 elements `a_i` (2 words each from
+    ///         `widePtr`) with little-endian 32-bit scalars `v_i` packed at `calldata[cdOff + 4i]`.
+    /// @dev Requires canonical `a_i` and `n <= 2^20`. Each product lane is `< P * 2^32 < 2^63`, so every
+    ///      85- or 128-bit accumulator lane stays `< 2^83` without carries and is reduced once at the end.
+    ///      Reads whole 32-byte words, so up to 28 bytes past the last scalar (ignored).
+    function dotWideCalldataLE(uint256 widePtr, uint256 cdOff, uint256 n) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            let acc0 := 0
+            let acc1 := 0
+            let wp := widePtr
+            let full := and(n, not(7))
+            let end := add(cdOff, shl(2, full))
+            for { let p := cdOff } lt(p, end) { p := add(p, 32) } {
+                let w := calldataload(p)
+                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+                let v := shr(224, w)
+                acc0 := add(acc0, mul(mload(wp), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x20)), v))
+                v := and(shr(192, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x40)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x60)), v))
+                v := and(shr(160, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x80)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0xa0)), v))
+                v := and(shr(128, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0xc0)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0xe0)), v))
+                v := and(shr(96, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x100)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x120)), v))
+                v := and(shr(64, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x140)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x160)), v))
+                v := and(shr(32, w), M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x180)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x1a0)), v))
+                v := and(w, M32)
+                acc0 := add(acc0, mul(mload(add(wp, 0x1c0)), v))
+                acc1 := add(acc1, mul(mload(add(wp, 0x1e0)), v))
+                wp := add(wp, 0x200)
+            }
+            let rem := sub(n, full)
+            if rem {
+                let w := calldataload(end)
+                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+                for { let sh := 224 } 1 { sh := sub(sh, 32) } {
+                    let v := and(shr(sh, w), M32)
+                    acc0 := add(acc0, mul(mload(wp), v))
+                    acc1 := add(acc1, mul(mload(add(wp, 0x20)), v))
+                    wp := add(wp, 0x40)
+                    rem := sub(rem, 1)
+                    if iszero(rem) { break }
+                }
+            }
+            r := or(
+                or(
+                    or(mod(and(acc0, M85), P), shl(48, mod(and(shr(85, acc0), M85), P))),
+                    shl(96, mod(shr(170, acc0), P))
+                ),
+                or(shl(144, mod(and(acc1, M128), P)), shl(192, mod(shr(128, acc1), P)))
+            )
+        }
+    }
+
+    /// @notice Evaluates `sum_{i < n} a_i * x^i` for wide EF5 coefficients `a_i` (2 words each from `widePtr`)
+    ///         at a canonical base-field point `x`, with one lazy reduction.
+    /// @dev Requires canonical `a_i`, `x < P` and `n <= 2^23`: each product is `<= (P - 1)^2 < 2^62` and
+    ///      `2^23 * (P - 1)^2 < 2^85`, so no accumulator lane carries.
+    function evalWideAtBase(uint256 widePtr, uint256 n, uint256 x) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            let acc0 := 0
+            let acc1 := 0
+            let xp := 1
+            let wp := widePtr
+            let end := add(widePtr, shl(6, n))
+            let x2 := mulmod(x, x, P)
+            let x3 := mulmod(x2, x, P)
+            let x4 := mulmod(x2, x2, P)
+            // Four terms per iteration: `xp = x^i`, then `x^(i+1..i+3)` from the precomputed powers.
+            for { let end4 := add(widePtr, shl(6, and(n, not(3)))) } lt(wp, end4) { wp := add(wp, 0x100) } {
+                acc0 := add(acc0, mul(mload(wp), xp))
+                acc1 := add(acc1, mul(mload(add(wp, 0x20)), xp))
+                let t := mulmod(xp, x, P)
+                acc0 := add(acc0, mul(mload(add(wp, 0x40)), t))
+                acc1 := add(acc1, mul(mload(add(wp, 0x60)), t))
+                t := mulmod(xp, x2, P)
+                acc0 := add(acc0, mul(mload(add(wp, 0x80)), t))
+                acc1 := add(acc1, mul(mload(add(wp, 0xa0)), t))
+                t := mulmod(xp, x3, P)
+                acc0 := add(acc0, mul(mload(add(wp, 0xc0)), t))
+                acc1 := add(acc1, mul(mload(add(wp, 0xe0)), t))
+                xp := mulmod(xp, x4, P)
+            }
+            for {} lt(wp, end) { wp := add(wp, 0x40) } {
+                acc0 := add(acc0, mul(mload(wp), xp))
+                acc1 := add(acc1, mul(mload(add(wp, 0x20)), xp))
+                xp := mulmod(xp, x, P)
+            }
+            r := or(
+                or(
+                    or(mod(and(acc0, M85), P), shl(48, mod(and(shr(85, acc0), M85), P))),
+                    shl(96, mod(shr(170, acc0), P))
+                ),
+                or(shl(144, mod(and(acc1, M128), P)), shl(192, mod(shr(128, acc1), P)))
+            )
+        }
+    }
+
+    /// @notice Writes the wide layout of `n` raw little-endian Montgomery EF5 values at `calldata[cdOff + 20i]`
+    ///         to `widePtr` (2 words each), without conversion or range check (callers range-check first).
+    function storeWideCalldataLE(uint256 widePtr, uint256 cdOff, uint256 n) internal pure {
+        assembly ("memory-safe") {
+            let end := add(widePtr, shl(6, n))
+            for { let wp := widePtr } lt(wp, end) { wp := add(wp, 0x40) } {
+                let w := calldataload(cdOff)
+                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+                mstore(wp, or(or(shr(224, w), shl(85, and(shr(192, w), M32))), shl(170, and(shr(160, w), M32))))
+                mstore(add(wp, 0x20), or(and(shr(128, w), M32), shl(128, and(shr(96, w), M32))))
+                cdOff := add(cdOff, 20)
+            }
+        }
+    }
+
+    /// @notice Reduces a wide accumulator pair (lanes `< 2^85` / `< 2^128`) to a canonical EF5.
+    function fromWide(uint256 w0, uint256 w1) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            r := or(
+                or(or(mod(and(w0, M85), P), shl(48, mod(and(shr(85, w0), M85), P))), shl(96, mod(shr(170, w0), P))),
+                or(shl(144, mod(and(w1, M128), P)), shl(192, mod(shr(128, w1), P)))
+            )
+        }
+    }
+
+    /// @notice Multiplication by `X`: `(c0, c1, c2, c3, c4) -> (c4, c0, c1 - c4, c2, c3)`, as `X^5 = 1 - X^2`.
+    /// @dev Requires canonical `a`. Every lane of the sum below is `< 2P`, so one SWAR conditional subtraction
+    ///      makes the result canonical.
+    function mulX(EF5 a) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            let c4 := shr(192, a)
+            let s := add(add(shl(48, and(a, M192)), c4), shl(96, sub(P, c4)))
+            r := sub(s, mul(and(shr(32, add(s, ADJ48)), LSB48), P))
+        }
+    }
+
+    /// @notice Stores the multiplication-by-`a` matrix for `mulMat`: the wide layouts of the columns
+    ///         `a * X^j`, `j = 0..4` (10 words at `memPtr`).
+    /// @dev Requires canonical `a`; every stored lane is canonical.
+    function storeMat(uint256 memPtr, EF5 a) internal pure {
+        assembly ("memory-safe") {
+            for { let end := add(memPtr, 0x140) } 1 {} {
+                // storeWide(memPtr, a)
+                mstore(memPtr, or(or(and(a, M48), shl(85, and(shr(48, a), M48))), shl(170, and(shr(96, a), M48))))
+                mstore(add(memPtr, 0x20), or(and(shr(144, a), M48), shl(128, shr(192, a))))
+                memPtr := add(memPtr, 0x40)
+                if eq(memPtr, end) { break }
+                // a = mulX(a)
+                let c4 := shr(192, a)
+                let s := add(add(shl(48, and(a, M192)), c4), shl(96, sub(P, c4)))
+                a := sub(s, mul(and(shr(32, add(s, ADJ48)), LSB48), P))
+            }
+        }
+    }
+
+    /// @notice `a * b` for the matrix `storeMat(matPtr, a)` and `b` with 5 lanes `< 2^48` (e.g. canonical):
+    ///         `sum_j b_j * (a * X^j)` with 10 lane-parallel products and one lazy reduction.
+    /// @dev Each product lane is `< 2^48 * P < 2^79` and five of them sum to `< 2^82`, so no 85- or
+    ///      128-bit accumulator lane carries.
+    function mulMat(uint256 matPtr, EF5 b) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            let b0 := and(b, M48)
+            let b1 := and(shr(48, b), M48)
+            let b2 := and(shr(96, b), M48)
+            let b3 := and(shr(144, b), M48)
+            let b4 := shr(192, b)
+            let w0 :=
+                add(
+                    add(
+                        add(mul(b0, mload(matPtr)), mul(b1, mload(add(matPtr, 0x40)))),
+                        mul(b2, mload(add(matPtr, 0x80)))
+                    ),
+                    add(mul(b3, mload(add(matPtr, 0xc0))), mul(b4, mload(add(matPtr, 0x100))))
+                )
+            let w1 :=
+                add(
+                    add(
+                        add(mul(b0, mload(add(matPtr, 0x20))), mul(b1, mload(add(matPtr, 0x60)))),
+                        mul(b2, mload(add(matPtr, 0xa0)))
+                    ),
+                    add(mul(b3, mload(add(matPtr, 0xe0))), mul(b4, mload(add(matPtr, 0x120))))
+                )
+            r := or(
+                or(or(mod(and(w0, M85), P), shl(48, mod(and(shr(85, w0), M85), P))), shl(96, mod(shr(170, w0), P))),
+                or(shl(144, mod(and(w1, M128), P)), shl(192, mod(shr(128, w1), P)))
+            )
+        }
+    }
+
+    /// @notice Stores the wide layouts of `a^0 .. a^(n-1)` at `widePtr` (2 words each) for the matrix
+    ///         `storeMat(matPtr, a)` and returns `a^n`. Every stored lane is canonical.
+    function storePowersWide(uint256 matPtr, uint256 widePtr, uint256 n) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            r := 1
+            for { let end := add(widePtr, shl(6, n)) } lt(widePtr, end) { widePtr := add(widePtr, 0x40) } {
+                let b0 := and(r, M48)
+                let b1 := and(shr(48, r), M48)
+                let b2 := and(shr(96, r), M48)
+                let b3 := and(shr(144, r), M48)
+                let b4 := shr(192, r)
+                mstore(widePtr, or(or(b0, shl(85, b1)), shl(170, b2)))
+                mstore(add(widePtr, 0x20), or(b3, shl(128, b4)))
+                // r = a * r (as `mulMat`)
+                let w0 :=
+                    add(
+                        add(
+                            add(mul(b0, mload(matPtr)), mul(b1, mload(add(matPtr, 0x40)))),
+                            mul(b2, mload(add(matPtr, 0x80)))
+                        ),
+                        add(mul(b3, mload(add(matPtr, 0xc0))), mul(b4, mload(add(matPtr, 0x100))))
+                    )
+                let w1 :=
+                    add(
+                        add(
+                            add(mul(b0, mload(add(matPtr, 0x20))), mul(b1, mload(add(matPtr, 0x60)))),
+                            mul(b2, mload(add(matPtr, 0xa0)))
+                        ),
+                        add(mul(b3, mload(add(matPtr, 0xe0))), mul(b4, mload(add(matPtr, 0x120))))
+                    )
+                r := or(
+                    or(or(mod(and(w0, M85), P), shl(48, mod(and(shr(85, w0), M85), P))), shl(96, mod(shr(170, w0), P))),
+                    or(shl(144, mod(and(w1, M128), P)), shl(192, mod(shr(128, w1), P)))
+                )
+            }
+        }
+    }
+
+    /// @notice Horner step over `n` raw little-endian Montgomery EF5 values `v_i` at `calldata[cdOff + 20i]`:
+    ///         returns `acc * a^n + sum_{i < n} v_i * a^i` for the matrix `storeMat(matPtr, a)`.
+    /// @dev Requires canonical `acc` and range-checked `v_i`; each step is `mulMat` followed by an addition.
+    function hornerMatCalldataLE(uint256 matPtr, uint256 cdOff, uint256 n, EF5 acc) internal pure returns (EF5 r) {
+        assembly ("memory-safe") {
+            r := acc
+            for { let p := add(cdOff, mul(n, 20)) } gt(p, cdOff) {} {
+                p := sub(p, 20)
+                // r = a * r
+                let b0 := and(r, M48)
+                let b1 := and(shr(48, r), M48)
+                let b2 := and(shr(96, r), M48)
+                let b3 := and(shr(144, r), M48)
+                let b4 := shr(192, r)
+                let w0 :=
+                    add(
+                        add(
+                            add(mul(b0, mload(matPtr)), mul(b1, mload(add(matPtr, 0x40)))),
+                            mul(b2, mload(add(matPtr, 0x80)))
+                        ),
+                        add(mul(b3, mload(add(matPtr, 0xc0))), mul(b4, mload(add(matPtr, 0x100))))
+                    )
+                let w1 :=
+                    add(
+                        add(
+                            add(mul(b0, mload(add(matPtr, 0x20))), mul(b1, mload(add(matPtr, 0x60)))),
+                            mul(b2, mload(add(matPtr, 0xa0)))
+                        ),
+                        add(mul(b3, mload(add(matPtr, 0xe0))), mul(b4, mload(add(matPtr, 0x120))))
+                    )
+                r := or(
+                    or(or(mod(and(w0, M85), P), shl(48, mod(and(shr(85, w0), M85), P))), shl(96, mod(shr(170, w0), P))),
+                    or(shl(144, mod(and(w1, M128), P)), shl(192, mod(shr(128, w1), P)))
+                )
+                // r = r + v (SWAR, as `add`)
+                let w := calldataload(p)
+                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
+                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
+                let s :=
+                    add(
+                        r,
+                        or(
+                            or(or(shr(224, w), shl(48, and(shr(192, w), M32))), shl(96, and(shr(160, w), M32))),
+                            or(shl(144, and(shr(128, w), M32)), shl(192, and(shr(96, w), M32)))
+                        )
+                    )
+                r := sub(s, mul(and(shr(32, add(s, ADJ48)), LSB48), P))
+            }
+        }
+    }
+
+    /// @notice For `z` in F_p^5, returns `Q(x) = prod_{i=1..4} (x - z^(p^i)) = x^4 + q3 x^3 + q2 x^2 + q1 x + q0`
+    ///         and the coefficients `d_0..d_4` of `D(x) = (x - z) * Q(x) = x^5 + sum_k d_k x^k`, packed in the
+    ///         lanes of `d` (lane `k` = `d_k`).
+    /// @dev `D(x) = prod_{i=0..4} (x - z^(p^i))` is fixed by the Frobenius, so `D` has base-field coefficients
+    ///      and `D(x) = -N(z - x)` for base-field `x`. Hence `1 / (z - x) = -Q(x) / D(x)`, and `D(x) = 0` iff
+    ///      `x == z`.
+    function linearInverseCoeffs(EF5 z) internal pure returns (EF5 q0, EF5 q1, EF5 q2, EF5 q3, uint256 d) {
+        EF5 z1 = frobenius(z);
+        EF5 z2 = frobenius(z1);
+        EF5 z3 = frobenius(z2);
+        EF5 z4 = frobenius(z3);
+        // (x - z1)(x - z2) = x^2 + q1 x + q0
+        q1 = neg(add(z1, z2));
+        q0 = mul(z1, z2);
+        // * (x - z3)
+        q2 = sub(q1, z3);
+        q1 = sub(q0, mul(z3, q1));
+        q0 = neg(mul(z3, q0));
+        // * (x - z4)
+        q3 = sub(q2, z4);
+        q2 = sub(q1, mul(z4, q2));
+        q1 = sub(q0, mul(z4, q1));
+        q0 = neg(mul(z4, q0));
+        // D = (x - z) * Q: d_0 = -z q0, d_k = q_(k-1) - z q_k, d_4 = q3 - z.
+        uint256 d0 = EF5.unwrap(neg(mul(z, q0)));
+        uint256 d1 = EF5.unwrap(sub(q0, mul(z, q1)));
+        uint256 d2 = EF5.unwrap(sub(q1, mul(z, q2)));
+        uint256 d3 = EF5.unwrap(sub(q2, mul(z, q3)));
+        uint256 d4 = EF5.unwrap(sub(q3, z));
+        d = d0 | (d1 << 48) | (d2 << 96) | (d3 << 144) | (d4 << 192);
+    }
+
+    /// @notice Reverses the low `bits` bits of `x` (`x < 2^bits`, `bits <= 32`).
+    function reverseBits(uint256 x, uint256 bits) internal pure returns (uint256 r) {
+        assembly ("memory-safe") {
+            r := or(and(shr(1, x), 0x55555555), shl(1, and(x, 0x55555555)))
+            r := or(and(shr(2, r), 0x33333333), shl(2, and(r, 0x33333333)))
+            r := or(and(shr(4, r), 0x0f0f0f0f), shl(4, and(r, 0x0f0f0f0f)))
+            r := or(and(shr(8, r), 0x00ff00ff), shl(8, and(r, 0x00ff00ff)))
+            r := shr(sub(32, bits), or(shr(16, r), shl(16, and(r, 0xffff))))
         }
     }
 
@@ -460,6 +883,30 @@ library KoalaBear5 {
         assembly ("memory-safe") {
             let c0 := addmod(and(a, M48), sub(P, s), P)
             r := or(and(a, not(M48)), c0)
+        }
+    }
+
+    /// @notice Batch-inverts canonical base-field `values` in place via Montgomery's trick (1 `invBase` +
+    ///         3(n-1) `MULMOD`s).
+    /// @dev Reverts with `DivisionByZero()` if any entry is zero.
+    function batchInvBase(uint256[] memory values) internal pure {
+        uint256 n = values.length;
+        if (n == 0) return;
+        uint256[] memory prefix = new uint256[](n);
+        uint256 acc = 1;
+        assembly ("memory-safe") {
+            for { let o := 0x20 } lt(o, add(shl(5, n), 0x20)) { o := add(o, 0x20) } {
+                mstore(add(prefix, o), acc)
+                acc := mulmod(acc, mload(add(values, o)), P)
+            }
+        }
+        uint256 invAcc = invBase(acc);
+        assembly ("memory-safe") {
+            for { let o := shl(5, n) } o { o := sub(o, 0x20) } {
+                let v := mload(add(values, o))
+                mstore(add(values, o), mulmod(invAcc, mload(add(prefix, o)), P))
+                invAcc := mulmod(invAcc, v, P)
+            }
         }
     }
 
