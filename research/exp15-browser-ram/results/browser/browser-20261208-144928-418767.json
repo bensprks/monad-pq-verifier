@@ -1,0 +1,3365 @@
+{
+ "page": "exp15",
+ "exported": "2026-12-08T14:49:28.412Z",
+ "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+ "env": {
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "platform": "Linux",
+  "hardwareConcurrency": 4,
+  "deviceMemoryGiB": 32,
+  "crossOriginIsolated": true,
+  "sharedArrayBuffer": true,
+  "wasmSimd": true,
+  "secureContext": true
+ },
+ "results": [
+  {
+   "time": "2026-12-08T14:43:50.139Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 58.71500015258789,
+   "wallMs": 5491.004997253418,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5399.66499710083,
+   "phases": {
+    "trace_commit": 2911.5800018310547,
+    "quotient": 120.55500030517578,
+    "quotient_commit": 1182.409999847412,
+    "open": 1183.965000152588,
+    "total": 5398.689998626709,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:43:56.970Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 39.660003662109375,
+   "wallMs": 5330.1350021362305,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5269.799999237061,
+   "phases": {
+    "trace_commit": 2814.3299980163574,
+    "quotient": 111.65499877929688,
+    "quotient_commit": 1178.7599983215332,
+    "open": 1164.3199996948242,
+    "total": 5269.079998016357,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:03.831Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 38.71500015258789,
+   "wallMs": 5360.389999389648,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5301.659999847412,
+   "phases": {
+    "trace_commit": 2820.4150009155273,
+    "quotient": 107.96999740600586,
+    "quotient_commit": 1203.965000152588,
+    "open": 1168.6749992370605,
+    "total": 5301.034999847412,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:14.107Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610692096,
+   "initMs": 40.16999816894531,
+   "wallMs": 8774.724998474121,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8712.465000152588,
+   "phases": {
+    "trace_commit": 4706.889999389648,
+    "quotient": 84.02499771118164,
+    "quotient_commit": 2222.8950004577637,
+    "open": 1698.1449966430664,
+    "total": 8711.990001678467,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:24.441Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610692096,
+   "initMs": 40.52000045776367,
+   "wallMs": 8832.534999847412,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8771.130001068115,
+   "phases": {
+    "trace_commit": 4750.259998321533,
+    "quotient": 73.27999877929688,
+    "quotient_commit": 2276.0050010681152,
+    "open": 1671.159999847412,
+    "total": 8770.735000610352,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:34.774Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610692096,
+   "initMs": 38.060001373291016,
+   "wallMs": 8831.735000610352,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8773.015003204346,
+   "phases": {
+    "trace_commit": 4727.389999389648,
+    "quotient": 73.07999801635742,
+    "quotient_commit": 2320.7350006103516,
+    "open": 1651.3849983215332,
+    "total": 8772.619998931885,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97386,
+   "proofDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "expectedDigest": "dd723f5cff66478f4e52e424a61366808e68273747ca3f1b961ff23561559c2b",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:41.689Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 38.46500015258789,
+   "wallMs": 5414.595001220703,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5355.875,
+   "phases": {
+    "trace_commit": 2868.7700004577637,
+    "quotient": 106.45500183105469,
+    "quotient_commit": 1187.1849975585938,
+    "open": 1192.7449989318848,
+    "total": 5355.185001373291,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:48.616Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 47.23999786376953,
+   "wallMs": 5426.014999389648,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5358.044998168945,
+   "phases": {
+    "trace_commit": 2877.219997406006,
+    "quotient": 109.05500030517578,
+    "quotient_commit": 1188.2399978637695,
+    "open": 1182.814998626709,
+    "total": 5357.349998474121,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:44:55.477Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 281935872,
+   "initMs": 42.92000198364258,
+   "wallMs": 5359.865001678467,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5295.5100021362305,
+   "phases": {
+    "trace_commit": 2814.25,
+    "quotient": 108.20000076293945,
+    "quotient_commit": 1184.1849975585938,
+    "open": 1188.1949996948242,
+    "total": 5294.840000152588,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:05.836Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610823168,
+   "initMs": 39.23500061035156,
+   "wallMs": 8857.954998016357,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8796.069999694824,
+   "phases": {
+    "trace_commit": 4724.649997711182,
+    "quotient": 71.22999954223633,
+    "quotient_commit": 2339.8299980163574,
+    "open": 1659.9300003051758,
+    "total": 8795.680000305176,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:16.062Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610757632,
+   "initMs": 41.59000015258789,
+   "wallMs": 8725.850002288818,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8662.314998626709,
+   "phases": {
+    "trace_commit": 4675.424999237061,
+    "quotient": 72.57999801635742,
+    "quotient_commit": 2243.034999847412,
+    "open": 1670.849998474121,
+    "total": 8661.91499710083,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:26.375Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2610692096,
+   "initMs": 41.55500030517578,
+   "wallMs": 8812.024997711182,
+   "job": {
+    "name": "cheapest_avg_15s/lean/keccak-air-reshaped/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 39,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 39
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 8749.100002288818,
+   "phases": {
+    "trace_commit": 4714.150001525879,
+    "quotient": 72.26000213623047,
+    "quotient_commit": 2292.3899993896484,
+    "open": 1669.8549995422363,
+    "total": 8748.694999694824,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 130066,
+   "proofDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "expectedDigest": "f9f4359af422710cce7f85c7c347ff0895319019d52eda3a267ec6d98ae5fcb9",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:35.046Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 41.04499816894531,
+   "wallMs": 7169.619998931885,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 7111.475002288818,
+   "phases": {
+    "trace_commit": 2765.090000152588,
+    "quotient": 42.494998931884766,
+    "quotient_commit": 2059.469997406006,
+    "open": 2244.2900009155273,
+    "total": 7111.354999542236,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:43.513Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 39.36000061035156,
+   "wallMs": 6965.619998931885,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 6910.75,
+   "phases": {
+    "trace_commit": 2600.150001525879,
+    "quotient": 42.650001525878906,
+    "quotient_commit": 2066.6849975585938,
+    "open": 2201.1199989318848,
+    "total": 6910.619998931885,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:45:52.005Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 38.05500030517578,
+   "wallMs": 6990.860000610352,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 6935.254997253418,
+   "phases": {
+    "trace_commit": 2609.7699966430664,
+    "quotient": 42.30999755859375,
+    "quotient_commit": 2071.590000152588,
+    "open": 2211.444999694824,
+    "total": 6935.134998321533,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:05.317Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483369472,
+   "initMs": 40.17500305175781,
+   "wallMs": 11811.46000289917,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11756,
+   "phases": {
+    "trace_commit": 4836.720001220703,
+    "quotient": 36.880001068115234,
+    "quotient_commit": 4294.270000457764,
+    "open": 2587.560001373291,
+    "total": 11755.459999084473,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:18.506Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483369472,
+   "initMs": 39.15999984741211,
+   "wallMs": 11687.900001525879,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11633.334999084473,
+   "phases": {
+    "trace_commit": 4848.479999542236,
+    "quotient": 36.79499816894531,
+    "quotient_commit": 4160.919998168945,
+    "open": 2586.5800018310547,
+    "total": 11632.805000305176,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:31.990Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483303936,
+   "initMs": 40.02000045776367,
+   "wallMs": 11983.25,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 19,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11926.580001831055,
+   "phases": {
+    "trace_commit": 5183.819999694824,
+    "quotient": 38.2349967956543,
+    "quotient_commit": 4126.690002441406,
+    "open": 2577.284999847412,
+    "total": 11926.060001373291,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 74004,
+   "proofDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "expectedDigest": "c6795fc652b341538f4f4cd1f4162af9607a4754e126468fe3de6b905d263961",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:40.718Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 40.06999969482422,
+   "wallMs": 7226.25,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 7170.83500289917,
+   "phases": {
+    "trace_commit": 2815.875,
+    "quotient": 41.755001068115234,
+    "quotient_commit": 2060.155002593994,
+    "open": 2252.8699989318848,
+    "total": 7170.674999237061,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:49.173Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 39.599998474121094,
+   "wallMs": 6954.915000915527,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 6900.354999542236,
+   "phases": {
+    "trace_commit": 2600.5849990844727,
+    "quotient": 41.50499725341797,
+    "quotient_commit": 2063.5100021362305,
+    "open": 2194.595001220703,
+    "total": 6900.200000762939,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:46:57.648Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 483590144,
+   "initMs": 40.90999984741211,
+   "wallMs": 6972.850002288818,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 6915.130001068115,
+   "phases": {
+    "trace_commit": 2607.4200019836426,
+    "quotient": 41.810001373291016,
+    "quotient_commit": 2063.3800010681152,
+    "open": 2202.345001220703,
+    "total": 6914.975002288818,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:10.881Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483369472,
+   "initMs": 40.78499984741211,
+   "wallMs": 11732.79999923706,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11676.57500076294,
+   "phases": {
+    "trace_commit": 4785.395000457764,
+    "quotient": 36.224998474121094,
+    "quotient_commit": 4250.180000305176,
+    "open": 2604.189998626709,
+    "total": 11676.014999389648,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:24.247Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483303936,
+   "initMs": 38.98500061035156,
+   "wallMs": 11864.444999694824,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11809.784999847412,
+   "phases": {
+    "trace_commit": 4961.709999084473,
+    "quotient": 36.18000030517578,
+    "quotient_commit": 4200.724998474121,
+    "open": 2610.599998474121,
+    "total": 11809.244998931885,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:37.673Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/state-floor/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 3483303936,
+   "initMs": 39.02000045776367,
+   "wallMs": 11925.090000152588,
+   "job": {
+    "name": "cheapest_avg_15s/lean/state-floor/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 24,
+     "preprocessed_width": 0,
+     "degree": 2,
+     "constraints": 24
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 11868.579998016357,
+   "phases": {
+    "trace_commit": 4907.380001068115,
+    "quotient": 38.71500015258789,
+    "quotient_commit": 4333.380001068115,
+    "open": 2588.5149993896484,
+    "total": 11868.020000457764,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98975,
+   "proofDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "expectedDigest": "80eef61fb6456eba5e0debf27f54833a8b6aefb15d03a43f2c0b68af481eb16d",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:45.033Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 40.125,
+   "wallMs": 5859.384998321533,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5793.860000610352,
+   "phases": {
+    "trace_commit": 3303.275001525879,
+    "quotient": 128.05999755859375,
+    "quotient_commit": 1187.9799995422363,
+    "open": 1173.9500007629395,
+    "total": 5793.280002593994,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:52.332Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 41.76000213623047,
+   "wallMs": 5797.854999542236,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5730.715000152588,
+   "phases": {
+    "trace_commit": 3219.904998779297,
+    "quotient": 128.88000106811523,
+    "quotient_commit": 1205.8699989318848,
+    "open": 1175.4500007629395,
+    "total": 5730.134998321533,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:47:59.600Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 39.86000061035156,
+   "wallMs": 5766.994998931885,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5702.189998626709,
+   "phases": {
+    "trace_commit": 3219.75,
+    "quotient": 128.8249969482422,
+    "quotient_commit": 1183.9449996948242,
+    "open": 1169.0749969482422,
+    "total": 5701.6149978637695,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:10.326Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879127552,
+   "initMs": 42.900001525878906,
+   "wallMs": 9224.680000305176,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9155.919998168945,
+   "phases": {
+    "trace_commit": 4976.274997711182,
+    "quotient": 79.6349983215332,
+    "quotient_commit": 2271.974998474121,
+    "open": 1827.6499977111816,
+    "total": 9155.574996948242,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:21.290Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879127552,
+   "initMs": 39.3849983215332,
+   "wallMs": 9463.014999389648,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9397.13500213623,
+   "phases": {
+    "trace_commit": 5223.299999237061,
+    "quotient": 78.92499923706055,
+    "quotient_commit": 2270.2949981689453,
+    "open": 1824.2350006103516,
+    "total": 9396.790000915527,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:32.271Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879193088,
+   "initMs": 42.230003356933594,
+   "wallMs": 9479.919998168945,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/100/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9411.805000305176,
+   "phases": {
+    "trace_commit": 5215.560001373291,
+    "quotient": 78.6500015258789,
+    "quotient_commit": 2303.754997253418,
+    "open": 1813.4599990844727,
+    "total": 9411.459999084473,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 98742,
+   "proofDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "expectedDigest": "df288fc19698922ab73981325cc9a6a03378b35d3b7769d944dfc8869ee99907",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:39.610Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 39.18499755859375,
+   "wallMs": 5837.384998321533,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5772.440002441406,
+   "phases": {
+    "trace_commit": 3274.5249977111816,
+    "quotient": 125.81000137329102,
+    "quotient_commit": 1190.784999847412,
+    "open": 1180.6650009155273,
+    "total": 5771.810001373291,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:46.910Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 38.59000015258789,
+   "wallMs": 5799.119998931885,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5734.780002593994,
+   "phases": {
+    "trace_commit": 3222.3500022888184,
+    "quotient": 127.2400016784668,
+    "quotient_commit": 1191.8599967956543,
+    "open": 1192.659999847412,
+    "total": 5734.125,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:48:54.194Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 286261248,
+   "initMs": 40.22999954223633,
+   "wallMs": 5781.955001831055,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stream",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 5716.3649978637695,
+   "phases": {
+    "trace_commit": 3215.9799995422363,
+    "quotient": 126.9749984741211,
+    "quotient_commit": 1183.9250030517578,
+    "open": 1188.83500289917,
+    "total": 5715.7399978637695,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:49:05.242Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879127552,
+   "initMs": 38.81500244140625,
+   "wallMs": 9547.254997253418,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9482.665000915527,
+   "phases": {
+    "trace_commit": 5255.479999542236,
+    "quotient": 77.66999816894531,
+    "quotient_commit": 2342.055000305176,
+    "open": 1807.0499992370605,
+    "total": 9482.284999847412,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:49:16.106Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879127552,
+   "initMs": 39.65999984741211,
+   "wallMs": 9362.125,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9296.154998779297,
+   "phases": {
+    "trace_commit": 5104.984996795654,
+    "quotient": 77.41500091552734,
+    "quotient_commit": 2302.8600006103516,
+    "open": 1810.4700012207031,
+    "total": 9295.759998321533,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  },
+  {
+   "time": "2026-12-08T14:49:26.910Z",
+   "device": "headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "stock-vs-stream",
+   "label": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+   "kind": "prove",
+   "prover": "stock",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 2879127552,
+   "initMs": 39.494998931884766,
+   "wallMs": 9303.07500076294,
+   "job": {
+    "name": "cheapest_avg_15s/lean/zisk-narrow/128/pow1",
+    "layout": "lean",
+    "shape": {
+     "log_height": 15,
+     "width": 55,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 55
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 30,
+     "pow_bits": 1,
+     "side_pow_bits": 1,
+     "commit_pow_bits": 1,
+     "max_log_arity": 3,
+     "log_final_poly_len": 3,
+     "cap_height": 0
+    },
+    "aux": 2,
+    "prover": "stock",
+    "seed": 0,
+    "verify": false
+   },
+   "proveMs": 9237.509998321533,
+   "phases": {
+    "trace_commit": 5083.345001220703,
+    "quotient": 77.43000030517578,
+    "quotient_commit": 2265.724998474121,
+    "open": 1810.5400009155273,
+    "total": 9237.07500076294,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 131236,
+   "proofDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "expectedDigest": "fe6370b00daf562b04f68881740a027c1fd114d1f59c338cd451a5d5d01b60c8",
+   "sameAsNative": true,
+   "verified": null
+  }
+ ]
+}

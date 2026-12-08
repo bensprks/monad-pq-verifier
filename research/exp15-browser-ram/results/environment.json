@@ -1,0 +1,24 @@
+{
+ "machine": {
+  "cpu": "AMD EPYC 4584PX 16-Core Processor (Zen 4), SMT off",
+  "slot": "4 CPUs (--cpus 4, affinity pinned to 4 cores) and 8 GB (--memory 8g) in a rootless podman container",
+  "note": "The limits mimic a 4-core, 8 GB machine's core count and RAM, not its per-core speed or a mobile browser's per-tab memory cap. One timed job at a time on these 4 cores; builds could run on other cores of the machine meanwhile."
+ },
+ "native": {
+  "image": "docker.io/library/rust:1.96.0-bookworm",
+  "toolchain": "Rust 1.96.0, x86-64 baseline target features, release profile (thin LTO, 1 codegen unit)"
+ },
+ "v8": {
+  "runtime": "Node v22.12.0 (V8), wasm32-unknown-unknown + simd128, single-thread build (web/pkg-st)",
+  "image": "docker.io/library/rust:1.96.0-bookworm"
+ },
+ "browsers": {
+  "image": "mcr.microsoft.com/playwright:v1.65.2-noble",
+  "image_digest": "sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5",
+  "chromium": "Chrome for Testing 159.0.8154.6, --headless=new",
+  "firefox": "Firefox 159.0, --headless",
+  "webkit": "Playwright WebKit build 2388, WPE MiniBrowser --headless: a desktop-Linux WebKit (JavaScriptCore) proxy, not an iOS Safari measurement",
+  "page": "web/ served from http://localhost:8015 by web/serve.py (cross-origin isolated); threaded build (web/pkg-mt), 4 threads"
+ },
+ "plonky3": "0d803737b681774186cd283b1fd2d8e493655c82"
+}

@@ -3,7 +3,7 @@
 
     python3 -I scripts/summarize.py [--native results/native-*.jsonl] [--browser results/browser-*.json]
 
-Native and Node inputs are `scripts/native.py` output (one line per repetition; Node runs use
+Native, heap-profile and Node inputs are `scripts/native.py` output (one line per repetition; Node runs use
 `scripts/node-st.mjs` as the program). Browser inputs are the JSON the benchmark page downloads
 or sends to `web/serve.py --reports`. Writes, under `results/`:
 
@@ -162,6 +162,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--native", nargs="*", default=sorted(glob.glob(os.path.join(RESULTS, "native-timing-*.jsonl"))))
     ap.add_argument("--native-platform", default="native x86-64, 4 cores / 8 GB container")
+    ap.add_argument("--heap", nargs="*", default=sorted(glob.glob(os.path.join(RESULTS, "native-heap-*.jsonl"))))
+    ap.add_argument("--heap-platform", default="native x86-64, heap-counting build, 8 cores (memory profile; times not comparable)")
     ap.add_argument("--node", nargs="*", default=sorted(glob.glob(os.path.join(RESULTS, "node-st-*.jsonl"))))
     ap.add_argument("--node-platform", default="wasm32 on V8 (Node 22), 1 thread, same container")
     ap.add_argument("--browser", nargs="*", default=sorted(glob.glob(os.path.join(RESULTS, "**", "browser-*.json"), recursive=True)))
@@ -169,13 +171,14 @@ def main() -> None:
     dpath = os.path.join(RESULTS, "native-digests.json")
     digests = json.load(open(dpath)) if os.path.exists(dpath) else {}
     np_, ng = native_rows(a.native, a.native_platform)
+    hp, _ = native_rows(a.heap, a.heap_platform, build="native-peak-heap")
     vp, vg = native_rows(a.node, a.node_platform, build="st")
     bp, bg = browser_rows(a.browser)
-    prove = fold(np_ + vp + bp, digests, exp12_reference())
+    prove = fold(np_ + hp + vp + bp, digests, exp12_reference())
     write_csv(os.path.join(RESULTS, "prove.csv"), prove)
     json.dump(prove, open(os.path.join(RESULTS, "prove.json"), "w"), indent=1)
     write_csv(os.path.join(RESULTS, "grind.csv"), ng + vg + bg)
-    print(f"{len(prove)} prove rows from {len(np_) + len(vp) + len(bp)} runs, {len(ng) + len(vg) + len(bg)} grind runs")
+    print(f"{len(prove)} prove rows from {len(np_) + len(hp) + len(vp) + len(bp)} runs, {len(ng) + len(vg) + len(bg)} grind runs")
 
 
 if __name__ == "__main__":

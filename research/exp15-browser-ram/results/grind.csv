@@ -1,0 +1,16 @@
+platform,device,build,threads,bits,trials,hashes,total_ms,hashes_per_s
+"native x86-64, 4 cores / 8 GB container",,native,4,22,24,88858175,1216.1347869999997,73066058.0964041
+"native x86-64, 4 cores / 8 GB container",,native,4,22,24,88858175,1214.70857,73151846.61947352
+"native x86-64, 4 cores / 8 GB container",,native,4,22,24,88858175,1217.2781239999997,72997430.28980945
+"native x86-64, 4 cores / 8 GB container",,native,1,20,24,22066173,1202.8322720000003,18345178.71998033
+"native x86-64, 4 cores / 8 GB container",,native,1,20,24,22066173,1197.4063819999997,18428307.49168331
+"native x86-64, 4 cores / 8 GB container",,native,1,20,24,22066173,1198.54662,18410775.71100238
+"wasm32 on V8 (Node 22), 1 thread, same container",,st,1,20,24,22066173,4375.585075000002,5043022.275141112
+"wasm32 on V8 (Node 22), 1 thread, same container",,st,1,20,24,22066173,4375.540836,5043073.262726601
+"wasm32 on V8 (Node 22), 1 thread, same container",,st,1,20,24,22066173,4426.855691,4984615.38849381
+"browser: headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB","headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",mt,1,20,24,22066173,4675.96000289917,4719067.9531729575
+"browser: headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB","headless Chromium (Chrome for Testing 159.0.8154.6), Linux x86-64, 4 cores / 8 GB",mt,4,22,24,88858175,4940.059997558594,17987266.357881125
+"browser: headless Firefox 159.0, Linux x86-64, 4 cores / 8 GB","headless Firefox 159.0, Linux x86-64, 4 cores / 8 GB",mt,1,20,24,22066173,5027.4,4389181.883279628
+"browser: headless Firefox 159.0, Linux x86-64, 4 cores / 8 GB","headless Firefox 159.0, Linux x86-64, 4 cores / 8 GB",mt,4,22,24,88858175,5413.54,16414060.85481958
+"browser: headless WebKit (Playwright webkit-2388, WPE MiniBrowser; desktop-Linux WebKit proxy, not iOS Safari), Linux x86-64, 4 cores / 8 GB","headless WebKit (Playwright webkit-2388, WPE MiniBrowser; desktop-Linux WebKit proxy, not iOS Safari), Linux x86-64, 4 cores / 8 GB",mt,1,20,24,22066173,7022.16,3142362.6063775253
+"browser: headless WebKit (Playwright webkit-2388, WPE MiniBrowser; desktop-Linux WebKit proxy, not iOS Safari), Linux x86-64, 4 cores / 8 GB","headless WebKit (Playwright webkit-2388, WPE MiniBrowser; desktop-Linux WebKit proxy, not iOS Safari), Linux x86-64, 4 cores / 8 GB",mt,4,22,24,88858175,7390.14,12023882.497489898
