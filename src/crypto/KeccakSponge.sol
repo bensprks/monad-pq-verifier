@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// forge-lint: disable-start(require-revert-in-loop)
+// Bounded transcript/PoW loops intentionally revert on malformed proofs.
 import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
 
 /// @title KeccakSponge
@@ -150,3 +152,4 @@ library KeccakSponge {
         if (sampleBits(s, bits) != 0) revert InvalidProofOfWork();
     }
 }
+// forge-lint: disable-end(require-revert-in-loop)

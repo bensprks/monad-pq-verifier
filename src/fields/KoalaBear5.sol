@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// forge-lint: disable-start(require-revert-in-loop)
+// Bounded canonical-check and batch-inversion loops intentionally revert on invalid elements.
 /// @notice Packed quintic extension element in KoalaBear^5 = F_p[X] / (X^5 + X^2 - 1).
 /// @dev Coefficient `i` (0..4) occupies bits `[48*i, 48*i + 31]` in canonical form `< P`.
 ///      Top 17 bits of each 48-bit lane are always zero, giving headroom for branchless SWAR add/sub.
@@ -485,3 +487,4 @@ library KoalaBear5 {
         }
     }
 }
+// forge-lint: disable-end(require-revert-in-loop)
