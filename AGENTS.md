@@ -1,6 +1,6 @@
 # Repository Constraints & Engineering Guide
 
-This repository (`monad-pq-verifier`) is a minimal, `forge install`-able, post-quantum STARK verifier reference for Monad. **Current scope:** the `IPcsVerifier` polynomial-commitment opening verifier (`HidingFriVerifier`) is implemented and differentially tested against Plonky3; `IStarkVerifier` (application AIR constraint verification) is an interface and is not implemented yet.
+This repository (`monad-pq-verifier`) is a minimal, `forge install`-able, post-quantum STARK verifier reference for Monad. **Current scope:** the `IPcsVerifier` opening verifier (`HidingFriVerifier`) and the `IStarkVerifier` uni-STARK base (`UniStarkVerifier`, with generated verifiers for small test AIRs `fib`, `mix`, `bool`) are implemented and differentially tested against Plonky3; no production AIR (such as a narrow Keccak AIR) is wired up yet.
 
 Mechanical guardrails live in code and CI (`scripts/check_repo.py`, `scripts/bench_fixtures.py`, `foundry.toml`, `.github/workflows/ci.yml`). This file records only the hard invariants and judgment rules that cannot be enforced directly by tooling.
 
