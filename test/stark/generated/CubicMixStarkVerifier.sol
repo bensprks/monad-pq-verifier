@@ -50,19 +50,19 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
 
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {
-        EF5 l0 = KoalaBear5.loadCalldataMontLE(io.mainLocal);
+        EF5 l0 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal);
         uint256 pv0 = io.publicValues[0];
-        EF5 l1 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 20);
+        EF5 l1 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 20);
         uint256 pv1 = io.publicValues[1];
-        EF5 l5 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 100);
-        EF5 l4 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 80);
-        EF5 n0 = KoalaBear5.loadCalldataMontLE(io.mainNext);
-        EF5 n1 = KoalaBear5.loadCalldataMontLE(io.mainNext + 20);
-        EF5 l2 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 40);
-        EF5 n2 = KoalaBear5.loadCalldataMontLE(io.mainNext + 40);
-        EF5 l3 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 60);
-        EF5 n3 = KoalaBear5.loadCalldataMontLE(io.mainNext + 60);
-        EF5 n5 = KoalaBear5.loadCalldataMontLE(io.mainNext + 100);
+        EF5 l5 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 100);
+        EF5 l4 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 80);
+        EF5 n0 = KoalaBear5.readCalldataCanonicalLE(io.mainNext);
+        EF5 n1 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 20);
+        EF5 l2 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 40);
+        EF5 n2 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 40);
+        EF5 l3 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 60);
+        EF5 n3 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 60);
+        EF5 n5 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 100);
         uint256 pv2 = io.publicValues[2];
         uint256 pv3 = io.publicValues[3];
         // Periodic column 0 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.

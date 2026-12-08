@@ -7,22 +7,41 @@ import {EF5, KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {KeccakSponge} from "../../src/crypto/KeccakSponge.sol";
 import {IPcsVerifier} from "../../src/interfaces/IPcsVerifier.sol";
 import {IStarkVerifier} from "../../src/interfaces/IStarkVerifier.sol";
+import {HidingFriCore} from "../../src/pcs/HidingFriCore.sol";
 import {HidingFriVerifier} from "../../src/pcs/HidingFriVerifier.sol";
 import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
 import {FibonacciStarkVerifier} from "./generated/FibonacciStarkVerifier.sol";
 import {FibonacciAltStarkVerifier} from "./generated/FibonacciAltStarkVerifier.sol";
 import {CubicMixStarkVerifier} from "./generated/CubicMixStarkVerifier.sol";
+import {BoolStarkVerifier} from "./generated/BoolStarkVerifier.sol";
 
-/// @dev Minimal concrete verifier for exercising `UniStarkVerifier`'s constructor checks.
+/// @dev Minimal concrete verifier for exercising `UniStarkVerifier`'s constructor and constraint checks.
 contract ConfigProbe is UniStarkVerifier {
     constructor(StarkParams memory sp, FriParams memory fp) UniStarkVerifier(sp, fp) {}
 
-    function _starkSeed() internal pure override returns (bytes memory) {
+    function _starkSeed() internal pure virtual override returns (bytes memory) {
         return new bytes(64);
     }
 
     function _evalConstraints(ConstraintInputs memory) internal pure override returns (EF5) {
         return KoalaBear5.ZERO;
+    }
+
+    function checkConstraintsAt(bytes calldata proof, uint256[] memory pv, EF5 alpha, EF5 zeta) external view {
+        uint256 base;
+        assembly ("memory-safe") {
+            base := proof.offset
+        }
+        _checkConstraints(base, pv, alpha, zeta);
+    }
+}
+
+/// @dev Variant with an undersized `_starkSeed` (< 32 bytes) to test constructor rejection.
+contract ShortSeedProbe is ConfigProbe {
+    constructor(StarkParams memory sp, FriParams memory fp) ConfigProbe(sp, fp) {}
+
+    function _starkSeed() internal pure override returns (bytes memory) {
+        return new bytes(31);
     }
 }
 
@@ -37,17 +56,20 @@ contract UniStarkVerifierTest is Test {
     string private constant FIB = "test/fixtures/stark/fib/fixture.json";
     string private constant FIB_ALT = "test/fixtures/stark/fib_alt/fixture.json";
     string private constant MIX = "test/fixtures/stark/mix/fixture.json";
+    string private constant BOOL = "test/fixtures/stark/bool/fixture.json";
 
     uint256 private constant P = KoalaBear5.P;
 
     IStarkVerifier private fib;
     IStarkVerifier private fibAlt;
     IStarkVerifier private mix;
+    IStarkVerifier private boolAir;
 
     function setUp() public {
         fib = new FibonacciStarkVerifier();
         fibAlt = new FibonacciAltStarkVerifier();
         mix = new CubicMixStarkVerifier();
+        boolAir = new BoolStarkVerifier();
     }
 
     // ---------------------------------------------------------------- acceptance
@@ -64,16 +86,23 @@ contract UniStarkVerifierTest is Test {
         _acceptAll(fibAlt, FIB_ALT);
     }
 
+    /// @dev Exercises `opensNextRow == false`, `numPublicValues == 0`, and 1-constraint codegen.
+    function test_AcceptsPlonky3Proofs_Bool() public view {
+        _acceptAll(boolAir, BOOL);
+    }
+
     /// @dev The claims the STARK hands to the PCS internally equal the exporter's standalone claims:
     ///      a plain `HidingFriVerifier` with the same PCS layout accepts them from the exported transcript state.
     function test_PlainPcsVerifierAcceptsTheSameOpening() public {
         _checkStandalonePcs(FIB);
         _checkStandalonePcs(MIX);
+        _checkStandalonePcs(BOOL);
     }
 
     function test_ReportsGas() public {
         _reportGas(fib, FIB, "Fibonacci");
         _reportGas(mix, MIX, "CubicMix");
+        _reportGas(boolAir, BOOL, "Bool");
     }
 
     // ---------------------------------------------------------------- rejection
@@ -84,6 +113,10 @@ contract UniStarkVerifierTest is Test {
 
     function test_RejectsMutationInEveryProofSection_CubicMix() public {
         _rejectSectionMutations(mix, MIX);
+    }
+
+    function test_RejectsMutationInEveryProofSection_Bool() public {
+        _rejectSectionMutations(boolAir, BOOL);
     }
 
     function test_RejectsNonCanonicalEncodings() public {
@@ -114,7 +147,7 @@ contract UniStarkVerifierTest is Test {
         // Public inputs are canonical field elements: `x + p` fits in uint32 and must be rejected.
         uint32[] memory bad = _copy(pis);
         bad[0] = uint32(uint256(pis[0]) + P);
-        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
         mix.verify(bad, proof);
     }
 
@@ -145,7 +178,7 @@ contract UniStarkVerifierTest is Test {
         vm.expectRevert();
         fib.verify(pis, shortProof);
 
-        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
         fib.verify(pis, new bytes(99));
     }
 
@@ -181,8 +214,11 @@ contract UniStarkVerifierTest is Test {
         bytes32 state = json.readBytes32(".pcs.transcript_state");
         bytes32[] memory roots = json.readBytes32Array(".pcs.commitments");
         bytes memory claims = json.readBytes(".pcs.claims");
-        vm.expectRevert(UniStarkVerifier.UnsupportedEntryPoint.selector);
-        IPcsVerifier(address(fib)).verifyOpening(state, roots, claims, pcsProof);
+        // STARK verifiers do not inherit IPcsVerifier: calling `verifyOpening` hits empty fallback.
+        (bool ok, bytes memory ret) =
+            address(fib).staticcall(abi.encodeCall(IPcsVerifier.verifyOpening, (state, roots, claims, pcsProof)));
+        assertFalse(ok);
+        assertEq(ret.length, 0);
 
         // The plain PCS verifier for the same layout expects one root per commitment, not per matrix.
         HidingFriVerifier pcs = _pcsFor(json);
@@ -191,12 +227,32 @@ contract UniStarkVerifierTest is Test {
         pcs.verifyOpening(state, new bytes32[](2), claims, pcsProof);
     }
 
+    function test_RejectsSwappedQuotientChunksAndZetaInSubgroup() public {
+        // 1. Swapping quotient chunk 0 and chunk 1 (100 bytes each) must fail constraint/PCS checks.
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(FIB);
+        uint256 qOff = _section(json, "opened_quotient")[0];
+        bytes memory swapped = bytes.concat(proof);
+        for (uint256 i = 0; i < 100; ++i) {
+            bytes1 tmp = swapped[qOff + i];
+            swapped[qOff + i] = swapped[qOff + 100 + i];
+            swapped[qOff + 100 + i] = tmp;
+        }
+        vm.expectRevert();
+        fib.verify(pis, swapped);
+
+        // 2. `zeta` in the trace subgroup (`zeta = 1`, so `zH = zeta^N - 1 == 0`) reverts with InvalidProof().
+        ConfigProbe probe = new ConfigProbe(_probeStarkParams(), _probeFriParams());
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
+        probe.checkConstraintsAt(proof, new uint256[](3), KoalaBear5.ONE, KoalaBear5.ONE);
+    }
+
     function test_ConfigHashesAreDistinct() public view {
         bytes32 a = fib.configHash();
         bytes32 b = fibAlt.configHash();
         bytes32 c = mix.configHash();
-        assertTrue(a != bytes32(0) && b != bytes32(0) && c != bytes32(0));
-        assertTrue(a != b && a != c && b != c);
+        bytes32 d = boolAir.configHash();
+        assertTrue(a != bytes32(0) && b != bytes32(0) && c != bytes32(0) && d != bytes32(0));
+        assertTrue(a != b && a != c && a != d && b != c && b != d && c != d);
     }
 
     function test_RejectsInvalidConfigurations() public {
@@ -210,7 +266,7 @@ contract UniStarkVerifierTest is Test {
         new ConfigProbe(sp, fp);
         fp.numQueries = 8;
 
-        // More than 8 quotient chunks would exceed HidingFriVerifier's 16 matrices.
+        // More than 8 quotient chunks would exceed HidingFriCore's 16 matrices.
         sp.logNumQuotientChunks = 4;
         vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
         new ConfigProbe(sp, fp);
@@ -219,10 +275,66 @@ contract UniStarkVerifierTest is Test {
         new ConfigProbe(sp, fp);
         sp.logNumQuotientChunks = 2;
 
-        // Grinding beyond what the challenger can sample.
+        // Grinding beyond what the challenger can sample (> 30 bits).
         sp.oodPowBits = 31;
         vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
         new ConfigProbe(sp, fp);
+        sp.oodPowBits = 8;
+
+        fp.batchPowBits = 31;
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
+        new ConfigProbe(sp, fp);
+        fp.batchPowBits = 0;
+
+        fp.commitPowBits = 31;
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
+        new ConfigProbe(sp, fp);
+        fp.commitPowBits = 0;
+
+        fp.queryPowBits = 31;
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
+        new ConfigProbe(sp, fp);
+        fp.queryPowBits = 0;
+
+        // Remaining StarkParams bounds: set valid FRI schedule for logTraceHeight == 0 so
+        // HidingFriCore succeeds and UniStarkVerifier's `logN == 0` check is exercised directly.
+        sp.logTraceHeight = 0;
+        fp.logFinalPolyLen = 0;
+        fp.logArities = new uint256[](1);
+        fp.logArities[0] = 1;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp = _probeStarkParams();
+        fp = _probeFriParams();
+
+        sp.traceWidth = 0;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp.traceWidth = 4097;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp.traceWidth = 2;
+
+        sp.numPublicValues = 4097;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp.numPublicValues = 3;
+
+        // logN + logNumQuotientChunks > 24 (here 22 + 3 = 25, while ldeH = 22 + 1 + 1 = 24 passes PCS).
+        sp.logTraceHeight = 22;
+        sp.logNumQuotientChunks = 3;
+        fp.logBlowup = 1;
+        fp.logFinalPolyLen = 2;
+        fp.logArities = new uint256[](7);
+        for (uint256 i = 0; i < 7; ++i) {
+            fp.logArities[i] = 3;
+        }
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+
+        // Short _starkSeed (< 32 bytes).
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ShortSeedProbe(_probeStarkParams(), _probeFriParams());
     }
 
     // ---------------------------------------------------------------- helpers
@@ -232,8 +344,10 @@ contract UniStarkVerifierTest is Test {
         v.verify(pis, proof);
         uint256 n = json.readUint(".config.log_trace_height"); // keeps `json` used when no extra proofs exist
         assertGt(n, 0);
-        if (vm.keyExistsJson(json, ".more_proofs[0]")) {
-            v.verify(_readPis(json, ".more_proofs[0].public_inputs"), json.readBytes(".more_proofs[0].proof"));
+        for (uint256 i = 0;; ++i) {
+            string memory key = string.concat(".more_proofs[", vm.toString(i), "]");
+            if (!vm.keyExistsJson(json, key)) break;
+            v.verify(_readPis(json, string.concat(key, ".public_inputs")), json.readBytes(string.concat(key, ".proof")));
         }
     }
 
@@ -268,7 +382,7 @@ contract UniStarkVerifierTest is Test {
         groups[1] = 1;
         groups[2] = k;
         return new HidingFriVerifier(
-            HidingFriVerifier.Config({
+            HidingFriCore.Config({
                 logTraceHeight: json.readUint(".config.log_trace_height"),
                 logBlowup: json.readUint(".config.log_blowup"),
                 logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -330,7 +444,12 @@ contract UniStarkVerifierTest is Test {
             "pcs_input_openings",
             "pcs_fri_openings"
         ];
+        bool opensNext = json.readBool(".config.opens_next_row");
         for (uint256 i = 0; i < names.length; ++i) {
+            if (!opensNext && i == 6) {
+                assertEq(_section(json, names[i])[0], _section(json, names[i])[1], "expected empty opened_trace_next");
+                continue;
+            }
             uint256[2] memory sec = _section(json, names[i]);
             assertGt(sec[1], sec[0], names[i]);
             // First, middle and last byte of every section; the low bit keeps field elements canonical
@@ -360,13 +479,13 @@ contract UniStarkVerifierTest is Test {
         for (uint256 i = 0; i < pis.length; ++i) {
             longer[i] = pis[i];
         }
-        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
         v.verify(longer, proof);
         uint32[] memory shorter = new uint32[](pis.length - 1);
         for (uint256 i = 0; i < shorter.length; ++i) {
             shorter[i] = pis[i];
         }
-        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        vm.expectRevert(IStarkVerifier.InvalidProof.selector);
         v.verify(shorter, proof);
     }
 

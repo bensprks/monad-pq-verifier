@@ -6,6 +6,7 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {IPcsVerifier} from "../src/interfaces/IPcsVerifier.sol";
 import {KeccakSponge} from "../src/crypto/KeccakSponge.sol";
 import {EF5, KoalaBear5} from "../src/fields/KoalaBear5.sol";
+import {HidingFriCore} from "../src/pcs/HidingFriCore.sol";
 import {HidingFriVerifier} from "../src/pcs/HidingFriVerifier.sol";
 
 /// @title HidingFriVerifierTest
@@ -31,10 +32,8 @@ contract HidingFriVerifierTest is Test {
         uint256[2] secFriOpenings;
     }
 
-    function _loadFixture(string memory path) private returns (Fixture memory f) {
-        string memory json = vm.readFile(path);
-
-        HidingFriVerifier.Config memory cfg = HidingFriVerifier.Config({
+    function _config(string memory json) private pure returns (HidingFriCore.Config memory) {
+        return HidingFriCore.Config({
             logTraceHeight: json.readUint(".config.log_trace_height"),
             logBlowup: json.readUint(".config.log_blowup"),
             logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
@@ -49,8 +48,12 @@ contract HidingFriVerifierTest is Test {
             pcsSeed: json.readBytes(".config.pcs_seed"),
             friSeed: json.readBytes(".config.fri_seed")
         });
+    }
 
-        f.verifier = new HidingFriVerifier(cfg);
+    function _loadFixture(string memory path) private returns (Fixture memory f) {
+        string memory json = vm.readFile(path);
+
+        f.verifier = new HidingFriVerifier(_config(json));
         f.transcriptState = json.readBytes32(".transcript_state");
         f.commitments = json.readBytes32Array(".commitments");
         f.claims = json.readBytes(".claims");
@@ -232,6 +235,78 @@ contract HidingFriVerifierTest is Test {
 
         vm.expectRevert(IPcsVerifier.InvalidProof.selector);
         f.verifier.verifyOpening(f.transcriptState, f.commitments, badClaims, f.proof);
+    }
+
+    /// @notice Verifies a multi-matrix commitment grouping mixed widths (`[1, 7, 3]`) and mixed
+    ///         opening counts (`[1, 2, 1]`) under a single Merkle root (`matricesPerCommitment = [3]`).
+    function test_AcceptsMixedWidthGroupedCommitment() public {
+        Fixture memory f = _loadFixture("test/fixtures/grouped_mixed/fixture.json");
+        f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
+
+        // Wrong commitment count (0 or 2 instead of 1) must revert with InvalidProof().
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        f.verifier.verifyOpening(f.transcriptState, new bytes32[](0), f.claims, f.proof);
+        bytes32[] memory two = new bytes32[](2);
+        two[0] = f.commitments[0];
+        two[1] = f.commitments[0];
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        f.verifier.verifyOpening(f.transcriptState, two, f.claims, f.proof);
+    }
+
+    /// @notice Verifies `HidingFriCore` constructor rejects invalid `matricesPerCommitment` and PoW > 30.
+    function test_RejectsInvalidConfigsAndPowOver30() public {
+        string memory json = vm.readFile("test/fixtures/arity_8_2/fixture.json");
+        HidingFriCore.Config memory cfg = _config(json);
+
+        // Empty matricesPerCommitment.
+        cfg.matricesPerCommitment = new uint256[](0);
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+
+        // Zero entry inside matricesPerCommitment.
+        uint256[] memory withZero = new uint256[](3);
+        withZero[0] = 1;
+        withZero[1] = 0;
+        withZero[2] = 1;
+        cfg.matricesPerCommitment = withZero;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+
+        // Sum != numBatches (here 1 != 2 and 3 != 2).
+        uint256[] memory wrongSum = new uint256[](1);
+        wrongSum[0] = 1;
+        cfg.matricesPerCommitment = wrongSum;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+        wrongSum[0] = 3;
+        cfg.matricesPerCommitment = wrongSum;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+
+        // More commitments than matrices (`nCommits > nBatches`).
+        uint256[] memory tooMany = new uint256[](3);
+        tooMany[0] = 1;
+        tooMany[1] = 1;
+        tooMany[2] = 1;
+        cfg.matricesPerCommitment = tooMany;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+
+        // Restore valid groups, then test PoW > 30 at all three FRI sites.
+        cfg = _config(json);
+        cfg.batchPowBits = 31;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+        cfg.batchPowBits = 8;
+
+        cfg.commitPowBits = 31;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
+        cfg.commitPowBits = 8;
+
+        cfg.queryPowBits = 31;
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        new HidingFriVerifier(cfg);
     }
 
     function _slice(bytes memory data, uint256 start, uint256 len) private pure returns (bytes memory out) {

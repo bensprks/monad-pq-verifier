@@ -56,9 +56,9 @@ import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
 import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 ```
 
-Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config` (trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
+Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriCore.Config` (trace height, blowup, final-polynomial length, queries, PoW bits, per-matrix widths and opening points, `matricesPerCommitment`, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts with `IPcsVerifier.InvalidProof()` or a more specific field/PCS custom error on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
-To verify whole STARK proofs, generate a verifier for your AIR (see [Generate proofs](#generate-proofs)). The generated contract inherits `UniStarkVerifier`, has no constructor arguments, and pins the AIR, trace height and PCS parameters; `configHash()` commits to all of them. Call `verify(publicInputs, proof)`, which reverts with `InvalidProof()` on any invalid proof; STARK verifiers do not expose `verifyOpening`. [`test/stark/UniStarkVerifier.t.sol`](test/stark/UniStarkVerifier.t.sol) shows the full flow.
+To verify whole STARK proofs, generate a verifier for your AIR (see [Generate proofs](#generate-proofs)). The generated contract inherits `UniStarkVerifier` (which builds on `HidingFriCore` and implements `IStarkVerifier` cleanly, without exposing `verifyOpening`), has no constructor arguments, and pins the AIR, trace height and PCS parameters; `configHash()` commits to all of them. Call `verify(publicInputs, proof)`, which reverts with `IStarkVerifier.InvalidProof()` or a more specific field/PCS custom error (`NonCanonicalFieldElement()`, `InvalidProofOfWork()`, `InvalidMerkleProof()`) on any invalid proof. [`test/stark/UniStarkVerifier.t.sol`](test/stark/UniStarkVerifier.t.sol) shows the full flow.
 
 ### Generate proofs
 
@@ -69,17 +69,17 @@ cd prover
 cargo run --release -- --log-height 8 --queries 8 --out-dir ../scratch/arity_8_2
 ```
 
-Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
+Other flags: `--widths`, `--points`, `--groups`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
 
 `monad-pq-stark` does the same for whole `p3-uni-stark` proofs. It proves a Plonky3 AIR, checks the proof with Plonky3's verifier, exports it, and generates the matching Solidity verifier from the AIR's symbolic constraints. This command reproduces `test/fixtures/stark/fib/fixture.json` and `test/stark/generated/FibonacciStarkVerifier.sol`:
 
 ```bash
 cd prover
-cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 \
+cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 --seed 42 \
   --out-dir ../scratch/stark/fib --sol-out ../scratch/FibonacciStarkVerifier.sol
 ```
 
-`--air` selects one of the AIRs in [`prover/src/bin/monad-pq-stark/airs.rs`](prover/src/bin/monad-pq-stark/airs.rs); to add one, implement it there and add it to the `--air` match in `main.rs`. Other flags: `--log-height`, `--ood-pow`, `--contract-name`, `--import-prefix` (use `monad-pq-verifier/` in a project that installed this repo), `--write-layout`, plus the PCS flags above. The generator supports base-field constraints over the main trace, public values, periodic columns and the first/last/transition selectors, with constraint degree up to 4. It rejects preprocessed columns, extension-field constraints and lookups.
+`--air` selects one of the AIRs in [`prover/src/bin/monad-pq-stark/airs.rs`](prover/src/bin/monad-pq-stark/airs.rs) (`fib`, `mix`, `bool`); to add one, implement it there and add it to the `--air` match in `main.rs`. Other flags: `--log-height`, `--ood-pow`, `--contract-name`, `--import-prefix` (use `monad-pq-verifier/` in a project that installed this repo), `--write-layout`, plus the PCS flags above. Omit `--seed` to use fresh OS entropy for PCS salts and masks (`--seed` is for deterministic public fixtures only); default FRI flags are fast test parameters, so compute proven bits with `p3-security` before production deployment. The generator supports base-field constraints over the main trace, public values, periodic columns and the first/last/transition selectors, with constraint degree up to 4. It rejects preprocessed columns, extension-field constraints, lookups, arities above 8, and empty constraint sets.
 
 ---
 
@@ -129,7 +129,8 @@ See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the ful
 
 ```text
 src/
-├── pcs/HidingFriVerifier.sol   # The verifier (implements IPcsVerifier)
+├── pcs/HidingFriCore.sol       # Shared HidingFriPcs opening core (no external entry points)
+├── pcs/HidingFriVerifier.sol   # Standalone PCS verifier leaf (implements IPcsVerifier)
 ├── pcs/FriFold.sol             # FRI folding kernel with lazy modular reduction
 ├── stark/UniStarkVerifier.sol  # Uni-STARK verifier base (implements IStarkVerifier); AIR-specific parts are generated
 ├── crypto/KeccakSponge.sol     # Fiat–Shamir transcript matching Plonky3's Keccak challenger

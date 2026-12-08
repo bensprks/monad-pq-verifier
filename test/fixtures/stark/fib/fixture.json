@@ -16,7 +16,7 @@
       2049917246
     ]
   },
-  "command": "monad-pq-stark --air fib --proofs 2",
+  "command": "monad-pq-stark --air fib --proofs 2 --seed 42",
   "config": {
     "air_digest": "0x0b35375dbb5655534dcef2a1e428b2dfcf0cda7b96292ccc5d760e1ed666a0e7",
     "batch_pow_bits": 8,

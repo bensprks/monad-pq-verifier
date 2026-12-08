@@ -179,10 +179,9 @@ def bench_fixture(fx_dir: Path, args, sel_verify: bytes, sel_open: bytes, pcs_ar
 
         pi_variants = []
         for j, v in enumerate(statements[0][0]):
-            if v + 1 < P:
-                out = bytearray(first)
-                out[pi_off + 32 * j:pi_off + 32 * (j + 1)] = _word(v + 1)
-                pi_variants.append(bytes(out))
+            out = bytearray(first)
+            out[pi_off + 32 * j:pi_off + 32 * (j + 1)] = _word((v + 1) % P)
+            pi_variants.append(bytes(out))
         pi_rej = sum(1 for m in pi_variants if not node.call_ok(addr, m))
 
         nc = list(noncanonical_variants(first, proof_off, layout, args.noncanonical_limit))

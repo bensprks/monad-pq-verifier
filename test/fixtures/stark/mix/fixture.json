@@ -16,7 +16,7 @@
       1589951565
     ]
   },
-  "command": "monad-pq-stark --air mix --proofs 2",
+  "command": "monad-pq-stark --air mix --proofs 2 --seed 42",
   "config": {
     "air_digest": "0xbf755876393b30a9bfc19eb4b6330db9d5282c09d59cd3569f520d11911534e1",
     "batch_pow_bits": 8,

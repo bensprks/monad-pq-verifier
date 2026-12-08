@@ -50,12 +50,12 @@ contract FibonacciStarkVerifier is UniStarkVerifier {
 
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {
-        EF5 l0 = KoalaBear5.loadCalldataMontLE(io.mainLocal);
+        EF5 l0 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal);
         uint256 pv0 = io.publicValues[0];
-        EF5 l1 = KoalaBear5.loadCalldataMontLE(io.mainLocal + 20);
+        EF5 l1 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 20);
         uint256 pv1 = io.publicValues[1];
-        EF5 n0 = KoalaBear5.loadCalldataMontLE(io.mainNext);
-        EF5 n1 = KoalaBear5.loadCalldataMontLE(io.mainNext + 20);
+        EF5 n0 = KoalaBear5.readCalldataCanonicalLE(io.mainNext);
+        EF5 n1 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 20);
         uint256 pv2 = io.publicValues[2];
         EF5 alpha = io.alpha;
         acc = io.isFirstRow.mul(l0.sub(EF5.wrap(pv0)));

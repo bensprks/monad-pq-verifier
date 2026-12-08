@@ -158,3 +158,38 @@ pub fn cubic_mix_trace(init: [u32; 4], n: usize) -> (RowMajorMatrix<F>, Vec<F>) 
     let pis = vec![F::from_u32(init[0]), F::from_u32(init[1]), last[3], last[5]];
     (RowMajorMatrix::new(values, MIX_WIDTH), pis)
 }
+
+/// Minimal 1-column, 1-constraint, 0-public-value, current-row-only AIR (`x * (x - 1) == 0`).
+/// Exercises `opensNextRow == false`, `numPublicValues == 0`, and single-constraint codegen
+/// (no unused `alpha` local).
+pub struct BoolAir;
+
+impl BaseAir<F> for BoolAir {
+    fn width(&self) -> usize {
+        1
+    }
+
+    fn num_public_values(&self) -> usize {
+        0
+    }
+
+    fn max_constraint_degree(&self) -> Option<usize> {
+        Some(2)
+    }
+}
+
+impl<AB: AirBuilder<F = F>> Air<AB> for BoolAir {
+    fn eval(&self, builder: &mut AB) {
+        let x: AB::Expr = builder.main().current_slice()[0].into();
+        builder.assert_bool(x);
+    }
+}
+
+/// Deterministic boolean trace of `n` rows (`0` / `1` pattern derived from `seed`), no public values.
+pub fn bool_trace(seed: u32, n: usize) -> (RowMajorMatrix<F>, Vec<F>) {
+    assert!(n.is_power_of_two());
+    let values: Vec<F> = (0..n)
+        .map(|i| F::from_u32(((i as u32).wrapping_mul(2654435761) ^ seed) & 1))
+        .collect();
+    (RowMajorMatrix::new(values, 1), vec![])
+}

@@ -4,7 +4,7 @@ pragma solidity ^0.8.30;
 // forge-lint: disable-start(require-revert-in-loop)
 // Bounded public-input loops intentionally revert on non-canonical elements.
 import {IStarkVerifier} from "../interfaces/IStarkVerifier.sol";
-import {HidingFriVerifier} from "../pcs/HidingFriVerifier.sol";
+import {HidingFriCore} from "../pcs/HidingFriCore.sol";
 import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
 import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 
@@ -18,7 +18,7 @@ import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 ///      root, out-of-domain PoW, `zeta`), Lagrange selectors and vanishing polynomial at `zeta`,
 ///      quotient recomposition from its chunks, the folded-constraint identity
 ///      `C(zeta) = Q(zeta) * Z_H(zeta)`, and the `HidingFriPcs` opening of every claimed value.
-///      Opening verification stays in `HidingFriVerifier`, reached through its internal entry point.
+///      Opening verification stays in `HidingFriCore`, keeping `IStarkVerifier` decoupled from `IPcsVerifier`.
 ///      Supported shapes: no preprocessed columns, base-field constraints only, at most 8 quotient
 ///      chunks (constraint degree <= 4).
 ///
@@ -27,13 +27,11 @@ import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 ///      `[96, 100)` out-of-domain PoW witness (zero when `oodPowBits == 0`),
 ///      then the opened values as KoalaBear^5 elements (20 bytes each): random polynomial at `zeta`
 ///      (5), trace at `zeta` (W), trace at `zeta * g` (W, when the AIR reads the next row), and each
-///      quotient chunk's 5 base coordinates at `zeta`; then the `HidingFriVerifier` opening proof.
-abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
+///      quotient chunk's 5 base coordinates at `zeta`; then the `HidingFriCore` opening proof.
+abstract contract UniStarkVerifier is HidingFriCore, IStarkVerifier {
     using KoalaBear5 for EF5;
 
     error InvalidStarkConfig();
-    /// @notice `verifyOpening` is not exposed by STARK verifiers; openings are verified inside `verify`.
-    error UnsupportedEntryPoint();
 
     uint256 private constant P = KoalaBear5.P;
     uint256 private constant EF_BYTES = 20; // one KoalaBear^5 element on the wire
@@ -94,7 +92,7 @@ abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
     uint256 private immutable _omegaKInv; // inverse of the order-k root of unity g_Q^N
     uint256 private immutable _negKInv; // (-k)^-1: every chunk's leave-one-out denominator is -k
 
-    constructor(StarkParams memory sp, FriParams memory fp) HidingFriVerifier(_pcsConfig(sp, fp)) {
+    constructor(StarkParams memory sp, FriParams memory fp) HidingFriCore(_pcsConfig(sp, fp)) {
         uint256 logN = sp.logTraceHeight;
         uint256 k = 1 << sp.logNumQuotientChunks;
         uint256 maxPoints = sp.opensNextRow ? 2 : 1;
@@ -178,13 +176,6 @@ abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
         cfg.logArities = fp.logArities;
         cfg.pcsSeed = fp.pcsSeed;
         cfg.friSeed = fp.friSeed;
-    }
-
-    /// @notice Always reverts: a STARK verifier checks its PCS opening only as part of `verify`.
-    /// @dev `_verifyOpening` must have a single caller. With two, solc's `via_ir` pipeline compiles it as a
-    ///      separate function, and the FRI round loop no longer fits in the EVM stack.
-    function verifyOpening(bytes32, bytes32[] calldata, bytes calldata, bytes calldata) external pure override {
-        revert UnsupportedEntryPoint();
     }
 
     /// @inheritdoc IStarkVerifier
@@ -271,17 +262,8 @@ abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
         returns (EF5 alpha, EF5 zeta, bytes32 pcsState)
     {
         bytes memory seed = _starkSeed();
-        // The sponge starts empty and absorbs the seed: its first word is the initial buffer,
-        // the rest is absorbed through a view of `seed` shifted by one word.
-        bytes32 head;
-        bytes memory tail;
-        assembly ("memory-safe") {
-            head := mload(add(seed, 32))
-            tail := add(seed, 32)
-            mstore(tail, sub(mload(seed), 32))
-        }
-        KeccakSponge.State memory sponge = KeccakSponge.init(head, seed.length + pvWire.length + 3 * 32 + 128);
-        KeccakSponge.observeBytes(sponge, tail);
+        KeccakSponge.State memory sponge = KeccakSponge.initEmpty(seed.length + pvWire.length + 3 * 32 + 128);
+        KeccakSponge.observeBytes(sponge, seed);
 
         bytes32 randomRoot;
         bytes32 traceRoot;
@@ -304,7 +286,7 @@ abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
     }
 
     /// @dev Selectors, quotient recomposition and the folded-constraint identity at `zeta`.
-    function _checkConstraints(uint256 base, uint256[] memory pv, EF5 alpha, EF5 zeta) private view {
+    function _checkConstraints(uint256 base, uint256[] memory pv, EF5 alpha, EF5 zeta) internal view {
         uint256 logN = logTraceHeight;
         EF5[] memory zetaPow2 = new EF5[](logN + 1);
         zetaPow2[0] = zeta;
@@ -373,29 +355,23 @@ abstract contract UniStarkVerifier is HidingFriVerifier, IStarkVerifier {
         return acc.mulBase(_negKInv);
     }
 
-    /// @dev Chunk `i` at zeta from its five base-coordinate openings `v_0..v_4`: Horner in `X`.
+    /// @dev Chunk `i` at zeta from its five pre-validated base-coordinate openings `v_0..v_4`: Horner in `X`.
     function _chunkAt(uint256 quotientOff, uint256 i) private pure returns (EF5 q) {
         uint256 off;
         unchecked {
             off = quotientOff + i * (EXT_DEGREE * EF_BYTES);
         }
-        q = KoalaBear5.loadCalldataMontLE(off + 4 * EF_BYTES);
-        q = _mulX(q).add(KoalaBear5.loadCalldataMontLE(off + 3 * EF_BYTES));
-        q = _mulX(q).add(KoalaBear5.loadCalldataMontLE(off + 2 * EF_BYTES));
-        q = _mulX(q).add(KoalaBear5.loadCalldataMontLE(off + EF_BYTES));
-        q = _mulX(q).add(KoalaBear5.loadCalldataMontLE(off));
-    }
-
-    /// @dev `a * X` in F_p[X] / (X^5 + X^2 - 1): `X^5 = 1 - X^2`.
-    function _mulX(EF5 a) private pure returns (EF5) {
-        (uint256 a0, uint256 a1, uint256 a2, uint256 a3, uint256 a4) = KoalaBear5.unpack(a);
-        return KoalaBear5.pack(a4, a0, addmod(a1, P - a4, P), a2, a3);
+        q = KoalaBear5.readCalldataCanonicalLE(off + 4 * EF_BYTES);
+        q = KoalaBear5.mulX(q).add(KoalaBear5.readCalldataCanonicalLE(off + 3 * EF_BYTES));
+        q = KoalaBear5.mulX(q).add(KoalaBear5.readCalldataCanonicalLE(off + 2 * EF_BYTES));
+        q = KoalaBear5.mulX(q).add(KoalaBear5.readCalldataCanonicalLE(off + EF_BYTES));
+        q = KoalaBear5.mulX(q).add(KoalaBear5.readCalldataCanonicalLE(off));
     }
 
     /// @dev `p3-uni-stark` transcript domain-separator seed of the pinned shape.
     function _starkSeed() internal pure virtual returns (bytes memory);
 
     /// @dev Folds the AIR's constraints at zeta: `acc = acc * alpha + c_j` in Plonky3 evaluation order.
-    function _evalConstraints(ConstraintInputs memory io) internal pure virtual returns (EF5);
+    function _evalConstraints(ConstraintInputs memory io) internal view virtual returns (EF5);
 }
 // forge-lint: disable-end(require-revert-in-loop)

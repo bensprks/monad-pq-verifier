@@ -26,6 +26,7 @@ struct Config {
     log_height: usize,
     widths: Vec<usize>,
     num_points: Vec<usize>,
+    groups: Vec<usize>,
     log_blowup: usize,
     max_log_arity: usize,
     log_final_poly_len: usize,
@@ -54,10 +55,17 @@ fn parse_args() -> Config {
         .map(|s| s.parse().expect("points"))
         .collect();
     assert_eq!(widths.len(), num_points.len(), "widths and points count must match");
+    let groups: Vec<usize> = match args.windows(2).find(|w| w[0] == "--groups").map(|w| w[1].as_str()) {
+        Some(g) => g.split(',').map(|s| s.parse().expect("group")).collect(),
+        None => vec![1; widths.len()],
+    };
+    assert!(groups.iter().all(|&m| m > 0), "groups entries must be positive");
+    assert_eq!(groups.iter().sum::<usize>(), widths.len(), "sum(groups) must equal widths.len()");
     Config {
         log_height: get("--log-height", "9").parse().unwrap(),
         widths,
         num_points,
+        groups,
         log_blowup: get("--log-blowup", "3").parse().unwrap(),
         max_log_arity: get("--max-log-arity", "3").parse().unwrap(),
         log_final_poly_len: get("--log-final-poly", "2").parse().unwrap(),
@@ -94,15 +102,19 @@ fn main() {
     // HidingFriPcs doubles the trace height with interleaved random rows, so its committed domain has size 2 * height.
     let domain = <MyPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(&pcs, height * 2);
 
-    // Commit one matrix per batch (mirrors Plonky3 STARK batches: e.g. trace + quotient).
+    // Commit grouped matrices per commitment (default: one matrix per commitment).
     let mut commitments = Vec::new();
     let mut prover_datas = Vec::new();
-    for &w in &cfg.widths {
-        let mat = RowMajorMatrix::<F>::rand(&mut rng, height, w);
-        let (com, data) =
-            <MyPcs as Pcs<EF, Challenger>>::commit(&pcs, vec![(domain, mat)]).expect("commit");
+    let mut m_idx = 0usize;
+    for &g in &cfg.groups {
+        let mut mats = Vec::with_capacity(g);
+        for &w in &cfg.widths[m_idx..m_idx + g] {
+            mats.push((domain, RowMajorMatrix::<F>::rand(&mut rng, height, w)));
+        }
+        let (com, data) = <MyPcs as Pcs<EF, Challenger>>::commit(&pcs, mats).expect("commit");
         commitments.push(com);
         prover_datas.push(data);
+        m_idx += g;
     }
 
     // Seed challenger cleanly with a 32-byte initial transcript state (what an outer STARK PIOP hands to IPcsVerifier).
@@ -114,15 +126,20 @@ fn main() {
     let g_step = F::two_adic_generator(cfg.log_height);
     let zeta_next = zeta * g_step;
 
-    let points_per_batch: Vec<Vec<Vec<EF>>> = cfg
-        .num_points
-        .iter()
-        .map(|&np| match np {
-            1 => vec![vec![zeta]],
-            2 => vec![vec![zeta, zeta_next]],
-            _ => panic!("only 1 or 2 opening points per matrix supported in exporter"),
-        })
-        .collect();
+    let mut points_per_batch: Vec<Vec<Vec<EF>>> = Vec::with_capacity(cfg.groups.len());
+    let mut p_idx = 0usize;
+    for &g in &cfg.groups {
+        let mut group_pts = Vec::with_capacity(g);
+        for &np in &cfg.num_points[p_idx..p_idx + g] {
+            group_pts.push(match np {
+                1 => vec![zeta],
+                2 => vec![zeta, zeta_next],
+                _ => panic!("only 1 or 2 opening points per matrix supported in exporter"),
+            });
+        }
+        points_per_batch.push(group_pts);
+        p_idx += g;
+    }
 
     // Open with a challenger starting from `init_state` (matching IPcsVerifier.verifyOpening).
     let mut p_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
@@ -209,8 +226,7 @@ fn main() {
     let wire = encode_pcs_proof(&proof, cfg.num_queries, log_arities.len());
     let proof_bytes = wire.bytes;
 
-    // One matrix per commitment in this PCS-only exporter.
-    let matrices_per_commitment = vec![1usize; cfg.widths.len()];
+    let matrices_per_commitment = cfg.groups;
 
     let report = json!({
         "config": {

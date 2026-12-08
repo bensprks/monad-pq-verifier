@@ -16,7 +16,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use airs::{CubicMixAir, FibonacciAir, cubic_mix_trace, fibonacci_trace};
+use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
 use codegen::{Dag, EmitParams, EvalInputs, emit_contract, eval_periodic, periodic_coefficients};
 use monad_pq_prover::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, SeedRecorder, build_pcs, commitment_root,
@@ -36,7 +36,7 @@ use p3_uni_stark::{
     StarkVerifierTranscript, VerifierConstraintFolder, prove, recompose_quotient_from_chunks,
     verify, verify_constraints,
 };
-use rand::SeedableRng;
+use rand::{RngExt, SeedableRng};
 use rand::rngs::StdRng;
 use serde_json::{Map, Value, json};
 use sponge::ByteSponge;
@@ -54,7 +54,9 @@ struct Args {
     log_height: usize,
     fri: FriConfig,
     ood_pow_bits: usize,
-    seed: u64,
+    /// Optional deterministic seed for reproducible public test fixtures. When omitted, fresh OS
+    /// entropy is used for PCS salts and masks (required for private witnesses).
+    seed: Option<u64>,
     num_proofs: usize,
     contract_name: String,
     import_prefix: String,
@@ -78,11 +80,16 @@ fn parse_args() -> Args {
             .unwrap_or_else(|_| panic!("{flag} expects an integer"))
     };
     let opt_path = |flag: &str| argv.windows(2).find(|w| w[0] == flag).map(|w| PathBuf::from(&w[1]));
+    let seed = argv
+        .windows(2)
+        .find(|w| w[0] == "--seed")
+        .map(|w| w[1].parse::<u64>().expect("--seed expects an integer"));
     let air = get("--air", "fib");
     let default_name = match air.as_str() {
         "fib" => "FibonacciStarkVerifier",
         "mix" => "CubicMixStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib or mix)"),
+        "bool" => "BoolStarkVerifier",
+        other => panic!("unknown --air {other} (expected fib, mix or bool)"),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
@@ -106,7 +113,7 @@ fn parse_args() -> Args {
             query_pow_bits: num("--query-pow", "8"),
         },
         ood_pow_bits: num("--ood-pow", "8"),
-        seed: get("--seed", "42").parse().expect("--seed expects an integer"),
+        seed,
         num_proofs: num("--proofs", "1"),
         contract_name: get("--contract-name", default_name),
         import_prefix: get("--import-prefix", "../../../src/"),
@@ -115,6 +122,17 @@ fn parse_args() -> Args {
         write_layout: argv.iter().any(|a| a == "--write-layout"),
         air,
         command: command.join(" "),
+    }
+}
+
+fn fresh_rng(seed: Option<u64>, proof_idx: usize) -> StdRng {
+    match seed {
+        Some(s) => StdRng::seed_from_u64(s.wrapping_add(proof_idx as u64)),
+        None => {
+            let mut os_seed = [0u8; 32];
+            rand::rng().fill(&mut os_seed);
+            StdRng::from_seed(os_seed)
+        }
     }
 }
 
@@ -129,6 +147,7 @@ fn main() {
             let b = 1 + 4 * i as u32;
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
+        "bool" => run(&args, &BoolAir, "BoolAir", |i| bool_trace(1 + i as u32, n)),
         _ => unreachable!(),
     }
 }
@@ -192,6 +211,7 @@ where
         "extension-field constraints are not supported"
     );
     let dag = Dag::build(symbolic.base_constraints()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!dag.roots.is_empty(), "AIR must declare at least one constraint");
     let constraints = AirConstraints::<F>::evaluate(air, layout);
     assert!(
         constraints.check_next_row_reads().is_ok(),
@@ -205,9 +225,44 @@ where
         assert!(col.len().is_power_of_two() && col.len() <= n, "periodic period must divide N");
     }
 
-    let mut rng0 = StdRng::seed_from_u64(args.seed);
+    // Fail fast on every Solidity constructor invariant before proving or emitting code.
+    let mut rng0 = fresh_rng(args.seed, 0);
     let (pcs0, _) = build_pcs(&mut rng0, &args.fri);
     let log_quotient_chunks = constraints.log_num_quotient_chunks(natural_domain(&pcs0, n), 1);
+    let log_zk_chunks = log_quotient_chunks + 1;
+    let log_lde = log_n + 1 + args.fri.log_blowup;
+    let final_h = args.fri.log_blowup + args.fri.log_final_poly_len;
+    assert!(log_n > 0 && air.width() > 0 && air.width() <= 4096, "unsupported trace shape");
+    assert!(air.num_public_values() <= 4096, "num_public_values exceeds 4096");
+    assert!(log_zk_chunks <= 3, "ZK quotient chunks ({}) exceed Solidity limit of 8 (degree > 4)", 1 << log_zk_chunks);
+    assert!(log_n + log_zk_chunks <= 24, "log_height + log_zk_chunks exceeds 24");
+    assert!(args.fri.log_blowup > 0 && args.fri.num_queries > 0, "blowup and queries must be positive");
+    assert!(log_lde <= 24 && log_lde >= final_h, "LDE height out of Solidity bounds");
+    assert!(
+        args.ood_pow_bits <= 30
+            && args.fri.batch_pow_bits <= 30
+            && args.fri.commit_pow_bits <= 30
+            && args.fri.query_pow_bits <= 30,
+        "PoW bits must be <= 30"
+    );
+    let max_points = if opens_next { 2 } else { 1 };
+    assert!(
+        n >= 2 * (5 * max_points + args.fri.num_queries),
+        "trace height {n} fails HidingFriPcs hiding budget"
+    );
+    let schedule = fold_schedule(&[log_lde], final_h, args.fri.max_log_arity);
+    assert!(
+        schedule.len() <= 64 && schedule.iter().all(|&la| (1..=3).contains(&la)),
+        "derived FRI log_arities {schedule:?} exceed Solidity verifier limit (each must be in 1..=3)"
+    );
+    if args.fri.log_blowup < 5 || args.fri.num_queries < 20 {
+        eprintln!(
+            "note: fast test-fixture FRI parameters (log_blowup={}, queries={}); \
+             compute proven security bits with p3-security before production deployment",
+            args.fri.log_blowup, args.fri.num_queries
+        );
+    }
+
     let pinned = Pinned {
         air_digest: dag.digest(air.width(), air.num_public_values(), &periodic),
         dag,
@@ -216,12 +271,12 @@ where
         num_public: air.num_public_values(),
         opens_next,
         log_quotient_chunks,
-        num_chunks: 1 << (log_quotient_chunks + 1),
+        num_chunks: 1 << log_zk_chunks,
     };
 
     let mut exported = Vec::new();
     for i in 0..args.num_proofs {
-        let mut rng = StdRng::seed_from_u64(args.seed + i as u64);
+        let mut rng = fresh_rng(args.seed, i);
         let (pcs, fri_params) = build_pcs(&mut rng, &args.fri);
         let config = SC::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
             .with_ood_proof_of_work_bits(args.ood_pow_bits);
@@ -405,7 +460,7 @@ where
 
     let trace_domain = natural_domain(pcs, 2 * n);
     let init_domain = natural_domain(pcs, n);
-    let quotient_domain = trace_domain.create_disjoint_domain(2 * n << pinned.log_quotient_chunks);
+    let quotient_domain = trace_domain.create_disjoint_domain((2 * n) << pinned.log_quotient_chunks);
     assert_eq!(quotient_domain.first_point(), F::GENERATOR);
     let chunk_domains = quotient_domain.split_domains(k);
 

@@ -417,7 +417,7 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
             Node::Main { next, col } => {
                 let (name, base) = if next { (format!("n{col}"), "io.mainNext") } else { (format!("l{col}"), "io.mainLocal") };
                 let off = if col == 0 { base.to_string() } else { format!("{base} + {}", 20 * col) };
-                let _ = writeln!(prologue, "        EF5 {name} = KoalaBear5.loadCalldataMontLE({off});");
+                let _ = writeln!(prologue, "        EF5 {name} = KoalaBear5.readCalldataCanonicalLE({off});");
                 local[i] = Some(name);
             }
             Node::Public(idx) => {
@@ -451,19 +451,19 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         body: String::new(),
     };
     // Leaves are named before any expression is rendered.
-    for i in 0..n {
-        if matches!(dag.nodes[i], Node::Main { .. } | Node::Public(_) | Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition) {
+    for (i, node) in dag.nodes.iter().enumerate() {
+        if matches!(node, Node::Main { .. } | Node::Public(_) | Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition) {
             em.local[i] = local[i].clone();
         }
     }
-    for i in 0..n {
-        if em.local[i].is_some() || local[i].is_none() {
+    for (i, loc) in local.iter().enumerate() {
+        if em.local[i].is_some() || loc.is_none() {
             continue;
         }
         let ty = if em.kind[i] == Kind::Base { "uint256" } else { "EF5" };
         let rhs = em.expr(i);
         let _ = writeln!(shared, "        {ty} t{i} = {rhs};");
-        em.local[i] = local[i].clone();
+        em.local[i] = loc.clone();
     }
 
     let mut periodic_code = String::new();
@@ -514,6 +514,8 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         .enumerate()
         .map(|(i, a)| format!("        p.logArities[{i}] = {a};\n"))
         .collect::<String>();
+
+    let alpha_bind = if dag.roots.len() > 1 { "        EF5 alpha = io.alpha;\n" } else { "" };
 
     format!(
         r#"// SPDX-License-Identifier: MIT
@@ -566,8 +568,7 @@ contract {name} is UniStarkVerifier {{
 
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
-{body}        EF5 alpha = io.alpha;
-{fold}    }}
+{body}{alpha_bind}{fold}    }}
 }}
 "#,
         air = p.air_name,
@@ -595,6 +596,154 @@ contract {name} is UniStarkVerifier {{
         fri_seed = hex(p.fri_seed),
         stark_seed = hex(p.stark_seed),
         body = em.body,
+        alpha_bind = alpha_bind,
         fold = fold,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use p3_air::symbolic::SymbolicVariable;
+    use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, TwoAdicField};
+
+    fn var(entry: BaseEntry, idx: usize) -> SymbolicExpression<F> {
+        SymbolicExpr::Leaf(BaseLeaf::Variable(SymbolicVariable::new(entry, idx)))
+    }
+
+    fn k(v: u32) -> SymbolicExpression<F> {
+        SymbolicExpr::Leaf(BaseLeaf::Constant(F::from_u32(v)))
+    }
+
+    fn emit_dummy(dag: &Dag, width: usize, npv: usize, periodic: &[Vec<F>]) -> String {
+        emit_contract(
+            dag,
+            &EmitParams {
+                contract_name: "DummyVerifier",
+                air_name: "DummyAir",
+                import_prefix: "../../../src/",
+                log_trace_height: 4,
+                trace_width: width,
+                num_public_values: npv,
+                log_num_quotient_chunks: 1,
+                opens_next_row: dag.reads_next_row(),
+                ood_pow_bits: 0,
+                air_digest: dag.digest(width, npv, periodic),
+                log_blowup: 2,
+                log_final_poly_len: 2,
+                num_queries: 4,
+                batch_pow_bits: 0,
+                commit_pow_bits: 0,
+                query_pow_bits: 0,
+                log_arities: &[3],
+                stark_seed: &[0u8; 32],
+                pcs_seed: &[0u8; 32],
+                fri_seed: &[0u8; 32],
+                periodic,
+                plonky3_rev: "test",
+            },
+        )
+    }
+
+    #[test]
+    fn neg_and_mixed_base_ext_ops_eval_and_share_subexprs() {
+        let p0 = var(BaseEntry::Public, 0);
+        let l0 = var(BaseEntry::Main { offset: 0 }, 0);
+        // Shared base subexpression: -(p0 + 3)
+        let shared_base = SymbolicExpr::Neg {
+            x: Arc::new(p0 + k(3)),
+            degree_multiple: 0,
+        };
+        // Ext negation: -(l0 * shared_base)
+        let c0 = SymbolicExpr::Neg {
+            x: Arc::new(l0.clone() * shared_base.clone()),
+            degree_multiple: 1,
+        };
+        let c1 = l0 + shared_base;
+        let dag = Dag::build(&[c0, c1]).expect("dag");
+
+        let pv0 = F::from_u32(11);
+        let main0 = EF::from_basis_coefficients_slice(&[
+            F::from_u32(2),
+            F::from_u32(3),
+            F::from_u32(5),
+            F::from_u32(7),
+            F::from_u32(13),
+        ])
+        .unwrap();
+        let alpha = EF::from_basis_coefficients_slice(&[
+            F::from_u32(17),
+            F::from_u32(19),
+            F::from_u32(23),
+            F::from_u32(29),
+            F::from_u32(31),
+        ])
+        .unwrap();
+
+        let got = dag.fold(
+            &EvalInputs {
+                local: &[main0],
+                next: &[],
+                public: &[pv0],
+                periodic: &[],
+                is_first_row: EF::ZERO,
+                is_last_row: EF::ZERO,
+                is_transition: EF::ONE,
+            },
+            alpha,
+        );
+        let sb = -(pv0 + F::from_u32(3));
+        let exp0 = -(main0 * sb);
+        let exp1 = main0 + EF::from(sb);
+        assert_eq!(got, exp0 * alpha + exp1);
+
+        let sol = emit_dummy(&dag, 1, 1, &[]);
+        assert!(sol.contains("EF5 alpha = io.alpha;"));
+        assert!(sol.contains("readCalldataCanonicalLE"));
+    }
+
+    #[test]
+    fn single_constraint_omits_unused_alpha() {
+        let l0 = var(BaseEntry::Main { offset: 0 }, 0);
+        let c0 = l0.clone() * (l0 - k(1));
+        let dag = Dag::build(&[c0]).expect("dag");
+        let sol = emit_dummy(&dag, 1, 0, &[]);
+        assert!(!sol.contains("EF5 alpha = io.alpha;"));
+    }
+
+    #[test]
+    fn rejects_preprocessed_and_high_offset() {
+        let pre = var(BaseEntry::Preprocessed { offset: 0 }, 0);
+        assert!(Dag::build(&[pre]).is_err());
+        let far = var(BaseEntry::Main { offset: 2 }, 0);
+        assert!(Dag::build(&[far]).is_err());
+    }
+
+    #[test]
+    fn periodic_coefficients_interpolates_period_1_and_n() {
+        let p1 = vec![F::from_u32(9)];
+        assert_eq!(periodic_coefficients(&p1), p1);
+
+        let p4 = vec![F::from_u32(1), F::from_u32(2), F::from_u32(3), F::from_u32(5)];
+        let coeffs = periodic_coefficients(&p4);
+        let g = F::two_adic_generator(2);
+        for (i, &expected) in p4.iter().enumerate() {
+            let x = EF::from(g.exp_u64(i as u64));
+            assert_eq!(eval_periodic(&coeffs, x), EF::from(expected));
+        }
+    }
+
+    #[test]
+    fn digest_changes_on_root_order_or_periodic_change() {
+        let l0 = var(BaseEntry::Main { offset: 0 }, 0);
+        let c0 = l0.clone();
+        let c1 = l0 + k(1);
+        let d_ab = Dag::build(&[c0.clone(), c1.clone()]).unwrap();
+        let d_ba = Dag::build(&[c1, c0]).unwrap();
+        assert_ne!(d_ab.digest(1, 0, &[]), d_ba.digest(1, 0, &[]));
+        assert_ne!(
+            d_ab.digest(1, 0, &[vec![F::ONE]]),
+            d_ab.digest(1, 0, &[vec![F::from_u32(2)]])
+        );
+    }
 }
