@@ -46,6 +46,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install pinned Halmos & solvers
-        run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4
+        run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
       - name: Halmos symbolic checks (KoalaBear5.isCanonicalWord, SWAR add/sub)
         run: halmos --contract KoalaBear5SymbolicTest
