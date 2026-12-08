@@ -49,3 +49,22 @@ jobs:
         run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
       - name: Halmos symbolic checks (KoalaBear5.isCanonicalWord, SWAR add/sub)
         run: halmos --contract KoalaBear5SymbolicTest
+
+  exporter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain from prover/rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.96.0"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: prover
+      - name: Build Rust exporter & verify byte-for-byte fixture parity
+        run: |
+          (cd prover && cargo build --release)
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-prover \
+            --log-height 8 --queries 8 --out-dir "$TMP/arity_8_2"
+          diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"

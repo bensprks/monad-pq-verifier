@@ -92,7 +92,9 @@ Eleven experiments (benchmarks on local Monad plus paper audits) tested the alte
 - **Large prime fields (P191, BN254 Fr):** multiplication is cheap, but larger elements cost more in calldata than they save.
 - **ProveKit:** 39 s to prove in a browser, and not fully zero-knowledge.
 
-Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). The experiment code is preserved at tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive).
+A twelfth experiment explored moving zero knowledge from the PCS into the STARK (LeanZK, [`docs/LEANZK.md`](docs/LEANZK.md)). Under modeled parameters, prototype benchmarks showed 25–40% less verification gas and 34–36% smaller proofs; it is kept out of `src/` as a documented research candidate until its zero-knowledge proof is formally established and compared end-to-end with `IStarkVerifier`.
+
+Full numbers, sources and the security analysis are in [`docs/RESEARCH.md`](docs/RESEARCH.md). Experiment code is preserved at tags [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive) (experiments 01–11) and [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk) (experiment 12).
 
 ---
 
@@ -123,7 +125,8 @@ src/
 test/                           # Fuzz and differential tests, Halmos proofs, Plonky3 fixtures
 prover/                         # Rust CLI that generates Plonky3 proofs and fixtures
 scripts/monad_bench.py          # Gas, gas-spread and mutation benchmarks on local Monad
-docs/RESEARCH.md                # The 11 experiments and why this design was chosen
+docs/RESEARCH.md                # The experiments and why this design was chosen
+docs/LEANZK.md                  # Experiment 12 (LeanZK): candidate layout, analysis, benchmarks
 ```
 
 ---
