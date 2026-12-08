@@ -45,6 +45,7 @@ contract HidingFriVerifierDiffTest is Test {
                 queryPowBits: json.readUint(".config.query_pow_bits"),
                 publicWidths: json.readUintArray(".config.public_widths"),
                 numPoints: json.readUintArray(".config.num_points"),
+                matricesPerCommitment: json.readUintArray(".config.matrices_per_commitment"),
                 logArities: json.readUintArray(".config.log_arities"),
                 pcsSeed: json.readBytes(".config.pcs_seed"),
                 friSeed: json.readBytes(".config.fri_seed")

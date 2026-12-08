@@ -1,0 +1,445 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {Test} from "forge-std/Test.sol";
+import {stdJson} from "forge-std/StdJson.sol";
+import {EF5, KoalaBear5} from "../../src/fields/KoalaBear5.sol";
+import {KeccakSponge} from "../../src/crypto/KeccakSponge.sol";
+import {IPcsVerifier} from "../../src/interfaces/IPcsVerifier.sol";
+import {IStarkVerifier} from "../../src/interfaces/IStarkVerifier.sol";
+import {HidingFriVerifier} from "../../src/pcs/HidingFriVerifier.sol";
+import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
+import {FibonacciStarkVerifier} from "./generated/FibonacciStarkVerifier.sol";
+import {FibonacciAltStarkVerifier} from "./generated/FibonacciAltStarkVerifier.sol";
+import {CubicMixStarkVerifier} from "./generated/CubicMixStarkVerifier.sol";
+
+/// @dev Minimal concrete verifier for exercising `UniStarkVerifier`'s constructor checks.
+contract ConfigProbe is UniStarkVerifier {
+    constructor(StarkParams memory sp, FriParams memory fp) UniStarkVerifier(sp, fp) {}
+
+    function _starkSeed() internal pure override returns (bytes memory) {
+        return new bytes(64);
+    }
+
+    function _evalConstraints(ConstraintInputs memory) internal pure override returns (EF5) {
+        return KoalaBear5.ZERO;
+    }
+}
+
+/// @title UniStarkVerifierTest
+/// @notice Differential tests of the generated uni-STARK verifiers against proofs produced and
+///         accepted by Plonky3 `p3-uni-stark` (ZK, `HidingFriPcs`), and structured rejection tests:
+///         a mutation in every proof section, non-canonical `x + p` encodings, wrong public inputs,
+///         trailing/truncated calldata, and proofs for differently pinned configurations.
+contract UniStarkVerifierTest is Test {
+    using stdJson for string;
+
+    string private constant FIB = "test/fixtures/stark/fib/fixture.json";
+    string private constant FIB_ALT = "test/fixtures/stark/fib_alt/fixture.json";
+    string private constant MIX = "test/fixtures/stark/mix/fixture.json";
+
+    uint256 private constant P = KoalaBear5.P;
+
+    IStarkVerifier private fib;
+    IStarkVerifier private fibAlt;
+    IStarkVerifier private mix;
+
+    function setUp() public {
+        fib = new FibonacciStarkVerifier();
+        fibAlt = new FibonacciAltStarkVerifier();
+        mix = new CubicMixStarkVerifier();
+    }
+
+    // ---------------------------------------------------------------- acceptance
+
+    function test_AcceptsPlonky3Proofs_Fibonacci() public view {
+        _acceptAll(fib, FIB);
+    }
+
+    function test_AcceptsPlonky3Proofs_CubicMix() public view {
+        _acceptAll(mix, MIX);
+    }
+
+    function test_AcceptsPlonky3Proof_AltConfig() public view {
+        _acceptAll(fibAlt, FIB_ALT);
+    }
+
+    /// @dev The claims the STARK hands to the PCS internally equal the exporter's standalone claims:
+    ///      a plain `HidingFriVerifier` with the same PCS layout accepts them from the exported transcript state.
+    function test_PlainPcsVerifierAcceptsTheSameOpening() public {
+        _checkStandalonePcs(FIB);
+        _checkStandalonePcs(MIX);
+    }
+
+    function test_ReportsGas() public {
+        _reportGas(fib, FIB, "Fibonacci");
+        _reportGas(mix, MIX, "CubicMix");
+    }
+
+    // ---------------------------------------------------------------- rejection
+
+    function test_RejectsMutationInEveryProofSection_Fibonacci() public {
+        _rejectSectionMutations(fib, FIB);
+    }
+
+    function test_RejectsMutationInEveryProofSection_CubicMix() public {
+        _rejectSectionMutations(mix, MIX);
+    }
+
+    function test_RejectsNonCanonicalEncodings() public {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(MIX);
+        string[13] memory fieldSections = [
+            "ood_pow",
+            "opened_random",
+            "opened_trace_local",
+            "opened_trace_next",
+            "opened_quotient",
+            "pcs_random_openings",
+            "pcs_batch_pow",
+            "pcs_final_poly",
+            "pcs_query_pow",
+            "pcs_input_openings",
+            "pcs_fri_openings",
+            "opened_quotient",
+            "opened_trace_local"
+        ];
+        for (uint256 i = 0; i < fieldSections.length; ++i) {
+            uint256[2] memory sec = _section(json, fieldSections[i]);
+            // First element of the section, and (for repeated names) its last element.
+            uint256 off = i < 11 ? sec[0] : sec[1] - 4;
+            vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+            mix.verify(pis, _addPLE(proof, off));
+        }
+
+        // Public inputs are canonical field elements: `x + p` fits in uint32 and must be rejected.
+        uint32[] memory bad = _copy(pis);
+        bad[0] = uint32(uint256(pis[0]) + P);
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        mix.verify(bad, proof);
+    }
+
+    function test_RejectsWrongPublicInputs() public {
+        _rejectWrongPublicInputs(fib, FIB);
+        _rejectWrongPublicInputs(mix, MIX);
+    }
+
+    function test_RejectsProofForAnotherStatement() public {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(FIB);
+        uint32[] memory otherPis = _readPis(json, ".more_proofs[0].public_inputs");
+        bytes memory otherProof = json.readBytes(".more_proofs[0].proof");
+        vm.expectRevert();
+        fib.verify(otherPis, proof);
+        vm.expectRevert();
+        fib.verify(pis, otherProof);
+    }
+
+    function test_RejectsTrailingAndTruncatedCalldata() public {
+        (, uint32[] memory pis, bytes memory proof) = _load(FIB);
+        vm.expectRevert();
+        fib.verify(pis, bytes.concat(proof, hex"00"));
+
+        bytes memory shortProof = new bytes(proof.length - 1);
+        for (uint256 i = 0; i < shortProof.length; ++i) {
+            shortProof[i] = proof[i];
+        }
+        vm.expectRevert();
+        fib.verify(pis, shortProof);
+
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        fib.verify(pis, new bytes(99));
+    }
+
+    function test_RejectsProofsForOtherConfigurations() public {
+        (, uint32[] memory fibPis, bytes memory fibProof) = _load(FIB);
+        (, uint32[] memory altPis, bytes memory altProof) = _load(FIB_ALT);
+        (, uint32[] memory mixPis, bytes memory mixProof) = _load(MIX);
+
+        // Same AIR and proof shape, different pinned PoW/FRI parameters.
+        vm.expectRevert();
+        fibAlt.verify(fibPis, fibProof);
+        vm.expectRevert();
+        fib.verify(altPis, altProof);
+
+        // Different AIR.
+        vm.expectRevert();
+        fib.verify(mixPis, mixProof);
+        vm.expectRevert();
+        mix.verify(fibPis, fibProof);
+    }
+
+    function test_RejectsNonZeroOodPowWitnessWhenBudgetIsZero() public {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(FIB_ALT);
+        uint256 off = _section(json, "ood_pow")[0];
+        bytes memory bad = bytes.concat(proof);
+        bad[off] = 0x01;
+        vm.expectRevert(KeccakSponge.InvalidProofOfWork.selector);
+        fibAlt.verify(pis, bad);
+    }
+
+    function test_StarkVerifiersDoNotExposeVerifyOpening() public {
+        (string memory json, bytes memory pcsProof) = _loadPcs(FIB);
+        bytes32 state = json.readBytes32(".pcs.transcript_state");
+        bytes32[] memory roots = json.readBytes32Array(".pcs.commitments");
+        bytes memory claims = json.readBytes(".pcs.claims");
+        vm.expectRevert(UniStarkVerifier.UnsupportedEntryPoint.selector);
+        IPcsVerifier(address(fib)).verifyOpening(state, roots, claims, pcsProof);
+
+        // The plain PCS verifier for the same layout expects one root per commitment, not per matrix.
+        HidingFriVerifier pcs = _pcsFor(json);
+        pcs.verifyOpening(state, roots, claims, pcsProof);
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        pcs.verifyOpening(state, new bytes32[](2), claims, pcsProof);
+    }
+
+    function test_ConfigHashesAreDistinct() public view {
+        bytes32 a = fib.configHash();
+        bytes32 b = fibAlt.configHash();
+        bytes32 c = mix.configHash();
+        assertTrue(a != bytes32(0) && b != bytes32(0) && c != bytes32(0));
+        assertTrue(a != b && a != c && b != c);
+    }
+
+    function test_RejectsInvalidConfigurations() public {
+        UniStarkVerifier.StarkParams memory sp = _probeStarkParams();
+        UniStarkVerifier.FriParams memory fp = _probeFriParams();
+        new ConfigProbe(sp, fp);
+
+        // Hiding budget: N = 64 mask rows cannot cover 2 * (5 * 2 + 23) disclosed evaluations.
+        fp.numQueries = 23;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        fp.numQueries = 8;
+
+        // More than 8 quotient chunks would exceed HidingFriVerifier's 16 matrices.
+        sp.logNumQuotientChunks = 4;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp.logNumQuotientChunks = 0;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+        sp.logNumQuotientChunks = 2;
+
+        // Grinding beyond what the challenger can sample.
+        sp.oodPowBits = 31;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new ConfigProbe(sp, fp);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    function _acceptAll(IStarkVerifier v, string memory path) private view {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(path);
+        v.verify(pis, proof);
+        uint256 n = json.readUint(".config.log_trace_height"); // keeps `json` used when no extra proofs exist
+        assertGt(n, 0);
+        if (vm.keyExistsJson(json, ".more_proofs[0]")) {
+            v.verify(_readPis(json, ".more_proofs[0].public_inputs"), json.readBytes(".more_proofs[0].proof"));
+        }
+    }
+
+    function _checkStandalonePcs(string memory path) private {
+        (string memory json, bytes memory pcsProof) = _loadPcs(path);
+        _pcsFor(json)
+            .verifyOpening(
+                json.readBytes32(".pcs.transcript_state"),
+                json.readBytes32Array(".pcs.commitments"),
+                json.readBytes(".pcs.claims"),
+                pcsProof
+            );
+    }
+
+    /// @dev A plain `HidingFriVerifier` with the PCS layout `UniStarkVerifier` pins for this fixture:
+    ///      commitments (random, trace, quotient chunks), widths `[5, W, 5 x k]`, the trace opened at
+    ///      one or two points and everything else at one.
+    function _pcsFor(string memory json) private returns (HidingFriVerifier) {
+        uint256 k = json.readUint(".config.num_quotient_chunks");
+        uint256[] memory widths = new uint256[](2 + k);
+        uint256[] memory points = new uint256[](2 + k);
+        widths[0] = 5;
+        points[0] = 1;
+        widths[1] = json.readUint(".config.trace_width");
+        points[1] = json.readBool(".config.opens_next_row") ? 2 : 1;
+        for (uint256 i = 0; i < k; ++i) {
+            widths[2 + i] = 5;
+            points[2 + i] = 1;
+        }
+        uint256[] memory groups = new uint256[](3);
+        groups[0] = 1;
+        groups[1] = 1;
+        groups[2] = k;
+        return new HidingFriVerifier(
+            HidingFriVerifier.Config({
+                logTraceHeight: json.readUint(".config.log_trace_height"),
+                logBlowup: json.readUint(".config.log_blowup"),
+                logFinalPolyLen: json.readUint(".config.log_final_poly_len"),
+                numQueries: json.readUint(".config.num_queries"),
+                batchPowBits: json.readUint(".config.batch_pow_bits"),
+                commitPowBits: json.readUint(".config.commit_pow_bits"),
+                queryPowBits: json.readUint(".config.query_pow_bits"),
+                publicWidths: widths,
+                numPoints: points,
+                matricesPerCommitment: groups,
+                logArities: json.readUintArray(".config.log_arities"),
+                pcsSeed: json.readBytes(".config.pcs_seed"),
+                friSeed: json.readBytes(".config.fri_seed")
+            })
+        );
+    }
+
+    function _loadPcs(string memory path) private view returns (string memory json, bytes memory pcsProof) {
+        bytes memory proof;
+        (json,, proof) = _load(path);
+        pcsProof = _slice(proof, json.readUint(".pcs.proof_offset"), proof.length);
+    }
+
+    function _reportGas(IStarkVerifier v, string memory path, string memory name) private {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(path);
+        uint256 g = gasleft();
+        v.verify(pis, proof);
+        uint256 total = g - gasleft();
+        bytes memory pcsProof = _slice(proof, json.readUint(".pcs.proof_offset"), proof.length);
+        bytes32 state = json.readBytes32(".pcs.transcript_state");
+        bytes32[] memory roots = json.readBytes32Array(".pcs.commitments");
+        bytes memory claims = json.readBytes(".pcs.claims");
+        HidingFriVerifier pcsVerifier = _pcsFor(json);
+        g = gasleft();
+        pcsVerifier.verifyOpening(state, roots, claims, pcsProof);
+        uint256 pcs = g - gasleft();
+        emit log_named_string("air", name);
+        emit log_named_uint("  proof bytes", proof.length);
+        emit log_named_uint("  verify gas (execution, foundry)", total);
+        emit log_named_uint("  plain HidingFriVerifier verifyOpening gas", pcs);
+    }
+
+    function _rejectSectionMutations(IStarkVerifier v, string memory path) private {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(path);
+        string[15] memory names = [
+            "random_commitment",
+            "trace_commitment",
+            "quotient_commitment",
+            "ood_pow",
+            "opened_random",
+            "opened_trace_local",
+            "opened_trace_next",
+            "opened_quotient",
+            "pcs_random_openings",
+            "pcs_batch_pow",
+            "pcs_commit_phase",
+            "pcs_final_poly",
+            "pcs_query_pow",
+            "pcs_input_openings",
+            "pcs_fri_openings"
+        ];
+        for (uint256 i = 0; i < names.length; ++i) {
+            uint256[2] memory sec = _section(json, names[i]);
+            assertGt(sec[1], sec[0], names[i]);
+            // First, middle and last byte of every section; the low bit keeps field elements canonical
+            // in the low byte and perturbs the high byte otherwise.
+            uint256[3] memory offs = [sec[0], (sec[0] + sec[1]) / 2, sec[1] - 1];
+            for (uint256 j = 0; j < 3; ++j) {
+                bytes memory bad = bytes.concat(proof);
+                bad[offs[j]] = bytes1(uint8(bad[offs[j]]) ^ 1);
+                vm.expectRevert();
+                v.verify(pis, bad);
+            }
+        }
+        // The sections tile the proof exactly.
+        assertEq(_section(json, "random_commitment")[0], 0);
+        assertEq(_section(json, "pcs_fri_openings")[1], proof.length);
+    }
+
+    function _rejectWrongPublicInputs(IStarkVerifier v, string memory path) private {
+        (, uint32[] memory pis, bytes memory proof) = _load(path);
+        for (uint256 i = 0; i < pis.length; ++i) {
+            uint32[] memory bad = _copy(pis);
+            bad[i] = uint32(addmod(pis[i], 1, P));
+            vm.expectRevert();
+            v.verify(bad, proof);
+        }
+        uint32[] memory longer = new uint32[](pis.length + 1);
+        for (uint256 i = 0; i < pis.length; ++i) {
+            longer[i] = pis[i];
+        }
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        v.verify(longer, proof);
+        uint32[] memory shorter = new uint32[](pis.length - 1);
+        for (uint256 i = 0; i < shorter.length; ++i) {
+            shorter[i] = pis[i];
+        }
+        vm.expectRevert(IPcsVerifier.InvalidProof.selector);
+        v.verify(shorter, proof);
+    }
+
+    function _probeStarkParams() private pure returns (UniStarkVerifier.StarkParams memory) {
+        return UniStarkVerifier.StarkParams({
+            logTraceHeight: 6,
+            traceWidth: 2,
+            numPublicValues: 3,
+            logNumQuotientChunks: 2,
+            opensNextRow: true,
+            oodPowBits: 8,
+            airDigest: bytes32(uint256(1))
+        });
+    }
+
+    function _probeFriParams() private pure returns (UniStarkVerifier.FriParams memory fp) {
+        fp.logBlowup = 2;
+        fp.logFinalPolyLen = 2;
+        fp.numQueries = 8;
+        fp.logArities = new uint256[](2);
+        fp.logArities[0] = 3;
+        fp.logArities[1] = 2;
+        fp.pcsSeed = hex"00";
+        fp.friSeed = hex"00";
+    }
+
+    function _load(string memory path)
+        private
+        view
+        returns (string memory json, uint32[] memory pis, bytes memory proof)
+    {
+        json = vm.readFile(path);
+        pis = _readPis(json, ".public_inputs");
+        proof = json.readBytes(".proof");
+    }
+
+    function _readPis(string memory json, string memory key) private pure returns (uint32[] memory pis) {
+        uint256[] memory raw = json.readUintArray(key);
+        pis = new uint32[](raw.length);
+        for (uint256 i = 0; i < raw.length; ++i) {
+            pis[i] = uint32(raw[i]);
+        }
+    }
+
+    function _section(string memory json, string memory name) private pure returns (uint256[2] memory r) {
+        uint256[] memory a = json.readUintArray(string.concat(".sections.", name));
+        r = [a[0], a[1]];
+    }
+
+    function _copy(uint32[] memory a) private pure returns (uint32[] memory b) {
+        b = new uint32[](a.length);
+        for (uint256 i = 0; i < a.length; ++i) {
+            b[i] = a[i];
+        }
+    }
+
+    function _slice(bytes memory a, uint256 from, uint256 to) private pure returns (bytes memory b) {
+        b = new bytes(to - from);
+        for (uint256 i = 0; i < b.length; ++i) {
+            b[i] = a[from + i];
+        }
+    }
+
+    /// @dev Replaces the 4-byte little-endian field element at `off` with its non-canonical `x + p`.
+    function _addPLE(bytes memory a, uint256 off) private pure returns (bytes memory b) {
+        b = bytes.concat(a);
+        uint256 x = uint256(uint8(b[off])) | (uint256(uint8(b[off + 1])) << 8) | (uint256(uint8(b[off + 2])) << 16)
+            | (uint256(uint8(b[off + 3])) << 24);
+        x += P;
+        assert(x < 1 << 32);
+        b[off] = bytes1(uint8(x));
+        b[off + 1] = bytes1(uint8(x >> 8));
+        b[off + 2] = bytes1(uint8(x >> 16));
+        b[off + 3] = bytes1(uint8(x >> 24));
+    }
+}

@@ -1,0 +1,600 @@
+//! Plonky3 symbolic constraints -> Solidity constraint evaluator for `UniStarkVerifier`.
+//!
+//! The AIR's base-field constraints, captured with `SymbolicAirBuilder` in evaluation order,
+//! are interned into a DAG (structurally equal subexpressions share one node). The DAG is
+//! emitted as straight-line Solidity over `KoalaBear5` that folds the constraints with
+//! `alpha` exactly like `p3-uni-stark`'s `VerifierConstraintFolder`
+//! (`acc = acc * alpha + c_j`). The same DAG is evaluated in Rust by the exporter and checked
+//! against Plonky3's own folder on every proof it exports.
+
+use std::collections::HashMap;
+use std::fmt::Write;
+use std::sync::Arc;
+
+use monad_pq_prover::{EF, F};
+use p3_air::symbolic::{BaseEntry, BaseLeaf, SymbolicExpr, SymbolicExpression};
+use p3_field::{Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
+use p3_keccak::Keccak256Hash;
+use p3_symmetric::CryptographicHasher;
+
+/// Expressions nested deeper than this are bound to a local to keep EVM stack use bounded.
+const MAX_INLINE_DEPTH: usize = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Node {
+    Main { next: bool, col: usize },
+    Public(usize),
+    Periodic(usize),
+    IsFirstRow,
+    IsLastRow,
+    IsTransition,
+    Const(u32),
+    Add(usize, usize),
+    Sub(usize, usize),
+    Neg(usize),
+    Mul(usize, usize),
+}
+
+impl Node {
+    fn children(&self) -> Vec<usize> {
+        match *self {
+            Self::Add(a, b) | Self::Sub(a, b) | Self::Mul(a, b) => vec![a, b],
+            Self::Neg(a) => vec![a],
+            _ => vec![],
+        }
+    }
+}
+
+/// Constraint DAG; every child index is smaller than its parent's.
+pub struct Dag {
+    pub nodes: Vec<Node>,
+    pub roots: Vec<usize>,
+    index: HashMap<Node, usize>,
+}
+
+impl Dag {
+    pub fn build(constraints: &[SymbolicExpression<F>]) -> Result<Self, String> {
+        let mut dag = Self {
+            nodes: Vec::new(),
+            roots: Vec::new(),
+            index: HashMap::new(),
+        };
+        let mut memo = HashMap::new();
+        for c in constraints {
+            let r = dag.visit(c, &mut memo)?;
+            dag.roots.push(r);
+        }
+        Ok(dag)
+    }
+
+    fn intern(&mut self, n: Node) -> usize {
+        if let Some(&i) = self.index.get(&n) {
+            return i;
+        }
+        let i = self.nodes.len();
+        self.nodes.push(n);
+        self.index.insert(n, i);
+        i
+    }
+
+    fn visit_arc(
+        &mut self,
+        e: &Arc<SymbolicExpression<F>>,
+        memo: &mut HashMap<usize, usize>,
+    ) -> Result<usize, String> {
+        let key = Arc::as_ptr(e) as usize;
+        if let Some(&i) = memo.get(&key) {
+            return Ok(i);
+        }
+        let i = self.visit(e, memo)?;
+        memo.insert(key, i);
+        Ok(i)
+    }
+
+    fn visit(
+        &mut self,
+        e: &SymbolicExpression<F>,
+        memo: &mut HashMap<usize, usize>,
+    ) -> Result<usize, String> {
+        let node = match e {
+            SymbolicExpr::Leaf(leaf) => match leaf {
+                BaseLeaf::Variable(v) => match v.entry {
+                    BaseEntry::Main { offset } if offset <= 1 => Node::Main {
+                        next: offset == 1,
+                        col: v.index,
+                    },
+                    BaseEntry::Main { offset } => {
+                        return Err(format!("main-trace row offset {offset} is not supported"));
+                    }
+                    BaseEntry::Public => Node::Public(v.index),
+                    BaseEntry::Periodic => Node::Periodic(v.index),
+                    BaseEntry::Preprocessed { .. } => {
+                        return Err("preprocessed columns are not supported".into());
+                    }
+                },
+                BaseLeaf::IsFirstRow => Node::IsFirstRow,
+                BaseLeaf::IsLastRow => Node::IsLastRow,
+                BaseLeaf::IsTransition => Node::IsTransition,
+                BaseLeaf::Constant(c) => Node::Const(c.as_canonical_u32()),
+            },
+            SymbolicExpr::Add { x, y, .. } => {
+                Node::Add(self.visit_arc(x, memo)?, self.visit_arc(y, memo)?)
+            }
+            SymbolicExpr::Sub { x, y, .. } => {
+                Node::Sub(self.visit_arc(x, memo)?, self.visit_arc(y, memo)?)
+            }
+            SymbolicExpr::Neg { x, .. } => Node::Neg(self.visit_arc(x, memo)?),
+            SymbolicExpr::Mul { x, y, .. } => {
+                Node::Mul(self.visit_arc(x, memo)?, self.visit_arc(y, memo)?)
+            }
+        };
+        Ok(self.intern(node))
+    }
+
+    pub fn reads_next_row(&self) -> bool {
+        self.nodes
+            .iter()
+            .any(|n| matches!(n, Node::Main { next: true, .. }))
+    }
+
+    pub fn max_main_col(&self) -> Option<usize> {
+        self.nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::Main { col, .. } => Some(*col),
+                _ => None,
+            })
+            .max()
+    }
+
+    /// Evaluates every node at the out-of-domain point.
+    pub fn eval(&self, inp: &EvalInputs<'_>) -> Vec<EF> {
+        let mut v: Vec<EF> = Vec::with_capacity(self.nodes.len());
+        for n in &self.nodes {
+            let x = match *n {
+                Node::Main { next: false, col } => inp.local[col],
+                Node::Main { next: true, col } => inp.next[col],
+                Node::Public(i) => EF::from(inp.public[i]),
+                Node::Periodic(i) => inp.periodic[i],
+                Node::IsFirstRow => inp.is_first_row,
+                Node::IsLastRow => inp.is_last_row,
+                Node::IsTransition => inp.is_transition,
+                Node::Const(c) => EF::from(F::from_u32(c)),
+                Node::Add(a, b) => v[a] + v[b],
+                Node::Sub(a, b) => v[a] - v[b],
+                Node::Neg(a) => -v[a],
+                Node::Mul(a, b) => v[a] * v[b],
+            };
+            v.push(x);
+        }
+        v
+    }
+
+    /// `VerifierConstraintFolder`: `acc = acc * alpha + c_j` in evaluation order.
+    pub fn fold(&self, inp: &EvalInputs<'_>, alpha: EF) -> EF {
+        let v = self.eval(inp);
+        self.roots
+            .iter()
+            .fold(EF::ZERO, |acc, &r| acc * alpha + v[r])
+    }
+
+    /// Canonical byte encoding of the constraint system, bound into `configHash` as `airDigest`.
+    pub fn digest(&self, width: usize, num_public: usize, periodic: &[Vec<F>]) -> [u8; 32] {
+        let mut b: Vec<u8> = b"monad-pq-verifier/air-dag/v1".to_vec();
+        let u32be = |b: &mut Vec<u8>, x: usize| {
+            b.extend_from_slice(&u32::try_from(x).expect("fits u32").to_be_bytes());
+        };
+        u32be(&mut b, width);
+        u32be(&mut b, num_public);
+        u32be(&mut b, periodic.len());
+        for col in periodic {
+            u32be(&mut b, col.len());
+            for v in col {
+                u32be(&mut b, v.as_canonical_u32() as usize);
+            }
+        }
+        u32be(&mut b, self.nodes.len());
+        for n in &self.nodes {
+            match *n {
+                Node::Main { next, col } => {
+                    b.push(0x01);
+                    b.push(u8::from(next));
+                    u32be(&mut b, col);
+                }
+                Node::Public(i) => {
+                    b.push(0x02);
+                    u32be(&mut b, i);
+                }
+                Node::Periodic(i) => {
+                    b.push(0x03);
+                    u32be(&mut b, i);
+                }
+                Node::IsFirstRow => b.push(0x04),
+                Node::IsLastRow => b.push(0x05),
+                Node::IsTransition => b.push(0x06),
+                Node::Const(c) => {
+                    b.push(0x07);
+                    u32be(&mut b, c as usize);
+                }
+                Node::Add(x, y) => {
+                    b.push(0x10);
+                    u32be(&mut b, x);
+                    u32be(&mut b, y);
+                }
+                Node::Sub(x, y) => {
+                    b.push(0x11);
+                    u32be(&mut b, x);
+                    u32be(&mut b, y);
+                }
+                Node::Neg(x) => {
+                    b.push(0x12);
+                    u32be(&mut b, x);
+                }
+                Node::Mul(x, y) => {
+                    b.push(0x13);
+                    u32be(&mut b, x);
+                    u32be(&mut b, y);
+                }
+            }
+        }
+        u32be(&mut b, self.roots.len());
+        for &r in &self.roots {
+            u32be(&mut b, r);
+        }
+        Keccak256Hash {}.hash_iter(b)
+    }
+}
+
+pub struct EvalInputs<'a> {
+    pub local: &'a [EF],
+    pub next: &'a [EF],
+    pub public: &'a [F],
+    pub periodic: &'a [EF],
+    pub is_first_row: EF,
+    pub is_last_row: EF,
+    pub is_transition: EF,
+}
+
+/// Monomial coefficients of the interpolant of a periodic column over the two-adic subgroup of
+/// its period (natural order). Its value at `zeta` is `sum_k c_k * zeta^(k * N / period)`.
+pub fn periodic_coefficients(col: &[F]) -> Vec<F> {
+    let p = col.len();
+    assert!(p.is_power_of_two());
+    let g_inv = F::two_adic_generator(p.trailing_zeros() as usize).inverse();
+    let p_inv = F::from_u32(p as u32).inverse();
+    (0..p)
+        .map(|k| {
+            let w = g_inv.exp_u64(k as u64);
+            let mut acc = F::ZERO;
+            let mut wi = F::ONE;
+            for &v in col {
+                acc += v * wi;
+                wi *= w;
+            }
+            acc * p_inv
+        })
+        .collect()
+}
+
+/// Horner evaluation of `periodic_coefficients` at `zeta^(N / period)`.
+pub fn eval_periodic(coeffs: &[F], y: EF) -> EF {
+    coeffs
+        .iter()
+        .rev()
+        .fold(EF::ZERO, |acc, &c| acc * y + EF::from(c))
+}
+
+/// Operand class: base-field values stay `uint256` (`< P`), the rest are `EF5`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Base,
+    Ext,
+}
+
+pub struct EmitParams<'a> {
+    pub contract_name: &'a str,
+    pub air_name: &'a str,
+    pub import_prefix: &'a str,
+    pub log_trace_height: usize,
+    pub trace_width: usize,
+    pub num_public_values: usize,
+    pub log_num_quotient_chunks: usize,
+    pub opens_next_row: bool,
+    pub ood_pow_bits: usize,
+    pub air_digest: [u8; 32],
+    pub log_blowup: usize,
+    pub log_final_poly_len: usize,
+    pub num_queries: usize,
+    pub batch_pow_bits: usize,
+    pub commit_pow_bits: usize,
+    pub query_pow_bits: usize,
+    pub log_arities: &'a [usize],
+    pub stark_seed: &'a [u8],
+    pub pcs_seed: &'a [u8],
+    pub fri_seed: &'a [u8],
+    pub periodic: &'a [Vec<F>],
+    pub plonky3_rev: &'a str,
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().fold(String::with_capacity(2 * b.len()), |mut s, x| {
+        let _ = write!(s, "{x:02x}");
+        s
+    })
+}
+
+fn lit(c: u32) -> String {
+    format!("0x{c:08x}")
+}
+
+struct Emitter<'a> {
+    dag: &'a Dag,
+    kind: Vec<Kind>,
+    /// Local variable name for nodes that are bound once and reused.
+    local: Vec<Option<String>>,
+    body: String,
+}
+
+impl Emitter<'_> {
+    /// Solidity expression for node `i` as a `Kind` value.
+    fn expr(&self, i: usize) -> String {
+        if let Some(name) = &self.local[i] {
+            return name.clone();
+        }
+        match self.dag.nodes[i] {
+            Node::Const(c) => lit(c),
+            Node::Add(a, b) => self.binop(a, b, "add"),
+            Node::Sub(a, b) => self.binop(a, b, "sub"),
+            Node::Mul(a, b) => self.binop(a, b, "mul"),
+            Node::Neg(a) => match self.kind[a] {
+                Kind::Base => format!("addmod(0, {} - {}, {})", "KoalaBear5.P", self.expr(a), "KoalaBear5.P"),
+                Kind::Ext => format!("{}.neg()", self.expr(a)),
+            },
+            _ => unreachable!("leaves are always bound to locals"),
+        }
+    }
+
+    fn ext(&self, i: usize) -> String {
+        match self.kind[i] {
+            Kind::Ext => self.expr(i),
+            Kind::Base => format!("EF5.wrap({})", self.expr(i)),
+        }
+    }
+
+    fn binop(&self, a: usize, b: usize, op: &str) -> String {
+        let (ka, kb) = (self.kind[a], self.kind[b]);
+        let p = "KoalaBear5.P";
+        match (ka, kb, op) {
+            (Kind::Base, Kind::Base, "add") => format!("addmod({}, {}, {p})", self.expr(a), self.expr(b)),
+            (Kind::Base, Kind::Base, "sub") => {
+                format!("addmod({}, {p} - {}, {p})", self.expr(a), self.expr(b))
+            }
+            (Kind::Base, Kind::Base, "mul") => format!("mulmod({}, {}, {p})", self.expr(a), self.expr(b)),
+            (Kind::Ext, Kind::Base, "mul") => format!("{}.mulBase({})", self.expr(a), self.expr(b)),
+            (Kind::Base, Kind::Ext, "mul") => format!("{}.mulBase({})", self.expr(b), self.expr(a)),
+            _ => format!("{}.{op}({})", self.ext(a), self.ext(b)),
+        }
+    }
+}
+
+/// Emits the complete generated verifier contract for one AIR and configuration.
+pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
+    let n = dag.nodes.len();
+    let mut kind = vec![Kind::Ext; n];
+    let mut refs = vec![0usize; n];
+    for (i, node) in dag.nodes.iter().enumerate() {
+        kind[i] = match *node {
+            Node::Public(_) | Node::Const(_) => Kind::Base,
+            Node::Add(a, b) | Node::Sub(a, b) | Node::Mul(a, b) => {
+                if kind[a] == Kind::Base && kind[b] == Kind::Base {
+                    Kind::Base
+                } else {
+                    Kind::Ext
+                }
+            }
+            Node::Neg(a) => kind[a],
+            _ => Kind::Ext,
+        };
+        for c in node.children() {
+            refs[c] += 1;
+        }
+    }
+    for &r in &dag.roots {
+        refs[r] += 1;
+    }
+
+    // Bind leaves (other than constants), shared nodes and deep nodes to locals.
+    let mut local: Vec<Option<String>> = vec![None; n];
+    let mut depth = vec![0usize; n];
+    let mut prologue = String::new();
+    let mut shared = String::new();
+    let mut periodic_used = vec![false; p.periodic.len()];
+    for (i, node) in dag.nodes.iter().enumerate() {
+        if refs[i] == 0 {
+            continue;
+        }
+        match *node {
+            Node::Main { next, col } => {
+                let (name, base) = if next { (format!("n{col}"), "io.mainNext") } else { (format!("l{col}"), "io.mainLocal") };
+                let off = if col == 0 { base.to_string() } else { format!("{base} + {}", 20 * col) };
+                let _ = writeln!(prologue, "        EF5 {name} = KoalaBear5.loadCalldataMontLE({off});");
+                local[i] = Some(name);
+            }
+            Node::Public(idx) => {
+                let name = format!("pv{idx}");
+                let _ = writeln!(prologue, "        uint256 {name} = io.publicValues[{idx}];");
+                local[i] = Some(name);
+            }
+            Node::Periodic(idx) => {
+                periodic_used[idx] = true;
+                local[i] = Some(format!("per{idx}"));
+            }
+            Node::IsFirstRow => local[i] = Some("io.isFirstRow".into()),
+            Node::IsLastRow => local[i] = Some("io.isLastRow".into()),
+            Node::IsTransition => local[i] = Some("io.isTransition".into()),
+            Node::Const(_) => {}
+            _ => {
+                let d = 1 + node.children().iter().map(|&c| depth[c]).max().unwrap_or(0);
+                if refs[i] > 1 || d > MAX_INLINE_DEPTH {
+                    local[i] = Some(format!("t{i}"));
+                } else {
+                    depth[i] = d;
+                }
+            }
+        }
+    }
+
+    let mut em = Emitter {
+        dag,
+        kind,
+        local: vec![None; n],
+        body: String::new(),
+    };
+    // Leaves are named before any expression is rendered.
+    for i in 0..n {
+        if matches!(dag.nodes[i], Node::Main { .. } | Node::Public(_) | Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition) {
+            em.local[i] = local[i].clone();
+        }
+    }
+    for i in 0..n {
+        if em.local[i].is_some() || local[i].is_none() {
+            continue;
+        }
+        let ty = if em.kind[i] == Kind::Base { "uint256" } else { "EF5" };
+        let rhs = em.expr(i);
+        let _ = writeln!(shared, "        {ty} t{i} = {rhs};");
+        em.local[i] = local[i].clone();
+    }
+
+    let mut periodic_code = String::new();
+    for (idx, col) in p.periodic.iter().enumerate() {
+        if !periodic_used[idx] {
+            continue;
+        }
+        let coeffs = periodic_coefficients(col);
+        let log_period = col.len().trailing_zeros() as usize;
+        let _ = writeln!(
+            periodic_code,
+            "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
+            col.len(),
+            col.len()
+        );
+        let y = format!("io.zetaPow2[{}]", p.log_trace_height - log_period);
+        let mut it = coeffs.iter().rev();
+        let first = it.next().expect("non-empty periodic column").as_canonical_u32();
+        let _ = writeln!(periodic_code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
+        if coeffs.len() > 1 {
+            let _ = writeln!(periodic_code, "        {{");
+            let _ = writeln!(periodic_code, "            EF5 y = {y};");
+            for c in it {
+                let _ = writeln!(
+                    periodic_code,
+                    "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
+                    lit(c.as_canonical_u32())
+                );
+            }
+            let _ = writeln!(periodic_code, "        }}");
+        }
+    }
+
+    let mut fold = String::new();
+    for (j, &r) in dag.roots.iter().enumerate() {
+        let e = em.ext(r);
+        if j == 0 {
+            let _ = writeln!(fold, "        acc = {e};");
+        } else {
+            let _ = writeln!(fold, "        acc = acc.mul(alpha).add({e});");
+        }
+    }
+    em.body = format!("{prologue}{periodic_code}{shared}");
+
+    let arities = p
+        .log_arities
+        .iter()
+        .enumerate()
+        .map(|(i, a)| format!("        p.logArities[{i}] = {a};\n"))
+        .collect::<String>();
+
+    format!(
+        r#"// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+// Generated by `monad-pq-stark` (prover/) from the Plonky3 AIR `{air}` at Plonky3 rev {rev}.
+// Do not edit by hand: regenerate with the command in this contract's fixture.
+import {{EF5, KoalaBear5}} from "{ip}fields/KoalaBear5.sol";
+import {{UniStarkVerifier}} from "{ip}stark/UniStarkVerifier.sol";
+
+/// @title {name}
+/// @notice Uni-STARK verifier pinned to the AIR `{air}` ({width} columns, {npv} public values,
+///         {ncons} constraints, {nq} quotient chunks) on 2^{logn} rows, with HidingFriPcs at
+///         rate 2^-{blowup}, {queries} queries, PoW bits batch/commit/query/ood = {bpow}/{cpow}/{qpow}/{opow}.
+contract {name} is UniStarkVerifier {{
+    using KoalaBear5 for EF5;
+
+    constructor() UniStarkVerifier(_starkParams(), _friParams()) {{}}
+
+    function _starkParams() private pure returns (StarkParams memory) {{
+        return StarkParams({{
+            logTraceHeight: {logn},
+            traceWidth: {width},
+            numPublicValues: {npv},
+            logNumQuotientChunks: {lqc},
+            opensNextRow: {next},
+            oodPowBits: {opow},
+            airDigest: 0x{digest}
+        }});
+    }}
+
+    function _friParams() private pure returns (FriParams memory p) {{
+        p.logBlowup = {blowup};
+        p.logFinalPolyLen = {lfinal};
+        p.numQueries = {queries};
+        p.batchPowBits = {bpow};
+        p.commitPowBits = {cpow};
+        p.queryPowBits = {qpow};
+        p.logArities = new uint256[]({nrounds});
+{arities}        p.pcsSeed =
+            hex"{pcs_seed}";
+        p.friSeed =
+            hex"{fri_seed}";
+    }}
+
+    /// @dev `p3-uni-stark` transcript domain-separator seed (`StarkShape::domain_separator`).
+    function _starkSeed() internal pure override returns (bytes memory) {{
+        return hex"{stark_seed}";
+    }}
+
+    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
+    function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
+{body}        EF5 alpha = io.alpha;
+{fold}    }}
+}}
+"#,
+        air = p.air_name,
+        rev = p.plonky3_rev,
+        ip = p.import_prefix,
+        name = p.contract_name,
+        width = p.trace_width,
+        npv = p.num_public_values,
+        ncons = dag.roots.len(),
+        nq = 1usize << (p.log_num_quotient_chunks),
+        logn = p.log_trace_height,
+        blowup = p.log_blowup,
+        queries = p.num_queries,
+        bpow = p.batch_pow_bits,
+        cpow = p.commit_pow_bits,
+        qpow = p.query_pow_bits,
+        opow = p.ood_pow_bits,
+        lqc = p.log_num_quotient_chunks,
+        next = p.opens_next_row,
+        digest = hex(&p.air_digest),
+        lfinal = p.log_final_poly_len,
+        nrounds = p.log_arities.len(),
+        arities = arities,
+        pcs_seed = hex(p.pcs_seed),
+        fri_seed = hex(p.fri_seed),
+        stark_seed = hex(p.stark_seed),
+        body = em.body,
+        fold = fold,
+    )
+}

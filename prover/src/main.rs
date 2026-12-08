@@ -8,71 +8,19 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use p3_challenger::{CanObserve, CanSample, HashChallenger, SerializingChallenger32};
-use p3_commit::{
-    CommitmentOpening, ExtensionMmcs, MatrixOpening, OpeningRequest, Pcs, PointOpening,
+use monad_pq_prover::{
+    Challenger, EF, F, FriConfig, MyPcs, SeedRecorder, build_pcs, encode_pcs_proof, hex_bytes,
+    push_ef_le,
 };
-use p3_dft::Radix2DitParallel;
-use p3_field::extension::QuinticTrinomialExtensionField;
-use p3_field::{BasedVectorSpace, PrimeField32, TwoAdicField};
-use p3_fri::{FriParameters, FriShape, HidingFriPcs, PcsShape, fold_schedule};
+use p3_challenger::CanSample;
+use p3_commit::{CommitmentOpening, MatrixOpening, OpeningRequest, Pcs, PointOpening};
+use p3_field::TwoAdicField;
+use p3_fri::{FriShape, PcsShape, fold_schedule};
 use p3_keccak::Keccak256Hash;
-use p3_koala_bear::KoalaBear;
 use p3_matrix::dense::RowMajorMatrix;
-use p3_merkle_tree::MerkleTreeHidingMmcs;
-use p3_symmetric::{CompressionFunctionFromHasher, SerializingHasher};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use serde_json::{Value, json};
-
-type F = KoalaBear;
-type EF = QuinticTrinomialExtensionField<F>;
-type ByteHash = Keccak256Hash;
-type FieldHash = SerializingHasher<ByteHash>;
-type Compress = CompressionFunctionFromHasher<ByteHash, 2, 32>;
-
-/// 5 KoalaBear elements = 155 bits of salt per Merkle leaf.
-const SALT_ELEMS: usize = 5;
-/// At least `EF::DIMENSION = 5` random codewords per hiding commitment.
-const RANDOM_CODEWORDS: usize = 5;
-
-type ValMmcs = MerkleTreeHidingMmcs<F, u8, FieldHash, Compress, StdRng, 2, 32, SALT_ELEMS>;
-type ChallengeMmcs = ExtensionMmcs<F, EF, ValMmcs>;
-type Dft = Radix2DitParallel<F>;
-type MyPcs = HidingFriPcs<F, Dft, ValMmcs, ChallengeMmcs, StdRng>;
-type Challenger = SerializingChallenger32<F, HashChallenger<u8, ByteHash, 32>>;
-
-/// Recording wrapper that captures the exact byte sequence a Plonky3 `DomainSeparator::seed`
-/// absorbs into `SerializingChallenger32<KoalaBear, ...>`.
-#[derive(Default)]
-struct SeedRecorder(Vec<u8>);
-
-impl CanObserve<F> for SeedRecorder {
-    fn observe(&mut self, value: F) {
-        self.0.extend_from_slice(&value.to_unique_u32().to_le_bytes());
-    }
-}
-
-fn push_field_le(out: &mut Vec<u8>, layout: &mut Vec<Value>, f: F) {
-    layout.push(json!({"offset": out.len(), "size": 4, "modulus": F::ORDER_U32, "endian": "le"}));
-    out.extend_from_slice(&f.to_unique_u32().to_le_bytes());
-}
-
-fn push_ef_le(out: &mut Vec<u8>, layout: &mut Vec<Value>, e: EF) {
-    for &c in e.as_basis_coefficients_slice() {
-        push_field_le(out, layout, c);
-    }
-}
-
-fn hex_bytes(b: &[u8]) -> String {
-    let mut s = String::with_capacity(b.len() * 2 + 2);
-    s.push_str("0x");
-    for &x in b {
-        use std::fmt::Write;
-        let _ = write!(&mut s, "{x:02x}");
-    }
-    s
-}
+use serde_json::json;
 
 struct Config {
     log_height: usize,
@@ -129,36 +77,17 @@ fn main() {
     let cfg = parse_args();
     let mut rng = StdRng::seed_from_u64(cfg.seed);
 
-    let make_mmcs = |r: &mut StdRng| {
-        let mut s = [0u8; 32];
-        r.fill(&mut s);
-        ValMmcs::new(
-            FieldHash::new(Keccak256Hash {}),
-            Compress::new(Keccak256Hash {}),
-            0,
-            StdRng::from_seed(s),
-        )
-    };
-    let input_mmcs = make_mmcs(&mut rng);
-    let fri_mmcs = ChallengeMmcs::new(make_mmcs(&mut rng));
-    let fri_params = FriParameters {
-        log_blowup: cfg.log_blowup,
-        log_final_poly_len: cfg.log_final_poly_len,
-        max_log_arity: cfg.max_log_arity,
-        num_queries: cfg.num_queries,
-        batch_proof_of_work_bits: cfg.batch_pow_bits,
-        commit_proof_of_work_bits: cfg.commit_pow_bits,
-        query_proof_of_work_bits: cfg.query_pow_bits,
-        mmcs: fri_mmcs,
-    };
-    let mut pcs_seed = [0u8; 32];
-    rng.fill(&mut pcs_seed);
-    let pcs = MyPcs::new(
-        Dft::default(),
-        input_mmcs,
-        fri_params.clone(),
-        RANDOM_CODEWORDS,
-        StdRng::from_seed(pcs_seed),
+    let (pcs, fri_params) = build_pcs(
+        &mut rng,
+        &FriConfig {
+            log_blowup: cfg.log_blowup,
+            log_final_poly_len: cfg.log_final_poly_len,
+            max_log_arity: cfg.max_log_arity,
+            num_queries: cfg.num_queries,
+            batch_pow_bits: cfg.batch_pow_bits,
+            commit_pow_bits: cfg.commit_pow_bits,
+            query_pow_bits: cfg.query_pow_bits,
+        },
     );
 
     let height = 1usize << cfg.log_height;
@@ -230,7 +159,7 @@ fn main() {
         .expect("Plonky3 verifier must accept its own proof");
 
     // Capture the exact domain-separator byte sequences for PcsShape and FriShape.
-    let (rand_openings, fri_proof) = &proof;
+    let (rand_openings, _) = &proof;
     let mut full_claims = verify_rounds;
     for (round, rand_round) in full_claims.iter_mut().zip(rand_openings.iter()) {
         for (mat, rand_mat) in round.matrices.iter_mut().zip(rand_round.iter()) {
@@ -277,104 +206,11 @@ fn main() {
         }
     }
 
-    let mut proof_bytes = Vec::new();
-    let mut proof_layout = Vec::new();
-    let mut sections = serde_json::Map::new();
+    let wire = encode_pcs_proof(&proof, cfg.num_queries, log_arities.len());
+    let proof_bytes = wire.bytes;
 
-    // Section 1: Hiding random-codeword openings
-    let s1 = proof_bytes.len();
-    for rand_round in rand_openings {
-        for rand_mat in rand_round {
-            for rand_pt in rand_mat {
-                assert_eq!(rand_pt.len(), RANDOM_CODEWORDS);
-                for &v in rand_pt {
-                    push_ef_le(&mut proof_bytes, &mut proof_layout, v);
-                }
-            }
-        }
-    }
-    sections.insert("random_openings".into(), json!([s1, proof_bytes.len()]));
-
-    // Section 2: Batch PoW witness
-    let s2 = proof_bytes.len();
-    push_field_le(&mut proof_bytes, &mut proof_layout, fri_proof.batch_pow_witness);
-    sections.insert("batch_pow".into(), json!([s2, proof_bytes.len()]));
-
-    // Section 3: FRI commit phase roots + commit PoW witnesses
-    let s3 = proof_bytes.len();
-    assert_eq!(fri_proof.commit_phase_commits.len(), log_arities.len());
-    assert_eq!(fri_proof.commit_pow_witnesses.len(), log_arities.len());
-    for (cap, &pow_w) in fri_proof
-        .commit_phase_commits
-        .iter()
-        .zip(fri_proof.commit_pow_witnesses.iter())
-    {
-        assert_eq!(cap.roots().len(), 1);
-        proof_bytes.extend_from_slice(&cap.roots()[0]);
-        push_field_le(&mut proof_bytes, &mut proof_layout, pow_w);
-    }
-    sections.insert("commit_phase".into(), json!([s3, proof_bytes.len()]));
-
-    // Section 4: Final polynomial
-    let s4 = proof_bytes.len();
-    for &c in &fri_proof.final_poly {
-        push_ef_le(&mut proof_bytes, &mut proof_layout, c);
-    }
-    sections.insert("final_poly".into(), json!([s4, proof_bytes.len()]));
-
-    // Section 5: Query PoW witness
-    let s5 = proof_bytes.len();
-    push_field_le(&mut proof_bytes, &mut proof_layout, fri_proof.query_pow_witness);
-    sections.insert("query_pow".into(), json!([s5, proof_bytes.len()]));
-
-    // Section 6: Input batch openings (rows + salts + pruned Merkle siblings)
-    let s6 = proof_bytes.len();
-    for batch in &fri_proof.input_openings {
-        let (salts, pruned) = &batch.opening_proof;
-        assert_eq!(batch.opened_values.len(), cfg.num_queries);
-        assert_eq!(salts.len(), cfg.num_queries);
-        for (q_rows, q_salts) in batch.opened_values.iter().zip(salts.iter()) {
-            for (row, salt) in q_rows.iter().zip(q_salts.iter()) {
-                for &v in row {
-                    push_field_le(&mut proof_bytes, &mut proof_layout, v);
-                }
-                assert_eq!(salt.len(), SALT_ELEMS);
-                for &sv in salt {
-                    push_field_le(&mut proof_bytes, &mut proof_layout, sv);
-                }
-            }
-        }
-        let n_sibs = u16::try_from(pruned.sibling_hashes.len()).expect("siblings fit u16");
-        proof_bytes.extend_from_slice(&n_sibs.to_be_bytes());
-        for sib in &pruned.sibling_hashes {
-            proof_bytes.extend_from_slice(sib);
-        }
-    }
-    sections.insert("input_openings".into(), json!([s6, proof_bytes.len()]));
-
-    // Section 7: FRI commit-phase openings (sibling EF5s + salts + pruned Merkle siblings)
-    let s7 = proof_bytes.len();
-    for opening in &fri_proof.commit_phase_openings {
-        let (salts, pruned) = &opening.opening_proof;
-        assert_eq!(opening.sibling_values.len(), cfg.num_queries);
-        assert_eq!(salts.len(), cfg.num_queries);
-        for (sib_vals, q_salts) in opening.sibling_values.iter().zip(salts.iter()) {
-            for &sv in sib_vals {
-                push_ef_le(&mut proof_bytes, &mut proof_layout, sv);
-            }
-            assert_eq!(q_salts.len(), 1);
-            assert_eq!(q_salts[0].len(), SALT_ELEMS);
-            for &s in &q_salts[0] {
-                push_field_le(&mut proof_bytes, &mut proof_layout, s);
-            }
-        }
-        let n_sibs = u16::try_from(pruned.sibling_hashes.len()).expect("siblings fit u16");
-        proof_bytes.extend_from_slice(&n_sibs.to_be_bytes());
-        for sib in &pruned.sibling_hashes {
-            proof_bytes.extend_from_slice(sib);
-        }
-    }
-    sections.insert("fri_openings".into(), json!([s7, proof_bytes.len()]));
+    // One matrix per commitment in this PCS-only exporter.
+    let matrices_per_commitment = vec![1usize; cfg.widths.len()];
 
     let report = json!({
         "config": {
@@ -389,6 +225,7 @@ fn main() {
             "query_pow_bits": cfg.query_pow_bits,
             "public_widths": cfg.widths,
             "num_points": cfg.num_points,
+            "matrices_per_commitment": matrices_per_commitment,
             "log_arities": log_arities,
             "pcs_seed": hex_bytes(&pcs_rec.0),
             "fri_seed": hex_bytes(&fri_rec.0),
@@ -399,8 +236,8 @@ fn main() {
         "proof": hex_bytes(&proof_bytes),
         "proof_bytes": proof_bytes.len(),
         "claims_bytes": claims_bytes.len(),
-        "sections": sections,
-        "proof_layout_count": proof_layout.len(),
+        "sections": wire.sections,
+        "proof_layout_count": wire.layout.len(),
     });
 
     if let Some(dir) = cfg.out_dir {
@@ -408,7 +245,7 @@ fn main() {
         fs::write(dir.join("fixture.json"), serde_json::to_string_pretty(&report).unwrap()).unwrap();
         fs::write(dir.join("proof.bin"), &proof_bytes).unwrap();
         fs::write(dir.join("claims.bin"), &claims_bytes).unwrap();
-        fs::write(dir.join("layout.json"), serde_json::to_string(&proof_layout).unwrap()).unwrap();
+        fs::write(dir.join("layout.json"), serde_json::to_string(&wire.layout).unwrap()).unwrap();
     } else {
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
     }

@@ -4,7 +4,7 @@ An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
 
 It verifies Plonky3 `HidingFriPcs` proofs over the KoalaBear⁵ field with Keccak-256 commitments. Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
 
-**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs. The application layer (`IStarkVerifier`, which checks an app's AIR constraints) is not implemented yet. **This code has not been audited.**
+**Status:** `HidingFriVerifier`, the polynomial-commitment (PCS) verifier, is implemented and passes differential tests against real Plonky3 proofs. `UniStarkVerifier` implements the application layer (`IStarkVerifier`) for Plonky3 `p3-uni-stark` proofs: a generator in `prover/` turns a Plonky3 AIR into a single verifier contract, and verifiers generated for two small test AIRs pass the same differential tests. No production AIR (such as a Keccak AIR) is wired up yet. **This code has not been audited.**
 
 ---
 
@@ -58,6 +58,8 @@ import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
 
 Deploy one `HidingFriVerifier` per proof configuration, passing a `HidingFriVerifier.Config` (trace height, blowup, final-polynomial length, queries, PoW bits, per-batch widths and opening points, fold arities, transcript seeds). Then call `verifyOpening(transcriptState, commitments, claims, proof)`, which reverts on any invalid proof. [`test/HidingFriVerifier.t.sol`](test/HidingFriVerifier.t.sol) shows the full flow with a real Plonky3 proof.
 
+To verify whole STARK proofs, generate a verifier for your AIR (see [Generate proofs](#generate-proofs)). The generated contract inherits `UniStarkVerifier`, has no constructor arguments, and pins the AIR, trace height and PCS parameters; `configHash()` commits to all of them. Call `verify(publicInputs, proof)`, which reverts with `InvalidProof()` on any invalid proof; STARK verifiers do not expose `verifyOpening`. [`test/stark/UniStarkVerifier.t.sol`](test/stark/UniStarkVerifier.t.sol) shows the full flow.
+
 ### Generate proofs
 
 `prover/` is a Rust CLI pinned to Plonky3 `0d80373`. It generates a `HidingFriPcs` proof, checks it with Plonky3's own verifier, and exports it as a test fixture. This command reproduces `test/fixtures/arity_8_2/fixture.json` byte for byte:
@@ -68,6 +70,16 @@ cargo run --release -- --log-height 8 --queries 8 --out-dir ../scratch/arity_8_2
 ```
 
 Other flags: `--widths`, `--points`, `--log-blowup`, `--max-log-arity`, `--log-final-poly`, `--batch-pow`, `--commit-pow`, `--query-pow`, `--seed`.
+
+`monad-pq-stark` does the same for whole `p3-uni-stark` proofs. It proves a Plonky3 AIR, checks the proof with Plonky3's verifier, exports it, and generates the matching Solidity verifier from the AIR's symbolic constraints. This command reproduces `test/fixtures/stark/fib/fixture.json` and `test/stark/generated/FibonacciStarkVerifier.sol`:
+
+```bash
+cd prover
+cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 \
+  --out-dir ../scratch/stark/fib --sol-out ../scratch/FibonacciStarkVerifier.sol
+```
+
+`--air` selects one of the AIRs in [`prover/src/bin/monad-pq-stark/airs.rs`](prover/src/bin/monad-pq-stark/airs.rs); to add one, implement it there and add it to the `--air` match in `main.rs`. Other flags: `--log-height`, `--ood-pow`, `--contract-name`, `--import-prefix` (use `monad-pq-verifier/` in a project that installed this repo), `--write-layout`, plus the PCS flags above. The generator supports base-field constraints over the main trace, public values, periodic columns and the first/last/transition selectors, with constraint degree up to 4. It rejects preprocessed columns, extension-field constraints and lookups.
 
 ---
 
@@ -119,6 +131,7 @@ See [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) for the ful
 src/
 ├── pcs/HidingFriVerifier.sol   # The verifier (implements IPcsVerifier)
 ├── pcs/FriFold.sol             # FRI folding kernel with lazy modular reduction
+├── stark/UniStarkVerifier.sol  # Uni-STARK verifier base (implements IStarkVerifier); AIR-specific parts are generated
 ├── crypto/KeccakSponge.sol     # Fiat–Shamir transcript matching Plonky3's Keccak challenger
 ├── crypto/PrunedMerkle.sol     # Binary Keccak-256 Merkle multiproof checks
 ├── fields/KoalaBear5.sol       # KoalaBear / KoalaBear⁵ arithmetic and canonical-encoding checks
@@ -126,6 +139,7 @@ src/
 test/                           # Fuzz and differential tests, Halmos proofs, Plonky3 fixtures
 prover/                         # Rust CLI that generates Plonky3 proofs and fixtures
 scripts/monad_bench.py          # Gas, gas-spread and mutation benchmarks on local Monad
+scripts/bench_stark.py          # The same for generated uni-STARK verifiers, with the PCS/STARK gas split
 docs/RESEARCH.md                # The experiments and why this design was chosen
 docs/LEANZK.md                  # Experiment 12 (LeanZK): candidate layout, analysis, benchmarks
 ```

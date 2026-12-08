@@ -5,10 +5,9 @@ pragma solidity ^0.8.30;
 /// @notice Minimal application-facing verifier interface for pinned STARK circuits on Monad.
 /// @dev Each application deploys an immutable verifier instance pinning its AIR constraints,
 ///      public-input schema, domain sizes, and proven security profile (100 or 128 bits).
+///      Implementations revert with `InvalidProof()` (selector `0x09bde339`), the error declared by
+///      `IPcsVerifier`; it is not redeclared here so one contract can implement both interfaces.
 interface IStarkVerifier {
-    /// @notice Raised when proof verification fails or public inputs are malformed / non-canonical.
-    error InvalidProof();
-
     /// @notice Verifies a full-zero-knowledge proof for the given public inputs.
     /// @dev Reverts on any invalid proof, non-canonical field element, or wrong calldata length.
     /// @param publicInputs Canonical KoalaBear base-field elements (`< P`) bound to the statement.

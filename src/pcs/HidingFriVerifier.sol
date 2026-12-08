@@ -37,15 +37,18 @@ contract HidingFriVerifier is IPcsVerifier {
     uint256 public immutable batchPowBits;
     uint256 public immutable commitPowBits;
     uint256 public immutable queryPowBits;
-    uint256 public immutable numBatches;
+    uint256 public immutable numBatches; // committed matrices, across all commitments
+    uint256 public immutable numCommitments;
     uint256 public immutable numRounds;
     uint256 public immutable expectedClaimsBytes;
     uint256 public immutable totalOpenPoints;
     uint256 public immutable maxAlphaLen;
 
-    // Bit-packed immutable arrays: 16 bits/batch for widths (<= 16 batches), 8 bits/batch for points, 4 bits/round for arities.
+    // Bit-packed immutable arrays: 16 bits/batch for widths (<= 16 batches), 8 bits/batch for points,
+    // 8 bits/commitment for matrices per commitment, 4 bits/round for arities.
     uint256 private immutable _packedWidths;
     uint256 private immutable _packedPoints;
+    uint256 private immutable _packedGroups;
     uint256 private immutable _packedLogArities;
 
     // Domain-separator seeds (read once per verification from storage).
@@ -70,8 +73,9 @@ contract HidingFriVerifier is IPcsVerifier {
         uint256 batchPowBits;
         uint256 commitPowBits;
         uint256 queryPowBits;
-        uint256[] publicWidths;
-        uint256[] numPoints;
+        uint256[] publicWidths; // per matrix
+        uint256[] numPoints; // per matrix
+        uint256[] matricesPerCommitment; // consecutive matrices sharing one Merkle commitment
         uint256[] logArities;
         bytes pcsSeed;
         bytes friSeed;
@@ -84,6 +88,19 @@ contract HidingFriVerifier is IPcsVerifier {
             revert InvalidProof();
         }
         if (nBatches != cfg.numPoints.length) revert InvalidProof();
+
+        // All matrices of one commitment share a leaf: each matrix's row followed by its own salt.
+        uint256 nCommits = cfg.matricesPerCommitment.length;
+        if (nCommits == 0) revert InvalidProof();
+        uint256 matrixTotal = 0;
+        uint256 pGroups = 0;
+        for (uint256 c = 0; c < nCommits; ++c) {
+            uint256 m = cfg.matricesPerCommitment[c];
+            if (m == 0) revert InvalidProof();
+            matrixTotal += m;
+            pGroups |= m << (c * 8);
+        }
+        if (matrixTotal != nBatches) revert InvalidProof();
 
         uint256 ldeH = cfg.logTraceHeight + 1 + cfg.logBlowup;
         uint256 finalH = cfg.logBlowup + cfg.logFinalPolyLen;
@@ -125,12 +142,14 @@ contract HidingFriVerifier is IPcsVerifier {
         commitPowBits = cfg.commitPowBits;
         queryPowBits = cfg.queryPowBits;
         numBatches = nBatches;
+        numCommitments = nCommits;
         numRounds = nRounds;
         expectedClaimsBytes = claimsLen;
         totalOpenPoints = ptsTotal;
         maxAlphaLen = alphaTotal;
         _packedWidths = pWidths;
         _packedPoints = pPoints;
+        _packedGroups = pGroups;
         _packedLogArities = pArities;
         _pcsSeed = cfg.pcsSeed;
         _friSeed = cfg.friSeed;
@@ -144,6 +163,10 @@ contract HidingFriVerifier is IPcsVerifier {
         return (_packedPoints >> (b * 8)) & 0xff;
     }
 
+    function _commitmentMatrices(uint256 c) private view returns (uint256) {
+        return (_packedGroups >> (c * 8)) & 0xff;
+    }
+
     function _roundLogArity(uint256 r) private view returns (uint256) {
         return (_packedLogArities >> (r * 4)) & 0xf;
     }
@@ -154,16 +177,18 @@ contract HidingFriVerifier is IPcsVerifier {
         bytes32[] calldata commitments,
         bytes calldata claims,
         bytes calldata proof
-    ) external view override {
-        if (commitments.length != numBatches || claims.length != expectedClaimsBytes) {
+    ) external view virtual override {
+        if (commitments.length != numCommitments || claims.length != expectedClaimsBytes) {
             revert InvalidProof();
         }
 
         uint256 claimsBase;
+        uint256 commitmentsOff;
         uint256 proofBase;
         uint256 proofEnd;
         assembly ("memory-safe") {
             claimsBase := claims.offset
+            commitmentsOff := commitments.offset
             proofBase := proof.offset
             proofEnd := add(proof.offset, proof.length)
         }
@@ -171,21 +196,9 @@ contract HidingFriVerifier is IPcsVerifier {
         // Canonical `< P` SWAR check across all claims (points + public evaluations).
         KoalaBear5.checkCalldataFieldsLE(claimsBase, claims.length);
 
-        bytes memory pcsSeed = _pcsSeed;
-        bytes memory friSeed = _friSeed;
-        KeccakSponge.State memory sponge = KeccakSponge.init(
-            transcriptState,
-            64 + pcsSeed.length + friSeed.length + claims.length + totalOpenPoints * RANDOM_CODEWORDS * 20
-                + finalPolyLen * 20 + numRounds * 36 + 256
-        );
-        KeccakSponge.observeBytes(sponge, pcsSeed);
-
-        uint256 cursor = proofBase;
+        // Claims: per matrix, per opening point, the point followed by its claimed values.
         EF5[] memory openZ = new EF5[](totalOpenPoints);
         uint256[] memory claimValOff = new uint256[](totalOpenPoints);
-        uint256[] memory randValOff = new uint256[](totalOpenPoints);
-
-        // 1. Absorb claimed public + hiding random-codeword evaluations in exact Plonky3 order.
         {
             uint256 cOff = claimsBase;
             uint256 ptIdx = 0;
@@ -195,10 +208,60 @@ contract HidingFriVerifier is IPcsVerifier {
                 uint256 np = _batchPoints(b);
                 for (uint256 p = 0; p < np;) {
                     openZ[ptIdx] = KoalaBear5.loadCalldataMontLE(cOff);
-                    cOff += 20;
-                    claimValOff[ptIdx] = cOff;
-                    KeccakSponge.observeCalldata(sponge, cOff, pubBytes);
-                    cOff += pubBytes;
+                    claimValOff[ptIdx] = cOff + 20;
+                    cOff += 20 + pubBytes;
+                    unchecked {
+                        ++ptIdx;
+                        ++p;
+                    }
+                }
+                unchecked {
+                    ++b;
+                }
+            }
+        }
+        _verifyOpening(transcriptState, commitmentsOff, openZ, claimValOff, proofBase, proofEnd);
+    }
+
+    /// @notice Verifies an opening whose commitments, claims and proof the caller has located in its own calldata.
+    /// @dev Entry point for verifiers built on this contract (`UniStarkVerifier`). The caller MUST ensure that
+    ///      `commitmentsOff` is the calldata offset of `numCommitments` 32-byte roots, that `openZ[i]` is the
+    ///      `i`-th opening point in (matrix, point) order, that `claimValOff[i]` is the calldata offset of that
+    ///      point's `publicWidth * 20` bytes of claimed values with every element `< P`, and that the opening
+    ///      proof is exactly the calldata range `[proofBase, proofEnd)`.
+    function _verifyOpening(
+        bytes32 transcriptState,
+        uint256 commitmentsOff,
+        EF5[] memory openZ,
+        uint256[] memory claimValOff,
+        uint256 proofBase,
+        uint256 proofEnd
+    ) internal view {
+        if (openZ.length != totalOpenPoints || claimValOff.length != totalOpenPoints) {
+            revert InvalidProof();
+        }
+
+        bytes memory pcsSeed = _pcsSeed;
+        bytes memory friSeed = _friSeed;
+        KeccakSponge.State memory sponge = KeccakSponge.init(
+            transcriptState,
+            64 + pcsSeed.length + friSeed.length + expectedClaimsBytes + totalOpenPoints * RANDOM_CODEWORDS * 20
+                + finalPolyLen * 20 + numRounds * 36 + 256
+        );
+        KeccakSponge.observeBytes(sponge, pcsSeed);
+
+        uint256 cursor = proofBase;
+        uint256[] memory randValOff = new uint256[](totalOpenPoints);
+
+        // 1. Absorb claimed public + hiding random-codeword evaluations in exact Plonky3 order.
+        {
+            uint256 ptIdx = 0;
+            uint256 nb = numBatches;
+            for (uint256 b = 0; b < nb;) {
+                uint256 pubBytes = _publicWidth(b) * 20;
+                uint256 np = _batchPoints(b);
+                for (uint256 p = 0; p < np;) {
+                    KeccakSponge.observeCalldata(sponge, claimValOff[ptIdx], pubBytes);
 
                     uint256 randBytes = RANDOM_CODEWORDS * 20;
                     if (cursor + randBytes > proofEnd) revert InvalidProof();
@@ -269,12 +332,13 @@ contract HidingFriVerifier is IPcsVerifier {
         // 6. Sort the queries once (see `_sortQueries`).
         Queries memory qs = _sortQueries(indices);
 
-        // 7. Verify input batch Merkle openings (Section 6) and record where each batch's rows start.
+        // 7. Verify input Merkle openings (Section 6) and record where each matrix's rows start and their stride.
         uint256[] memory rowBase = new uint256[](numBatches);
-        cursor = _verifyInputBatches(commitments, qs, rowBase, cursor, proofEnd);
+        uint256[] memory rowStride = new uint256[](numBatches);
+        cursor = _verifyInputBatches(commitmentsOff, qs, rowBase, rowStride, cursor, proofEnd);
 
         // 8. Compute DEEP-ALI reduced openings per query using one batched inversion.
-        _computeReducedOpenings(alpha, openZ, claimValOff, randValOff, qs, rowBase);
+        _computeReducedOpenings(alpha, openZ, claimValOff, randValOff, qs, rowBase, rowStride);
 
         // 9. Walk FRI folding rounds, authenticate reconstructed rows via PrunedMerkle (Section 7).
         cursor = _verifyFriRounds(qs, roundRoots, betas, cursor, proofEnd);
@@ -370,52 +434,75 @@ contract HidingFriVerifier is IPcsVerifier {
         }
     }
 
+    /// @dev Verifies each commitment's Merkle openings. A commitment's leaf for a query is every matrix's row
+    ///      followed by its own salt, in matrix order; the proof holds the `numQueries` leaves in query order,
+    ///      then the sibling count and siblings. Records, per matrix, where its row inside the first leaf starts
+    ///      (`rowBase`) and the leaf size (`rowStride`), so query `q`'s row is at `rowBase + q * rowStride`.
     function _verifyInputBatches(
-        bytes32[] calldata commitments,
+        uint256 commitmentsOff,
         Queries memory qs,
         uint256[] memory rowBase,
+        uint256[] memory rowStride,
         uint256 cursor,
         uint256 proofEnd
     ) private view returns (uint256) {
         uint256 nq = numQueries;
-        uint256 nb = numBatches;
+        uint256 nc = numCommitments;
         uint256 frontier = qs.frontier;
         uint256[] memory idx = qs.idx;
         uint256[] memory slot = qs.slot;
 
-        for (uint256 b = 0; b < nb;) {
-            uint256 rowAndSaltBytes = (_publicWidth(b) + RANDOM_CODEWORDS) * 4 + SALT_BYTES;
-            uint256 batchRowsBytes = nq * rowAndSaltBytes;
-            if (cursor + batchRowsBytes + 2 > proofEnd) revert InvalidProof();
+        uint256 b = 0; // first matrix of commitment `c`
+        for (uint256 c = 0; c < nc;) {
+            uint256 bEnd = b + _commitmentMatrices(c);
+            uint256 leafBytes = 0;
+            for (uint256 m = b; m < bEnd;) {
+                rowBase[m] = cursor + leafBytes;
+                leafBytes += (_publicWidth(m) + RANDOM_CODEWORDS) * 4 + SALT_BYTES;
+                unchecked {
+                    ++m;
+                }
+            }
+            for (uint256 m = b; m < bEnd;) {
+                rowStride[m] = leafBytes;
+                unchecked {
+                    ++m;
+                }
+            }
+            uint256 leavesBytes = nq * leafBytes;
+            if (cursor + leavesBytes + 2 > proofEnd) revert InvalidProof();
 
-            KoalaBear5.checkCalldataFieldsLE(cursor, batchRowsBytes);
-            rowBase[b] = cursor;
+            // Rows and salts are all field elements.
+            KoalaBear5.checkCalldataFieldsLE(cursor, leavesBytes);
 
-            // Leaf digests `keccak256(row || salt)` in sorted query order, written as frontier pairs.
+            // Leaf digests `keccak256(row_1 || salt_1 || ...)` in sorted query order, written as frontier pairs.
             assembly ("memory-safe") {
                 let scratch := mload(0x40)
                 for { let j := 0 } lt(j, nq) { j := add(j, 1) } {
                     let o := shl(5, add(j, 1))
-                    calldatacopy(scratch, add(cursor, mul(mload(add(slot, o)), rowAndSaltBytes)), rowAndSaltBytes)
+                    calldatacopy(scratch, add(cursor, mul(mload(add(slot, o)), leafBytes)), leafBytes)
                     let e := add(frontier, shl(6, j))
                     mstore(e, mload(add(idx, o)))
-                    mstore(add(e, 0x20), keccak256(scratch, rowAndSaltBytes))
+                    mstore(add(e, 0x20), keccak256(scratch, leafBytes))
                 }
             }
-            cursor += batchRowsBytes;
+            cursor += leavesBytes;
 
             uint256 nSibs;
+            bytes32 root;
             assembly ("memory-safe") {
                 nSibs := shr(240, calldataload(cursor))
+                root := calldataload(add(commitmentsOff, shl(5, c)))
             }
             cursor += 2;
             uint256 sibBytes = nSibs * 32;
             if (cursor + sibBytes > proofEnd) revert InvalidProof();
 
-            PrunedMerkle.verifyFrontier(frontier, nq, commitments[b], logLdeHeight, cursor, nSibs);
+            PrunedMerkle.verifyFrontier(frontier, nq, root, logLdeHeight, cursor, nSibs);
             cursor += sibBytes;
+            b = bEnd;
             unchecked {
-                ++b;
+                ++c;
             }
         }
         return cursor;
@@ -438,7 +525,8 @@ contract HidingFriVerifier is IPcsVerifier {
         uint256[] memory claimValOff,
         uint256[] memory randValOff,
         Queries memory qs,
-        uint256[] memory rowBase
+        uint256[] memory rowBase,
+        uint256[] memory rowStride
     ) private view {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
@@ -577,7 +665,7 @@ contract HidingFriVerifier is IPcsVerifier {
                         vb := add(vb, mul(t, mload(add(c, 0x260))))
                     }
                 }
-                EF5 rowDot = KoalaBear5.dotWideCalldataLE(wide, rowBase[b] + rowOff * (fullW * 4 + SALT_BYTES), fullW);
+                EF5 rowDot = KoalaBear5.dotWideCalldataLE(wide, rowBase[b] + rowOff * rowStride[b], fullW);
                 ro = ro.add(rowDot.mul(KoalaBear5.fromWide(va, vb)));
                 ptIdx = ptEnd;
                 unchecked {
@@ -781,7 +869,7 @@ contract HidingFriVerifier is IPcsVerifier {
     }
 
     /// @dev Precomputed KoalaBear two-adic generators (order 2^k, k = 0..24), matching Plonky3.
-    function _twoAdicGenerator(uint256 k) private pure returns (uint256) {
+    function _twoAdicGenerator(uint256 k) internal pure returns (uint256) {
         if (k == 0) return 0x00000001;
         if (k == 1) return 0x7f000000;
         if (k == 2) return 0x7e010002;

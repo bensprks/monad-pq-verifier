@@ -18,6 +18,10 @@
     "log_final_poly_len": 2,
     "log_lde_height": 12,
     "log_trace_height": 8,
+    "matrices_per_commitment": [
+      1,
+      1
+    ],
     "max_log_arity": 3,
     "num_points": [
       2,
