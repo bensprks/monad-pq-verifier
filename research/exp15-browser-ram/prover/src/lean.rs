@@ -152,6 +152,10 @@ impl Timings {
     fn mark(&mut self, phase: &'static str) {
         self.heap
             .push((phase, crate::mem::live(), crate::mem::peak()));
+        crate::trace_phase(&format!(
+            "{phase}: {} allocations so far",
+            crate::mem::allocs()
+        ));
     }
 }
 

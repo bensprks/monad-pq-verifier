@@ -8,10 +8,12 @@ use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 static PEAK: AtomicUsize = AtomicUsize::new(0);
+static ALLOCS: AtomicUsize = AtomicUsize::new(0);
 
 pub struct Counting;
 
 fn grow(by: usize) {
+    ALLOCS.fetch_add(1, Relaxed);
     let live = LIVE.fetch_add(by, Relaxed) + by;
     PEAK.fetch_max(live, Relaxed);
 }
@@ -60,6 +62,11 @@ pub fn live() -> usize {
 /// The most bytes live at once since the last [`reset_peak`].
 pub fn peak() -> usize {
     PEAK.load(Relaxed)
+}
+
+/// Allocations (and growing reallocations) so far.
+pub fn allocs() -> usize {
+    ALLOCS.load(Relaxed)
 }
 
 /// Start a new peak from the bytes live now.

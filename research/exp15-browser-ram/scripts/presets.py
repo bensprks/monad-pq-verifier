@@ -46,8 +46,8 @@ def main() -> None:
         return [c for n, c in configs.items() if n.startswith(f"{budget}/{variant}/") and n.endswith(f"/{grind}")]
 
     grind = [
-        {"kind": "grind", "label": "grind/20 (1 thread)", "threads": 1, "job": {"bits": 20, "trials": 12}},
-        {"kind": "grind", "label": "grind/20", "job": {"bits": 20, "trials": 12}},
+        {"kind": "grind", "label": "grind/20 (1 thread)", "threads": 1, "job": {"bits": 20, "trials": 24}},
+        {"kind": "grind", "label": "grind/22", "job": {"bits": 22, "trials": 24}},
     ]
     lean = picks("cheapest_avg_15s", "lean", "pow")
     suites = {

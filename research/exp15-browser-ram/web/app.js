@@ -80,7 +80,7 @@ function renderResults() {
     const r0 = rs[0];
     const ok = rs.filter((r) => r.ok);
     const failed = rs.filter((r) => !r.ok);
-    let time = '', mem = '', heap = '', proof = '', same = '', status = '';
+    let time = '', mem = '', proof = '', same = '', status = '';
     if (r0.kind === 'grind') {
       const rate = median(ok.map((r) => r.hashesPerS));
       time = rate ? `${(rate / 1e6).toFixed(2)} MH/s` : '';
@@ -88,7 +88,6 @@ function renderResults() {
     } else {
       time = fmtMs(median(ok.map((r) => r.proveMs)));
       mem = fmtBytes(Math.max(...ok.map((r) => r.peakMemoryBytes ?? 0)) || null);
-      heap = fmtBytes(Math.max(...ok.map((r) => r.peakHeapBytes ?? 0)) || null);
       proof = ok.length ? `${(ok[0].proofBytes / 1024).toFixed(1)} KiB` : '';
       const sames = ok.map((r) => r.sameAsNative).filter((x) => x != null);
       same = sames.length ? (sames.every(Boolean) ? '<span class="ok">yes</span>' : '<span class="bad">NO</span>') : '';
@@ -97,7 +96,7 @@ function renderResults() {
     status = `${ok.length}/${rs.length} ok` + (crashed ? `, <span class="bad">${crashed} tab crash</span>` : '') +
       (failed.length - crashed ? `, <span class="bad">${failed.length - crashed} failed</span>` : '');
     rows.push(`<tr><td>${r0.label}</td><td>${r0.prover ?? ''}</td><td>${r0.threads ?? ''}${r0.build === 'st' ? ' (st)' : ''}</td>
-      <td>${time}</td><td>${mem}</td><td>${heap}</td><td>${proof}</td><td>${same}</td><td>${status}</td></tr>`);
+      <td>${time}</td><td>${mem}</td><td>${proof}</td><td>${same}</td><td>${status}</td></tr>`);
   }
   $('results').tBodies[0].innerHTML = rows.join('');
 }

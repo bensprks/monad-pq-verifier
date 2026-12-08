@@ -10,15 +10,15 @@
      "threads": 1,
      "job": {
       "bits": 20,
-      "trials": 12
+      "trials": 24
      }
     },
     {
      "kind": "grind",
-     "label": "grind/20",
+     "label": "grind/22",
      "job": {
-      "bits": 20,
-      "trials": 12
+      "bits": 22,
+      "trials": 24
      }
     },
     {

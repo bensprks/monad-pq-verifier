@@ -46,6 +46,8 @@ pub struct Shape {
 #[derive(Clone, Debug)]
 pub struct ProxyAir {
     pub shape: Shape,
+    /// `factors[p]`: the free columns multiplied into product column `p` (see `factors`).
+    factors: Vec<Vec<usize>>,
 }
 
 impl ProxyAir {
@@ -59,7 +61,14 @@ impl ProxyAir {
             shape.width >= 2 * shape.degree,
             "too narrow for one product column"
         );
-        Self { shape }
+        let mut air = Self {
+            shape,
+            factors: vec![],
+        };
+        air.factors = (0..air.products())
+            .map(|p| air.compute_factors(p))
+            .collect();
+        air
     }
 
     pub fn height(&self) -> usize {
@@ -78,7 +87,7 @@ impl ProxyAir {
     /// The free columns multiplied into product column `p`: `degree` of them, or
     /// `degree - 1` when a preprocessed column takes one factor's place. The
     /// first is read on the next row.
-    fn factors(&self, p: usize) -> Vec<usize> {
+    fn compute_factors(&self, p: usize) -> Vec<usize> {
         let n = self.shape.degree - usize::from(self.shape.preprocessed_width > 0);
         (0..n)
             .map(|j| (p * self.shape.degree + j) % self.free())
@@ -114,7 +123,7 @@ impl ProxyAir {
         for row in 0..h {
             let next = successor(row, h);
             for p in 0..self.products() {
-                let factors = self.factors(p);
+                let factors = &self.factors[p];
                 let mut v = values[next * w + factors[0]];
                 for &c in &factors[1..] {
                     v *= values[row * w + c];
@@ -167,38 +176,44 @@ impl<AB: AirBuilder> Air<AB> for ProxyAir
 where
     AB::F: PrimeField64,
 {
+    // No heap allocation per row: under threads in wasm every allocation takes the allocator's
+    // global lock, and a real AIR's evaluation does not allocate either.
     fn eval(&self, builder: &mut AB) {
-        let main = builder.main();
-        let local: Vec<AB::Expr> = main.current_slice().iter().map(|&v| v.into()).collect();
-        let next: Vec<AB::Expr> = main.next_slice().iter().map(|&v| v.into()).collect();
-        let pre: Vec<AB::Expr> = if self.shape.preprocessed_width > 0 {
-            builder
-                .preprocessed()
-                .current_slice()
-                .iter()
-                .map(|&v| v.into())
-                .collect()
-        } else {
-            vec![]
-        };
         let (free, products) = (self.free(), self.products());
+        let pw = self.shape.preprocessed_width;
         for k in 0..self.shape.constraints {
             let p = k % products;
-            let factors = self.factors(p);
-            // The restated copies (k >= products) multiply in reverse order.
-            let mut terms: Vec<AB::Expr> = vec![next[factors[0]].clone()];
-            terms.extend(factors[1..].iter().map(|&c| local[c].clone()));
-            if !pre.is_empty() {
-                terms.push(pre[p % self.shape.preprocessed_width].clone());
-            }
-            if k >= products {
-                terms.reverse();
-            }
-            let product = terms
-                .into_iter()
-                .reduce(|a, b| a * b)
-                .expect("at least two factors");
-            builder.assert_zero(product - local[free + p].clone());
+            let factors = &self.factors[p];
+            let constraint: AB::Expr = {
+                let main = builder.main();
+                let (local, next) = (main.current_slice(), main.next_slice());
+                let pre: Option<AB::Var> =
+                    (pw > 0).then(|| builder.preprocessed().current_slice()[p % pw]);
+                // Term i of the product: the next-row factor, the local factors, then the
+                // preprocessed column. The restated copies (k >= products) multiply in reverse
+                // order; the value is the same.
+                let n = factors.len() + usize::from(pw > 0);
+                let term = |i: usize| -> AB::Expr {
+                    if i == 0 {
+                        next[factors[0]].into()
+                    } else if i < factors.len() {
+                        local[factors[i]].into()
+                    } else {
+                        pre.expect("a preprocessed factor").into()
+                    }
+                };
+                let mut order = 0..n;
+                let product = if k >= products {
+                    let mut it = order.rev();
+                    let first = term(it.next().expect("at least two factors"));
+                    it.fold(first, |a, i| a * term(i))
+                } else {
+                    let first = term(order.next().expect("at least two factors"));
+                    order.fold(first, |a, i| a * term(i))
+                };
+                product - local[free + p].into()
+            };
+            builder.assert_zero(constraint);
         }
     }
 }

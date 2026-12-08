@@ -1,11 +1,14 @@
 #!/bin/bash
 # Run one suite of the benchmark page in a headless browser and save its results.
 #
-# usage: scripts/headless.sh <chromium|firefox> <suite> <threads> <reps> <reports-dir> <label> [timeout-s]
+# usage: scripts/headless.sh <chromium|firefox|webkit> <suite> <threads> <reps> <reports-dir> <label> [timeout-s]
 #
 # Serves web/ on http://localhost:8015 (a secure context, so the page is cross-origin isolated
 # and runs the threaded build), opens the page with ?auto=1&report=1, and waits for the page to
 # post its results to serve.py, which writes them to <reports-dir>/browser-*.json.
+#
+# Browsers: CHROMIUM, FIREFOX and WEBKIT name the executables; by default the ones the official
+# Playwright image installs under /ms-playwright (WebKit is its WPE MiniBrowser), else PATH.
 set -euo pipefail
 browser="$1"; suite="$2"; threads="$3"; reps="$4"; reports="$5"; label="$6"; timeout="${7:-3600}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,18 +25,28 @@ for _ in $(seq 50); do
   sleep 0.2
 done
 
+find_browser() { # <env value> <glob under /ms-playwright> <fallback>
+  if [ -n "$1" ]; then echo "$1"; return; fi
+  for f in /ms-playwright/$2; do [ -x "$f" ] && { echo "$f"; return; }; done
+  echo "$3"
+}
+
 q="$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$label")"
 url="http://localhost:$port/?suite=$suite&threads=$threads&reps=$reps&auto=1&report=1&device=$q"
 case "$browser" in
   chromium)
-    chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
+    "$(find_browser "${CHROMIUM:-}" 'chromium-*/chrome-linux64/chrome' chromium)" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
       --user-data-dir="$profile/chromium" "$url" > "$profile/browser.log" 2>&1 &
     ;;
   firefox)
     mkdir -p "$profile/firefox"
-    firefox --headless --no-remote --profile "$profile/firefox" "$url" > "$profile/browser.log" 2>&1 &
+    HOME="$profile" "$(find_browser "${FIREFOX:-}" 'firefox-*/firefox/firefox' firefox)" --headless --no-remote \
+      --profile "$profile/firefox" "$url" > "$profile/browser.log" 2>&1 &
     ;;
-  *) echo "browser must be chromium or firefox" >&2; exit 2 ;;
+  webkit)
+    HOME="$profile" "$(find_browser "${WEBKIT:-}" 'webkit-*/pw_run.sh' MiniBrowser)" --headless "$url" > "$profile/browser.log" 2>&1 &
+    ;;
+  *) echo "browser must be chromium, firefox or webkit" >&2; exit 2 ;;
 esac
 bpid=$!
 

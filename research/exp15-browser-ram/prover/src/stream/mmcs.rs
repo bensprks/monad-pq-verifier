@@ -5,9 +5,9 @@ use std::sync::Mutex;
 
 use chacha20::ChaCha12Rng;
 use p3_commit::{BatchOpening, BatchOpeningRef, Mmcs};
+use p3_field::PrimeCharacteristicRing;
 use p3_keccak::KeccakF;
 use p3_matrix::dense::RowMajorMatrix;
-use p3_matrix::stack::HorizontalPair;
 use p3_matrix::{Dimensions, Matrix};
 use p3_maybe_rayon::prelude::*;
 use p3_merkle_tree::{MerkleTree, MerkleTreeError, PrunedMerklePaths};
@@ -100,10 +100,23 @@ impl StreamMmcs {
         RowMajorMatrix::rand(&mut rng, rows, SALT_ELEMS)
     }
 
-    fn tree(
-        &self,
-        leaves: Vec<HorizontalPair<RowMajorMatrix<F>, RowMajorMatrix<F>>>,
-    ) -> MerkleTree<F, u64, HorizontalPair<RowMajorMatrix<F>, RowMajorMatrix<F>>, 2, 4> {
+    /// `[row | salt row]` for every row: the leaf message the stock tree hashes for one matrix
+    /// (it pairs the matrix with its salts side by side). One dense matrix lets the tree hash
+    /// the rows in place; a `HorizontalPair` allocates a vector for every row it hashes.
+    fn salted(rows: RowMajorMatrix<F>, salts: &RowMajorMatrix<F>) -> RowMajorMatrix<F> {
+        let w = rows.width();
+        let mut out = F::zero_vec((w + SALT_ELEMS) * rows.height());
+        out.par_chunks_exact_mut(w + SALT_ELEMS)
+            .zip(rows.values.par_chunks_exact(w))
+            .zip(salts.values.par_chunks_exact(SALT_ELEMS))
+            .for_each(|((o, r), s)| {
+                o[..w].copy_from_slice(r);
+                o[w..].copy_from_slice(s);
+            });
+        RowMajorMatrix::new(out, w + SALT_ELEMS)
+    }
+
+    fn tree(&self, leaves: Vec<RowMajorMatrix<F>>) -> MerkleTree<F, u64, RowMajorMatrix<F>, 2, 4> {
         MerkleTree::new::<PackedF, PackedW, FieldHash, Compress>(&self.hash, &self.compress, leaves)
     }
 
@@ -161,9 +174,9 @@ impl StreamMmcs {
                 .iter()
                 .zip(&salt_pos)
                 .map(|(p, pos)| {
-                    HorizontalPair::new(
+                    Self::salted(
                         coset_eval(&self.dft, p, shift, log_block, true),
-                        Self::salts(seed, pos[t], b),
+                        &Self::salts(seed, pos[t], b),
                     )
                 })
                 .collect();
@@ -221,9 +234,8 @@ impl StreamMmcs {
         } else {
             let leaves = rows
                 .iter()
-                .cloned()
-                .zip(salts.iter().cloned())
-                .map(|(r, s)| HorizontalPair::new(r, s))
+                .zip(&salts)
+                .map(|(r, s)| Self::salted(r.clone(), s))
                 .collect();
             let tree = self.tree(leaves);
             (0..data.keep)
