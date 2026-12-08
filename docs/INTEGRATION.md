@@ -47,7 +47,7 @@ Deploy one `HidingFriVerifier` per proof configuration. The constructor takes a 
 
 The prover below writes all of these to a fixture's `config` object. [`test/HidingFriVerifier.t.sol`](../test/HidingFriVerifier.t.sol) shows how a fixture becomes a `HidingFriCore.Config`.
 
-The standalone `HidingFriVerifier` contract is `33.2 KB` (`33,224 B`; the README benchmark table was measured on the `32.7 KB` / `7.38M`-deploy verifier in #24 before `matricesPerCommitment` was added). Generated `UniStarkVerifier` contracts for the test AIRs are `41.0–53.8 KB` (`128 KiB` Monad code limit).
+The standalone `HidingFriVerifier` contract is `33.2 KB` (`33,224 B`) and costs `~7.49M` gas to deploy on the README profile. Generated `UniStarkVerifier` contracts for the test AIRs are `41.0–53.8 KB` (`128 KiB` Monad code limit).
 
 ## Verify
 

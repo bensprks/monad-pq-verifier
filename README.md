@@ -8,18 +8,22 @@ It verifies Plonky3 proofs over the KoalaBear⁵ field with Keccak-256 commitmen
 
 ## At a glance
 
+Standalone PCS opening benchmark (`HidingFriVerifier` on a 2^13-row, 96 + 20-column benchmark shape — **not** a full STARK proof or application transaction):
+
 | | 100-bit | 100-bit, less prover RAM | 128-bit |
 |---|---:|---:|---:|
 | Proven soundness | 100 bits | 100 bits | 127.3 bits |
 | Quantum soundness (QROM) | ~50 bits | ~50 bits | ~64 bits |
-| Proof size | 79.1 KB | 87.7 KB | 102.5 KB |
-| Gas on Monad | 4.00M | 4.48M | 5.08M |
+| Opening proof size | 79.1 KB | 87.7 KB | 102.5 KB |
+| PCS verification gas on Monad | 4.00M | 4.48M | 5.08M |
 | Gas spread across proofs | 2.4% | 2.3% | 1.1% |
 | Browser proving time | PENDING | PENDING | PENDING |
 
 All three profiles are statistically zero-knowledge in the classical random-oracle model (see [security model](docs/RESEARCH.md#5-explicit-security-model) for the 155-bit leaf-salt QROM caveat). Every mutated proof and every non-canonical re-encoding in the benchmarks was rejected.
 
-Gas and proof size are measured on local Monad (`anvil --network monad`) with proofs shaped like the planned narrow Keccak AIR: 2^13 rows, 96 trace and 20 quotient columns. Gas is the most charged for any proof in the sample (20 proofs, 5 for 128-bit), calldata included. Soundness uses proven bounds only ([security model](docs/RESEARCH.md#5-explicit-security-model)).
+Gas and proof size above are measured on local Monad (`anvil --network monad`, max charged gas over 20 proofs, 5 for 128-bit, calldata included) for `HidingFriVerifier.verifyOpening` alone; they do not include the STARK randomizer tree, chunked quotients, AIR constraint evaluation, or app contract logic. Soundness uses proven bounds only ([security model](docs/RESEARCH.md#5-explicit-security-model)).
+
+**Real Keccak AIR (20 permutations, `register-file`, 441 columns, 770 degree-4 constraints):** Experiment 13 measured **139–160 KB** (100-bit) and **177–212 KB** (128-bit) proofs, with **12.3–14.2M** (100-bit) and **15.7–18.9M** (128-bit) PCS gas on the pre-optimization verifier. On the current verifier, that projects to **~6.5–7.5M** (100-bit) and **~8.3–9.9M** (128-bit) PCS gas, plus **~2.5–7.5M** projected on-chain constraint evaluation (**~10–15M total** for a full 100-bit Keccak STARK, well under Monad's 30M tx cap; not yet wired up or measured end-to-end). See [`docs/RESEARCH.md` §7](docs/RESEARCH.md#7-experiment-13-real-narrow-keccak-airs-logup-vs-lookup-free).
 
 ## What it optimizes for
 
