@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// forge-lint: disable-start(require-revert-in-loop)
+// Bounded proof-verification loops intentionally revert on invalid proof data.
 import {LibSort} from "solady/utils/LibSort.sol";
 
 /// @title PrunedMerkle
@@ -121,3 +123,4 @@ library PrunedMerkle {
         }
     }
 }
+// forge-lint: disable-end(require-revert-in-loop)
