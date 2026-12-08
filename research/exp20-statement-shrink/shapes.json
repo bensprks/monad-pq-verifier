@@ -1,0 +1,95 @@
+{
+  "experiment": "exp20-statement-shrink",
+  "units": "columns = committed main base-field columns; rows = committed trace rows (used rows in rows_used); constraints = AIR constraints; degree = max constraint degree; ops = constraint evaluation at zeta in KoalaBear5 (structural CSE), from experiment 13's counter unless labelled estimated",
+  "statements": [
+    {
+      "id": "keccak256-today",
+      "label": "measured shape (experiment 13 register-file AIR)",
+      "statement": "20 Keccak-f[1600]: P = K(n||s), leaf L = K(value||label||P), 16 nodes of a 4-ary Keccak-256 tree, NH = K(n), change C' = K(value'||label||P')",
+      "app_state": "Keccak-256 everywhere (canonical)",
+      "columns": 441,
+      "rows": 8192,
+      "rows_used": 7680,
+      "constraints": 770,
+      "degree": 4,
+      "periodic_columns": 16,
+      "ops": {
+        "mul": 3544,
+        "mul_const": 2139,
+        "add": 7661
+      },
+      "opens_next_row": true
+    },
+    {
+      "id": "keccak256-merged-nullifier",
+      "label": "measured shape (same AIR, 19 permutations)",
+      "statement": "as keccak256-today with P and NH from one Keccak[c=512] permutation (lanes 0-3 = Keccak-256(n||s), lanes 4-7 = NH)",
+      "app_state": "Keccak-256 for notes and tree; nullifier = bits 256-511 of the same squeeze (departure)",
+      "columns": 441,
+      "rows": 8192,
+      "rows_used": 7296,
+      "constraints": 770,
+      "degree": 4,
+      "periodic_columns": 16,
+      "ops": {
+        "mul": 3544,
+        "mul_const": 2139,
+        "add": 7661
+      },
+      "opens_next_row": true
+    },
+    {
+      "id": "dual-root-turboshake128",
+      "label": "shape of experiment 13's AIR with 228 rounds (12-round permutations need a mode flag: +1 column and a few constraints; not built). Costed as the 3 Keccak-f + 14 node variant (240 rounds), same trace shape",
+      "statement": "2 Keccak-f (P||NH merged, C') + 15 TurboSHAKE128 permutations (Keccak-p[1600,12]): shadow leaf TS(value||label||P) and a 5-ary shadow path of depth 14",
+      "app_state": "Keccak-256 canonical tree kept; withdrawals verify against a TurboSHAKE128 shadow root (departure)",
+      "columns": 441,
+      "rows": 4096,
+      "rows_used": 3648,
+      "constraints": 770,
+      "degree": 4,
+      "periodic_columns": 16,
+      "ops": {
+        "mul": 3544,
+        "mul_const": 2139,
+        "add": 7661
+      },
+      "opens_next_row": true
+    },
+    {
+      "id": "all-poseidon2-reference",
+      "label": "estimated shape (reference only; not built)",
+      "statement": "36 Poseidon2-KoalaBear-16 permutations, one per row (notes, nullifier, leaf, binary tree of depth 32, change note)",
+      "app_state": "Poseidon2 everywhere (departure from Keccak-256 app state and from Keccak-hidden notes)",
+      "columns": 200,
+      "rows": 64,
+      "rows_used": 36,
+      "constraints": 180,
+      "degree": 3,
+      "periodic_columns": 0,
+      "ops": {
+        "mul": 350,
+        "mul_const": 830,
+        "add": 2500
+      },
+      "opens_next_row": true
+    }
+  ],
+  "design_target_keccak_air": {
+    "label": "requirement derived from the cost model (estimated), for a Keccak-preserving statement to approach 4.5M gas and 65 KB at 100 bits with LeanZK",
+    "options": [
+      {
+        "rows_max": 4096,
+        "columns_max": 200,
+        "constraint_eval_gas_max": 1100000
+      },
+      {
+        "rows_max": 8192,
+        "columns_max": 150,
+        "constraint_eval_gas_max": 1000000
+      }
+    ],
+    "permutations": "2 Keccak-f in circuit (P||NH, C'), tree under a non-Keccak hash",
+    "status": "no such AIR exists; experiment 13's register-file AIR has 441 columns and ~4.0M gas of constraint evaluation"
+  }
+}

@@ -1,0 +1,4 @@
+[
+ {"name":"P2ref/hiding","layout":"hiding","note":"reference: all-Poseidon2 statement (36 KoalaBear Poseidon2-16 perms, one per row), estimated shape","log_height":6,"width":200,"degree":3,"constraints":180,"ops":{"mul":350,"mul_const":830,"add":2500},"ops_total":3680},
+ {"name":"P2ref/lean","layout":"lean","note":"reference: all-Poseidon2 statement, estimated shape","log_height":6,"width":200,"degree":3,"constraints":180,"ops":{"mul":350,"mul_const":830,"add":2500},"ops_total":3680}
+]

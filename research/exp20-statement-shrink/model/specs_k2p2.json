@@ -1,0 +1,4 @@
+[
+ {"name":"exp13-RF+P2/2perm+P2tree/hiding","layout":"hiding","note":"2 Keccak-f (P||NH, C') + 34 Poseidon2 rows (shadow leaf + binary depth-32 path) sharing exp13's 441 columns; Poseidon2 constraints added (estimated)","log_height":10,"width":441,"degree":4,"constraints":950,"ops":{"mul":3894,"mul_const":2969,"add":10161},"ops_total":17024,"periodic":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16]},
+ {"name":"exp13-RF+P2/2perm+P2tree/lean","layout":"lean","note":"as above","log_height":10,"width":441,"degree":4,"constraints":950,"ops":{"mul":3894,"mul_const":2969,"add":10161},"ops_total":17024,"periodic":[16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16]}
+]
