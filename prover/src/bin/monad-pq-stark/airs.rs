@@ -176,6 +176,10 @@ impl BaseAir<F> for BoolAir {
     fn max_constraint_degree(&self) -> Option<usize> {
         Some(2)
     }
+
+    fn main_next_row_columns(&self) -> Vec<usize> {
+        vec![]
+    }
 }
 
 impl<AB: AirBuilder<F = F>> Air<AB> for BoolAir {

@@ -88,6 +88,8 @@ contract UniStarkVerifierTest is Test {
 
     /// @dev Exercises `opensNextRow == false`, `numPublicValues == 0`, and 1-constraint codegen.
     function test_AcceptsPlonky3Proofs_Bool() public view {
+        assertFalse(UniStarkVerifier(address(boolAir)).opensNextRow());
+        assertEq(UniStarkVerifier(address(boolAir)).numPublicValues(), 0);
         _acceptAll(boolAir, BOOL);
     }
 
@@ -447,7 +449,7 @@ contract UniStarkVerifierTest is Test {
         bool opensNext = json.readBool(".config.opens_next_row");
         for (uint256 i = 0; i < names.length; ++i) {
             if (!opensNext && i == 6) {
-                assertEq(_section(json, names[i])[0], _section(json, names[i])[1], "expected empty opened_trace_next");
+                assertFalse(vm.keyExistsJson(json, ".sections.opened_trace_next"), "expected no opened_trace_next");
                 continue;
             }
             uint256[2] memory sec = _section(json, names[i]);
