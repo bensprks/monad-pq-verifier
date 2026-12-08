@@ -392,7 +392,8 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
   - LeanZK, whose zero-knowledge proof is unreviewed (§6);
   - a non-Keccak membership tree.
   - Together they would land at ~55–75 KB and ~4.3–5.7M gas at 100 bits (estimated), at best touching the target. At 128 bits the same design is ~74–97 KB and ~5.3–6.8M gas.
-- **Dropping Keccak from the circuit meets the target with today's `HidingFriPcs`.** An all-Poseidon2 statement (notes, nullifier and tree under Poseidon2-KoalaBear) is estimated at 48 KB and 3.3M gas at 100 bits, and 65 KB and 4.2M at 128 bits; it is not built.
+- **Dropping Keccak from the circuit meets the target at 100 bits with today's `HidingFriPcs`, and is at or past its upper edge at 128 bits.** An all-Poseidon2 statement (notes, nullifier and tree under Poseidon2-KoalaBear) is estimated at 48 KB and 3.3M gas at 100 bits, and 65 KB and 4.2M at 128 bits. It is not built.
+  - Its picks (2^6 rows, blowup 2^13–2^14, 11–17 queries) lie outside the model's calibrated range. Allowing for the model's error on the nearest measured openings (§14.1) puts it at ≤ 53 KB and ≤ 3.8M at 100 bits, but up to ~72 KB and ~4.8M at 128 bits.
   - That departs from Keccak-256 application state. Long-term privacy would then rest on Poseidon2's one-wayness.
   - This is the open decision in §14.8.
 
@@ -401,6 +402,7 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
 - **Query counts.** Plonky3's `p3-security` at the pinned revision (Johnson-regime list decoding) with the uni-STARK's grinding sites (OOD, batching, commit, query). The solver reproduces all 540 query counts of Experiment 13 exactly. LeanZK is charged one extra constraint degree for `Z_S`, as in §7.
 - **PCS gas and proof bytes.** The fitted `HidingFriVerifier` execution-gas model (§4; held-out error < 2%), generalised to several matrices per tree, plus calldata billed as `21,000 + max(4·tokens + execution, 10·tokens)` at 3.98 tokens per byte.
   - Calibration against the four measured `UniStarkVerifier` openings at 2^13 rows (26 queries): PCS execution within 2–3%, proof bytes within 1.5–4%, charged gas 2.5–4.5% low.
+  - Outside that range the model is less reliable. On the measured 2^6-row test openings (blowup 4, 8 queries, 6–10 matrices) it is 14–17% low on PCS execution, 0–10% low on proof bytes and 11–13% low on charged gas. The all-Poseidon2 picks (2^6 rows, blowup 2^13–2^14) are therefore also given scaled by the larger of those errors. Every measured miss so far is an underestimate, so it can only widen the gap for the statements that miss the target.
   - LeanZK is modelled as the same verifier without trace doubling, random codewords or the random tree, with the quotient chunks and `R` in one tree. LeanZK is not in `src/`, so these are projections.
 - **STARK-side gas.** 50k + 2.6k per query, fitted on the measured `UniStarkVerifier` rows, plus constraint evaluation.
   - Constraint evaluation is priced from the AIR's operation counts (Experiment 13's counter, structural CSE) at **measured** `KoalaBear5` op gas (main, isolated loops, via-IR): extension × extension multiply 675, extension × base constant 190, add 62, subtract 53.
@@ -501,6 +503,7 @@ Results with Experiment 13's AIR (cheapest within 10 s; LeanZK and `HidingFriPcs
 | 2 Keccak-f + Poseidon2 tree in the same trace | 2^10 | 77.0 KB, 8.87M | 98.6 KB, 9.91M | 99.3 KB, 10.02M | 129.5 KB, 11.54M |
 | 2 Keccak-f only (no tree; lower bound) | 2^10 | 77.0 KB, 8.19M | 98.6 KB, 9.23M | 99.3 KB, 9.34M | 129.5 KB, 10.86M |
 | All-Poseidon2 reference (not built) | 2^6 | 31.3 KB, 2.65M | 40.5 KB, 3.16M | 48.1 KB, 3.32M | 64.9 KB, 4.22M |
+| All-Poseidon2, scaled by the model's largest 2^6-row error (§14.1) | 2^6 | ≤ 34.6 KB, ≤ 2.98M | ≤ 44.8 KB, ≤ 3.58M | ≤ 53.3 KB, ≤ 3.77M | ≤ 71.9 KB, ≤ 4.83M |
 
 With today's AIR, the split tree saves 8–9% of gas and 12–16% of bytes: not worth a departure on its own.
 
@@ -539,7 +542,7 @@ What a Keccak AIR would need, read off these floors:
 - **At 128 bits with LeanZK**, ≤ 65 KB needs ~100 columns at ≤ 2^12 rows, or ≤ 150 columns at 2^10 rows. Those leave 0.9–1.6M gas for constraints.
 - **With `HidingFriPcs`** (today's `src/`):
   - at 100 bits, ≤ 2^10 rows and ~100 columns, leaving ~1.2M gas for constraints;
-  - at 128 bits, every cell above exceeds 65 KB, so the statement must be smaller than 2^10 rows. The all-Poseidon2 reference, at 2^6 rows, is at 64.9 KB.
+  - at 128 bits, every cell above exceeds 65 KB, so the statement must be smaller than 2^10 rows. The all-Poseidon2 reference, at 2^6 rows, is at 64.9 KB (up to ~72 KB with the model's error at 2^6 rows).
 
 Why Experiment 13's AIR is far from this:
 
@@ -562,7 +565,7 @@ Hypotheses:
 
 1. **Keep Keccak-256 for notes and nullifiers.** The target is out of reach with today's AIR: at best ~77 KB and 8.2M gas at 100 bits (2 permutations, LeanZK). Approaching it needs a verifier-optimized Keccak AIR (the targets in §14.7, a separate research and implementation effort), LeanZK in `src/` with a reviewed zero-knowledge proof, and a non-Keccak membership tree. The 128-bit target stays out of reach (estimated).
 2. **Move only the membership tree** (dual root: TurboSHAKE128, the mildest departure, or Poseidon2). It saves 8–9% of gas with today's AIR. It pays off only together with option 1's new AIR.
-3. **Move notes, nullifiers and tree to Poseidon2-KoalaBear.** This meets the target with today's `HidingFriPcs` (estimated 48 KB, 3.3M at 100 bits; 65 KB, 4.2M at 128 bits). It departs from Keccak-256 application state, and long-term privacy then rests on an algebraic hash with a shorter cryptanalytic record.
+3. **Move notes, nullifiers and tree to Poseidon2-KoalaBear.** With today's `HidingFriPcs` this meets the target at 100 bits (estimated 48 KB, 3.3M; ≤ 53 KB, ≤ 3.8M with the model's error). At 128 bits it is at or past the target's upper edge (65 KB, 4.2M; up to ~72 KB, ~4.8M with the error), and LeanZK would add margin (≤ 45 KB, ≤ 3.6M). It departs from Keccak-256 application state, and long-term privacy then rests on an algebraic hash with a shorter cryptanalytic record.
 
 ### 14.9 Open items
 
