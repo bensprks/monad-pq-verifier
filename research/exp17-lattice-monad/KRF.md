@@ -159,7 +159,8 @@ Source data: `results/kernels_anvil_local.json`.
 
 - Monad prices `MODEXP` by EIP-7883: 719 / 2,267 / 8,411 / 32,987 gas per squaring of a 64 / 256 / 512 / 1024-byte modulus.
 - EIP-7823 caps operands at 1,024 bytes, so `d > 64` at 64-bit slots does not fit.
-- The NTT beats it at every size, and KRF makes exact products unnecessary for verification.
+- A product costs 8.2k / 23.9k / 79.9k gas at `d` = 16 / 32 / 64. That is about break-even with a straight-line NTT product (three transforms) at `d ≤ 32`, and 1.6× worse at `d = 64`.
+- KRF makes exact products unnecessary for verification.
 
 **Calldata cost.** KRF adds the quotients `g` and `h`, about 590 bytes per checked row at `d = 64`,
 `q ≈ 2^32`, `m = 8` and `β = 2^10`. Here `h` takes 63 lanes of 52 bits and `g` takes 64 lanes of 22 bits. With `κ = ⌈λ/log q⌉` random row combinations (4 at λ = 128, q ≈ 2^32), that is
