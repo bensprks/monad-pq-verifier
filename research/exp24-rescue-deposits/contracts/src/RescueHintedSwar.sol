@@ -670,7 +670,7 @@ library RescueHintedSwar {
                 mstore(add(s, 448), mod(shr(170, a4), p))
                 mstore(add(s, 480), mod(a5, p))
             }
-            function matvecHint8Rc(s, hPtr, rcStepPtr) -> res, bad {
+            function matvecHint8Rc(s, hPtr, rcStepPtr, ffLeft) -> res, bad {
                 let a0 := mload(rcStepPtr)
                 let a1 := mload(add(rcStepPtr, 32))
                 let a2 := mload(add(rcStepPtr, 64))
@@ -764,14 +764,14 @@ library RescueHintedSwar {
                 }
                 let p := 0x7f000001
                 let m85 := 0x1fffffffffffffffffffff
-                res := shl(224, mod(and(a0, m85), p))
-                res := or(res, shl(192, mod(and(shr(85, a0), m85), p)))
-                res := or(res, shl(160, mod(shr(170, a0), p)))
-                res := or(res, shl(128, mod(and(a1, m85), p)))
-                res := or(res, shl(96, mod(and(shr(85, a1), m85), p)))
-                res := or(res, shl(64, mod(shr(170, a1), p)))
-                res := or(res, shl(32, mod(and(a2, m85), p)))
-                res := or(res, mod(and(shr(85, a2), m85), p))
+                res := shl(224, mod(add(and(a0, m85), shr(224, ffLeft)), p))
+                res := or(res, shl(192, mod(add(and(shr(85, a0), m85), and(shr(192, ffLeft), 0xffffffff)), p)))
+                res := or(res, shl(160, mod(add(shr(170, a0), and(shr(160, ffLeft), 0xffffffff)), p)))
+                res := or(res, shl(128, mod(add(and(a1, m85), and(shr(128, ffLeft), 0xffffffff)), p)))
+                res := or(res, shl(96, mod(add(and(shr(85, a1), m85), and(shr(96, ffLeft), 0xffffffff)), p)))
+                res := or(res, shl(64, mod(add(shr(170, a1), and(shr(64, ffLeft), 0xffffffff)), p)))
+                res := or(res, shl(32, mod(add(and(a2, m85), and(shr(32, ffLeft), 0xffffffff)), p)))
+                res := or(res, mod(add(and(shr(85, a2), m85), and(ffLeft, 0xffffffff)), p))
             }
             let bad := 0
             let M80 := 0x8000000080000000800000008000000080000000800000008000000080000000
@@ -801,7 +801,7 @@ library RescueHintedSwar {
             }
             matvecCubeRc(st, add(rcPtr, 2688))
             let b7 := 0
-            out, b7 := matvecHint8Rc(st, add(hintOff, 448), add(rcPtr, 2880))
+            out, b7 := matvecHint8Rc(st, add(hintOff, 448), add(rcPtr, 2880), left)
             bad := or(bad, b7)
             if bad { revert(0, 0) }
         }

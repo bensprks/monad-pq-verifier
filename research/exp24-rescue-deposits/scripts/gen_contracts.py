@@ -58,8 +58,9 @@ def permute_with_hints(state):
 
 
 def compress_with_hints(left, right):
-    out, hints, mitm_hints = permute_with_hints(unpack8(left) + unpack8(right))
-    return pack8(out[:8]), hints, mitm_hints
+    a = unpack8(left)
+    out, hints, mitm_hints = permute_with_hints(a + unpack8(right))
+    return pack8([(out[i] + a[i]) % P for i in range(8)]), hints, mitm_hints
 
 
 def pack3_85(a0, a1=0, a2=0):
@@ -216,10 +217,14 @@ def gen_rescue_hinted_sol():
             body.append("out := 0")
             for i in range(8):
                 sh = 32 * (7 - i)
+                l_expr = f"shr({sh}, left)" if sh > 0 else "left"
+                if i > 0:
+                    l_expr = f"and({l_expr}, 0xffffffff)"
+                val = f"addmod(mload(add(st, {32 * i})), {l_expr}, p)"
                 if sh > 0:
-                    body.append(f"out := or(out, shl({sh}, mload(add(st, {32 * i}))))")
+                    body.append(f"out := or(out, shl({sh}, {val}))")
                 else:
-                    body.append(f"out := or(out, mload(add(st, {32 * i})))")
+                    body.append(f"out := or(out, {val})")
         return body
 
     perm_lines = "\n".join("            " + ln for ln in (mv + make_body(False)))
@@ -394,7 +399,7 @@ def swar_matvec_hint_rc_fn(fn_name="matvecHintRc", eight_only=False):
         return lines
     else:
         lines = [
-            f"function {fn_name}(s, hPtr, rcStepPtr) -> res, bad {{",
+            f"function {fn_name}(s, hPtr, rcStepPtr, ffLeft) -> res, bad {{",
             "    let a0 := mload(rcStepPtr)",
             "    let a1 := mload(add(rcStepPtr, 32))",
             "    let a2 := mload(add(rcStepPtr, 64))",
@@ -445,14 +450,14 @@ def swar_matvec_hint_rc_fn(fn_name="matvecHintRc", eight_only=False):
             "    }",
             "    let p := 0x7f000001",
             "    let m85 := 0x1fffffffffffffffffffff",
-            "    res := shl(224, mod(and(a0, m85), p))",
-            "    res := or(res, shl(192, mod(and(shr(85, a0), m85), p)))",
-            "    res := or(res, shl(160, mod(shr(170, a0), p)))",
-            "    res := or(res, shl(128, mod(and(a1, m85), p)))",
-            "    res := or(res, shl(96, mod(and(shr(85, a1), m85), p)))",
-            "    res := or(res, shl(64, mod(shr(170, a1), p)))",
-            "    res := or(res, shl(32, mod(and(a2, m85), p)))",
-            "    res := or(res, mod(and(shr(85, a2), m85), p))",
+            "    res := shl(224, mod(add(and(a0, m85), shr(224, ffLeft)), p))",
+            "    res := or(res, shl(192, mod(add(and(shr(85, a0), m85), and(shr(192, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, shl(160, mod(add(shr(170, a0), and(shr(160, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, shl(128, mod(add(and(a1, m85), and(shr(128, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, shl(96, mod(add(and(shr(85, a1), m85), and(shr(96, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, shl(64, mod(add(shr(170, a1), and(shr(64, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, shl(32, mod(add(and(a2, m85), and(shr(32, ffLeft), 0xffffffff)), p)))",
+            "    res := or(res, mod(add(and(shr(85, a2), m85), and(ffLeft, 0xffffffff)), p))",
             "}",
         ]
         return lines
@@ -491,7 +496,7 @@ def gen_rescue_swar_sol():
         if compress_only:
             body.append("matvecCubeRc(st, add(rcPtr, 2688))")
             body.append("let b7 := 0")
-            body.append("out, b7 := matvecHint8Rc(st, add(hintOff, 448), add(rcPtr, 2880))")
+            body.append("out, b7 := matvecHint8Rc(st, add(hintOff, 448), add(rcPtr, 2880), left)")
             body.append("bad := or(bad, b7)")
         body.append("if bad { revert(0, 0) }")
         return body
@@ -620,10 +625,14 @@ def gen_rescue_mitm_sol():
     body.append("out := 0")
     for i in range(8):
         sh = 32 * (7 - i)
+        l_expr = f"shr({sh}, left)" if sh > 0 else "left"
+        if i > 0:
+            l_expr = f"and({l_expr}, 0xffffffff)"
+        val = f"addmod(mload(add(st, {32 * i})), {l_expr}, p)"
         if sh > 0:
-            body.append(f"out := or(out, shl({sh}, mload(add(st, {32 * i}))))")
+            body.append(f"out := or(out, shl({sh}, {val}))")
         else:
-            body.append(f"out := or(out, mload(add(st, {32 * i})))")
+            body.append(f"out := or(out, {val})")
 
     comp_lines = "\n".join("            " + ln for ln in (mv_m + mv_inv + body))
     return f"""// SPDX-License-Identifier: MIT
@@ -905,7 +914,19 @@ def gen_test_sol(zs):
     max_out, max_hints, max_mitm = permute_with_hints(max_in)
     max_left = pack8([P - 1] * 8)
     max_right = pack8([P - 1] * 8)
-    max_digest = pack8(max_out[:8])
+    max_digest = pack8([(max_out[i] + P - 1) % P for i in range(8)])
+
+    # Non-invertibility regression: (a', b') = permute^{-1}(D || R) must NOT compress to D
+    rng_inv = random.Random(2401)
+    inv_target_d = [rng_inv.randrange(P) for _ in range(8)]
+    inv_target_r = [rng_inv.randrange(P) for _ in range(8)]
+    inv_state = R.permute_inv(inv_target_d + inv_target_r)
+    assert R.permute(inv_state) == inv_target_d + inv_target_r
+    inv_a = pack8(inv_state[:8])
+    inv_b = pack8(inv_state[8:])
+    inv_d_word = pack8(inv_target_d)
+    inv_ff_digest, inv_ff_hints, inv_ff_mitm = compress_with_hints(inv_a, inv_b)
+    assert inv_ff_digest != inv_d_word, "feed-forward failed to break naive inverse"
 
     rng = random.Random(24)
     rand_cases = []
@@ -1031,6 +1052,25 @@ contract RescueExp24Test {{
 
     function test_random_compressions() public view {{
 {chr(10).join(rand_checks)}
+    }}
+
+    function test_non_invertibility_regression() public view {{
+        // (a', b') = permute^{{-1}}(D || R): without feed-forward this yielded D in O(1).
+        // With truncated feed-forward Tr_8(pi(a' || b') + (a' || b')), compress(a', b') != D.
+        uint256 aPrime = {inv_a:#x};
+        uint256 bPrime = {inv_b:#x};
+        uint256 targetD = {inv_d_word:#x};
+        uint256 wantDigest = {inv_ff_digest:#x};
+        bytes memory h = {hex_lit(inv_ff_hints)};
+        bytes memory hm = {hex_lit(inv_ff_mitm)};
+
+        uint256 gotH = hintedBench.compressHinted(aPrime, bPrime, h);
+        uint256 gotS = swarBench.compressHinted(aPrime, bPrime, h);
+        uint256 gotM = mitmBench.compressHinted(aPrime, bPrime, hm);
+
+        require(gotH == wantDigest && gotH != targetD, "hinted non-invertibility");
+        require(gotS == wantDigest && gotS != targetD, "swar non-invertibility");
+        require(gotM == wantDigest && gotM != targetD, "mitm non-invertibility");
     }}
 
     function test_tree_insert_and_batch_compact() public {{

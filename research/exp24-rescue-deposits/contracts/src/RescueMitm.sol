@@ -661,14 +661,14 @@ library RescueMitm {
             }
             if bad { revert(0, 0) }
             out := 0
-            out := or(out, shl(224, mload(add(st, 0))))
-            out := or(out, shl(192, mload(add(st, 32))))
-            out := or(out, shl(160, mload(add(st, 64))))
-            out := or(out, shl(128, mload(add(st, 96))))
-            out := or(out, shl(96, mload(add(st, 128))))
-            out := or(out, shl(64, mload(add(st, 160))))
-            out := or(out, shl(32, mload(add(st, 192))))
-            out := or(out, mload(add(st, 224)))
+            out := or(out, shl(224, addmod(mload(add(st, 0)), shr(224, left), p)))
+            out := or(out, shl(192, addmod(mload(add(st, 32)), and(shr(192, left), 0xffffffff), p)))
+            out := or(out, shl(160, addmod(mload(add(st, 64)), and(shr(160, left), 0xffffffff), p)))
+            out := or(out, shl(128, addmod(mload(add(st, 96)), and(shr(128, left), 0xffffffff), p)))
+            out := or(out, shl(96, addmod(mload(add(st, 128)), and(shr(96, left), 0xffffffff), p)))
+            out := or(out, shl(64, addmod(mload(add(st, 160)), and(shr(64, left), 0xffffffff), p)))
+            out := or(out, shl(32, addmod(mload(add(st, 192)), and(shr(32, left), 0xffffffff), p)))
+            out := or(out, addmod(mload(add(st, 224)), and(left, 0xffffffff), p))
         }
     }
 }

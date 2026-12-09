@@ -121,10 +121,24 @@ class Rescue:
     def permute(self, x):
         return self.states(x)[-1]
 
+    def round_inv(self, y, r):
+        """Inverse of one round (two steps) of the permutation."""
+        z = matvec(self.m_inv, [(a - b) % P for a, b in zip(y, self.rc[2 * r + 1])])
+        u = [pow(v, ALPHA, P) for v in z]
+        w = matvec(self.m_inv, [(a - b) % P for a, b in zip(u, self.rc[2 * r])])
+        return [pow(v, BETA, P) for v in w]
+
+    def permute_inv(self, y):
+        x = list(y)
+        for r in range(ROUNDS - 1, -1, -1):
+            x = self.round_inv(x, r)
+        return x
+
     def compress(self, left, right):
-        """2-to-1 compression with truncation: perm(left || right)[0..8]."""
+        """2-to-1 truncated feed-forward compression: (perm(left || right)[0..8] + left) mod P."""
         assert len(left) + len(right) == self.t
-        return self.permute(list(left) + list(right))[: self.t // 2]
+        out = self.permute(list(left) + list(right))[: self.t // 2]
+        return [(o + l) % P for o, l in zip(out, left)]
 
     def round_holds(self, x, y, r):
         """The meet-in-the-middle round relation the AIR checks (degree 3 both sides)."""

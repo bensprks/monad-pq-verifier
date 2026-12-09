@@ -41,13 +41,14 @@ def batch_shape(B, k, public_binding="keccak_rlc"):
     rows_per_perm = ROUNDS // k
     rows_used = perms * rows_per_perm
     log_h = max(7, (rows_used - 1).bit_length())
-    # Columns: T*(k+1) round states + 16 routing/wiring/tree-stack + (5 for RLC if keccak_rlc)
-    extra_cols = 16 + (5 if public_binding == "keccak_rlc" else 0)
+    # Columns: T*(k+1) round states + (8 feed-forward carry cols if k < 8) + 16 routing/wiring/tree-stack + (5 for RLC if keccak_rlc)
+    ff_cols = 8 if k < 8 else 0
+    extra_cols = 16 + ff_cols + (5 if public_binding == "keccak_rlc" else 0)
     width = T * (k + 1) + extra_cols
     per_round = {"mul": 64, "mul_const": 512, "add": 528}
-    extra_ops = {"mul": 50, "mul_const": 0, "add": 100}
+    extra_ops = {"mul": 50, "mul_const": 0, "add": 108}
     ops = {key: k * per_round[key] + extra_ops[key] for key in per_round}
-    constraints = k * T + (T if k < 8 else 0) + 32
+    constraints = k * T + (T + 8 if k < 8 else 0) + 32
     periodic = [] if k == 8 else [rows_per_perm] * (2 * T * k + 1)
     # Public values:
     # - keccak_rlc: old_root(8) + new_root(8) + epoch(1) + rlc_eval(5) + frontier_digest(8) = 30 words
