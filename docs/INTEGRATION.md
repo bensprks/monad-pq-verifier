@@ -86,7 +86,7 @@ Downstream privacy pools can `forge install` this repository and import `Rescue2
 - `publicInputs[8..16]`: 8-lane nullifier (`DOMAIN_NH = 3`),
 - `publicInputs[16..24]`: 8-lane change-note commitment (`DOMAIN_LEAF = 1`),
 - `publicInputs[24..26]`: `(withdrawValueLo, withdrawValueHi)` (30-bit limbs),
-- `publicInputs[26..32]`: `recipientLimbs[6]` — the 160-bit EVM `address recipient` split into 6 × 27-bit little-endian limbs, absorbed into the Fiat–Shamir transcript before `alpha` is sampled to prevent front-running.
+- `publicInputs[26..32]`: `recipientLimbs[6]` — the 160-bit EVM `address recipient` split into 6 × 27-bit little-endian limbs (use `Rescue24WithdrawVerifier.encodeRecipient(recipient)`), absorbed into the Fiat–Shamir transcript before `alpha` is sampled to prevent front-running.
 
 See [`test/hash/Rescue24HintedSwar.t.sol`](../test/hash/Rescue24HintedSwar.t.sol) and [`test/stark/Rescue24WithdrawVerifier.t.sol`](../test/stark/Rescue24WithdrawVerifier.t.sol).
 
@@ -150,7 +150,8 @@ forge test
 Optional:
 
 ```bash
-halmos --contract KoalaBear5SymbolicTest      # symbolic proofs of selected KoalaBear5 & FriFold properties (needs Halmos)
+halmos --contract KoalaBear5SymbolicTest      # symbolic proofs of KoalaBear5 & FriFold properties (needs Halmos)
+halmos --contract Rescue24SymbolicTest        # symbolic proofs of Rescue24 SWAR MDS & 60-bit conservation (needs Halmos)
 python3 -I scripts/monad_bench.py --selftest  # check the Monad fee-model harness (needs anvil)
 python3 -I scripts/bench_fixtures.py          # gas for each PCS test fixture on local Monad
 python3 -I scripts/bench_stark.py             # gas & mutation checks for generated uni-STARK verifiers on local Monad
