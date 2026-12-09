@@ -10,6 +10,7 @@
 
 mod airs;
 mod codegen;
+mod rescue24;
 mod sponge;
 
 use std::env;
@@ -18,6 +19,7 @@ use std::path::PathBuf;
 
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
 use codegen::{Dag, EmitParams, EvalInputs, emit_contract, eval_periodic, periodic_coefficients};
+use rescue24::{Rescue24WithdrawAir, rescue24_withdraw_trace};
 use monad_pq_prover::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, SeedRecorder, build_pcs, commitment_root,
     encode_pcs_proof, hex_bytes, push_ef_le, push_field_le,
@@ -89,7 +91,8 @@ fn parse_args() -> Args {
         "fib" => "FibonacciStarkVerifier",
         "mix" => "CubicMixStarkVerifier",
         "bool" => "BoolStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib, mix or bool)"),
+        "rescue24" => "Rescue24TestStarkVerifier",
+        other => panic!("unknown --air {other} (expected fib, mix, bool or rescue24)"),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
@@ -140,14 +143,21 @@ fn main() {
     let args = parse_args();
     let n = 1usize << args.log_height;
     match args.air.as_str() {
-        "fib" => run(&args, &FibonacciAir, "FibonacciAir", |i| {
+        "fib" => run(&args, &FibonacciAir, "FibonacciAir", None, |i| {
             fibonacci_trace(i as u32, i as u32 + 1, n)
         }),
-        "mix" => run(&args, &CubicMixAir::new(), "CubicMixAir", |i| {
+        "mix" => run(&args, &CubicMixAir::new(), "CubicMixAir", None, |i| {
             let b = 1 + 4 * i as u32;
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
-        "bool" => run(&args, &BoolAir, "BoolAir", |i| bool_trace(1 + i as u32, n)),
+        "bool" => run(&args, &BoolAir, "BoolAir", None, |i| bool_trace(1 + i as u32, n)),
+        "rescue24" => {
+            assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
+            let air = Rescue24WithdrawAir::new(1, args.log_height);
+            run(&args, &air, "Rescue24WithdrawAir", Some("Rescue24WithdrawVerifier"), |i| {
+                rescue24_withdraw_trace(&air, i)
+            });
+        }
         _ => unreachable!(),
     }
 }
@@ -187,7 +197,13 @@ fn ef_json(e: EF) -> Value {
     json!(coeffs.iter().map(|c| c.as_canonical_u32()).collect::<Vec<_>>())
 }
 
-fn run<A>(args: &Args, air: &A, air_name: &str, gen_trace: impl Fn(usize) -> (RowMajorMatrix<F>, Vec<F>))
+fn run<A>(
+    args: &Args,
+    air: &A,
+    air_name: &str,
+    base_contract: Option<&str>,
+    gen_trace: impl Fn(usize) -> (RowMajorMatrix<F>, Vec<F>),
+)
 where
     A: BaseAir<F>
         + QuotientAir<SC>
@@ -320,6 +336,7 @@ where
             fri_seed: &first.fri_seed,
             periodic: &pinned.periodic,
             plonky3_rev: PLONKY3_REV,
+            base_contract,
         },
     );
 
