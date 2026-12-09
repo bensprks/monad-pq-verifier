@@ -1,0 +1,74 @@
+{
+ "K20P100": {
+  "proof_bytes": 146789,
+  "calldata_bytes": 147172,
+  "pcs_exec": 5233129,
+  "constraint_exec": 4029754,
+  "exec": 9380483,
+  "charged": 11744158,
+  "num_queries": 26
+ },
+ "K20P128": {
+  "proof_bytes": 191820,
+  "calldata_bytes": 192196,
+  "pcs_exec": 6788980,
+  "constraint_exec": 4029754,
+  "exec": 10962334,
+  "charged": 14042698,
+  "num_queries": 36
+ },
+ "K3TSP100": {
+  "proof_bytes": 127858,
+  "calldata_bytes": 128228,
+  "pcs_exec": 4537144,
+  "constraint_exec": 4029754,
+  "exec": 8674098,
+  "charged": 10736223,
+  "num_queries": 22
+ },
+ "K3TSP128": {
+  "proof_bytes": 168776,
+  "calldata_bytes": 169156,
+  "pcs_exec": 5919796,
+  "constraint_exec": 4029754,
+  "exec": 10080150,
+  "charged": 12793765,
+  "num_queries": 31
+ },
+ "K2P100": {
+  "proof_bytes": 99284,
+  "calldata_bytes": 99652,
+  "pcs_exec": 3611322,
+  "constraint_exec": 4029754,
+  "exec": 7735276,
+  "charged": 9342531,
+  "num_queries": 17
+ },
+ "K2P128": {
+  "proof_bytes": 129515,
+  "calldata_bytes": 129892,
+  "pcs_exec": 4629994,
+  "constraint_exec": 4029754,
+  "exec": 8772148,
+  "charged": 10860761,
+  "num_queries": 24
+ },
+ "P2P100": {
+  "proof_bytes": 45878,
+  "calldata_bytes": 46244,
+  "pcs_exec": 1676740,
+  "constraint_exec": 688243,
+  "exec": 2443583,
+  "charged": 3200692,
+  "num_queries": 11
+ },
+ "P2P128": {
+  "proof_bytes": 62010,
+  "calldata_bytes": 62372,
+  "pcs_exec": 2277018,
+  "constraint_exec": 688243,
+  "exec": 3059461,
+  "charged": 4073295,
+  "num_queries": 17
+ }
+}

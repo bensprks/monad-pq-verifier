@@ -57,22 +57,149 @@
       "opens_next_row": true
     },
     {
-      "id": "all-poseidon2-reference",
-      "label": "estimated shape (reference only; not built)",
-      "statement": "36 Poseidon2-KoalaBear-16 permutations, one per row (notes, nullifier, leaf, binary tree of depth 32, change note)",
-      "app_state": "Poseidon2 everywhere (departure from Keccak-256 app state and from Keccak-hidden notes)",
-      "columns": 200,
+      "id": "all-poseidon2",
+      "label": "measured shape of the built Poseidon2PathAir (measure/airs_exp20.rs): the membership core of the all-Poseidon2 statement, one Poseidon2-KoalaBear-16 compression per row",
+      "statement": "P = H(n||s), NH, leaf, binary Poseidon2 tree of depth 32, change C' = H(value'||label||P'): 36 permutations, one per row. Built and measured: the 64-row path part (every row a compression, input wiring by a direction bit). Not built: row-type selectors for the note, nullifier and change rows (input wiring only, degree stays 3; estimated +~0.5 KB and <= 0.1M gas)",
+      "app_state": "Poseidon2-KoalaBear for notes, nullifiers and the tree root (departure from Keccak-256 app state and from Keccak-hidden notes); Fiat-Shamir and PCS Merkle trees stay Keccak-256",
+      "columns": 173,
+      "column_breakdown": "16 permutation inputs, 8 full rounds x 16 S-box outputs, 20 partial-round S-box outputs, 8 sibling elements, 1 direction bit",
       "rows": 64,
-      "rows_used": 36,
-      "constraints": 180,
+      "rows_used": 64,
+      "constraints": 189,
       "degree": 3,
       "periodic_columns": 0,
+      "public_values": 16,
       "ops": {
-        "mul": 350,
-        "mul_const": 830,
-        "add": 2500
+        "mul": 369,
+        "mul_const": 180,
+        "add": 1460,
+        "sub": 381
       },
-      "opens_next_row": true
+      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 2,761 nodes, 198 opened-value reads, 189 folds",
+      "opens_next_row": true,
+      "measured": {
+        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 64,259 B runtime); straight_line is the generator's own evaluator, 464,466 B runtime, measured with the code-size limit lifted (not deployable). Prover: exp15 streaming prover, Chromium 159 headless, 4 threads, median of 3 runs per seed; seeds 20-22",
+        "source": "measure/measured.json",
+        "configs": [
+          {
+            "bits": 100,
+            "log_blowup": 14,
+            "queries": 11,
+            "proof_bytes": 48328,
+            "charged_gas": 3787190,
+            "straight_line_charged_gas": 3383531,
+            "chromium_s": [
+              21.83
+            ],
+            "chromium_peak_mib": 149,
+            "within_10s": false
+          },
+          {
+            "bits": 100,
+            "log_blowup": 13,
+            "queries": 12,
+            "proof_bytes": 49488,
+            "charged_gas": 3890145,
+            "straight_line_charged_gas": 3486356,
+            "chromium_s": [
+              14.53,
+              11.02,
+              13.64
+            ],
+            "chromium_peak_mib": 87,
+            "within_10s": false
+          },
+          {
+            "bits": 100,
+            "log_blowup": 12,
+            "queries": 13,
+            "proof_bytes": 50136,
+            "charged_gas": 3973779,
+            "chromium_s": [
+              9.82,
+              8.62,
+              8.47
+            ],
+            "chromium_peak_mib": 56,
+            "within_10s": true,
+            "pick": true
+          },
+          {
+            "bits": 100,
+            "log_blowup": 11,
+            "queries": 14,
+            "proof_bytes": 51808,
+            "charged_gas": 4096994,
+            "chromium_s": [
+              3.31,
+              4.17,
+              4.64
+            ],
+            "chromium_peak_mib": 40,
+            "within_10s": true
+          },
+          {
+            "bits": 128,
+            "log_blowup": 13,
+            "queries": 17,
+            "proof_bytes": 64248,
+            "charged_gas": 4595784,
+            "straight_line_charged_gas": 4191373,
+            "chromium_s": [
+              13.44,
+              12.78,
+              12.86
+            ],
+            "chromium_peak_mib": 87,
+            "within_10s": false
+          },
+          {
+            "bits": 128,
+            "log_blowup": 12,
+            "queries": 18,
+            "proof_bytes": 65664,
+            "charged_gas": 4699294,
+            "chromium_s": [
+              10.39,
+              9.99,
+              7.61
+            ],
+            "chromium_peak_mib": 56,
+            "within_10s": "2 of 3 seeds",
+            "pick": true
+          },
+          {
+            "bits": 128,
+            "log_blowup": 11,
+            "queries": 20,
+            "proof_bytes": 68624,
+            "charged_gas": 4936289,
+            "chromium_s": [
+              4.23,
+              4.02,
+              5.27
+            ],
+            "chromium_peak_mib": 40,
+            "within_10s": true
+          }
+        ],
+        "common_fri": {
+          "max_log_arity": 2,
+          "log_final_poly_len": 5,
+          "query_pow_bits": 24,
+          "side_pow_bits": 24,
+          "commit_pow_bits": 20,
+          "layout": "hiding (HidingFriPcs)"
+        },
+        "deposit_tree_insert_charged_gas": {
+          "poseidon2_binary_depth32_reference_yul": 1615718,
+          "per_compression": 49164,
+          "keccak256_4ary_depth16": [
+            65436,
+            78417
+          ]
+        }
+      }
     }
   ],
   "design_target_keccak_air": {

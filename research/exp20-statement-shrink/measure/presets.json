@@ -1,0 +1,1066 @@
+{
+ "suites": {
+  "exp20": {
+   "label": "Experiment 20 statement picks, streaming",
+   "note": "cheapest-gas picks",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "K2/hiding/100",
+     "job": {
+      "name": "K2/hiding/100",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 10,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K2/hiding/128",
+     "job": {
+      "name": "K2/hiding/128",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 10,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 24,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K2/lean/100",
+     "job": {
+      "name": "K2/lean/100",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 10,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 10,
+       "num_queries": 15,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K2/lean/128",
+     "job": {
+      "name": "K2/lean/128",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 10,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 10,
+       "num_queries": 21,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K20/hiding/100",
+     "job": {
+      "name": "K20/hiding/100",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 13,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 26,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K20/hiding/128",
+     "job": {
+      "name": "K20/hiding/128",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 13,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 6,
+       "num_queries": 36,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K20/lean/100",
+     "job": {
+      "name": "K20/lean/100",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 13,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 21,
+       "pow_bits": 20,
+       "side_pow_bits": 20,
+       "commit_pow_bits": 16,
+       "max_log_arity": 3,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K20/lean/128",
+     "job": {
+      "name": "K20/lean/128",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 13,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 29,
+       "pow_bits": 20,
+       "side_pow_bits": 20,
+       "commit_pow_bits": 16,
+       "max_log_arity": 3,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K3TS/hiding/100",
+     "job": {
+      "name": "K3TS/hiding/100",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 12,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 22,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K3TS/hiding/128",
+     "job": {
+      "name": "K3TS/hiding/128",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 12,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 7,
+       "num_queries": 31,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K3TS/lean/100",
+     "job": {
+      "name": "K3TS/lean/100",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 12,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 18,
+       "pow_bits": 20,
+       "side_pow_bits": 20,
+       "commit_pow_bits": 16,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "K3TS/lean/128",
+     "job": {
+      "name": "K3TS/lean/128",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 12,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 8,
+       "num_queries": 26,
+       "pow_bits": 26,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100",
+     "job": {
+      "name": "P2/hiding/100",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 14,
+       "num_queries": 11,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b13",
+     "job": {
+      "name": "P2/hiding/100b13",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 12,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128",
+     "job": {
+      "name": "P2/hiding/128",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/lean/100",
+     "job": {
+      "name": "P2/lean/100",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 14,
+       "num_queries": 11,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 4,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/lean/100b13",
+     "job": {
+      "name": "P2/lean/100b13",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 12,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 4,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/lean/128",
+     "job": {
+      "name": "P2/lean/128",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 14,
+       "num_queries": 16,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 4,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/lean/128b13",
+     "job": {
+      "name": "P2/lean/128b13",
+      "layout": "lean",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    }
+   ]
+  },
+  "smoke": {
+   "label": "smoke (unused; the page needs a smoke suite)",
+   "note": "one job",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "K2/hiding/100",
+     "job": {
+      "name": "K2/hiding/100",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 10,
+       "width": 441,
+       "preprocessed_width": 0,
+       "degree": 4,
+       "constraints": 770
+      },
+      "fri": {
+       "log_blowup": 9,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 3,
+       "log_final_poly_len": 6,
+       "cap_height": 0
+      },
+      "aux": 0,
+      "seed": 20,
+      "verify": false
+     }
+    }
+   ]
+  },
+  "exp20b": {
+   "label": "Experiment 20: lower-blowup Poseidon2 hiding picks, 3 seeds",
+   "note": "streaming, g24",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b12/s20",
+     "job": {
+      "name": "P2/hiding/100b12/s20",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 13,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 20
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b12/s21",
+     "job": {
+      "name": "P2/hiding/100b12/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 13,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b12/s22",
+     "job": {
+      "name": "P2/hiding/100b12/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 13,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b11/s20",
+     "job": {
+      "name": "P2/hiding/100b11/s20",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 14,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 20
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b11/s21",
+     "job": {
+      "name": "P2/hiding/100b11/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 14,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b11/s22",
+     "job": {
+      "name": "P2/hiding/100b11/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 14,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b12/s20",
+     "job": {
+      "name": "P2/hiding/128b12/s20",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 18,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 20
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b12/s21",
+     "job": {
+      "name": "P2/hiding/128b12/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 18,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b12/s22",
+     "job": {
+      "name": "P2/hiding/128b12/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 18,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b11/s20",
+     "job": {
+      "name": "P2/hiding/128b11/s20",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 20,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 20
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b11/s21",
+     "job": {
+      "name": "P2/hiding/128b11/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 20,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128b11/s22",
+     "job": {
+      "name": "P2/hiding/128b11/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 11,
+       "num_queries": 20,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b13/s21",
+     "job": {
+      "name": "P2/hiding/100b13/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 12,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/100b13/s22",
+     "job": {
+      "name": "P2/hiding/100b13/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 12,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128/s21",
+     "job": {
+      "name": "P2/hiding/128/s21",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 21
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "P2/hiding/128/s22",
+     "job": {
+      "name": "P2/hiding/128/s22",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 6,
+       "width": 173,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 189
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 13,
+       "num_queries": 17,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 22
+     }
+    }
+   ]
+  }
+ }
+}

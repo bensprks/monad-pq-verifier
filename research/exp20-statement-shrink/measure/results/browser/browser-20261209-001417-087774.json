@@ -1,0 +1,4562 @@
+{
+ "page": "exp15",
+ "exported": "2026-12-09T00:14:17.082Z",
+ "device": "exp20-chromium-4t",
+ "env": {
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "platform": "Linux",
+  "hardwareConcurrency": 4,
+  "deviceMemoryGiB": 32,
+  "crossOriginIsolated": true,
+  "sharedArrayBuffer": true,
+  "wasmSimd": true,
+  "secureContext": true
+ },
+ "results": [
+  {
+   "time": "2026-12-09T00:03:51.298Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 50.30999755859375,
+   "wallMs": 9106.189998626709,
+   "job": {
+    "name": "K2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9036.005001068115,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 108563,
+   "proofDigest": "f5b6556bb73a43113cf9a56d0e12b3055f6d60efc67b6ce5d0a9598f03fc64b6",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:01.814Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 42.189998626708984,
+   "wallMs": 9014.794998168945,
+   "job": {
+    "name": "K2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8964.07500076294,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 108563,
+   "proofDigest": "f5b6556bb73a43113cf9a56d0e12b3055f6d60efc67b6ce5d0a9598f03fc64b6",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:12.336Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 39.91999816894531,
+   "wallMs": 9022.329998016357,
+   "job": {
+    "name": "K2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8974.57500076294,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 108563,
+   "proofDigest": "f5b6556bb73a43113cf9a56d0e12b3055f6d60efc67b6ce5d0a9598f03fc64b6",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:23.490Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 40.61000061035156,
+   "wallMs": 9652.919998168945,
+   "job": {
+    "name": "K2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 24,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9603.694999694824,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 142814,
+   "proofDigest": "5f36f450dd627a82712653bc7849880a5ae346ee1d63d2fde62095db3e9dd27e",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:34.689Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 39.119998931884766,
+   "wallMs": 9698.005001068115,
+   "job": {
+    "name": "K2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 24,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9650.75,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 142814,
+   "proofDigest": "5f36f450dd627a82712653bc7849880a5ae346ee1d63d2fde62095db3e9dd27e",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:45.890Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 85917696,
+   "initMs": 40.939998626708984,
+   "wallMs": 9700.145000457764,
+   "job": {
+    "name": "K2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 24,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9651.079998016357,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 142814,
+   "proofDigest": "5f36f450dd627a82712653bc7849880a5ae346ee1d63d2fde62095db3e9dd27e",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:04:57.416Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 39.810001373291016,
+   "wallMs": 10025.270000457764,
+   "job": {
+    "name": "K2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 15,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9972.279998779297,
+   "phases": {
+    "trace_commit": 2835.2999992370605,
+    "quotient": 32.900001525878906,
+    "quotient_commit": 453,
+    "open": 6650.854999542236,
+    "total": 9972.08999633789,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 81851,
+   "proofDigest": "9aaae39318a51f62cdc9b8c9740a6442d23b06a8e6ccd071e425554607920a97",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:08.971Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 42.15999984741211,
+   "wallMs": 10054.604999542236,
+   "job": {
+    "name": "K2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 15,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9998.829998016357,
+   "phases": {
+    "trace_commit": 2867.935001373291,
+    "quotient": 24.630001068115234,
+    "quotient_commit": 462.0749969482422,
+    "open": 6644.050003051758,
+    "total": 9998.695003509521,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 81851,
+   "proofDigest": "9aaae39318a51f62cdc9b8c9740a6442d23b06a8e6ccd071e425554607920a97",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:20.500Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 40.54499816894531,
+   "wallMs": 10028.490001678467,
+   "job": {
+    "name": "K2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 15,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9974.965000152588,
+   "phases": {
+    "trace_commit": 2830.3549995422363,
+    "quotient": 23.080001831054688,
+    "quotient_commit": 456.0349998474121,
+    "open": 6665.349998474121,
+    "total": 9974.829998016357,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 81851,
+   "proofDigest": "9aaae39318a51f62cdc9b8c9740a6442d23b06a8e6ccd071e425554607920a97",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:28.179Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 40.02499771118164,
+   "wallMs": 6177.715000152588,
+   "job": {
+    "name": "K2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 21,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6124.634998321533,
+   "phases": {
+    "trace_commit": 2834.944999694824,
+    "quotient": 23.454998016357422,
+    "quotient_commit": 459.5699996948242,
+    "open": 2806.4949989318848,
+    "total": 6124.474998474121,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 105315,
+   "proofDigest": "c9c96489d0bad925040c59acb5f4a6e0ca81bdfc1127b3166ce8c37ba8ed6e65",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:35.801Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 41.019996643066406,
+   "wallMs": 6121.569999694824,
+   "job": {
+    "name": "K2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 21,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6067.834999084473,
+   "phases": {
+    "trace_commit": 2831.659999847412,
+    "quotient": 23.05500030517578,
+    "quotient_commit": 455.7849998474121,
+    "open": 2757.1650009155273,
+    "total": 6067.674999237061,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 105315,
+   "proofDigest": "c9c96489d0bad925040c59acb5f4a6e0ca81bdfc1127b3166ce8c37ba8ed6e65",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:43.434Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 92733440,
+   "initMs": 40.33000183105469,
+   "wallMs": 6133.055000305176,
+   "job": {
+    "name": "K2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 10,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 10,
+     "num_queries": 21,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6080.125,
+   "phases": {
+    "trace_commit": 2833.305000305176,
+    "quotient": 22.849998474121094,
+    "quotient_commit": 457.1800003051758,
+    "open": 2766.6199989318848,
+    "total": 6079.970001220703,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 105315,
+   "proofDigest": "c9c96489d0bad925040c59acb5f4a6e0ca81bdfc1127b3166ce8c37ba8ed6e65",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:05:56.345Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 43.39999771118164,
+   "wallMs": 11409.809997558594,
+   "job": {
+    "name": "K20/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 26,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 11358.024997711182,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 162614,
+   "proofDigest": "beaf32bfd2e5a2bb58e7387968a14e16f35ec8cd3e49e0cc6728f79dfffa31cd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:06:09.434Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 40.61000061035156,
+   "wallMs": 11588.54999923706,
+   "job": {
+    "name": "K20/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 26,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 11539.48999786377,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 162614,
+   "proofDigest": "beaf32bfd2e5a2bb58e7387968a14e16f35ec8cd3e49e0cc6728f79dfffa31cd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:06:22.353Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 41.084999084472656,
+   "wallMs": 11418.434997558594,
+   "job": {
+    "name": "K20/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 26,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 11368.735000610352,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 162614,
+   "proofDigest": "beaf32bfd2e5a2bb58e7387968a14e16f35ec8cd3e49e0cc6728f79dfffa31cd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:06:34.755Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 41.82999801635742,
+   "wallMs": 10900.880001068115,
+   "job": {
+    "name": "K20/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 36,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 10850.125,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 211758,
+   "proofDigest": "deb3c828bc269e1326143cc192143ed6cee93c4b118155b7a9a3005a8dccc268",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:06:47.106Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 39.29999923706055,
+   "wallMs": 10850.25,
+   "job": {
+    "name": "K20/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 36,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 10802.540000915527,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 211758,
+   "proofDigest": "deb3c828bc269e1326143cc192143ed6cee93c4b118155b7a9a3005a8dccc268",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:06:59.894Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 245235712,
+   "initMs": 42.05500030517578,
+   "wallMs": 11287.110000610352,
+   "job": {
+    "name": "K20/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 6,
+     "num_queries": 36,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 11236.405002593994,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 211758,
+   "proofDigest": "deb3c828bc269e1326143cc192143ed6cee93c4b118155b7a9a3005a8dccc268",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:09.804Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 41.67000198364258,
+   "wallMs": 8409.915000915527,
+   "job": {
+    "name": "K20/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 21,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8321.419998168945,
+   "phases": {
+    "trace_commit": 6634.745002746582,
+    "quotient": 192.5349998474121,
+    "quotient_commit": 657.5050010681152,
+    "open": 836.4450035095215,
+    "total": 8321.25,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 116016,
+   "proofDigest": "d3da18569674b90901e7b393db99a17dd1d243f032d0bb7122c9458abb9476f0",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:19.636Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 42.78499984741211,
+   "wallMs": 8331.300003051758,
+   "job": {
+    "name": "K20/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 21,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8242.639999389648,
+   "phases": {
+    "trace_commit": 6539.084999084473,
+    "quotient": 192.52999877929688,
+    "quotient_commit": 660.8400001525879,
+    "open": 850,
+    "total": 8242.470001220703,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 116016,
+   "proofDigest": "d3da18569674b90901e7b393db99a17dd1d243f032d0bb7122c9458abb9476f0",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:29.453Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 41.46500015258789,
+   "wallMs": 8316.264999389648,
+   "job": {
+    "name": "K20/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 21,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8228.115001678467,
+   "phases": {
+    "trace_commit": 6539.050003051758,
+    "quotient": 194.78000259399414,
+    "quotient_commit": 658.3350028991699,
+    "open": 835.7649993896484,
+    "total": 8227.940002441406,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 116016,
+   "proofDigest": "d3da18569674b90901e7b393db99a17dd1d243f032d0bb7122c9458abb9476f0",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:39.232Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 41.42500305175781,
+   "wallMs": 8277.680000305176,
+   "job": {
+    "name": "K20/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 29,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8189.440002441406,
+   "phases": {
+    "trace_commit": 6563.564998626709,
+    "quotient": 191.74499893188477,
+    "quotient_commit": 661.7900009155273,
+    "open": 772.0900001525879,
+    "total": 8189.215000152588,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 151999,
+   "proofDigest": "0aaf6b2b948841cef2be38c45c78f301e34055661575f027d88ef730c09793cc",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:48.979Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 40.11499786376953,
+   "wallMs": 8246.014999389648,
+   "job": {
+    "name": "K20/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 29,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8159.470001220703,
+   "phases": {
+    "trace_commit": 6548.930000305176,
+    "quotient": 191.4749984741211,
+    "quotient_commit": 657.0599975585938,
+    "open": 761.7649993896484,
+    "total": 8159.25,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 151999,
+   "proofDigest": "0aaf6b2b948841cef2be38c45c78f301e34055661575f027d88ef730c09793cc",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:07:58.766Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K20/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 164823040,
+   "initMs": 40.13500213623047,
+   "wallMs": 8286.155002593994,
+   "job": {
+    "name": "K20/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 13,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 29,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8200.095001220703,
+   "phases": {
+    "trace_commit": 6569.154998779297,
+    "quotient": 191.35499954223633,
+    "quotient_commit": 663.8050003051758,
+    "open": 775.5349998474121,
+    "total": 8199.880001068115,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 151999,
+   "proofDigest": "0aaf6b2b948841cef2be38c45c78f301e34055661575f027d88ef730c09793cc",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:08.355Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 40.13500213623047,
+   "wallMs": 8089.090000152588,
+   "job": {
+    "name": "K3TS/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8040.66499710083,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 141615,
+   "proofDigest": "2dfdd1e38f0aa9b7e1e48f4e6e86cd13dbb8daeb13d237e08a83906e39707c87",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:18.120Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 42.845001220703125,
+   "wallMs": 8263.689998626709,
+   "job": {
+    "name": "K3TS/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8212.485000610352,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 141615,
+   "proofDigest": "2dfdd1e38f0aa9b7e1e48f4e6e86cd13dbb8daeb13d237e08a83906e39707c87",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:27.632Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 41.66499710083008,
+   "wallMs": 8011.165000915527,
+   "job": {
+    "name": "K3TS/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 22,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7961.165000915527,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 141615,
+   "proofDigest": "2dfdd1e38f0aa9b7e1e48f4e6e86cd13dbb8daeb13d237e08a83906e39707c87",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:35.933Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 41.3650016784668,
+   "wallMs": 6800.224998474121,
+   "job": {
+    "name": "K3TS/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 31,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6750.3649978637695,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 187590,
+   "proofDigest": "707ac5b68252b330bdfebf96279c2ab1365b8d6396c256cd1e89559348661e40",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:44.194Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 40.665000915527344,
+   "wallMs": 6759.569999694824,
+   "job": {
+    "name": "K3TS/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 31,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6710.615001678467,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 187590,
+   "proofDigest": "707ac5b68252b330bdfebf96279c2ab1365b8d6396c256cd1e89559348661e40",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:08:52.564Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 135528448,
+   "initMs": 42.6150016784668,
+   "wallMs": 6868.755001068115,
+   "job": {
+    "name": "K3TS/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 7,
+     "num_queries": 31,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6817.294998168945,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 187590,
+   "proofDigest": "707ac5b68252b330bdfebf96279c2ab1365b8d6396c256cd1e89559348661e40",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:01.829Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 148635648,
+   "initMs": 41.96500015258789,
+   "wallMs": 7764.669998168945,
+   "job": {
+    "name": "K3TS/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 18,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7695.310001373291,
+   "phases": {
+    "trace_commit": 6142.979999542236,
+    "quotient": 94.11000061035156,
+    "quotient_commit": 703.3050003051758,
+    "open": 754.75,
+    "total": 7695.159999847412,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97065,
+   "proofDigest": "2bf5118074b9b566b398902676158414210e24d9a6736d1240cf478dd65ff306",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:11.139Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 148635648,
+   "initMs": 46.380001068115234,
+   "wallMs": 7808.584999084473,
+   "job": {
+    "name": "K3TS/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 18,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7734.170001983643,
+   "phases": {
+    "trace_commit": 6155.790000915527,
+    "quotient": 93.04999923706055,
+    "quotient_commit": 712.7699966430664,
+    "open": 772.4050025939941,
+    "total": 7734.035003662109,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97065,
+   "proofDigest": "2bf5118074b9b566b398902676158414210e24d9a6736d1240cf478dd65ff306",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:20.406Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 148635648,
+   "initMs": 40.66999816894531,
+   "wallMs": 7764.955001831055,
+   "job": {
+    "name": "K3TS/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 9,
+     "num_queries": 18,
+     "pow_bits": 20,
+     "side_pow_bits": 20,
+     "commit_pow_bits": 16,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7696.520000457764,
+   "phases": {
+    "trace_commit": 6135.170001983643,
+    "quotient": 93.79499816894531,
+    "quotient_commit": 699.8650016784668,
+    "open": 767.5349998474121,
+    "total": 7696.375,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 97065,
+   "proofDigest": "2bf5118074b9b566b398902676158414210e24d9a6736d1240cf478dd65ff306",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:29.779Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 95092736,
+   "initMs": 42.98500061035156,
+   "wallMs": 7872.030002593994,
+   "job": {
+    "name": "K3TS/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7801.309997558594,
+   "phases": {
+    "trace_commit": 3078.6149978637695,
+    "quotient": 93.39999771118164,
+    "quotient_commit": 352.75,
+    "open": 4276.3649978637695,
+    "total": 7801.149997711182,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 124115,
+   "proofDigest": "4d18436c6006903ebff09874970d0eaae991d405e162837348c601a2ca03af2d",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:38.720Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 95092736,
+   "initMs": 39.90999984741211,
+   "wallMs": 7439.645000457764,
+   "job": {
+    "name": "K3TS/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7372.139999389648,
+   "phases": {
+    "trace_commit": 3074.944999694824,
+    "quotient": 93.79000091552734,
+    "quotient_commit": 349.04999923706055,
+    "open": 3854.185001373291,
+    "total": 7371.979999542236,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 124115,
+   "proofDigest": "4d18436c6006903ebff09874970d0eaae991d405e162837348c601a2ca03af2d",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:09:47.756Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "K3TS/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 95092736,
+   "initMs": 42.91999816894531,
+   "wallMs": 7535.2600021362305,
+   "job": {
+    "name": "K3TS/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 12,
+     "width": 441,
+     "preprocessed_width": 0,
+     "degree": 4,
+     "constraints": 770
+    },
+    "fri": {
+     "log_blowup": 8,
+     "num_queries": 26,
+     "pow_bits": 26,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 3,
+     "log_final_poly_len": 6,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7465.520000457764,
+   "phases": {
+    "trace_commit": 3080.055000305176,
+    "quotient": 93.75,
+    "quotient_commit": 350.4449996948242,
+    "open": 3941.0750007629395,
+    "total": 7465.344997406006,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 124115,
+   "proofDigest": "4d18436c6006903ebff09874970d0eaae991d405e162837348c601a2ca03af2d",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:10:11.086Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 156565504,
+   "initMs": 41.29499816894531,
+   "wallMs": 21828.869998931885,
+   "job": {
+    "name": "P2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 21779.205001831055,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 52705,
+   "proofDigest": "4175b505221c95ff8fa32530580b0acfcf1d93c5361c35b2c95114e419f0b537",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:10:34.625Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 156565504,
+   "initMs": 39.84499740600586,
+   "wallMs": 22037.555000305176,
+   "job": {
+    "name": "P2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 21989.63999938965,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 52705,
+   "proofDigest": "4175b505221c95ff8fa32530580b0acfcf1d93c5361c35b2c95114e419f0b537",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:10:58.007Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 156499968,
+   "initMs": 41.71999740600586,
+   "wallMs": 21880.875,
+   "job": {
+    "name": "P2/hiding/100",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 21831.34999847412,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 52705,
+   "proofDigest": "4175b505221c95ff8fa32530580b0acfcf1d93c5361c35b2c95114e419f0b537",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:11:14.350Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91357184,
+   "initMs": 43.07999801635742,
+   "wallMs": 14842.169998168945,
+   "job": {
+    "name": "P2/hiding/100b13",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 14790.565002441406,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 54453,
+   "proofDigest": "aba99a8341ebbec6e43843fce57a629787dd9e0589ddc5e619d4125738699725",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:11:29.981Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91357184,
+   "initMs": 41.71999740600586,
+   "wallMs": 14130.649997711182,
+   "job": {
+    "name": "P2/hiding/100b13",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 14080.229999542236,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 54453,
+   "proofDigest": "aba99a8341ebbec6e43843fce57a629787dd9e0589ddc5e619d4125738699725",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:11:46.059Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91226112,
+   "initMs": 42.46999740600586,
+   "wallMs": 14576.92499923706,
+   "job": {
+    "name": "P2/hiding/100b13",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 14526.395000457764,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 54453,
+   "proofDigest": "aba99a8341ebbec6e43843fce57a629787dd9e0589ddc5e619d4125738699725",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:00.986Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91226112,
+   "initMs": 41.459999084472656,
+   "wallMs": 13425.150001525879,
+   "job": {
+    "name": "P2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 13375.125,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 71500,
+   "proofDigest": "ed57f2d33787ab4f10ed8780871bfaf9f3e07d0d2bf549ce2cf58d5b7d8016b8",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:16.337Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91226112,
+   "initMs": 42.58000183105469,
+   "wallMs": 13850.26000213623,
+   "job": {
+    "name": "P2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 13799.369998931885,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 71500,
+   "proofDigest": "ed57f2d33787ab4f10ed8780871bfaf9f3e07d0d2bf549ce2cf58d5b7d8016b8",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:31.330Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/hiding/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 91226112,
+   "initMs": 42.44499969482422,
+   "wallMs": 13491.869998931885,
+   "job": {
+    "name": "P2/hiding/128",
+    "layout": "hiding",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 13441.319999694824,
+   "phases": null,
+   "peakHeapBytes": null,
+   "proofBytes": 71500,
+   "proofDigest": "ed57f2d33787ab4f10ed8780871bfaf9f3e07d0d2bf549ce2cf58d5b7d8016b8",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:39.933Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89128960,
+   "initMs": 44.3650016784668,
+   "wallMs": 7102.520000457764,
+   "job": {
+    "name": "P2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7049.610000610352,
+   "phases": {
+    "trace_commit": 2842.675003051758,
+    "quotient": 1.1649971008300781,
+    "quotient_commit": 2191.5450019836426,
+    "open": 2014.1399993896484,
+    "total": 7049.530002593994,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38387,
+   "proofDigest": "21e683221a9b5078fe5a3527c5ca4b27839ae0ac7a9aaf6b900a6b00c8ce56dd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:48.655Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89128960,
+   "initMs": 41.27000045776367,
+   "wallMs": 7220.224998474121,
+   "job": {
+    "name": "P2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7170.784999847412,
+   "phases": {
+    "trace_commit": 2825.6749992370605,
+    "quotient": 1.1700019836425781,
+    "quotient_commit": 2347.5249977111816,
+    "open": 1996.3300018310547,
+    "total": 7170.71000289917,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38387,
+   "proofDigest": "21e683221a9b5078fe5a3527c5ca4b27839ae0ac7a9aaf6b900a6b00c8ce56dd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:12:57.164Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89128960,
+   "initMs": 39.79999923706055,
+   "wallMs": 7008.584999084473,
+   "job": {
+    "name": "P2/lean/100",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 11,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 6960.225002288818,
+   "phases": {
+    "trace_commit": 2836.3349990844727,
+    "quotient": 1.19000244140625,
+    "quotient_commit": 2149.5799980163574,
+    "open": 1973.034999847412,
+    "total": 6960.145000457764,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38387,
+   "proofDigest": "21e683221a9b5078fe5a3527c5ca4b27839ae0ac7a9aaf6b900a6b00c8ce56dd",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:06.370Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 57540608,
+   "initMs": 41.685001373291016,
+   "wallMs": 7704.845001220703,
+   "job": {
+    "name": "P2/lean/100b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7655.770000457764,
+   "phases": {
+    "trace_commit": 1417.4599990844727,
+    "quotient": 1.1599998474121094,
+    "quotient_commit": 1176.400001525879,
+    "open": 5060.649997711182,
+    "total": 7655.689998626709,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38796,
+   "proofDigest": "a9bfefb3c7186622aa7fec900d5f7e47b0a0ab6534a960a709be577934ad0ebe",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:15.941Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 57409536,
+   "initMs": 41.42499923706055,
+   "wallMs": 8069.755001068115,
+   "job": {
+    "name": "P2/lean/100b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8020.704998016357,
+   "phases": {
+    "trace_commit": 1428.3050003051758,
+    "quotient": 1.1599998474121094,
+    "quotient_commit": 1200.150001525879,
+    "open": 5391.009998321533,
+    "total": 8020.629997253418,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38796,
+   "proofDigest": "a9bfefb3c7186622aa7fec900d5f7e47b0a0ab6534a960a709be577934ad0ebe",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:25.194Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/100b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 57409536,
+   "initMs": 39.46500015258789,
+   "wallMs": 7752.294998168945,
+   "job": {
+    "name": "P2/lean/100b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 12,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 7705.174999237061,
+   "phases": {
+    "trace_commit": 1420.0499992370605,
+    "quotient": 1.1750030517578125,
+    "quotient_commit": 1185.9850006103516,
+    "open": 5097.870002746582,
+    "total": 7705.099998474121,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 38796,
+   "proofDigest": "a9bfefb3c7186622aa7fec900d5f7e47b0a0ab6534a960a709be577934ad0ebe",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:35.793Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89194496,
+   "initMs": 42.03499984741211,
+   "wallMs": 9097.430000305176,
+   "job": {
+    "name": "P2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 16,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 9047.104999542236,
+   "phases": {
+    "trace_commit": 2827.259998321533,
+    "quotient": 1.3600006103515625,
+    "quotient_commit": 2361.3899993896484,
+    "open": 3856.9799995422363,
+    "total": 9047.004997253418,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 50360,
+   "proofDigest": "b279e7d4e9b92b0f5a40cb9c730cd5dda49d95a84572af808c712829309be2bb",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:46.209Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89128960,
+   "initMs": 42.2400016784668,
+   "wallMs": 8915.400001525879,
+   "job": {
+    "name": "P2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 16,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8865.20000076294,
+   "phases": {
+    "trace_commit": 2826.930000305176,
+    "quotient": 1.279998779296875,
+    "quotient_commit": 2344.4850006103516,
+    "open": 3692.404998779297,
+    "total": 8865.115001678467,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 50360,
+   "proofDigest": "b279e7d4e9b92b0f5a40cb9c730cd5dda49d95a84572af808c712829309be2bb",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:13:56.642Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 89128960,
+   "initMs": 43.5099983215332,
+   "wallMs": 8932.090000152588,
+   "job": {
+    "name": "P2/lean/128",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 14,
+     "num_queries": 16,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 4,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 8880.170001983643,
+   "phases": {
+    "trace_commit": 2830.7000007629395,
+    "quotient": 1.3549995422363281,
+    "quotient_commit": 2382.349998474121,
+    "open": 3665.6650009155273,
+    "total": 8880.08500289917,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 50360,
+   "proofDigest": "b279e7d4e9b92b0f5a40cb9c730cd5dda49d95a84572af808c712829309be2bb",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:14:02.971Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 0,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 65732608,
+   "initMs": 43.07500076293945,
+   "wallMs": 4827.615001678467,
+   "job": {
+    "name": "P2/lean/128b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 4776.509998321533,
+   "phases": {
+    "trace_commit": 1416.4499969482422,
+    "quotient": 1.3899993896484375,
+    "quotient_commit": 1183.7299995422363,
+    "open": 2174.845001220703,
+    "total": 4776.419998168945,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 53256,
+   "proofDigest": "4e22e202729666b5e742559c2c0d2376ff6f637007a6fe014b999523e855deb1",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:14:09.278Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 1,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 65732608,
+   "initMs": 43.67499923706055,
+   "wallMs": 4805.584999084473,
+   "job": {
+    "name": "P2/lean/128b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 4754.255001068115,
+   "phases": {
+    "trace_commit": 1405.495002746582,
+    "quotient": 1.4200019836425781,
+    "quotient_commit": 1171.4850006103516,
+    "open": 2175.75,
+    "total": 4754.155002593994,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 53256,
+   "proofDigest": "4e22e202729666b5e742559c2c0d2376ff6f637007a6fe014b999523e855deb1",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  },
+  {
+   "time": "2026-12-09T00:14:15.580Z",
+   "device": "exp20-chromium-4t",
+   "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "platform": "Linux",
+    "hardwareConcurrency": 4,
+    "deviceMemoryGiB": 32,
+    "crossOriginIsolated": true,
+    "sharedArrayBuffer": true,
+    "wasmSimd": true,
+    "secureContext": true
+   },
+   "suite": "exp20",
+   "label": "P2/lean/128b13",
+   "kind": "prove",
+   "prover": "stream",
+   "rep": 2,
+   "threadsRequested": 4,
+   "threads": 4,
+   "poolThreads": 4,
+   "build": "mt",
+   "capBytes": 4294967296,
+   "grantedMaxMemoryBytes": 4294967296,
+   "refusedReservations": [],
+   "ok": true,
+   "status": "ok",
+   "error": null,
+   "peakMemoryBytes": 65732608,
+   "initMs": 41.875,
+   "wallMs": 4801.180000305176,
+   "job": {
+    "name": "P2/lean/128b13",
+    "layout": "lean",
+    "prover": "stream",
+    "shape": {
+     "log_height": 6,
+     "width": 173,
+     "preprocessed_width": 0,
+     "degree": 3,
+     "constraints": 189
+    },
+    "fri": {
+     "log_blowup": 13,
+     "num_queries": 17,
+     "pow_bits": 24,
+     "side_pow_bits": 24,
+     "commit_pow_bits": 20,
+     "max_log_arity": 2,
+     "log_final_poly_len": 5,
+     "cap_height": 0
+    },
+    "aux": 0,
+    "seed": 20,
+    "verify": false
+   },
+   "proveMs": 4751.810001373291,
+   "phases": {
+    "trace_commit": 1410.5200004577637,
+    "quotient": 1.2800025939941406,
+    "quotient_commit": 1182.2949981689453,
+    "open": 2157.615001678467,
+    "total": 4751.715000152588,
+    "heap": [
+     [
+      "trace_commit",
+      0,
+      0
+     ],
+     [
+      "quotient",
+      0,
+      0
+     ],
+     [
+      "quotient_commit",
+      0,
+      0
+     ],
+     [
+      "open",
+      0,
+      0
+     ]
+    ]
+   },
+   "peakHeapBytes": null,
+   "proofBytes": 53256,
+   "proofDigest": "4e22e202729666b5e742559c2c0d2376ff6f637007a6fe014b999523e855deb1",
+   "expectedDigest": null,
+   "sameAsNative": null,
+   "verified": null
+  }
+ ]
+}

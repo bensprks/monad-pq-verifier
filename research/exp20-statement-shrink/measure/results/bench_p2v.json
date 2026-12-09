@@ -1,0 +1,284 @@
+[
+  {
+    "fixture": "test/fixtures/exp20/P2P100B13V",
+    "air": "Poseidon2PathAir",
+    "contract": "P2P100B13VStarkVerifier",
+    "command": "monad-pq-stark --air p2path --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name P2P100B13StarkVerifier --log-height 6 --log-blowup 13 --max-log-arity 2 --log-final-poly 5 --queries 12",
+    "config": {
+      "air_digest": "0x12d49f2d41a3688e1e222c66d225bd5df688d127086562861f4c0742014c8401",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xecfeff13a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110e4d6e51d7172e5feec22009ac40750b1bfd72d4c7eb2b47e874387fae5c00f64eb1081bd6fd643728f04700000000b8ffff47e0efff1f0000000000000000e6ffff19e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        2
+      ],
+      "log_blowup": 13,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 6,
+      "max_log_arity": 2,
+      "num_constraints": 189,
+      "num_periodic_columns": 0,
+      "num_public_values": 16,
+      "num_queries": 12,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f403460a09f0d8753db58841451d3939554a9d2af2ee150cb64a9e4865ebb91a4fe7ed2f5192002ea621d55900000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000251e5e5aa01a735ebeccab41c435223aa848e856d63e392851da222da8918957f649ff09376117486d808012000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000a4feff5be0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 173
+    },
+    "proof_bytes": 49488,
+    "deployment": {
+      "gas_used": 14271613,
+      "runtime_bytes": 64211,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 50532,
+    "gas_used_min": 3961618,
+    "gas_used_median": 3968402,
+    "gas_used_max": 3968942,
+    "gas_spread": 7324,
+    "gas_spread_pct": 0.18,
+    "charged_gas_max": 3968942,
+    "execution_gas_max": 3149354,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 50148,
+        "floor_gas": 2002770,
+        "gas_used": 3961618,
+        "charged_gas": 3961618,
+        "floor_binds": false,
+        "execution_gas": 3147910
+      },
+      {
+        "calldata_bytes": 50532,
+        "floor_gas": 2017620,
+        "gas_used": 3968402,
+        "charged_gas": 3968402,
+        "floor_binds": false,
+        "execution_gas": 3148754
+      },
+      {
+        "calldata_bytes": 50532,
+        "floor_gas": 2017470,
+        "gas_used": 3968942,
+        "charged_gas": 3968942,
+        "floor_binds": false,
+        "execution_gas": 3149354
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 3147910,
+      "pcs_only_execution_gas": 1920010,
+      "pcs_only_charged_gas": 2735170,
+      "derived_stark_side_execution_gas": 1227900
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 16,
+        "rejected": 16
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/P2P128V",
+    "air": "Poseidon2PathAir",
+    "contract": "P2P128VStarkVerifier",
+    "command": "monad-pq-stark --air p2path --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name P2P128StarkVerifier --log-height 6 --log-blowup 13 --max-log-arity 2 --log-final-poly 5 --queries 17",
+    "config": {
+      "air_digest": "0x12d49f2d41a3688e1e222c66d225bd5df688d127086562861f4c0742014c8401",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xecfeff13a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000392281460bae6b74b01d7d4facdac0532356595b15b2956a152d196aa289395c47696238a4fa605ad4dd162a00000000b8ffff47e0efff1f0000000000000000e6ffff19e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        2
+      ],
+      "log_blowup": 13,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 6,
+      "max_log_arity": 2,
+      "num_constraints": 189,
+      "num_periodic_columns": 0,
+      "num_public_values": 16,
+      "num_queries": 17,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f403460a09f0d8753db58841451d3939554a9d2af2ee150cb64a9e4865ebb91a4fe7ed2f5192002ea621d55900000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000251e5e5aa01a735ebeccab41c435223aa848e856d63e392851da222da8918957f649ff09376117486d808012000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000a4feff5be0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 173
+    },
+    "proof_bytes": 64248,
+    "deployment": {
+      "gas_used": 14271625,
+      "runtime_bytes": 64211,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 64900,
+    "gas_used_min": 4646314,
+    "gas_used_median": 4673158,
+    "gas_used_max": 4674581,
+    "gas_spread": 28267,
+    "gas_spread_pct": 0.61,
+    "charged_gas_max": 4674581,
+    "execution_gas_max": 3625345,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 64900,
+        "floor_gas": 2591080,
+        "gas_used": 4673158,
+        "charged_gas": 4673158,
+        "floor_binds": false,
+        "execution_gas": 3624126
+      },
+      {
+        "calldata_bytes": 63876,
+        "floor_gas": 2549700,
+        "gas_used": 4646314,
+        "charged_gas": 4646314,
+        "floor_binds": false,
+        "execution_gas": 3613834
+      },
+      {
+        "calldata_bytes": 64900,
+        "floor_gas": 2591590,
+        "gas_used": 4674581,
+        "charged_gas": 4674581,
+        "floor_binds": false,
+        "execution_gas": 3625345
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 3624126,
+      "pcs_only_execution_gas": 2392629,
+      "pcs_only_charged_gas": 3443241,
+      "derived_stark_side_execution_gas": 1231497
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 16,
+        "rejected": 16
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/P2P100V",
+    "air": "Poseidon2PathAir",
+    "contract": "P2P100VStarkVerifier",
+    "command": "monad-pq-stark --air p2path --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name P2P100StarkVerifier --log-height 6 --log-blowup 14 --max-log-arity 2 --log-final-poly 5 --queries 11",
+    "config": {
+      "air_digest": "0x12d49f2d41a3688e1e222c66d225bd5df688d127086562861f4c0742014c8401",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xecfeff13a050985f7366190c2dffff5200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000077c195088cf915735f08d4208e3f3f7186d01f79155794698a2b7874b88c1647bceeb2434f07b83049f9b93500000000b8ffff47e0efff1f0000000000000000e4ffff1be0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        2
+      ],
+      "log_blowup": 14,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 6,
+      "max_log_arity": 2,
+      "num_constraints": 189,
+      "num_periodic_columns": 0,
+      "num_public_values": 16,
+      "num_queries": 11,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f403460a09f0d8753db58841451d3939554a9d2af2ee150cb64a9e4865ebb91a4fe7ed2f5192002ea621d55900000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000251e5e5aa01a735ebeccab41c435223aa848e856d63e392851da222da8918957f649ff09376117486d808012000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000a4feff5be0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 173
+    },
+    "proof_bytes": 48328,
+    "deployment": {
+      "gas_used": 14271625,
+      "runtime_bytes": 64211,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 48996,
+    "gas_used_min": 3850016,
+    "gas_used_median": 3850219,
+    "gas_used_max": 3865987,
+    "gas_spread": 15971,
+    "gas_spread_pct": 0.41,
+    "charged_gas_max": 3865987,
+    "execution_gas_max": 3070711,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 48996,
+        "floor_gas": 1956690,
+        "gas_used": 3865987,
+        "charged_gas": 3865987,
+        "floor_binds": false,
+        "execution_gas": 3070711
+      },
+      {
+        "calldata_bytes": 48228,
+        "floor_gas": 1926000,
+        "gas_used": 3850219,
+        "charged_gas": 3850219,
+        "floor_binds": false,
+        "execution_gas": 3067219
+      },
+      {
+        "calldata_bytes": 48228,
+        "floor_gas": 1926480,
+        "gas_used": 3850016,
+        "charged_gas": 3850016,
+        "floor_binds": false,
+        "execution_gas": 3066824
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 3070711,
+      "pcs_only_execution_gas": 1843518,
+      "pcs_only_charged_gas": 2640246,
+      "derived_stark_side_execution_gas": 1227193
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 16,
+        "rejected": 16
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  }
+]

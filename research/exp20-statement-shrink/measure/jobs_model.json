@@ -1,0 +1,97 @@
+{
+ "K2/hiding/100": {
+  "prove_s": 7.884,
+  "mem_mib": 69.168,
+  "proof_bytes": 99284
+ },
+ "K2/hiding/128": {
+  "prove_s": 7.884,
+  "mem_mib": 69.168,
+  "proof_bytes": 129515
+ },
+ "K2/lean/100": {
+  "prove_s": 9.839,
+  "mem_mib": 69.168,
+  "proof_bytes": 76971
+ },
+ "K2/lean/128": {
+  "prove_s": 9.839,
+  "mem_mib": 69.168,
+  "proof_bytes": 98574
+ },
+ "K20/hiding/100": {
+  "prove_s": 8.555,
+  "mem_mib": 105.344,
+  "proof_bytes": 146789
+ },
+ "K20/hiding/128": {
+  "prove_s": 8.555,
+  "mem_mib": 105.344,
+  "proof_bytes": 191820
+ },
+ "K20/lean/100": {
+  "prove_s": 8.508,
+  "mem_mib": 169.344,
+  "proof_bytes": 108897
+ },
+ "K20/lean/128": {
+  "prove_s": 8.508,
+  "mem_mib": 169.344,
+  "proof_bytes": 140937
+ },
+ "K3TS/hiding/100": {
+  "prove_s": 8.205,
+  "mem_mib": 84.672,
+  "proof_bytes": 127858
+ },
+ "K3TS/hiding/128": {
+  "prove_s": 8.205,
+  "mem_mib": 84.672,
+  "proof_bytes": 168776
+ },
+ "K3TS/lean/100": {
+  "prove_s": 8.33,
+  "mem_mib": 148.672,
+  "proof_bytes": 91276
+ },
+ "K3TS/lean/128": {
+  "prove_s": 9.97,
+  "mem_mib": 84.672,
+  "proof_bytes": 117994
+ },
+ "P2/hiding/100": {
+  "prove_s": 9.433,
+  "mem_mib": 128.127,
+  "proof_bytes": 45878
+ },
+ "P2/hiding/128": {
+  "prove_s": 6.244,
+  "mem_mib": 64.127,
+  "proof_bytes": 62010
+ },
+ "P2/hiding/100b13": {
+  "prove_s": 6.244,
+  "mem_mib": 64.1,
+  "proof_bytes": 47400
+ },
+ "P2/lean/100b13": {
+  "prove_s": 4.239,
+  "mem_mib": 64.1,
+  "proof_bytes": 34900
+ },
+ "P2/lean/128b13": {
+  "prove_s": 4.239,
+  "mem_mib": 64.1,
+  "proof_bytes": 45400
+ },
+ "P2/lean/100": {
+  "prove_s": 5.422,
+  "mem_mib": 64.1,
+  "proof_bytes": 33800
+ },
+ "P2/lean/128": {
+  "prove_s": 5.422,
+  "mem_mib": 64.1,
+  "proof_bytes": 44700
+ }
+}

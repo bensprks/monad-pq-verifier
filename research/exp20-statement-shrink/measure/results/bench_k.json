@@ -1,0 +1,576 @@
+[
+  {
+    "fixture": "test/fixtures/exp20/K20P100",
+    "air": "WideAir",
+    "contract": "K20P100StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K20P100StarkVerifier --width 441 --log-height 13 --log-blowup 6 --max-log-arity 3 --log-final-poly 6 --queries 26",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xbcfeff43a050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002116195e2f3b1b5067c21e18d081a22f2b977453cce33f33ae850650ce996b319453df6b98f32d66bc95df420000000088ffff77e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        3,
+        2
+      ],
+      "log_blowup": 6,
+      "log_final_poly_len": 6,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 13,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 26,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000e4ffff1be0efff1f0000000000000000e6ffff19e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 149964,
+    "deployment": {
+      "gas_used": 9326976,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 150692,
+    "gas_used_min": 7857000,
+    "gas_used_median": 7867350,
+    "gas_used_max": 7871604,
+    "gas_spread": 14604,
+    "gas_spread_pct": 0.19,
+    "charged_gas_max": 7871604,
+    "execution_gas_max": 5449504,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 150116,
+        "floor_gas": 6000950,
+        "gas_used": 7857000,
+        "charged_gas": 7857000,
+        "floor_binds": false,
+        "execution_gas": 5444020
+      },
+      {
+        "calldata_bytes": 150692,
+        "floor_gas": 6023750,
+        "gas_used": 7871604,
+        "charged_gas": 7871604,
+        "floor_binds": false,
+        "execution_gas": 5449504
+      },
+      {
+        "calldata_bytes": 150500,
+        "floor_gas": 6017900,
+        "gas_used": 7867350,
+        "charged_gas": 7867350,
+        "floor_binds": false,
+        "execution_gas": 5447590
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 5444020,
+      "pcs_only_execution_gas": 5305429,
+      "pcs_only_charged_gas": 7722677,
+      "derived_stark_side_execution_gas": 138591
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/K20P128",
+    "air": "WideAir",
+    "contract": "K20P128StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K20P128StarkVerifier --width 441 --log-height 13 --log-blowup 6 --max-log-arity 3 --log-final-poly 6 --queries 36",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e276341c9884ed66c8c0aa36a6ee915801f0a57db612f54959562b251dc7e96211d5656ed686e22998412f670000000088ffff77e0efff1f0000000000000000f4ffff0be0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        3,
+        2
+      ],
+      "log_blowup": 6,
+      "log_final_poly_len": 6,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 13,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 36,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000e4ffff1be0efff1f0000000000000000e6ffff19e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 198460,
+    "deployment": {
+      "gas_used": 9326976,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 198596,
+    "gas_used_min": 10090401,
+    "gas_used_median": 10099243,
+    "gas_used_max": 10168840,
+    "gas_spread": 78439,
+    "gas_spread_pct": 0.78,
+    "charged_gas_max": 10168840,
+    "execution_gas_max": 6982616,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 198596,
+        "floor_gas": 7934060,
+        "gas_used": 10168840,
+        "charged_gas": 10168840,
+        "floor_binds": false,
+        "execution_gas": 6982616
+      },
+      {
+        "calldata_bytes": 195140,
+        "floor_gas": 7796450,
+        "gas_used": 10090401,
+        "charged_gas": 10090401,
+        "floor_binds": false,
+        "execution_gas": 6959221
+      },
+      {
+        "calldata_bytes": 195332,
+        "floor_gas": 7804820,
+        "gas_used": 10099243,
+        "charged_gas": 10099243,
+        "floor_binds": false,
+        "execution_gas": 6964715
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 6982616,
+      "pcs_only_execution_gas": 6827295,
+      "pcs_only_charged_gas": 10017927,
+      "derived_stark_side_execution_gas": 155321
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/K3TSP100",
+    "air": "WideAir",
+    "contract": "K3TSP100StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K3TSP100StarkVerifier --width 441 --log-height 12 --log-blowup 7 --max-log-arity 3 --log-final-poly 5 --queries 22",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c0e5cd3e218ff85e5d66a822c6dea43941291a3dfc791c0349342035c8dfd837ac2338537727ba084153643e0000000088ffff77e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        3,
+        2
+      ],
+      "log_blowup": 7,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 12,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 22,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000e6ffff19e0efff1f0000000000000000e8ffff17e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 131500,
+    "deployment": {
+      "gas_used": 9326873,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 132612,
+    "gas_used_min": 6893302,
+    "gas_used_median": 6902950,
+    "gas_used_max": 6913090,
+    "gas_spread": 19788,
+    "gas_spread_pct": 0.29,
+    "charged_gas_max": 6913090,
+    "execution_gas_max": 4778878,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 131652,
+        "floor_gas": 5263590,
+        "gas_used": 6893302,
+        "charged_gas": 6893302,
+        "floor_binds": false,
+        "execution_gas": 4775266
+      },
+      {
+        "calldata_bytes": 132420,
+        "floor_gas": 5295960,
+        "gas_used": 6902950,
+        "charged_gas": 6902950,
+        "floor_binds": false,
+        "execution_gas": 4771966
+      },
+      {
+        "calldata_bytes": 132612,
+        "floor_gas": 5304030,
+        "gas_used": 6913090,
+        "charged_gas": 6913090,
+        "floor_binds": false,
+        "execution_gas": 4778878
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 4775266,
+      "pcs_only_execution_gas": 4644388,
+      "pcs_only_charged_gas": 6766704,
+      "derived_stark_side_execution_gas": 130878
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/K3TSP128",
+    "air": "WideAir",
+    "contract": "K3TSP128StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K3TSP128StarkVerifier --width 441 --log-height 12 --log-blowup 7 --max-log-arity 3 --log-final-poly 5 --queries 31",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xbcfeff43a050985f7366190c2dffff5200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000037a13547ea41d915f64fea09233c185c6d3967129ad28b647ffc20003b5cdf436d7d7a1184bf4c7adca758230000000088ffff77e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        3,
+        2
+      ],
+      "log_blowup": 7,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 12,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 31,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000e6ffff19e0efff1f0000000000000000e8ffff17e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 172996,
+    "deployment": {
+      "gas_used": 9326861,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 174692,
+    "gas_used_min": 8887228,
+    "gas_used_median": 8913949,
+    "gas_used_max": 8923644,
+    "gas_spread": 36416,
+    "gas_spread_pct": 0.41,
+    "charged_gas_max": 8923644,
+    "execution_gas_max": 6120833,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 173156,
+        "floor_gas": 6919310,
+        "gas_used": 8887228,
+        "charged_gas": 8887228,
+        "floor_binds": false,
+        "execution_gas": 6106904
+      },
+      {
+        "calldata_bytes": 174692,
+        "floor_gas": 6980930,
+        "gas_used": 8923644,
+        "charged_gas": 8923644,
+        "floor_binds": false,
+        "execution_gas": 6118672
+      },
+      {
+        "calldata_bytes": 173924,
+        "floor_gas": 6951290,
+        "gas_used": 8913949,
+        "charged_gas": 8913949,
+        "floor_binds": false,
+        "execution_gas": 6120833
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 6106904,
+      "pcs_only_execution_gas": 5960969,
+      "pcs_only_charged_gas": 8745573,
+      "derived_stark_side_execution_gas": 145935
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/K2P100",
+    "air": "WideAir",
+    "contract": "K2P100StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K2P100StarkVerifier --width 441 --log-height 10 --log-blowup 9 --max-log-arity 3 --log-final-poly 6 --queries 17",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xd4feff2ba050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bce38743baeefb4459ddfc2601ca3c7e9af7176439648346908c8c6f15ce5f691355b06cd445542a536d492c00000000a0ffff5fe0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        2
+      ],
+      "log_blowup": 9,
+      "log_final_poly_len": 6,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 10,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 17,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000eaffff15e0efff1f0000000000000000ecffff13e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 101326,
+    "deployment": {
+      "gas_used": 9328262,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 103396,
+    "gas_used_min": 5464954,
+    "gas_used_median": 5481385,
+    "gas_used_max": 5524566,
+    "gas_spread": 59612,
+    "gas_spread_pct": 1.09,
+    "charged_gas_max": 5524566,
+    "execution_gas_max": 3856574,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 101476,
+        "floor_gas": 4060720,
+        "gas_used": 5481385,
+        "charged_gas": 5481385,
+        "floor_binds": false,
+        "execution_gas": 3844497
+      },
+      {
+        "calldata_bytes": 100996,
+        "floor_gas": 4041640,
+        "gas_used": 5464954,
+        "charged_gas": 5464954,
+        "floor_binds": false,
+        "execution_gas": 3835698
+      },
+      {
+        "calldata_bytes": 103396,
+        "floor_gas": 4138480,
+        "gas_used": 5524566,
+        "charged_gas": 5524566,
+        "floor_binds": false,
+        "execution_gas": 3856574
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 3844497,
+      "pcs_only_execution_gas": 3732382,
+      "pcs_only_charged_gas": 5373538,
+      "derived_stark_side_execution_gas": 112115
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  },
+  {
+    "fixture": "test/fixtures/exp20/K2P128",
+    "air": "WideAir",
+    "contract": "K2P128StarkVerifier",
+    "command": "monad-pq-stark --air wide --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name K2P128StarkVerifier --width 441 --log-height 10 --log-blowup 9 --max-log-arity 3 --log-final-poly 6 --queries 24",
+    "config": {
+      "air_digest": "0x1d6b479577e0dabedc333637a959da623fb2d52a90414356a18246d8695098c8",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xd4feff2ba050985f7366190c2dffff5200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000067b99f18f0f6fc0f9442b16b8eb92f701703756898a05d67a00cb95e6537e91a099d3d763bb6ef438a36287400000000a0ffff5fe0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        3,
+        2
+      ],
+      "log_blowup": 9,
+      "log_final_poly_len": 6,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 10,
+      "max_log_arity": 3,
+      "num_constraints": 2,
+      "num_periodic_columns": 0,
+      "num_public_values": 0,
+      "num_queries": 24,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f4038b0b01e2107d8c34aa73fca12b02c048aa3f9c974362f005ca0e3b769e436fb2a80fce4033309c560e6200000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d8f7ab26c209a03c3debff401f92fa5f5d709122558381294faa4530facdd005710e9d0ed2f6cf2d4b53a933000000003fffff40e0efff1f0000000000000000eaffff15e0efff1f0000000000000000ecffff13e0efff1f00000000f8fbfd078cfeff73e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 441
+    },
+    "proof_bytes": 133302,
+    "deployment": {
+      "gas_used": 9328262,
+      "runtime_bytes": 41136,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 133444,
+    "gas_used_min": 6925346,
+    "gas_used_median": 6959582,
+    "gas_used_max": 6978139,
+    "gas_spread": 52793,
+    "gas_spread_pct": 0.76,
+    "charged_gas_max": 6978139,
+    "execution_gas_max": 4831299,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 133444,
+        "floor_gas": 5335600,
+        "gas_used": 6978139,
+        "charged_gas": 6978139,
+        "floor_binds": false,
+        "execution_gas": 4831299
+      },
+      {
+        "calldata_bytes": 132644,
+        "floor_gas": 5305040,
+        "gas_used": 6959582,
+        "charged_gas": 6959582,
+        "floor_binds": false,
+        "execution_gas": 4824966
+      },
+      {
+        "calldata_bytes": 131044,
+        "floor_gas": 5241580,
+        "gas_used": 6925346,
+        "charged_gas": 6925346,
+        "floor_binds": false,
+        "execution_gas": 4816114
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 4831299,
+      "pcs_only_execution_gas": 4710932,
+      "pcs_only_charged_gas": 6862168,
+      "derived_stark_side_execution_gas": 120367
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 0,
+        "rejected": 0
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  }
+]

@@ -1,0 +1,4 @@
+[
+ {"name":"P2path/hiding","layout":"hiding","note":"measured AIR: Poseidon2-KoalaBear-16 Merkle path, one compression per row (airs_exp20.rs)","log_height":6,"width":173,"degree":3,"constraints":189,"ops":{"mul":350,"mul_const":830,"add":2500},"ops_total":3680},
+ {"name":"P2path/lean","layout":"lean","note":"same AIR, LeanZK layout (projection)","log_height":6,"width":173,"degree":3,"constraints":189,"ops":{"mul":350,"mul_const":830,"add":2500},"ops_total":3680}
+]

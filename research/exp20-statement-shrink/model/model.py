@@ -310,6 +310,8 @@ def fri_grid(s):
             break
         for a in (2, 3):
             for f in range(2, 7):
+                if s["log_height"] + hid <= f:
+                    continue  # Plonky3 needs at least one FRI fold (LDE height > blowup x final length)
                 for g, (qp, sp, cp) in GRIND_PRESETS.items():
                     yield g, {"log_blowup": b, "max_log_arity": a, "log_final_poly_len": f,
                               "query_pow_bits": qp, "side_pow_bits": sp, "commit_pow_bits": cp}
@@ -327,6 +329,9 @@ def sweep(s, target):
         q = res[jid]
         if q["num_queries"] is None or q["num_queries"] >= 1000:
             continue
+        pts = 2 if s.get("next", True) else 1
+        if s["layout"] == "hiding" and 2 ** s["log_height"] < 2 * (5 * pts + q["num_queries"]):
+            continue  # HidingFriPcs hiding budget: N >= 2 (5 points + queries)
         r = evaluate(s, fri, q["num_queries"],
                      {"grind": g, "proven_bits": q["proven_bits"], "binding": q["binding"]})
         out.append(r)
