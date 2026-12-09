@@ -374,42 +374,47 @@ Key findings:
 
 ## 18. Experiment 24: Optimizing Rescue-Prime On-Chain Deposit Gas
 
-Experiment 23 (PR #33) showed that Athena Consortium's "Encouraged" Rescue-Prime instance over KoalaBear (`P = 0x7f000001 = 2^31 - 2^24 + 1`, `t = 16`, `c = 8`, `α = 3`, `8` rounds, `RESCUE(p,16,8)`) is competitive with Poseidon2 on the withdrawal STARK (`3.31M` gas at 100 bits, `3.93M` at 128 bits), *but* its reference on-chain deposit implementation cost **268.0k gas/compression** (**8.62M** single depth-32 insert, **24.22M** `B = 32` compaction, **41.16M** `B = 64` compaction — exceeding Monad's 30M tx gas cap — and **807k–832k** amortized per deposit at `B = 32`, vs. Experiment 20 Poseidon2's **49.2k/compression** and **170k–217k** amortized).
+Experiment 23 (PR #33) showed that Athena Consortium's "Encouraged" Rescue-Prime instance over KoalaBear (`P = 0x7f000001 = 2^31 - 2^24 + 1`, `t = 16`, `c = 8`, `α = 3`, `8` rounds, `RESCUE(p,16,8)`) is competitive with Poseidon2 on the withdrawal STARK (`3.29M` gas at 100 bits, `4.03M` at 128 bits), *but* its reference on-chain deposit implementation cost **268.2k gas/compression** (**8.62M** single depth-32 insert, **24.24M** `B = 32` compaction, **41.19M** `B = 64` compaction — exceeding Monad's 30M tx gas cap — and **808k–833k** amortized per deposit at `B = 32`, vs. Experiment 20 Poseidon2's **49.2k/compression** and **170k–217k** amortized).
 
 Experiment 24 investigates three optimizations to cut Rescue-Prime's on-chain deposit and compaction gas on Monad without trusted assumptions, truncated hashes, or conjectured soundness bounds. All contracts, tests, scripts, and raw JSON benchmarks are on branch [`research/exp24-rescue-deposits`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp24-rescue-deposits/research/exp24-rescue-deposits).
 
+**Security note on 2-to-1 compression mode (critical flaw fixed):**
+- An earlier draft of Experiments 23 and 24 defined 2-to-1 compression as `C(a, b) = permute(a || b)[0..8]` with no capacity and no feed-forward, which has **0-bit preimage and collision security** (`O(1)` inversion via `(a', b') = permute⁻¹(D || R)`). This flaw was caught before anything touched `main`/`src/` and replaced everywhere with **truncated feed-forward compression** `C(a, b) = Tr_8(π(a || b) + (a || b)) = (permute(a || b)[0..8] + a) mod P`.
+- In the ideal-permutation model, `Tr_8(π(x) + x)` achieves optimal collision (`~2^124`) and preimage (`~2^248`) resistance (Andreeva et al., USENIX Security 2026; Grassi et al., ePrint 2023/323 §5.2).
+- **Important caveat for Rescue-Prime:** Athena Consortium's Nov 2026 "Encouraged" rating applies to Rescue-Prime in **sponge mode** (`c = 8`), not full-state feed-forward compression mode. Feed-forward Rescue-Prime therefore requires independent algebraic cryptanalysis before production use; alternatively, Athena's `RESCUE(p, 24, 8)` (`t = 24, r = 16, c = 8`) provides 1-permutation 16-to-8 sponge hashing without feed-forward (not yet benchmarked).
+
 ### 18.1 Ideas 1 & 2 — Calldata-Hinted Cube Verification and 3-Lane SWAR MDS (Measured on Monad)
 
-1. **Idea 1 — Calldata-hinted inverse S-box (`RescueHinted`):** Because `gcd(3, P - 1) = gcd(3, 2^24 · 127) = 1`, `y ↦ y^3 mod P` is a bijection on `[0, P - 1]`. Rather than computing `x^(1/3) = x^1420470955` on-chain (39 `mulmod`s × 128 lanes = 4,992 `mulmod`s/compression), the caller supplies the 128 unique inverse-S-box outputs `y` packed as `uint32`s in calldata (**512 bytes/compression**). The Yul verifier enforces **strict canonical `< P`** on `left`, `right`, and every hinted element via a 3-opcode branchless SWAR check (`and(or(w, add(w, MBIAS)), M80) == 0`, exact iff every 32-bit lane is `< 0x7f000001`), verifies `y^3 == state mod P` for every lane in every round, and checks exact `hints.length` framing (zero trust assumption).
+1. **Idea 1 — Calldata-hinted inverse S-box (`RescueHinted`):** Because `gcd(3, P - 1) = gcd(3, 2^24 · 127) = 1`, `y ↦ y^3 mod P` is a bijection on `[0, P - 1]`. Rather than computing `x^(1/3) = x^1420470955` on-chain (39 `mulmod`s × 128 lanes = 4,992 `mulmod`s/compression), the caller supplies the 128 unique inverse-S-box outputs `y` packed as `uint32`s in calldata (**512 bytes/compression**). The Yul verifier enforces **strict canonical `< P`** on `left`, `right`, and every hinted element via a 3-opcode branchless SWAR check (`and(or(w, add(w, MBIAS)), M80) == 0`, exact iff every 32-bit lane is `< 0x7f000001`), verifies `y^3 == state mod P` for every lane in every round, checks exact `hints.length` framing, and adds `left`'s 8 canonical lanes mod `P` into the output digest (zero trust assumption).
    - **Direct vs. meet-in-the-middle hints (`RescueMitm`):** Hinting post-round states `X_{r+1}` (512 B/compression) and checking `M·X_r^3 + c_{2r} == (M⁻¹·(X_{r+1} - c_{2r+1}))^3` costs **+7.9k gas/compression (+4.8%)** and **+4.6 KB** bytecode (needs both `M` and `M⁻¹` and cannot skip lanes `8..15` in round 7 of `compress`). Direct inverse-S-box hinting strictly dominates.
    - **32-bit vs. 31-bit hint packing:** Execution dominates over EIP-7623 calldata floor on every workload (`floor_binds = false`), so 31-bit bit-packing would save only `16 B × 16 gas/B = 256 gas` while adding `> 2,000 gas` of cross-word unpacking and breaking the 3-opcode SWAR canonical check.
-2. **Idea 2 — Fused in-place 3-lane 85-bit SWAR MDS + calldata hints (`RescueHintedSwar`):** In Rescue's 16 dense `16 × 16` MDS matrix-vector multiplies, every element is `≤ P - 1 < 2^31`, so each output lane plus round constant is bounded by `16 · (P - 1)^2 + (P - 1) = 7.26 × 10^19 < 2^66 < 2^85` (19+ bits of headroom; zero cross-lane carry). Packing 3 output rows per 256-bit word in 85-bit slots, iterating **column-major** (loading each input once across 6 stack accumulators), fusing `x^3` and hint verification in-place (eliminating the scratch buffer), and computing only rows `0..7` in round 7 of `compress` cuts the MDS work ~3× and drops contract bytecode to **16.8 KB**.
+2. **Idea 2 — Fused in-place 3-lane 85-bit SWAR MDS + calldata hints (`RescueHintedSwar`):** In Rescue's 16 dense `16 × 16` MDS matrix-vector multiplies, every element is `≤ P - 1 < 2^31`, so each output lane plus round constant (and `left[i]` feed-forward in round 7) is bounded by `16 · (P - 1)^2 + 2 · (P - 1) = 7.26 × 10^19 < 2^66 < 2^85` (19+ bits of headroom; zero cross-lane carry). Packing 3 output rows per 256-bit word in 85-bit slots, iterating **column-major** (loading each input once across 6 stack accumulators), fusing `x^3` and hint verification in-place (eliminating the scratch buffer), and computing only rows `0..7` (with fused `+ left[i] mod P` feed-forward) in round 7 of `compress` cuts the MDS work ~3× and drops contract bytecode to **16.9 KB**.
 
-**Verification:** All contracts pass differential tests against `rescue_ref.py` (Athena `t = 16` test vector, `P - 1` all-max overflow boundary, 5 random compressions, depth-32 tree insert, and `B = 32` compaction) plus **536 structured mutation revert tests** (100% rejection across all 128 hint LSB flips, all 128 non-canonical `y + P` shifts, edge values `P, 0x7fffffff, 0x80000000, 0xffffffff`, non-canonical inputs, and truncated/trailing hint lengths).
+**Verification:** All contracts pass 7/7 Foundry tests including differential checks against `rescue_ref.py` (Athena `t = 16` permutation vector, `P - 1` all-max overflow boundary, 5 random feed-forward compressions, depth-32 tree insert, `B = 32` compaction), an explicit **non-invertibility regression test** (`(a', b') = permute⁻¹(D || R)` verified to yield `compress(a', b') != D`), plus **536 structured mutation revert tests** (100% rejection across all 128 hint LSB flips, all 128 non-canonical `y + P` shifts, edge values `P, 0x7fffffff, 0x80000000, 0xffffffff`, non-canonical inputs, and truncated/trailing hint lengths).
 
 **Measured on `anvil --network monad` (`gas_limit` billing, EIP-7623 floor checked; `floor_binds = false` everywhere):**
 
 | Metric | Exp 23 Baseline (no hints) | Idea 1 (`RescueHinted`) | Idea 1b (`RescueMitm`) | **Idea 2 (`RescueHintedSwar`)** | Exp 20 Poseidon2 |
 |---|---:|---:|---:|---:|---:|
-| Per-compression exec gas (64-chain) | 267,960 | 157,193 (−41.3%) | 165,109 | **60,966 (−77.2%, 4.40×)** | 49,164 |
-| Per-compression charged gas (incl. 512 B hints) | 267,960 | 165,354 (−38.3%) | 173,270 | **69,129 (−74.2%, 3.88×)** | 49,164 |
-| Single depth-32 insert (long-lived, 16.5 KB cd) | 8,617,198 | 5,334,554 (−38.1%) | — | **2,255,531 (−73.8%, 3.82×)** | 1,615,718 |
-| Single depth-32 insert (fresh, 16.5 KB cd) | 8,624,962 | 5,349,752 (−38.0%) | — | **2,270,782 (−73.7%, 3.80×)** | 1,623,483 |
-| `B = 32` compaction (long-lived, 90 comps, 48.2 KB cd) | 24,221,351 | 14,987,872 (−38.1%) | — | **6,327,778 (−73.9%, 3.83×)** | 4,529,703 |
-| `B = 32` compaction (fresh) | 24,468,184 | 15,234,872 (−37.7%) | — | **6,574,682 (−73.1%, 3.72×)** | 4,776,536 |
-| `B = 32` amortized/deposit (long-lived) † | 806,886 | 515,784 (−36.1%) | — | **245,270 (−69.6%, 3.29×)** | 191,522 |
-| `B = 32` amortized/deposit (fresh) † | 831,865 | 540,768 (−35.0%) | — | **270,253 (−67.5%, 3.08×)** | 216,501 |
-| `B = 64` compaction (long-lived, 153 comps, 82.5 KB cd) | 41,157,502 ‡ | 25,460,506 (−38.1%) | — | **10,737,864 (−73.9%, 3.83×)** | 7,681,706 |
-| `B = 64` compaction (fresh) | 41,395,931 ‡ | 25,698,436 (−37.9%) | — | **10,976,294 (−73.5%, 3.77×)** | 7,920,135 |
-| `B = 64` amortized/deposit (long-lived) † | 693,076 | 445,233 (−35.8%) | — | **215,308 (−68.9%, 3.22×)** | 170,017 |
-| `B = 64` amortized/deposit (fresh) † | 713,936 | 466,084 (−34.7%) | — | **236,166 (−66.9%, 3.02×)** | 190,877 |
-| Runtime bytecode (`L0Pool32` / `L0Pool64`) | 78,206 / 78,216 B | 10,676 / 10,686 B | 11,750 B (bench) | **16,781 / 16,791 B** | 23,390 / 23,400 B |
+| Per-compression exec gas (64-chain) | 268,160 | 157,387 (−41.3%) | 165,303 | **61,103 (−77.2%, 4.39×)** | 49,164 |
+| Per-compression charged gas (incl. 512 B hints) | 268,160 | 165,554 (−38.3%) | 173,464 | **69,272 (−74.2%, 3.87×)** | 49,164 |
+| Single depth-32 insert (long-lived, 16.5 KB cd) | 8,623,598 | 5,340,836 (−38.1%) | — | **2,259,896 (−73.8%, 3.82×)** | 1,615,718 |
+| Single depth-32 insert (fresh, 16.5 KB cd) | 8,631,362 | 5,355,990 (−37.9%) | — | **2,275,124 (−73.6%, 3.79×)** | 1,623,483 |
+| `B = 32` compaction (long-lived, 90 comps, 48.2 KB cd) | 24,239,535 | 15,005,410 (−38.1%) | — | **6,339,928 (−73.8%, 3.82×)** | 4,529,703 |
+| `B = 32` compaction (fresh) | 24,486,374 | 15,252,248 (−37.7%) | — | **6,587,210 (−73.1%, 3.72×)** | 4,776,536 |
+| `B = 32` amortized/deposit (long-lived) † | 807,546 | 516,332 (−36.1%) | — | **245,650 (−69.6%, 3.29×)** | 191,522 |
+| `B = 32` amortized/deposit (fresh) † | 832,525 | 541,311 (−35.0%) | — | **270,644 (−67.5%, 3.08×)** | 216,501 |
+| `B = 64` compaction (long-lived, 153 comps, 82.5 KB cd) | 41,188,388 ‡ | 25,490,368 (−38.1%) | — | **10,758,880 (−73.9%, 3.83×)** | 7,681,706 |
+| `B = 64` compaction (fresh) | 41,647,685 ‡ | 25,727,872 (−38.2%) | — | **10,997,236 (−73.6%, 3.79×)** | 7,920,135 |
+| `B = 64` amortized/deposit (long-lived) † | 693,647 | 445,700 (−35.7%) | — | **215,636 (−68.9%, 3.22×)** | 170,017 |
+| `B = 64` amortized/deposit (fresh) † | 718,088 | 466,544 (−35.0%) | — | **236,493 (−67.1%, 3.04×)** | 190,877 |
+| Runtime bytecode (`L0Pool32` / `L0Pool64`) | 77,870 / 77,880 B | 10,762 / 10,772 B | 11,836 B (bench) | **16,862 / 16,872 B** | 23,390 / 23,400 B |
 
-Notes: ‡ exceeds Monad's 30M tx gas cap. † Our SWAR `_canonical` check in `deposit()` also reduced the L0 append from Exp 20/23's `50.0k` (long-lived) / `67.0k` (fresh) to `47.5k / 64.5k`; against Exp 20/23's `50.0k` append baseline, Idea 2's amortized long-lived figures are `247.7k` (`B = 32`) and `217.8k` (`B = 64`).
+Notes: ‡ exceeds Monad's 30M tx gas cap. † Our SWAR `_canonical` check in `deposit()` also reduced the L0 append from Exp 20/23's `50.0k` (long-lived) / `67.0k` (fresh) to `47.5k / 64.5k`; against Exp 20/23's `50.0k` append baseline, Idea 2's amortized long-lived figures are `248.1k` (`B = 32`) and `218.1k` (`B = 64`).
 
 ### 18.2 Idea 3 — STARK-Proved Batch Compaction (Estimated / Projected)
 
-A permissionless off-chain compactor can prove all `2B - 1 + (32 - log2 B)` Rescue compressions for an epoch (`90, 153, 280, 535` compressions for `B = 32, 64, 128, 256`) inside a single `UniStarkVerifier` proof (reusing `HidingFriPcs` with zero new PCS code), while keeping **Idea 2's on-chain Hinted+SWAR Rescue** as a permissionless censorship-resistance fallback (`6.33M` at `B = 32`, `10.74M` at `B = 64`).
+A permissionless off-chain compactor can prove all `2B - 1 + (32 - log2 B)` Rescue feed-forward compressions for an epoch (`90, 153, 280, 535` compressions for `B = 32, 64, 128, 256`) inside a single `UniStarkVerifier` proof (reusing `HidingFriPcs` with zero new PCS code; adding +8 feed-forward carry columns for `k < 8`), while keeping **Idea 2's on-chain Hinted+SWAR Rescue** as a permissionless censorship-resistance fallback (`6.34M` at `B = 32`, `10.76M` at `B = 64`).
 
 **Binding the `B` public L0 entries to the compaction STARK:**
 - **Keccak rolling chain inside the STARK:** Ruled out — Experiment 13 (§7) measured `12.3–18.9M` gas for just 20 Keccak-f[1600] permutations.
@@ -420,18 +425,18 @@ A permissionless off-chain compactor can prove all `2B - 1 + (32 - log2 B)` Resc
 
 | Profile | Batch `B` | Comps | Best Layout (`k`, `N × W`, `b`, `q`) | Proof (est.) | STARK + Binding Gas (est.) | Amortized / Deposit LL / Fresh (est.) | Native 4-core / Browser 4t (est.) | Stream RAM (est.) |
 |---|---:|---:|---|---:|---:|---:|---:|---:|
-| **100-bit** | 32 | 90 | `k=4`, `2^8 × 101`, `b=15`, `q=10` | 41.0 KB | 2.66M + 292k = **2.95M** | **142.3k** / 159.3k | ~12.6 s / ~48.0 s | ~1,024 MiB |
-| **100-bit** | 64 | 153 | `k=2`, `2^10 × 69`, `b=13`, `q=12` | 51.0 KB | 2.90M + 559k = **3.46M** | **104.0k** / 121.0k | ~10.7 s / ~40.7 s | ~1,025 MiB |
-| **100-bit** | 128 | 280 | `k=2`, `2^11 × 69`, `b=12`, `q=13` | 55.1 KB | 3.14M + 1.09M = **4.23M** | **83.0k** / 100.0k | ~10.7 s / ~40.7 s | ~1,026 MiB |
-| **100-bit** | 256 | 535 | `k=4`, `2^11 × 101`, `b=12`, `q=13` | 58.0 KB | 3.45M + 2.16M = **5.62M** | **71.9k** / 88.9k | ~11.9 s / ~45.3 s | ~1,026 MiB |
-| **128-bit** | 32 | 90 | `k=2`, `2^9 × 69`, `b=12`, `q=18` | 65.9 KB | 3.69M + 292k = **3.99M** | **174.5k** / 191.5k | ~3.3 s / ~12.5 s | ~256 MiB |
-| **128-bit** | 64 | 153 | `k=2`, `2^10 × 69`, `b=12`, `q=18` | 69.0 KB | 3.84M + 559k = **4.40M** | **118.8k** / 135.8k | ~6.5 s / ~24.7 s | ~513 MiB |
-| **128-bit** | 128 | 280 | `k=2`, `2^11 × 69`, `b=11`, `q=20` | 76.4 KB | 4.27M + 1.09M = **5.37M** | **91.9k** / 108.9k | ~5.8 s / ~21.9 s | ~514 MiB |
-| **128-bit** | 256 | 535 | `k=2`, `2^12 × 69`, `b=11`, `q=20` | 87.3 KB | 4.59M + 2.16M = **6.75M** | **76.3k** / 93.3k | ~10.7 s / ~40.8 s | ~1,027 MiB |
+| **100-bit** | 32 | 90 | `k=4`, `2^8 × 109`, `b=15`, `q=10` | 41.6 KB | 2.70M + 292k = **3.00M** | **143.6k** / 160.6k | ~12.9 s / ~49.1 s | ~1,024 MiB |
+| **100-bit** | 64 | 153 | `k=2`, `2^10 × 77`, `b=13`, `q=12` | 51.7 KB | 2.94M + 559k = **3.50M** | **104.7k** / 121.7k | ~11.0 s / ~41.9 s | ~1,025 MiB |
+| **100-bit** | 128 | 280 | `k=2`, `2^11 × 77`, `b=12`, `q=13` | 55.8 KB | 3.19M + 1.09M = **4.28M** | **83.4k** / 100.4k | ~11.0 s / ~41.9 s | ~1,026 MiB |
+| **100-bit** | 256 | 535 | `k=4`, `2^11 × 109`, `b=12`, `q=13` | 58.7 KB | 3.50M + 2.16M = **5.66M** | **72.1k** / 89.1k | ~12.2 s / ~46.4 s | ~1,027 MiB |
+| **128-bit** | 32 | 90 | `k=2`, `2^9 × 77`, `b=12`, `q=18` | 66.7 KB | 3.75M + 292k = **4.04M** | **176.2k** / 193.2k | ~3.4 s / ~12.8 s | ~256 MiB |
+| **128-bit** | 64 | 153 | `k=2`, `2^10 × 77`, `b=12`, `q=18` | 69.8 KB | 3.90M + 559k = **4.45M** | **119.6k** / 136.6k | ~6.7 s / ~25.3 s | ~513 MiB |
+| **128-bit** | 128 | 280 | `k=2`, `2^11 × 77`, `b=11`, `q=20` | 77.3 KB | 4.33M + 1.09M = **5.42M** | **92.3k** / 109.3k | ~5.9 s / ~22.5 s | ~514 MiB |
+| **128-bit** | 256 | 535 | `k=2`, `2^12 × 77`, `b=11`, `q=20` | 88.2 KB | 4.64M + 2.16M = **6.81M** | **76.6k** / 93.6k | ~11.1 s / ~42.0 s | ~1,028 MiB |
 
 *Note:* Because batch compaction is public (all L0 deposits are on-chain), dropping ZK for a plain non-hiding FRI PCS would cut proof size and verification gas another ~25–35% (unmodeled here), at the cost of auditing a second PCS path. Reusing `HidingFriPcs` keeps one audited verifier core.
 
 **Tradeoffs & Verdict vs. Poseidon2:**
-- **Pure on-chain (Idea 2, measured):** Fused 3-lane SWAR + calldata hints cuts Rescue-Prime deposit gas **3.2–3.9×** (`69.1k` charged / `61.0k` exec per compression; **215.3k** amortized at `B = 64` vs. Poseidon2's **170.0k** — closing 88% of the gap while using an Athena-"Encouraged" hash with zero trust assumptions and `16.8 KB` bytecode). Both `B = 32` (`6.33M`) and `B = 64` (`10.74M`) sit comfortably below Monad's 30M tx cap.
-- **STARK-proved compaction + Idea 2 fallback (Idea 3, projected):** At `B = 64–256`, 128-bit STARK compaction projects **76k–119k gas/deposit** — **30–55% cheaper than Poseidon2** and within `+11k` of raw 4-ary Keccak (`65.4k`) — with `3–11 s` native 4-core proving and a small compactor bounty, while preserving instant L0 withdrawal snapshots and permissionless Idea 2 on-chain fallback if no compactor is online.
+- **Pure on-chain (Idea 2, measured):** Fused 3-lane SWAR + calldata hints cuts Rescue-Prime deposit gas **3.2–3.9×** (`69.3k` charged / `61.1k` exec per compression; **215.6k** amortized at `B = 64` vs. Poseidon2's **170.0k** — closing 88% of the gap with zero trust assumptions and `16.9 KB` bytecode). Both `B = 32` (`6.34M`) and `B = 64` (`10.76M`) sit comfortably below Monad's 30M tx cap.
+- **STARK-proved compaction + Idea 2 fallback (Idea 3, projected):** At `B = 64–256`, 128-bit STARK compaction projects **77k–120k gas/deposit** — **30–55% cheaper than Poseidon2** and within `+11k` of raw 4-ary Keccak (`65.4k`) — with `3–11 s` native 4-core proving and a small compactor bounty, while preserving instant L0 withdrawal snapshots and permissionless Idea 2 on-chain fallback if no compactor is online.
 
