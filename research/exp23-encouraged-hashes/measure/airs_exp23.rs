@@ -204,7 +204,6 @@ impl<AB: AirBuilder<F = F>> Air<AB> for RescueWithdrawAir {
         let main = builder.main();
         let pv: Vec<AB::Expr> = builder.public_values().iter().map(|&v| v.into()).collect();
         let per: Vec<AB::Expr> = builder.periodic_values().iter().map(|&v| v.into()).collect();
-        let is_last_row = builder.is_last_row();
         let local = main.current_slice();
         let next = main.next_slice();
         let col = |i: usize| -> AB::Expr { local[i].into() };
@@ -230,15 +229,18 @@ impl<AB: AirBuilder<F = F>> Air<AB> for RescueWithdrawAir {
 
         // Links: inside a slot X_k feeds the next row's X_0; at slot ends the digest is wired into
         // the next slot's input at the side the next direction bit names (`chain`), except after
-        // the nullifier and change-note slots and on the last row.
+        // the nullifier and change-note slots; never from the last row (transition only).
         let o = |j: usize| col(self.x(k, j));
         let nx = |j: usize| ncol(self.x(0, j));
         let nbit = ncol(self.bit());
-        let chain = last.clone() - e1.clone() - e2.clone() - is_last_row;
-        for j in 0..D {
-            let wire = (AB::Expr::ONE - nbit.clone()) * (nx(j) - o(j)) + nbit.clone() * (nx(D + j) - o(j));
-            let inner = if r > 1 { (AB::Expr::ONE - last.clone()) * (nx(j) - o(j)) } else { AB::Expr::ZERO };
-            builder.assert_zero(inner + chain.clone() * wire);
+        let chain = last.clone() - e1.clone() - e2.clone();
+        {
+            let mut tr = builder.when_transition();
+            for j in 0..D {
+                let wire = (AB::Expr::ONE - nbit.clone()) * (nx(j) - o(j)) + nbit.clone() * (nx(D + j) - o(j));
+                let inner = if r > 1 { (AB::Expr::ONE - last.clone()) * (nx(j) - o(j)) } else { AB::Expr::ZERO };
+                tr.assert_zero(inner + chain.clone() * wire);
+            }
         }
         if r > 1 {
             for j in D..T {

@@ -1,0 +1,103 @@
+{
+ "suites": {
+  "exp23": {
+   "label": "Experiment 23: Rescue-Prime withdrawal shape (k=2), streaming",
+   "note": "g24",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "R/hiding/100b12q13",
+     "job": {
+      "name": "R/hiding/100b12q13",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 8,
+       "width": 70,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 140
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 13,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 23
+     }
+    },
+    {
+     "kind": "prove",
+     "label": "R/hiding/128b12q18",
+     "job": {
+      "name": "R/hiding/128b12q18",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 8,
+       "width": 70,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 140
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 18,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 23
+     }
+    }
+   ]
+  },
+  "smoke": {
+   "label": "smoke (unused; the page needs a smoke suite)",
+   "note": "one job",
+   "items": [
+    {
+     "kind": "prove",
+     "label": "R/hiding/100b12q13",
+     "job": {
+      "name": "R/hiding/100b12q13",
+      "layout": "hiding",
+      "prover": "stream",
+      "shape": {
+       "log_height": 8,
+       "width": 70,
+       "preprocessed_width": 0,
+       "degree": 3,
+       "constraints": 140
+      },
+      "aux": 0,
+      "verify": false,
+      "fri": {
+       "log_blowup": 12,
+       "num_queries": 13,
+       "pow_bits": 24,
+       "side_pow_bits": 24,
+       "commit_pow_bits": 20,
+       "max_log_arity": 2,
+       "log_final_poly_len": 5,
+       "cap_height": 0
+      },
+      "seed": 23
+     }
+    }
+   ]
+  }
+ }
+}

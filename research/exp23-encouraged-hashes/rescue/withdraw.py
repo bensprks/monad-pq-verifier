@@ -19,8 +19,8 @@ BRW (borrow, constant), RAB/RAA and RBB/RBA (bit and accumulator of the two 30-b
 
 Constraints, all of degree <= 3 (selectors are periodic columns of degree < 1 trace multiple):
 - round i: M X_i^3 + c0_i = (M^-1 (X_{i+1} - c1_i))^3, 16 per round, no selector;
-- link: interior rows chain X_k to the next row's X_0; boundary rows wire the digest into the next
-  slot's input at the side the next BIT names (`S_chain`), except at the special boundaries;
+- link (transition rows): interior rows chain X_k to the next row's X_0; boundary rows wire the
+  digest into the next slot's input at the side the next BIT names, except after E1 and E2;
 - registers constant; booleans; the range-check recurrences; one-hot rows E1, E2, E3, R29, ROOT.
 
 `python3 -I withdraw.py` builds traces for k = 1, 2, 4, 8 and checks every constraint on every row.
@@ -160,7 +160,7 @@ def check(lay, rescue, rows, pis):
         last = int(jrow == lay.r - 1)
         oh = {k: int(r == v) for k, v in lay.onehots.items()}
         is_first, is_last = int(r == 0), int(r == lay.n - 1)
-        chain = last - oh["E1"] - oh["E2"] - is_last
+        chain = last - oh["E1"] - oh["E2"]
         cons = []
         for i in range(lay.k):
             rnd = jrow * lay.k + i
@@ -175,7 +175,7 @@ def check(lay, rescue, rows, pis):
         nbit = nxt[lay.BIT]
         for j in range(D):
             wire = (1 - nbit) * (nx[j] - o[j]) + nbit * (nx[D + j] - o[j])
-            cons.append((1 - last) * (nx[j] - o[j]) + chain * wire)
+            cons.append((1 - is_last) * ((1 - last) * (nx[j] - o[j]) + chain * wire))
         if lay.r > 1:
             cons += [(1 - last) * (nx[j] - o[j]) for j in range(D, T)]
         for c in (lay.BIT, lay.BRW, lay.RAB, lay.RBB):
