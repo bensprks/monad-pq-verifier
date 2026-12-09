@@ -21,7 +21,7 @@ Standalone PCS opening benchmark (`HidingFriVerifier` on a 2^13-row, 96 + 20-col
 
 - **Benchmark scope:** measured on local Monad (`anvil --network monad`, max charged gas incl. calldata) for `HidingFriVerifier.verifyOpening` alone—excluding the STARK layer, AIR constraints, and app logic. Every mutated and non-canonical proof was rejected.
 - **Security:** proven soundness bounds only; statistical zero-knowledge in the classical ROM (see [security model](docs/RESEARCH.md#5-explicit-security-model) for the 155-bit leaf-salt QROM caveat).
-- **v1 Rescue-24 withdrawal STARK (`Rescue24Withdraw100Verifier`, 36 permutations, 70-column × 2^9-row AIR, 32 public inputs incl. recipient binding):** measured **60.1 KB** (`60,124 B`) proof and **3.76M** (`3,759,164`) charged gas on local Monad (`anvil --network monad`, 100.98 proven bits at `b11 q14`, `g24/g20`; desktop browser proving time projected ≤10 s pending real device measurement).
+- **v1 Rescue-24 withdrawals** use a 73-column × 512-row AIR and 32 public inputs. On local Monad (`anvil --network monad`), two proofs measured **59,644–60,604 B** and **3,798,047 charged gas max** with **0.66% spread**. The FRI profile has **100.98 proven bits** (`b11 q14`, `g24/g20`). Desktop browser proving time is pending measurement.
 - **Real Keccak app (20 permutations, 441-column AIR):** measured **139–160 KB** (100-bit) and **177–212 KB** (128-bit) proofs, projecting to **~10–15M total gas** at 100-bit on today's verifier (PCS + constraints, not yet measured end-to-end; [details](docs/RESEARCH.md#7-experiment-13-real-narrow-keccak-airs-logup-vs-lookup-free)).
 
 ## What it optimizes for

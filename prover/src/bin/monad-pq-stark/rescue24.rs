@@ -17,8 +17,7 @@
 //! sampled, binding the withdrawal recipient without adding AIR constraints.
 //!
 //! For `k = 1` (`r = 8` rows per permutation, `36 * 8 = 288` used rows -> `2^9 = 512` rows), trace
-//! width is 70 columns (`X_0[24], X_1[24], BIT, G[8], H[8], BRW, RAB, RAA, RBB, RBA`) and 152
-//! degree-<=3 constraints.
+//! width is 73 columns with 164 constraints of degree at most 3.
 
 use std::borrow::Cow;
 
@@ -47,7 +46,7 @@ const SLOT_P: usize = 2;
 const SLOT_L: usize = 3;
 const SLOT_PATH0: usize = 4;
 const SLOTS_USED: usize = SLOT_PATH0 + DEPTH;
-const RC_ROWS: usize = LIMB;
+const AMOUNT_BITS: usize = 2 * LIMB;
 const TAU: [u32; D] = [1, 0, 0, 0, 0, 0, 0, 0];
 const DOMAIN_LEAF: u32 = 1;
 const DOMAIN_NODE: u32 = 2;
@@ -156,7 +155,7 @@ impl Rescue24WithdrawAir {
         let r = RESCUE_ROUNDS / k;
         let n = 1usize << log_n;
         assert!(
-            n >= SLOTS_USED * r && n >= RC_ROWS,
+            n >= SLOTS_USED * r && n > AMOUNT_BITS,
             "trace too short: need 2^{} rows",
             (SLOTS_USED * r - 1).ilog2() + 1
         );
@@ -183,9 +182,16 @@ impl Rescue24WithdrawAir {
         Self { periodic, ..s }
     }
 
-    fn one_hot_rows(&self) -> [usize; 5] {
+    fn one_hot_rows(&self) -> [usize; 6] {
         let end = |s: usize| s * self.r + self.r - 1;
-        [end(SLOT_NH), end(SLOT_CP), end(SLOT_P), RC_ROWS - 1, end(SLOT_PATH0 + DEPTH - 1)]
+        [
+            end(SLOT_NH),
+            end(SLOT_CP),
+            end(SLOT_P),
+            LIMB - 1,
+            AMOUNT_BITS - 1,
+            end(SLOT_PATH0 + DEPTH - 1),
+        ]
     }
 
     fn x(&self, i: usize, a: usize) -> usize {
@@ -203,23 +209,23 @@ impl Rescue24WithdrawAir {
     fn brw(&self) -> usize {
         self.h() + D
     }
-    fn rab(&self) -> usize {
-        self.brw() + 1
+    // Amount columns are three adjacent (bit, accumulator) pairs for input, change, and withdrawal.
+    fn amount_cols(&self) -> [(usize, usize); 3] {
+        let start = self.brw() + 1;
+        [
+            (start, start + 1),
+            (start + 2, start + 3),
+            (start + 4, start + 5),
+        ]
     }
-    fn raa(&self) -> usize {
-        self.brw() + 2
-    }
-    fn rbb(&self) -> usize {
-        self.brw() + 3
-    }
-    fn rba(&self) -> usize {
-        self.brw() + 4
+    fn carry(&self) -> usize {
+        self.brw() + 7
     }
 }
 
 impl BaseAir<F> for Rescue24WithdrawAir {
     fn width(&self) -> usize {
-        self.rba() + 1
+        self.carry() + 1
     }
 
     fn num_public_values(&self) -> usize {
@@ -261,12 +267,13 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
         let base = if r > 1 { 2 * k * T + 2 } else { 0 };
         let last = if r > 1 { per[2 * k * T].clone() } else { AB::Expr::ONE };
         let slot_start = if r > 1 { per[2 * k * T + 1].clone() } else { AB::Expr::ONE };
-        let (e1, e2, e3, r29, root_sel) = (
+        let (e1, e2, e3, r29, r59, root_sel) = (
             per[base].clone(),
             per[base + 1].clone(),
             per[base + 2].clone(),
             per[base + 3].clone(),
             per[base + 4].clone(),
+            per[base + 5].clone(),
         );
 
         // Rounds: M x^3 + c0 = (M^-1 y - d)^3 for all 24 lanes.
@@ -316,7 +323,12 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
         }
 
         // Booleans and constant registers.
-        for b in [self.bit(), self.brw(), self.rab(), self.rbb()] {
+        let amount_cols = self.amount_cols();
+        for b in [self.bit(), self.brw()]
+            .into_iter()
+            .chain(amount_cols.map(|(bit, _)| bit))
+            .chain([self.carry()])
+        {
             builder.assert_bool(col(b));
         }
         for i in (self.g()..self.g() + 2 * D).chain([self.brw()]) {
@@ -333,20 +345,29 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
                 first.assert_zero(col(self.x(0, D + j)) - cst(F::from_u32(t_j)));
             }
             first.assert_zero(col(self.x(0, 2 * D)) - cst(F::from_u32(DOMAIN_NH)));
-            first.assert_zero(col(self.raa()) - col(self.rab()));
-            first.assert_zero(col(self.rba()) - col(self.rbb()));
+            for (bit, acc) in amount_cols {
+                first.assert_zero(col(acc) - col(bit));
+            }
+            first.assert_zero(col(self.carry()));
         }
         {
             let mut tr = builder.when_transition();
-            tr.assert_zero(ncol(self.raa()) - col(self.raa()).double() - ncol(self.rab()));
-            tr.assert_zero(ncol(self.rba()) - col(self.rba()).double() - ncol(self.rbb()));
+            let keep = AB::Expr::ONE - r29.clone();
+            for (bit, acc) in amount_cols {
+                tr.assert_zero(ncol(acc) - keep.clone() * col(acc).double() - ncol(bit));
+            }
+            // MSB first: the next row supplies this bit's carry-in. This equality has no field wrap.
+            let [value, change, withdraw] = amount_cols.map(|(bit, _)| col(bit));
+            tr.assert_zero(
+                value - change - withdraw - ncol(self.carry()) + col(self.carry()).double(),
+            );
         }
 
         let g = |j: usize| col(self.g() + j);
         let h = |j: usize| col(self.h() + j);
         let brw = col(self.brw());
         let vp_lo = h(0) - pv[3 * D].clone() + brw.clone() * cst(F::from_u32(1 << LIMB));
-        let vp_hi = h(1) - pv[3 * D + 1].clone() - brw;
+        let vp_hi = h(1) - pv[3 * D + 1].clone() - brw.clone();
 
         // E1: NH is public; next slot (C') hashes (P', (v'_lo, v'_hi, l), DOMAIN_LEAF).
         {
@@ -381,11 +402,16 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
             }
             b3.assert_zero(nx(2 * D) - cst(F::from_u32(DOMAIN_LEAF)));
         }
-        // R29: both limbs of v' match the 30-bit accumulators.
+        // Accumulate 30 bits for each limb. The carry between limbs is the change note's borrow.
+        for (selector, limb, change, carry_in) in
+            [(r29, 1, vp_hi, brw), (r59, 0, vp_lo, AB::Expr::ZERO)]
         {
-            let mut b4 = builder.when(r29);
-            b4.assert_zero(col(self.raa()) - vp_lo);
-            b4.assert_zero(col(self.rba()) - vp_hi);
+            let mut end = builder.when(selector);
+            let [value_acc, change_acc, withdraw_acc] = amount_cols.map(|(_, acc)| col(acc));
+            end.assert_zero(value_acc - h(limb));
+            end.assert_zero(change_acc - change);
+            end.assert_zero(withdraw_acc - pv[3 * D + limb].clone());
+            end.assert_zero(ncol(self.carry()) - carry_in);
         }
         // ROOT: last path slot's digest is the public root.
         {
@@ -520,7 +546,13 @@ pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (
 
     let width = air.width();
     let mut values = vec![F::ZERO; width * n];
-    let (mut acc_a, mut acc_b) = (F::ZERO, F::ZERO);
+    let amount = |lo, hi| u64::from(lo) | (u64::from(hi) << LIMB);
+    let amounts = [
+        amount(note.v_lo, note.v_hi),
+        amount(vp_lo, vp_hi),
+        amount(note.w_lo, note.w_hi),
+    ];
+    let mut accumulators = [F::ZERO; 3];
     for slot in 0..slots {
         let st = rescue24_states(&c, ins[slot]);
         for j in 0..r {
@@ -535,14 +567,29 @@ pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (
             row[air.g()..air.g() + D].copy_from_slice(&note.nn);
             row[air.h()..air.h() + D].copy_from_slice(&vl);
             row[air.brw()] = fu(borrow);
-            let bit_at = |v: u32| if row_idx < RC_ROWS { (v >> (LIMB - 1 - row_idx)) & 1 } else { 0 };
-            let (ba, bb) = (bit_at(vp_lo), bit_at(vp_hi));
-            acc_a = acc_a.double() + fu(ba);
-            acc_b = acc_b.double() + fu(bb);
-            row[air.rab()] = fu(ba);
-            row[air.raa()] = acc_a;
-            row[air.rbb()] = fu(bb);
-            row[air.rba()] = acc_b;
+            if row_idx == LIMB {
+                accumulators = [F::ZERO; 3];
+            }
+            for ((bit_col, acc_col), (value, acc)) in air
+                .amount_cols()
+                .into_iter()
+                .zip(amounts.into_iter().zip(&mut accumulators))
+            {
+                let bit = if row_idx < AMOUNT_BITS {
+                    (value >> (AMOUNT_BITS - 1 - row_idx)) & 1
+                } else {
+                    0
+                };
+                row[bit_col] = fu(bit as u32);
+                *acc = acc.double() + row[bit_col];
+                row[acc_col] = *acc;
+            }
+            if row_idx < AMOUNT_BITS {
+                let shift = AMOUNT_BITS - row_idx;
+                let mask = (1 << shift) - 1;
+                row[air.carry()] =
+                    fu((((amounts[1] & mask) + (amounts[2] & mask)) >> shift) as u32);
+            }
         }
     }
 
@@ -599,7 +646,7 @@ mod tests {
     #[test]
     fn withdraw_air_satisfies_constraints_and_shared_epoch0_root() {
         let air = Rescue24WithdrawAir::new(1, 9);
-        assert_eq!(air.width(), 70);
+        assert_eq!(air.width(), 73);
         assert_eq!(air.num_public_values(), 32);
         let (t0, p0) = rescue24_withdraw_trace(&air, 0);
         let (t1, p1) = rescue24_withdraw_trace(&air, 1);
@@ -612,6 +659,25 @@ mod tests {
             let proof = prove(&config, &air, trace, &pis).expect("prove valid witness");
             verify(&config, &air, &proof, &pis).expect("verify valid witness");
         }
+    }
+
+    #[test]
+    fn withdraw_air_rejects_amount_boundary_mutations() {
+        use p3_air::check_all_constraints;
+
+        let air = Rescue24WithdrawAir::new(1, 9);
+        let (trace, mut pis) = rescue24_withdraw_trace(&air, 1);
+        let rejects = |trace: &RowMajorMatrix<F>, pis: &[F]| {
+            !check_all_constraints(&air, trace, pis, Some(1)).failures.is_empty()
+        };
+        for row in [0, LIMB, AMOUNT_BITS] {
+            let mut bad = trace.clone();
+            let carry = &mut bad.values[row * air.width() + air.carry()];
+            *carry = F::ONE - *carry;
+            assert!(rejects(&bad, &pis), "carry on row {row}");
+        }
+        pis[24] = F::from_u32(1 << LIMB);
+        assert!(rejects(&trace, &pis), "withdrawal limb outside the 30-bit range");
     }
 
     #[test]

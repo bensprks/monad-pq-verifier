@@ -174,7 +174,7 @@ contract Rescue24WithdrawVerifierTest is Test {
 
     function test_Production100BitVerifierPinsConfigAndRejectsTestProof() public {
         assertEq(verifier100.logTraceHeight(), 9);
-        assertEq(verifier100.traceWidth(), 70);
+        assertEq(verifier100.traceWidth(), 73);
         assertEq(verifier100.numPublicValues(), 32);
         assertEq(verifier100.numQueries(), 14);
         assertEq(verifier100.logBlowup(), 11);
@@ -190,7 +190,7 @@ contract Rescue24WithdrawVerifierTest is Test {
     function test_RejectsWrongRescue24ConstructorShape() public {
         UniStarkVerifier.StarkParams memory sp = UniStarkVerifier.StarkParams({
             logTraceHeight: 9,
-            traceWidth: 70,
+            traceWidth: 73,
             numPublicValues: 32,
             logNumQuotientChunks: 3,
             opensNextRow: true,
@@ -212,10 +212,10 @@ contract Rescue24WithdrawVerifierTest is Test {
         new Rescue24ConfigProbe(sp, fp);
 
         // Wrong traceWidth.
-        sp.traceWidth = 69;
+        sp.traceWidth = 70;
         vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
         new Rescue24ConfigProbe(sp, fp);
-        sp.traceWidth = 70;
+        sp.traceWidth = 73;
 
         // Wrong numPublicValues.
         sp.numPublicValues = 26;

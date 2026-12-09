@@ -129,7 +129,7 @@ cargo run --release -- --log-height 13 --widths 96,20 --points 2,1 --max-log-ari
     --log-blowup 6 --queries 26 --batch-pow 0 --commit-pow 0 --query-pow 24 --out-dir ../scratch/readme-100
 ```
 
-For whole `p3-uni-stark` proofs and generated Solidity verifiers, use `monad-pq-stark` (`--air fib|mix|bool|rescue24`; omit `--seed` to draw fresh OS entropy for private witnesses, or pass `--seed <u64>` for deterministic public fixtures):
+Use `monad-pq-stark` to export generated verifiers and proofs for built-in example witnesses. Omit `--seed` for fresh proof masking and salt randomness, or set it to reproduce a public fixture. `--air rescue24 --log-height 9` uses deterministic demo notes and recipients. For real withdrawals, downstream pools must build traces from their own note and Merkle-path witnesses.
 
 ```bash
 cd prover

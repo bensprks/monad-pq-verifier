@@ -7,7 +7,7 @@ import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 /// @title Rescue24WithdrawVerifier
 /// @notice Abstract `UniStarkVerifier` base pinning the constraint evaluator for `Rescue24WithdrawAir`
 ///         under Athena Consortium's unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge
-///         (`k = 1` round/row, `2^9 = 512` rows, `70` columns, `152` degree-<=3 constraints,
+///         (`k = 1` round/row, `2^9 = 512` rows, `73` columns, `164` degree-<=3 constraints,
 ///         `32` public values: `root[8] || nullifier[8] || changeNote[8] || withdrawValueLo ||
 ///         withdrawValueHi || recipientLimbs[6]`).
 /// @dev Concrete deployable verifiers inherit this contract and supply their pinned `StarkParams`,
@@ -19,7 +19,7 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
     using KoalaBear5 for EF5;
 
     uint256 internal constant RESCUE24_LOG_TRACE_HEIGHT = 9;
-    uint256 internal constant RESCUE24_TRACE_WIDTH = 70;
+    uint256 internal constant RESCUE24_TRACE_WIDTH = 73;
     uint256 internal constant RESCUE24_NUM_PUBLIC_VALUES = 32;
 
     bytes private constant _MDS_M =
@@ -111,12 +111,13 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
         );
         EF5 zeta = io.zetaPow2[0];
         EF5 zh = io.zetaPow2[9].subBase(1);
-        EF5[] memory dn = new EF5[](5);
+        EF5[] memory dn = new EF5[](6);
         dn[0] = zeta.subBase(0x69af7ef4);
         dn[1] = zeta.subBase(0x3bbe793a);
         dn[2] = zeta.subBase(0x0347a0c8);
         dn[3] = zeta.subBase(0x27e695fb);
         dn[4] = zeta.subBase(0x1b9bf819);
+        dn[5] = zeta.subBase(0x5e6f3dfa);
         KoalaBear5.batchInv(dn);
         _st(m + 5120, dn[0].mul(zh).mulBase(0x42aed7c0));
         _st(m + 5152, dn[1].mul(zh).mulBase(0x313adf3d));
@@ -135,7 +136,8 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
         _st(m + 5376, a8.mul(a2));
         _st(m + 5408, a16);
         _st(m + 5440, a17);
-        _st(m + 5472, a17.mul(a2));
+        _st(m + 5472, a17.mul(a4));
+        _st(m + 5504, dn[5].mul(zh).mulBase(0x01ac379f));
     }
 
     function _rounds(ConstraintInputs memory io, uint256 m) private pure returns (EF5 acc) {
@@ -195,12 +197,8 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
             EF5 v = _l(io, 65);
             acc = acc.mul(alpha).add(v.mul(v.subBase(1)));
         }
-        {
-            EF5 v = _l(io, 66);
-            acc = acc.mul(alpha).add(v.mul(v.subBase(1)));
-        }
-        {
-            EF5 v = _l(io, 68);
+        for (uint256 c = 66; c <= 72; c += 2) {
+            EF5 v = _l(io, c);
             acc = acc.mul(alpha).add(v.mul(v.subBase(1)));
         }
         for (uint256 c = 49; c < 65; ++c) {
@@ -216,14 +214,24 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
             h = h.mul(alpha).add(_l(io, j));
         }
         h = h.mul(alpha).add(_l(io, 16).subBase(3));
-        h = h.mul(alpha).add(_l(io, 67).sub(_l(io, 66)));
-        h = h.mul(alpha).add(_l(io, 69).sub(_l(io, 68)));
+        for (uint256 c = 66; c <= 70; c += 2) {
+            h = h.mul(alpha).add(_l(io, c + 1).sub(_l(io, c)));
+        }
+        h = h.mul(alpha).add(_l(io, 72));
         acc = acc.mul(_ld(m + 5472)).add(io.isFirstRow.mul(h));
-        EF5 la = _l(io, 67);
-        EF5 lb = _l(io, 69);
-        EF5 t1 = _n(io, 67).sub(la.add(la)).sub(_n(io, 66));
-        EF5 t2 = _n(io, 69).sub(lb.add(lb)).sub(_n(io, 68));
-        return acc.mul(_ld(m + 5280)).add(io.isTransition.mul(t1.mul(alpha).add(t2)));
+
+        // Reset the three amount accumulators after the high limb (row 29).
+        EF5 keep = KoalaBear5.ONE.sub(_ld(m + 5216));
+        h = KoalaBear5.ZERO;
+        for (uint256 c = 66; c <= 70; c += 2) {
+            EF5 v = _l(io, c + 1);
+            h = h.mul(alpha).add(_n(io, c + 1).sub(keep.mul(v.add(v))).sub(_n(io, c)));
+        }
+        EF5 carry = _l(io, 72);
+        EF5 sum = _l(io, 66).sub(_l(io, 68)).sub(_l(io, 70)).sub(_n(io, 72)).add(carry.add(carry));
+        h = h.mul(alpha).add(sum);
+        EF5 a2 = _ld(m + 5280);
+        return acc.mul(a2.mul(a2)).add(io.isTransition.mul(h));
     }
 
     function _specials(ConstraintInputs memory io, uint256 m, EF5 acc) private pure returns (EF5) {
@@ -258,8 +266,20 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
         }
         h = h.mul(alpha).add(_n(io, 16).subBase(1));
         acc = acc.mul(_ld(m + 5376)).add(_ld(m + 5184).mul(h));
-        h = _l(io, 67).sub(vplo).mul(alpha).add(_l(io, 69).sub(vphi));
-        acc = acc.mul(_ld(m + 5280)).add(_ld(m + 5216).mul(h));
+        // Both limb boundaries bind the 30-bit accumulators to the amounts and the carry.
+        EF5 a2 = _ld(m + 5280);
+        EF5 a4 = a2.mul(a2);
+        EF5 nextCarry = _n(io, 72);
+        h = _l(io, 67).sub(_l(io, 58));
+        h = h.mul(alpha).add(_l(io, 69).sub(vphi));
+        h = h.mul(alpha).add(_l(io, 71).subBase(pv[25]));
+        h = h.mul(alpha).add(nextCarry.sub(brw));
+        acc = acc.mul(a4).add(_ld(m + 5216).mul(h));
+        h = _l(io, 67).sub(_l(io, 57));
+        h = h.mul(alpha).add(_l(io, 69).sub(vplo));
+        h = h.mul(alpha).add(_l(io, 71).subBase(pv[24]));
+        h = h.mul(alpha).add(nextCarry);
+        acc = acc.mul(a4).add(_ld(m + 5504).mul(h));
         h = KoalaBear5.ZERO;
         for (uint256 j = 0; j < 8; ++j) {
             h = h.mul(alpha).add(_l(io, 24 + j).subBase(pv[j]));
