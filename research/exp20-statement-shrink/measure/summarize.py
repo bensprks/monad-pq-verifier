@@ -12,6 +12,8 @@ Reads from <results-dir>:
   bench_p2v_solidity_interp.json   the same interpreter written in Solidity
   bench_dup.json               control: every operation run executed twice (vm_p2.py --dup)
   bench_pow_*.json             Poseidon2PathAir at 128 bits with heavier grinding (query PoW 26/28), deployable evaluator
+  bench_wide_*.json            cost stand-ins for query PoW 30/32 (needs a two-element PoW witness): the same FRI
+                               shape with query PoW 24 (keys ending in S); the PoW check costs the same at any bit count
   bench_l0_*.json              Poseidon2PathL0Air (the withdrawal's L0 branch for batched deposits), deployable evaluator
   depgas.json                  tree inserts (Keccak-256 4-ary depth 16; Poseidon2 binary depth 32)
   depgas_batch.json            batched deposits: L0 append, B-leaf compaction, snapshot check (B = 32, 64)
@@ -101,7 +103,7 @@ def main():
         ("solidity_interpreter", "bench_p2v_solidity_interp.json", "V"),
         ("control_double_pass", "bench_dup.json", "D"),
     ] + [("deployable_inline_vm", os.path.basename(f), "I")
-         for pat in ("bench_inl_*.json", "bench_pow_*.json") for f in sorted(glob.glob(os.path.join(d, pat)))]
+         for pat in ("bench_inl_*.json", "bench_pow_*.json", "bench_wide_*.json") for f in sorted(glob.glob(os.path.join(d, pat)))]
     for kind, fname, suffix in variants:
         for r in load(d, fname):
             base = r["contract"].replace("StarkVerifier", "")

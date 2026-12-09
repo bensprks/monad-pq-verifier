@@ -30,6 +30,8 @@ prover natively and in Chromium, and the deposit-side tree cost (`measured.json`
 | `measure/p2vectors.rs`, `gen_p2sol.py`, `depgas.py`, `depgas.sh` | Poseidon2-KoalaBear-16 in Solidity assembly (Plonky3 constants, checked against Plonky3 vectors), append-only Poseidon2 (binary, depth 32) and Keccak-256 (4-ary, depth 16) trees, and their insert gas on `anvil --network monad`. |
 | `measure/summarize.py` → `measure/measured.json` | Measurements joined with the model's predictions. Raw inputs in `measure/results/` (`bench_*.json`, `depgas.json`, `native-timing.jsonl`, `browser/*.json`). |
 | `measure/regen_pow.sh`, `jobs_pow.jsonl`, `grindrate.sh` | Heavier grinding at 128 bits: proofs, deployable verifiers and benches for b11 q19 (query PoW 26), b12 q17 (28) and b13 q16 (query and side PoW 26); native and Chromium timing jobs with real grinding and with grinding off (`nogrind`, timing only, not sound); the native Keccak-256 grinding rate on the timing cores. |
+| `measure/regen_wide.sh` | Cost stand-ins for query PoW 30 and 32 (b11 q18, b13 q15), which need a two-element PoW witness: the same FRI shape proved at query PoW 24, since the verifier's PoW check costs the same at any bit count. Not sound at 128 bits; for bytes and gas only. |
+| `batched_deposits.json` (`measure/batched_deposits_json.py`) | Batched-deposit and L0-branch figures in machine-readable form: per-compression gas, append, compaction (with its hash-independent overhead), per-deposit totals, snapshot checks, the L0 branch's withdrawal cost, and a formula to re-cost the tree under another hash. |
 | `measure/gen_batch.py`, `depgas_batch.py`, `depgas_batch.sh` | Batched deposits: `L0Pool32` / `L0Pool64` (Keccak-chained L0 buffer of B entries, permissionless compaction into the depth-32 Poseidon2 tree as one B-leaf subtree, 32-root history, `checkSnapshot`), a Foundry test of one compaction against Python's Poseidon2, and deposit, compaction and snapshot-check gas on `anvil --network monad`. |
 | `measure/patch_prover2.py`, `regen_l0.sh` | The withdrawal's L0 branch: `--air p2pathl0` (`Poseidon2PathL0Air`: the path AIR plus a hidden flag, 32 one-hot selectors and 32 public L0 entries of 10 elements; 206 columns, 234 constraints, 336 public values), its proofs, deployable verifiers and benches. |
 | `shapes.json` | Machine-readable statement shapes (columns, rows, constraints, degree, op counts) and the design target for a verifier-optimised Keccak AIR. |
@@ -79,3 +81,6 @@ All measured on the same setup as above; `measure/measured.json` keys in parenth
   - b13 q16: 61.6 KB, 4.47M.
   - Chromium with grinding off takes 2.6, 5.2 and 10.3 s. Real CPU grinding at 18.0 MH/s takes 4.7–13.1 s, 38.7–48.7 s and 13.7–42.9 s.
   - The native grinding rate is 73.1 MH/s on 4 threads (`grind_rate_native`).
+  - With a two-element PoW witness (not built), query PoW 30 and 32 drop one more query (keys `P2P128B11Q18S`, `P2P128B13Q15S`, measured cost stand-ins):
+    - b11 q18: 62.0 KB, 4.64M;
+    - b13 q15: 58.6 KB, 4.31M.

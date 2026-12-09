@@ -229,6 +229,29 @@
             "chromium_s_grinding_off": 10.33,
             "chromium_peak_mib": 87,
             "within_10s": false
+          },
+          {
+            "bits": 128,
+            "log_blowup": 11,
+            "queries": 18,
+            "pow": "query 30, side 26, commit 20; two-element (62-bit) PoW witness",
+            "proof_bytes": 61956,
+            "charged_gas": 4641286,
+            "cost_basis": "measured stand-in (same FRI shape, query PoW 24, bench_wide_P2P128B11Q18S.json) + 4 bytes for the wide witness (estimated, < 0.2k gas)",
+            "chromium_s": null,
+            "within_10s": null
+          },
+          {
+            "bits": 128,
+            "log_blowup": 13,
+            "queries": 15,
+            "pow": "query 32, side 26, commit 20; two-element (62-bit) PoW witness",
+            "proof_bytes": 58604,
+            "charged_gas": 4313591,
+            "cost_basis": "measured stand-in (same FRI shape, query PoW 24, bench_wide_P2P128B13Q15S.json) + 4 bytes for the wide witness (estimated, < 0.2k gas)",
+            "chromium_s": null,
+            "within_10s": false,
+            "note": "Chromium takes 10.3 s at b13 q16 with grinding off"
           }
         ],
         "common_fri": {
