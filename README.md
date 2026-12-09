@@ -1,53 +1,52 @@
 # monad-pq-verifier
 
-An on-chain verifier for post-quantum, zero-knowledge STARK proofs on Monad.
+Post-quantum, zero-knowledge STARK verifier primitives for Monad.
 
-It verifies Plonky3 proofs over the KoalaBear⁵ field with Keccak-256 commitments. Security rests on hashing alone: no elliptic curves, no pairings, no trusted setup.
+Proofs use Plonky3 `HidingFriPcs` over KoalaBear⁵ with standard 32-byte Keccak-256 commitments and Fiat–Shamir transcripts—no elliptic curves, no pairings, no trusted setup. The v1 withdrawal verifier pairs that proof system with Athena Consortium's unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge.
 
-**Status:** `HidingFriVerifier` (the PCS opening verifier) and `UniStarkVerifier` (`IStarkVerifier`, with generated verifiers for three small test AIRs: `fib`, `mix`, `bool`) are implemented and pass differential tests against real Plonky3 proofs. No production AIR (such as a narrow Keccak AIR) is wired up yet. **This code has not been audited.**
+**Status:** Core PCS, uni-STARK, and v1 Rescue-24 withdrawal verifiers pass differential, fuzz, mutation, and Halmos symbolic tests against real Plonky3 proofs. **This code has not been audited.**
 
 ## At a glance
 
-Standalone PCS opening benchmark (`HidingFriVerifier` on a 2^13-row, 96 + 20-column benchmark shape — **not** a full STARK proof or application transaction):
+Measured on local Monad (`anvil --network monad`, max charged gas incl. calldata; every mutated and non-canonical proof rejected):
 
-| | 100-bit | 100-bit, less prover RAM | 128-bit |
+| | **v1 Withdrawal STARK** (`Rescue24Withdraw100Verifier`) | Standalone PCS (`HidingFriVerifier`, 100-bit) | Standalone PCS (`HidingFriVerifier`, 128-bit) |
 |---|---:|---:|---:|
-| Proven soundness | 100 bits | 100 bits | 127.3 bits |
-| Quantum soundness (QROM) | ~50 bits | ~50 bits | ~64 bits |
-| Opening proof size | 79.1 KB | 87.7 KB | 102.5 KB |
-| PCS verification gas on Monad | 4.00M | 4.48M | 5.08M |
-| Gas spread across proofs | 2.4% | 2.3% | 1.1% |
+| Scope | Full withdrawal (36 Rescue-24 sponges, 60-bit conservation, recipient binding) | Opening only (2^13 × 96+20 benchmark) | Opening only (2^13 × 96+20 benchmark) |
+| Proven soundness | **100.98 bits** (~50 QROM) | 100 bits (~50 QROM) | 127.3 bits (~64 QROM) |
+| Proof size | **59.6–60.6 KB** | 79.1 KB | 102.5 KB |
+| Gas on Monad | **3.80M** | 4.00M | 5.08M |
+| Gas spread across proofs | **0.66%** | 2.4% | 1.1% |
+| Contract runtime *(128 KiB cap)* | **83.5 KB** | 33.2 KB | 33.2 KB |
 | Browser proving time | PENDING | PENDING | PENDING |
 
-- **Benchmark scope:** measured on local Monad (`anvil --network monad`, max charged gas incl. calldata) for `HidingFriVerifier.verifyOpening` alone—excluding the STARK layer, AIR constraints, and app logic. Every mutated and non-canonical proof was rejected.
-- **Security:** proven soundness bounds only; statistical zero-knowledge in the classical ROM (see [security model](docs/RESEARCH.md#5-explicit-security-model) for the 155-bit leaf-salt QROM caveat).
-- **Real Keccak app (20 permutations, 441-column AIR):** measured **139–160 KB** (100-bit) and **177–212 KB** (128-bit) proofs, projecting to **~10–15M total gas** at 100-bit on today's verifier (PCS + constraints, not yet measured end-to-end; [details](docs/RESEARCH.md#7-experiment-13-real-narrow-keccak-airs-logup-vs-lookup-free)).
+All profiles use proven Johnson-regime soundness bounds and statistical zero-knowledge in the classical ROM (see [security model](docs/RESEARCH.md#5-explicit-security-model) for the 155-bit leaf-salt QROM caveat).
 
-## What it optimizes for
+## What's in this repo
 
-- **Proven security:** soundness from proven bounds, never conjectures.
-- **Full zero knowledge:** statistical hiding in the classical ROM, targeting post-quantum privacy (see [`docs/RESEARCH.md`](docs/RESEARCH.md#5-explicit-security-model) on leaf-salt sizing in the QROM).
-- **Proving in a browser:** 10 s or less on a desktop browser.
-- **Cheap, predictable gas on Monad:** Monad charges a transaction's gas limit, so verification cost should barely vary between proofs.
+| Contract | Purpose |
+|---|---|
+| `HidingFriVerifier` (`IPcsVerifier`) | Standalone Plonky3 `HidingFriPcs` opening verifier (`33.2 KB`). |
+| `UniStarkVerifier` (`IStarkVerifier`) | Base verifier for any Plonky3 `p3-uni-stark` circuit, with Rust generator in `prover/`. |
+| `Rescue24HintedSwar` | On-chain verifier for Athena `RESCUE(p, 24, 8)` true capacity-8 sponge (`~122k` gas/compression with calldata hints + 3-lane SWAR MDS). |
+| `Rescue24Withdraw100Verifier` | Ready-to-deploy 100-bit withdrawal verifier (`83.5 KB`, 73 cols × 512 rows, 32 public inputs incl. recipient binding). |
 
-On Monad, proof size matters as much as computation: calldata alone costs about 40 gas per byte. The experiments in [`docs/RESEARCH.md`](docs/RESEARCH.md) compare the alternatives (hiding WHIR, binary fields, SmallWood+, larger prime fields, ProveKit, LeanZK and others) against these goals; each falls short on at least one.
+Downstream applications (such as privacy pools) `forge install` this library and own their own custody, batched deposit queues, and migration/rollover contracts.
 
-## Use it
+## Install
 
 ```bash
 forge install bensprks/monad-pq-verifier
 ```
 
-Requires Solidity ≥ 0.8.30 with `via_ir = true`. [`docs/INTEGRATION.md`](docs/INTEGRATION.md) covers deploying and calling the verifier, generating proofs, and running the tests.
+Requires Solidity ≥ 0.8.30 with `via_ir = true`.
 
 ## Documentation
 
 | | |
 |---|---|
-| [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Install, deploy, verify, generate proofs, run tests, Monad-specific design, repository layout |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiments, alternatives considered, security model |
-| [`docs/LEANZK.md`](docs/LEANZK.md) | LeanZK, a research candidate that moves zero knowledge from the PCS into the STARK |
-| [`docs/LEANZK_HVZK.md`](docs/LEANZK_HVZK.md) | Draft zero-knowledge proof for LeanZK (not yet reviewed) |
+| [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Deploy, verify, encode public inputs, generate proofs, run tests & benchmarks, repo layout |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiments 01–25, security model, why each alternative was kept or eliminated |
 
 ## License
 

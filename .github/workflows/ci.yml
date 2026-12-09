@@ -49,13 +49,20 @@ jobs:
           python-version: "3.12"
       - name: Install pinned Halmos & solvers
         run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
-      - name: Halmos symbolic checks (KoalaBear5.isCanonicalWord, SWAR add/sub)
-        run: halmos --contract KoalaBear5SymbolicTest
+      - name: Halmos symbolic checks (KoalaBear5, FriFold & Rescue24 SWAR/conservation)
+        run: |
+          halmos --contract KoalaBear5SymbolicTest
+          halmos --contract Rescue24SymbolicTest
 
   exporter:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.9.0
       - name: Install Rust toolchain from prover/rust-toolchain.toml
         uses: dtolnay/rust-toolchain@master
         with:
@@ -92,3 +99,14 @@ jobs:
             diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
           done
+      - name: Reproduce and verify the production Rescue-24 profile on Monad
+        run: |
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-stark \
+            --air rescue24 --log-height 9 --log-blowup 11 --queries 14 --max-log-arity 2 --log-final-poly 5 \
+            --batch-pow 24 --commit-pow 20 --query-pow 24 --ood-pow 24 --proofs 2 --seed 42 \
+            --contract-name Rescue24Withdraw100Verifier --import-prefix ./ \
+            --out-dir "$TMP" --sol-out "$TMP/Rescue24Withdraw100Verifier.sol"
+          cmp src/stark/Rescue24Withdraw100Verifier.sol "$TMP/Rescue24Withdraw100Verifier.sol"
+          forge build --deny warnings src/stark/Rescue24Withdraw100Verifier.sol src/pcs/HidingFriVerifier.sol
+          python3 -I scripts/bench_stark.py "$TMP"

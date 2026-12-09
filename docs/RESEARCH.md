@@ -63,8 +63,8 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 | **Proof Soundness (`HidingFriPcs`, `100` profile)** | Plonky3 `HidingFriPcs`, `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 compiled) | ~50 bits (CMS19 Thm 8.6; `~2^50` sequential Keccak queries) |
 | **Proof Soundness (`HidingFriPcs`, `128` profile)** | Same + fold-round grinding | ≥128 bits IOP (127.3 compiled) | ~64 bits (`~2^64` sequential Keccak queries) |
 | **Proof Soundness (LeanZK, modeled `100`/`128` profiles)** | Plonky3 `p3-security` Johnson bound over proxy AIRs (unconstrained lookup stand-ins); outer `IStarkVerifier` must enforce `ood_pow_bits`, live LogUp constraints, and `Z_S` boundaries to inherit | Modeled ≥100 / ≥128 bits | Modeled ~50 / ~64 bits |
-| **Zero-Knowledge (`HidingFriPcs`)** | 2× trace randomization, 5 random codewords, randomizer poly, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK (classical ROM) + 256-bit preimage | Salt-only QROM bound grows as `q·√(N_in·2⁻¹⁵⁵)` (vacuous near `2⁶⁶` quantum queries; see [`LEANZK_HVZK.md` §11.3](LEANZK_HVZK.md) for enlarging input salts to 9 elements / 279 bits or crediting mask entropy) |
-| **Zero-Knowledge (LeanZK candidate, §6)** | Last `r_T = 2(Q + 2·ext)` trace rows random (`≥ 2(Q + ext)` required), `d` quotient chunks with telescoping masks (`r_q = 2(Q + ext) ≥ Q + ext`), one full-degree randomizer `R` (`α ∉ F_p`), 155-bit salted Keccak leaves | **Candidate only** (draft ROM proof in [`LEANZK_HVZK.md`](LEANZK_HVZK.md); external cryptographic review pending) | Same 155-bit salt QROM caveat as `HidingFriPcs`; external review pending |
+| **Zero-Knowledge (`HidingFriPcs`)** | 2× trace randomization, 5 random codewords, randomizer poly, 155-bit salted Keccak leaves, OS CSPRNG | Statistical HVZK (classical ROM) + 256-bit preimage | Salt-only QROM bound grows as `q·√(N_in·2⁻¹⁵⁵)` (vacuous near `2⁶⁶` quantum queries; see [`LEANZK_HVZK.md` §11.3](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md) for enlarging input salts to 9 elements / 279 bits or crediting mask entropy) |
+| **Zero-Knowledge (LeanZK candidate, §6)** | Last `r_T = 2(Q + 2·ext)` trace rows random (`≥ 2(Q + ext)` required), `d` quotient chunks with telescoping masks (`r_q = 2(Q + ext) ≥ Q + ext`), one full-degree randomizer `R` (`α ∉ F_p`), 155-bit salted Keccak leaves | **Candidate only** (draft ROM proof archived at [`LEANZK_HVZK.md`](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md); external cryptographic review pending) | Same 155-bit salt QROM caveat as `HidingFriPcs`; external review pending |
 | **Long-Lived State** | Keccak-256 notes, nullifiers, and 4-ary Merkle trees | 128-bit collision / 256-bit preimage | ~85-bit collision / ~128-bit preimage |
 | **Canonical Encodings** | Explicit `x < P` on every 4-byte field element, Merkle leaf, and PoW witness + exact `calldatasize()` check | Prevents transcript malleability | Same |
 
@@ -74,14 +74,14 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 ## 6. Experiment 12: LeanZK
 
-Experiment 10 found that Merkle digests are 62–69% of every hiding-FRI proof. Experiment 12 keeps Plonky3's FRI PCS, its proven soundness report and its Keccak-256 trees, and moves zero knowledge from `HidingFriPcs` into the STARK ([`LEANZK.md`](LEANZK.md)):
+Experiment 10 found that Merkle digests are 62–69% of every hiding-FRI proof. Experiment 12 keeps Plonky3's FRI PCS, its proven soundness report and its Keccak-256 trees, and moves zero knowledge from `HidingFriPcs` into the STARK (full write-up archived at [`LEANZK.md`](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK.md)):
 
 - the last `r_T` trace rows are random, instead of doubling the trace;
 - `d` quotient chunks with telescoping masks, instead of `2·next_pow2(d)` chunks;
 - one FRI mask `R` in the quotient tree, instead of `ext` random codewords per matrix and a separate randomizer tree;
 - one salt per leaf.
 
-LeanZK is kept out of `src/` as a documented research candidate until its draft HVZK proof ([`LEANZK_HVZK.md`](LEANZK_HVZK.md)), external review, and end-to-end `IStarkVerifier` comparison are complete; `src/` on `main` ships the single canonical `HidingFriPcs` verifier (`33.2 KB`).
+LeanZK is kept out of `src/` as a documented research candidate until its draft HVZK proof (archived at [`LEANZK_HVZK.md`](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md)), external review, and end-to-end `IStarkVerifier` comparison are complete; `src/` on `main` ships the single canonical `HidingFriPcs` verifier (`33.2 KB`).
 
 Archived Experiment 12 PCS verification comparison on `anvil --network monad` (`22,677 B` prototype verifier, 1 opening per config, seed 7; selected under a **projected** 15 s desktop WASM criterion). Each cell gives calldata and `gas_used`, with the change against `HidingFriPcs`:
 
@@ -101,13 +101,13 @@ Key findings:
 1. **The ZK layout, not FRI, was the overhead.** Under the modeled parameters, field and standard 32-byte Keccak-256, LeanZK proofs are 34–36% smaller at the smallest-proof frontier. PCS verification is 25–40% cheaper (33–40% on the two Keccak AIRs). Most of the saving comes from two steps:
    - dropping per-matrix random codewords and the separate randomizer tree: 17–24%;
    - not doubling the trace: another 12–20%.
-2. **25-byte truncated digests were evaluated and rejected for production.** At the same FRI parameters they cut calldata by 13–17% but Monad gas by only 2–4%, while cutting classical collision resistance by `2^28×` (128 → 100 bits) and quantum BHT collision resistance from ~85 → ~67 bits on an offline, parallelizable attack ([`LEANZK.md` §5](LEANZK.md#5-truncated-25-byte-merkle-digests-evaluated-and-rejected-for-production)). Production keeps standard 32-byte Keccak-256.
+2. **25-byte truncated digests were evaluated and rejected for production.** At the same FRI parameters they cut calldata by 13–17% but Monad gas by only 2–4%, while cutting classical collision resistance by `2^28×` (128 → 100 bits) and quantum BHT collision resistance from ~85 → ~67 bits on an offline, parallelizable attack (archived [`LEANZK.md` §5](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK.md#5-truncated-25-byte-merkle-digests-evaluated-and-rejected-for-production)). Production keeps standard 32-byte Keccak-256.
 3. **Execution sets Monad gas for these verifiers.** Execution is 76–85% of `gas_used`, and the EIP-7623 floor never binds.
    - Measured execution is 1.8–2.6× experiment 10's kernel count, which left out memory, control flow and transcript work. Experiment 10's absolute gas estimates (§3) were therefore low, but relative comparisons hold.
    - Smaller proofs, with large final polynomials and high rates, cost 9–28% more gas than the gas-cheapest picks.
 4. **Prover budget & mobile RAM caveat.** The gas-cheapest LeanZK picks project 9.7–13.1 s on a 2.8× threaded desktop WASM runtime (extrapolated from EPYC V8 runs + projected grinding) and measure **2.45–3.29 GiB** of wasm32 memory (fits desktop wasm32's 4 GiB limit, but exceeds mobile browser per-tab RAM limits; chunked LDE proving is needed for phones).
 5. **Open items.**
-   - LeanZK's statistical ZK draft ([`LEANZK_HVZK.md`](LEANZK_HVZK.md), proving conditions `r_T ≥ 2(Q + ext)`, `r_q ≥ Q + ext`, and `α ∉ F_p` in the programmable ROM) awaits external cryptographic review.
+   - LeanZK's statistical ZK draft (archived at [`LEANZK_HVZK.md`](https://github.com/bensprks/monad-pq-verifier/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md), proving conditions `r_T ≥ 2(Q + ext)`, `r_q ≥ Q + ext`, and `α ∉ F_p` in the programmable ROM) awaits external cryptographic review.
    - The STARK-side changes (random rows, `Z_S`, masked quotient chunks, `ood_pow_bits` grinding, relocating `when_last_row()` off the `r_T + 1` skipped rows, and live LogUp constraints) belong to the outer `IStarkVerifier` and application AIR, not yet in this repo.
    - Sizes and prover costs come from proxy AIRs of each design's shape (Experiment 12's raw scripts/data are archived permanently at git tag [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)).
 
@@ -563,3 +563,5 @@ with `DOMAIN_LEAF = 1`, `DOMAIN_NODE = 2`, `DOMAIN_NH = 3`, `DOMAIN_PK = 4` (`~2
 | Verifier / Pool bytecode | **77.1 KB / 26.5 KB** | 107.1 KB / 16.9 KB | 64.3 KB / 23.4 KB |
 
 **Selection:** Adopt unmodified Athena **`RESCUE(p, 24, 8)` true capacity-8 sponge** + **`Rescue24HintedSwar` batched `L0 → L1` deposits** on canonical **`HidingFriPcs` / `UniStarkVerifier`** (100% Keccak-256 PCS & Fiat–Shamir, proven Johnson bounds, statistical ZK) as the v1 privacy-pool reference architecture, with a V1→V2 shielded rollover path.
+
+*v1 production hardening (shipped in `src/`):* `Rescue24WithdrawVerifier` extends the Experiment 25 AIR from `70` → **`73` columns** (`164` constraints) with full 60-bit integer value conservation (3 simultaneous 30-bit accumulators + bit-carry chain, symbolically verified in `test/Rescue24.halmos.t.sol`) and **`32` public inputs** (binding the 160-bit recipient address as `6 × 27-bit` limbs). Measured on `anvil --network monad`, `Rescue24Withdraw100Verifier` (`83,535 B` runtime) verifies `59.6–60.6 KB` proofs at **`3.80M` max charged gas** (`0.66%` spread).
