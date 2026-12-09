@@ -681,6 +681,58 @@ mod tests {
     }
 
     #[test]
+    fn cube_map_is_bijection_on_koalabear() {
+        // Since P = 2^31 - 2^24 + 1 is prime and 3 * RESCUE_BETA == 2 * (P - 1) + 1,
+        // Fermat's Little Theorem guarantees (y^3)^BETA == y for every y in F_P, so every
+        // inverse-S-box hint in `Rescue24HintedSwar` is unique.
+        assert_eq!(3u64 * RESCUE_BETA, 2u64 * u64::from(P_U32 - 1) + 1);
+        for sample in [0u32, 1, 2, 3, 42, 0x3fff_ffff, P_U32 - 2, P_U32 - 1] {
+            let y = F::from_u32(sample);
+            assert_eq!(y.cube().exp_u64(RESCUE_BETA), y);
+            assert_eq!(y.exp_u64(RESCUE_BETA).cube(), y);
+        }
+    }
+
+    #[test]
+    fn withdraw_air_rejects_security_mutations() {
+        use p3_air::check_all_constraints;
+
+        let air = Rescue24WithdrawAir::new(1, 9);
+        let w = air.width();
+        let (trace, pis) = rescue24_withdraw_trace(&air, 1);
+        let rejects = |t: &RowMajorMatrix<F>, p: &[F]| {
+            !check_all_constraints(&air, t, p, Some(1)).failures.is_empty()
+        };
+
+        // 1. Value underflow (`w_hi > v_hi`, withdrawing more than note balance).
+        let mut underflow_pis = pis.clone();
+        underflow_pis[25] = F::from_u32(10);
+        assert!(rejects(&trace, &underflow_pis), "underflow w > v must fail");
+
+        // 2. Wrong borrow register `brw`.
+        let mut bad_brw = trace.clone();
+        for row in 0..(1usize << air.log_n) {
+            bad_brw.values[row * w + air.brw()] = F::ONE - bad_brw.values[row * w + air.brw()];
+        }
+        assert!(rejects(&bad_brw, &pis), "wrong borrow bit must fail");
+
+        // 3. Mutating change-note `label` (attempting to launder note label into change note).
+        let mut bad_label = trace.clone();
+        bad_label.values[SLOT_CP * 8 * w + air.x(0, D + 2)] += F::ONE;
+        assert!(rejects(&bad_label, &pis), "mutated change-note label must fail");
+
+        // 4. Non-zero capacity lane (lane 17) at slot start.
+        let mut bad_cap = trace.clone();
+        bad_cap.values[SLOT_PATH0 * 8 * w + air.x(0, 17)] = F::ONE;
+        assert!(rejects(&bad_cap, &pis), "non-zero capacity lane must fail");
+
+        // 5. Wrong domain tag (lane 16) on Merkle path slot.
+        let mut bad_dom = trace.clone();
+        bad_dom.values[SLOT_PATH0 * 8 * w + air.x(0, 16)] = F::from_u32(DOMAIN_LEAF);
+        assert!(rejects(&bad_dom, &pis), "wrong domain tag must fail");
+    }
+
+    #[test]
     #[should_panic]
     fn withdraw_air_rejects_flipped_direction_bit() {
         let air = Rescue24WithdrawAir::new(1, 9);

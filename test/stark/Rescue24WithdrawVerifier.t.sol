@@ -10,9 +10,13 @@ import {Rescue24WithdrawVerifier} from "../../src/stark/Rescue24WithdrawVerifier
 import {Rescue24Withdraw100Verifier} from "../../src/stark/Rescue24Withdraw100Verifier.sol";
 import {Rescue24TestStarkVerifier} from "./generated/Rescue24TestStarkVerifier.sol";
 
-/// @dev Minimal concrete subclass to exercise `Rescue24WithdrawVerifier`'s constructor invariants.
+/// @dev Minimal concrete subclass to exercise `Rescue24WithdrawVerifier`'s constructor invariants and helper.
 contract Rescue24ConfigProbe is Rescue24WithdrawVerifier {
     constructor(StarkParams memory sp, FriParams memory fp) Rescue24WithdrawVerifier(sp, fp) {}
+
+    function encodeRecipientExt(address recipient) external pure returns (uint32[6] memory) {
+        return encodeRecipient(recipient);
+    }
 
     function _starkSeed() internal pure override returns (bytes memory) {
         return new bytes(64);
@@ -195,7 +199,7 @@ contract Rescue24WithdrawVerifierTest is Test {
             logNumQuotientChunks: 3,
             opensNextRow: true,
             oodPowBits: 8,
-            airDigest: bytes32(uint256(1))
+            airDigest: 0x0df308841fab6b33c110224e44c80a1221f638bbe8b76f7e67c461f7791f5dae
         });
         UniStarkVerifier.FriParams memory fp;
         fp.logBlowup = 2;
@@ -208,8 +212,13 @@ contract Rescue24WithdrawVerifierTest is Test {
         fp.pcsSeed = hex"00";
         fp.friSeed = hex"00";
 
-        // Valid shape deploys cleanly.
-        new Rescue24ConfigProbe(sp, fp);
+        // Valid shape deploys cleanly and `encodeRecipient` matches test helper.
+        Rescue24ConfigProbe probe = new Rescue24ConfigProbe(sp, fp);
+        uint32[6] memory libLimbs = probe.encodeRecipientExt(TEST_RECIPIENT_0);
+        uint32[6] memory expLimbs = _encodeRecipient(TEST_RECIPIENT_0);
+        for (uint256 i = 0; i < 6; ++i) {
+            assertEq(libLimbs[i], expLimbs[i]);
+        }
 
         // Wrong traceWidth.
         sp.traceWidth = 70;
@@ -222,6 +231,18 @@ contract Rescue24WithdrawVerifierTest is Test {
         vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
         new Rescue24ConfigProbe(sp, fp);
         sp.numPublicValues = 32;
+
+        // Wrong logNumQuotientChunks.
+        sp.logNumQuotientChunks = 2;
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new Rescue24ConfigProbe(sp, fp);
+        sp.logNumQuotientChunks = 3;
+
+        // Wrong airDigest.
+        sp.airDigest = bytes32(uint256(1));
+        vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
+        new Rescue24ConfigProbe(sp, fp);
+        sp.airDigest = 0x0df308841fab6b33c110224e44c80a1221f638bbe8b76f7e67c461f7791f5dae;
 
         // opensNextRow == false.
         sp.opensNextRow = false;

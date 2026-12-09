@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+import {KoalaBear5} from "../fields/KoalaBear5.sol";
+
 /// @title Rescue24HintedSwar
 /// @notice On-chain verifier for Athena Consortium's unmodified `RESCUE(p, 24, 8)` true capacity-8
 ///         sponge (`t = 24, r = 16, c = 8, alpha = 3, 8` rounds, KoalaBear `P = 0x7f000001`).
@@ -52,12 +54,8 @@ library Rescue24HintedSwar {
     }
 
     /// @notice Returns true iff all 8 big-endian 32-bit lanes of `word` are strictly `< P`.
-    function isCanonicalWord(uint256 word) internal pure returns (bool ok) {
-        assembly ("memory-safe") {
-            let m80 := 0x8000000080000000800000008000000080000000800000008000000080000000
-            let mBias := 0x00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff
-            ok := iszero(and(or(word, add(word, mBias)), m80))
-        }
+    function isCanonicalWord(uint256 word) internal pure returns (bool) {
+        return KoalaBear5.isCanonicalWord(word);
     }
 
     /// @notice Verifies a full 24-element `RESCUE(p, 24, 8)` permutation using calldata hints.
