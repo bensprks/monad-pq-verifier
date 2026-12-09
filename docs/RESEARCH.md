@@ -397,12 +397,13 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
 - **Dropping Keccak from the circuit meets the target at 100 bits with today's `HidingFriPcs` (measured), and misses it by 1–10% at 128 bits.** An all-Poseidon2 statement puts notes, nullifier and tree under Poseidon2-KoalaBear. Its membership core was built as a 64-row AIR, proved, and verified on `anvil --network monad` by a generated verifier that fits in one contract (§14.8):
   - **100 bits:** 50.1 KB and 3.97M gas. The prover takes 8.5–9.8 s and 56 MiB in Chromium.
   - **128 bits:** 65.7 KB and 4.70M gas, with the prover at the 10 s limit (7.6–10.4 s over 3 seeds). With more headroom: 68.6 KB and 4.94M at ≤ 5.3 s.
+  - **Heavier grinding at 128 bits (§14.9)** reaches 62.3 KB and 4.56M (measured). It needs a grinder 3.5–7.5× faster than the CPU one in Chromium to stay within 10 s. WebGPU could supply that, but its rates are unmeasured.
   - The note, nullifier and change-note rows are not built. They fit in the same 64 rows and add an estimated ~0.5 KB and ≤ 0.1M gas.
   - **Departures:**
     - application state (notes, nullifiers, tree root) is Poseidon2, not Keccak-256; Fiat–Shamir and the proof's Merkle trees stay Keccak-256;
     - long-term privacy rests on Poseidon2's one-wayness;
-    - a deposit's tree insert costs 1.62M gas with our reference Yul, against 65–78k for today's Keccak tree (measured).
-  - This is the open decision in §14.9.
+    - a deposit's tree insert costs 1.62M gas with our reference Yul, against 65–78k for today's Keccak tree (measured). Batched compaction brings it to 170–217k per deposit (measured, §14.9), with deposits withdrawable once compacted. A hidden L0 branch that removes the wait costs every withdrawal ~0.9M (measured).
+  - This is the open decision in §14.10.
 
 ### 14.1 Method
 
@@ -657,7 +658,142 @@ Native peak memory is 20–129 MiB.
 
 An estimate from the permutation's operation count had put it at 10–15k per permutation and 0.3–0.5M per deposit; the reference implementation costs 3–5× that. It keeps the 16-element state in memory, with literal round constants and the external matrix as additions. A faster EVM Poseidon2 might pack lanes as `KoalaBear5` does, or use a 4-ary tree under Poseidon2-24. That is not attempted here.
 
-### 14.9 Open decisions
+### 14.9 Addendum: batched deposits and heavier grinding
+
+An outside review proposed two changes to the all-Poseidon2 statement:
+- batch deposits, so that no deposit pays for a Poseidon2 tree insert;
+- grind harder at 128 bits, so that fewer queries are needed.
+
+Both were measured with §14.8's setup.
+
+**Batched deposits: the proposal.** A write-ahead buffer sits in front of the tree.
+
+- **Deposit.** Append the entry to a flat buffer (L0) of 32 or 64 slots and update a rolling Keccak-256 digest. No Poseidon2 on chain.
+- **Compaction.** When the buffer is full, anyone inserts it into the tree (L1) in one call, computing the shared upper path once.
+- **Withdrawal.** A private flag picks the branch: membership in L1, or equality with one of the ≤ 32 L0 entries given as public inputs. A fresh depositor need not wait for compaction.
+
+Batched insertion has precedent in Tornado Cash's [`tornado-trees`](https://github.com/tornadocash/tornado-trees) contracts, which record deposit and withdrawal events for anonymity mining.
+- They queue each event as `keccak256(instance, hash, blockNumber)`.
+- They insert the events 256 at a time (`CHUNK_SIZE = 2**8`) into a Poseidon tree.
+- A Groth16 proof checks each insert against a SHA-256 digest of the batch (`TornadoTrees.sol`, `BatchTreeUpdate.circom`).
+
+The [pools](https://github.com/tornadocash/tornado-core) themselves insert every deposit on chain into a MiMC tree and accept any of the last 30 roots (`MerkleTreeWithHistory.sol`, `ROOT_HISTORY_SIZE = 30`). Groth16 is excluded here (invariant 2).
+
+**Batched deposits: the measured contract.** `L0Pool32` and `L0Pool64` have 23.4 KB of runtime each.
+- **Deposit** takes the note (8 elements) and its value and label (2 elements), checks them canonical and stores the chain head `c_i = K(c_{i−1} ‖ note ‖ value ‖ label)` in slot `i` of the current epoch's B slots. It emits the entry in an event. The contract keeps H = 8 epochs in a ring.
+- **Compaction** works as follows. It takes the epoch's B entries as calldata and recomputes the chain against the stored head. It hashes the B leaves (Poseidon2, domain-tagged) and reduces them to a subtree root in B − 1 compressions. It inserts that root at level log₂ B of the depth-32 tree, which takes 32 − log₂ B more compressions. Finally it pushes the new root into a 32-entry history.
+- One compaction is checked against Python's Poseidon2.
+
+Charged gas on `anvil --network monad` (measured; "long-lived" means storage is already non-zero):
+
+| | B = 32 | B = 64 |
+|---|---:|---:|
+| Deposit (L0 append), median | 50.0k long-lived, 67.0k fresh | 50.0k, 67.0k |
+| Compaction, one call | 4.53M long-lived, 4.55–5.01M fresh | 7.68M, 7.70–8.14M |
+| Poseidon2 compressions per compaction | 90 (32 + 31 + 27) | 153 (64 + 63 + 26) |
+| **Per deposit, compaction share included** | **192k** long-lived, 217k fresh | **170k**, 191k |
+
+For comparison (§14.8): today's Keccak tree costs 65–78k per insert, and a single Poseidon2 insert costs 1.62M.
+
+- **Batching cuts the Poseidon2 deposit cost 7.5–9.5×**, from 1.62M to 170–217k per deposit (measured). Like for like, that is still 2.5–3× today's Keccak insert.
+- **The proposal's 50–90k compaction share is not reached with the reference Yul.**
+  - The measured share is 120–149k: about two compressions per deposit (its leaf and a subtree node) at ~50k each, plus the shared path.
+  - Larger batches approach ~100k, or ~150k per deposit with the append (estimated).
+  - 50–90k needs a compression at ~25–45k gas, 1.1–2× faster than the reference (§14.8).
+- **TurboSHAKE128, not built.** At §14.5's 15–25k per node, a 5-ary tree that batches 25 deposits hashes 43 nodes per batch. That is ~26–43k per deposit, or ~76–93k with the append (estimated). TurboSHAKE keeps a Keccak AIR in the circuit (§14.5).
+- **A batch-insert proof instead of on-chain hashing, not built.** Its verifier would cost ~4–5M per batch, like this section's statements (estimated). It wins only for batches of hundreds of deposits, and needs a server-side prover: Tornado's design with a STARK in place of Groth16.
+
+**The withdrawal's L0 branch.**
+
+- **Snapshot binding.**
+  - The withdrawer names an epoch `e` and a prefix of `k` entries, and supplies the entries.
+  - The contract recomputes their Keccak chain and compares it with the stored head of epoch `e`. Standalone, this check costs 40k charged gas for k = 1, 81k for k = 32 and 140k for k = 64 (measured; the calldata floor binds for 32 and 64).
+  - The entries then become the proof's public values.
+  - Snapshots stay valid for H = 8 epochs and roots for 32 compactions, so a proof survives new deposits and compactions within that window. At B = 32 that is up to 1,024 deposits, against Tornado's 30.
+- **The circuit.** `Poseidon2PathL0Air` extends the path AIR with a hidden flag, 32 one-hot selector columns and 320 public values (32 entries × 10 elements).
+  - The flag and the selectors are boolean.
+  - In the first row, the selectors sum to the flag, and the selected entry equals the leaf preimage.
+  - In the last row, the root check applies only when the flag is 0.
+  - Totals: 206 columns (+33), 234 constraints (+45, degree 3), 336 public values, the same 64 rows. The query counts are unchanged.
+
+Measured with deployable verifiers (82.1 KB runtime). Every mutation was rejected, including increments of each of the 336 public values:
+
+| Bits | FRI | Proof | Calldata | Charged gas | Cost of the L0 branch |
+|---:|---|---:|---:|---:|---:|
+| 100 | b12, q13, g24 | 53.0 KB | 64.1 KB | 4.86M | +2.9 KB, **+0.88M** |
+| 128 | b12, q18, g24 | 68.7 KB | 79.7 KB | 5.61M | +3.1 KB, **+0.91M** |
+| 128 | b13, q16, query and side PoW 26 | 64.1 KB | 76.5 KB | 5.38M | +2.5 KB, **+0.91M** |
+
+- **Where the 0.9M goes** (measured split):
+  - +0.67M on the STARK side: 320 more public values to read and absorb into the transcript, and 45 more constraints, ~1,070 more evaluator operations;
+  - +0.11–0.13M in the PCS, for 33 more opened columns;
+  - ~0.11M of calldata, for the entries as a 10 KB `uint32[]`.
+- **What could reduce it** (estimated):
+  - An application that passes the entries packed (2 KB) and builds the array in memory saves most of the calldata part. The ~0.8M of execution remains.
+  - Fewer slots scale the cost down roughly linearly, at ~28k per slot.
+- **Privacy.**
+  - The flag stays hidden only if every withdrawal has the same public inputs. So every withdrawal must carry a snapshot, chosen by a rule that does not depend on the flag, for example the newest one at proving time. The anonymity set is then L1 ∪ the snapshot's entries.
+  - Right after compaction the new L0 holds no entries. The compacted entries are in L1, so the set does not shrink.
+  - An entry in an older epoch that is still pending must either wait or reveal its epoch by naming that snapshot.
+  - As in any pool, a withdrawal soon after a deposit can be linked to it by timing.
+  - Both branches spend the same nullifier, so a note cannot be spent through both.
+- **Who pays for compaction.** Compaction is permissionless and costs 4.5M (B = 32) or 7.7M (B = 64) per call, both inside the 30M transaction cap. A per-deposit fee equal to the 120–149k share can fund a bounty for the compactor.
+- **Censorship resistance.** The batch is the chain's ordered entries, so a compactor cannot drop or reorder a deposit. Deposits stop only if all H = 8 epochs are pending, that is, if no one compacts at all.
+- **Assessment.**
+  - Batching removes most of the deposit-gas objection to a non-Keccak tree: 170–217k per deposit against 1.62M (measured). It does not change the departure from Keccak-256 application state.
+  - **The L0 branch costs every withdrawal ~0.9M gas** (measured), because the flag must stay hidden. That alone moves 100 bits from 3.97M to 4.86M, outside the target.
+  - The cheaper variant drops the branch (estimated):
+    - deposits become withdrawable at compaction, and the anonymity set is L1, as in today's pools;
+    - a depositor who will not wait compacts the pending entries early, at ~1.7–2.0M for 1–4 entries. That is k leaves plus at most k + 32 path compressions at ~50k each; the measured endpoints are 1.62M for one insert and 4.53M for 32.
+
+**Heavier grinding at 128 bits.**
+
+- **Why extra grinding saves few queries.** In the Johnson regime a query is worth ~5.5–6.5 bits at blowup 2^11–2^13 (proven: p3-security's bound, computed by `qsolve`). One PoW bit replaces one bit of the query term, so dropping a query takes ~6 PoW bits, less any slack in the current count.
+  - Up to 28 bits, one query drops in each of three configurations: b11 from q20 to q19 at query PoW 26, b12 from q18 to q17 at 28, and b13 from q17 to q16 at query and side PoW 26.
+  - b12 stays at q17 up to 32 bits.
+- **Quantum accounting.** Classical soundness stays ≥ 128 bits. In the QROM, Grover search halves grinding bits just as CMS19's bound halves query bits. So the profile stays at ~64 QROM bits (§5) whichever mix supplies the 128 classical bits. Grinding buys no quantum security.
+
+| FRI | PoW query / side / commit | Proof | Charged gas | Change from g24 | Expected grinding hashes (90th percentile) |
+|---|---|---:|---:|---:|---:|
+| b11, q20 (§14.8) | 24 / 24 / 20 | 68.6 KB | 4.94M | | 51M (91M) |
+| b11, q19 | 26 / 24 / 20 | 64.1 KB | 4.77M | −4.5 KB, −0.17M | 102M (195M) |
+| b12, q18 (§14.8) | 24 / 24 / 20 | 65.7 KB | 4.70M | | 51M (91M) |
+| b12, q17 | 28 / 24 / 20 | 62.3 KB | 4.56M | −3.3 KB, −0.14M | 303M (654M) |
+| b13, q17 (§14.8) | 24 / 24 / 20 | 64.2 KB | 4.60M | | 51M (91M) |
+| **b13, q16** | **26 / 26 / 20** | **61.6 KB** | **4.47M** | −2.7 KB, −0.13M | 202M (358M) |
+
+Proof sizes and gas are measured: 3 proofs each, spread ≤ 0.6%, every mutation rejected. The hash counts are expected values over the per-proof draw (estimated).
+
+Prover times, measured on §14.8's machine (Chromium 159, 4 threads; native, 4 threads). Real grinding is shown over 3 seeds, medians of 3 runs each. "Off" runs with all PoW bits at 0, for timing only. The needed rate is the grinding rate at which the expected (90th-percentile) hash count fits in 10 s minus the Chromium time with grinding off:
+
+| FRI | PoW | Chromium, off | Chromium, real grinding | Chromium memory | Native, off / real | Rate needed for 10 s in Chromium |
+|---|---|---:|---:|---:|---:|---:|
+| b11, q19 | 26 / 24 / 20 | 2.6 s | 4.7–13.1 s (2 of 3 seeds †) | 40 MiB | 1.2 s / 1.7–3.8 s | 14 (26) MH/s |
+| b12, q17 | 28 / 24 / 20 | 5.2 s | 38.7–48.7 s † | 56 MiB | 2.4 s / 10.9–13.2 s | 63 (135) MH/s |
+| b13, q16 | 26 / 26 / 20 | 10.3 s † | 13.7–42.9 s † | 87 MiB | 4.9 s / 5.7–12.9 s | none: over 10 s with grinding off |
+| b12, q18 (§14.8) | 24 / 24 / 20 | 5.2 s | 7.6–10.4 s (1 of 3 seeds †) | 56 MiB | 2.4 s / 3.1–3.7 s | 11 (19) MH/s |
+
+- **The grinding rates are confirmed.** Keccak-256 grinding runs at 18.0 MH/s in Chromium and 73.1 MH/s natively on 4 threads (§9; native re-measured here). Every seed's Chromium grinding time is ~4.0× its native one.
+  - The search returns the smallest passing witness, so a proof's hash count is fixed by its seed.
+  - b12 q17's three seeds drew 2.0–2.6× the expected count: an unlucky sample, not a slower grinder.
+- **The CPU grinder in Chromium does not reliably fit any of the three.** At 18.0 MH/s:
+  - b11 q19's expected time fits (8.3 s), but its 90th percentile is 13.4 s (estimated from the hash distribution), and 2 of 3 seeds missed;
+  - b12 q17 takes 39–49 s.
+- **b12 q17 (62.3 KB and 4.56M: inside on bytes, 1.3% over on gas) needs a 63 MH/s grinder on average and 135 MH/s for 9 proofs in 10.** That is 3.5–7.5× this CPU's wasm rate.
+  - The proposal's WebGPU figure of 500–2,000 MH/s would grind 2^28 in 0.13–0.54 s on average.
+  - Those GPU rates are unmeasured: Experiment 19's WebGPU page has not run on a named device. This row is therefore a projection.
+- **b13 q16 (61.6 KB and 4.47M, inside on bytes and gas) misses 10 s with grinding off** (10.3 s in Chromium). No grinder brings it inside on this CPU. It would need a faster non-grinding prover (§9's FRI phase) or a faster device.
+- **Memory stays far below 500 MiB** (40–87 MiB).
+- **The PoW witness is one field element.** A search over all p ≈ 2^31 candidates finds no witness with probability e^{−p/2^b}: 0.04% at 28 bits, 14% at 30 and 61% at 32.
+  - **Beyond 28 bits, `qsolve` drops one more query in two places:** b11 q18 (query PoW 30, side PoW 26), worth ~59.6 KB and ~4.60M; b13 q15 (query PoW 32, side PoW 26), ~58.9 KB and ~4.34M (estimated: the measured savings per query applied again).
+  - **Either needs one of two changes:**
+    - A prover that restarts with fresh hiding randomness when the search runs out. The verifier is unchanged, but each failure costs a full scan of 2^31 candidates and a new proof.
+    - A two-element (62-bit) witness. That changes Plonky3's challenger, the proof format and the verifier's PoW check.
+  - **Either also needs a GPU grinder** (projected):
+    - b11 q18 grinds 1.2G hashes on average, which needs ≥ 163 MH/s (352 MH/s at the 90th percentile) to fit 10 s;
+    - b13 q15 grinds 4.4G and inherits b13's 10.3 s without grinding.
+
+### 14.10 Open decisions
 
 1. **Keep Keccak-256 for notes and nullifiers.**
    - The target is out of reach with today's AIR. With `HidingFriPcs` the best is 101 KB and 9.55M gas at 100 bits (2 permutations; measured openings plus estimated constraint evaluation). With LeanZK it is ~77 KB and 8.2M (estimated).
@@ -666,29 +802,32 @@ An estimate from the permutation's operation count had put it at 10–15k per pe
      - LeanZK in `src/` with a reviewed zero-knowledge proof;
      - a non-Keccak membership tree.
    - The 128-bit target stays out of reach (estimated).
-2. **Move only the membership tree** (dual root: TurboSHAKE128, the mildest departure, or Poseidon2). It saves 8–9% of gas with today's AIR, and pays off only together with option 1's new AIR. A Poseidon2 shadow tree also adds 1.62M gas to every deposit with the reference Yul (measured).
+2. **Move only the membership tree** (dual root: TurboSHAKE128, the mildest departure, or Poseidon2). It saves 8–9% of gas with today's AIR, and pays off only together with option 1's new AIR. A Poseidon2 shadow tree also adds 1.62M gas to every deposit with the reference Yul, or 170–217k with batched compaction (measured, §14.9).
 3. **Move notes, nullifiers and tree to Poseidon2-KoalaBear.**
    - **Measured with today's `HidingFriPcs` and a deployable verifier:**
      - at 100 bits, 50.1 KB, 3.97M gas and 8.5–9.8 s in Chromium, inside the target;
      - at 128 bits, 65.7 KB and 4.70M with the prover at the 10 s limit, or 68.6 KB and 4.94M at ≤ 5.3 s: 1–10% over.
    - **What could bring 128 bits inside:**
      - an evaluator nearer the straight-line cost, up to 0.40M less (§14.8);
+     - heavier grinding with a faster grinder (§14.9). b12 q17 at query PoW 28 measures 62.3 KB and 4.56M. It fits 10 s with a ≥ 63 MH/s grinder on average (135 MH/s at the 90th percentile), 3.5–7.5× the CPU rate in Chromium. That needs WebGPU grinding, whose rates are unmeasured (projected). With the evaluator above it would be inside on bytes and gas;
      - LeanZK, ~46 KB and ~3.7M (projected), once its zero-knowledge proof is reviewed.
    - **Departures:**
      - Keccak-256 application state;
      - long-term privacy rests on an algebraic hash with a shorter cryptanalytic record;
-     - each deposit pays 1.62M gas for the tree insert with the reference Yul, against 65–78k today.
+     - each deposit pays for a Poseidon2 tree insert with the reference Yul: 1.62M one at a time, or 170–217k with batched compaction, against 65–78k today (measured, §14.9). With batching, a deposit becomes withdrawable at compaction. A hidden-flag L0 branch would remove the wait but costs every withdrawal ~0.9M (measured).
 
-### 14.10 Open items
+### 14.11 Open items
 
 - **Keccak statements.** Their constraint evaluation (4.03M) is estimated from measured op counts and op gas, because a verifier for Experiment 13's AIR does not fit in one contract (§14.2). Their prover times are measured without the `register-file` quotient (§14.8).
 - **All-Poseidon2 statement.**
   - Build its note, nullifier and change-note rows: selectors over the same 64 rows, an estimated ~0.5 KB and ≤ 0.1M gas.
   - Build a deployable constraint evaluator closer to straight-line cost. Up to 0.40M gas is at stake at every configuration.
-  - Build a faster Poseidon2 tree insert in Yul. The reference costs 1.62M per deposit.
+  - Build a faster Poseidon2 tree insert in Yul. The reference costs 1.62M per deposit, or 120–149k per deposit as a share of a batched compaction. A 50–90k share needs a ~25–45k compression.
+  - Batched deposits: early compaction of fewer than B entries (~1.7–2.0M for 1–4 entries) is not built. Nor is the L0 branch's prover timed: it adds 33 columns to 173.
 - **Not measured.**
   - LeanZK has no Solidity verifier, so its gas figures are projections.
-  - The TurboSHAKE128 shadow-tree deposit cost is not measured in Yul.
+  - The TurboSHAKE128 shadow-tree deposit cost is not measured in Yul, batched or not.
+  - GPU grinding. Experiment 19's WebGPU page has not run on a named device, so the 500–2,000 MH/s figures are the proposal's. The 128-bit configurations that need a fast grinder (§14.9) are projections until it has.
   - Prover times are from one machine and Chromium only, with no Firefox, WebKit or mobile runs.
 - **Not run.** The lattice estimator for KoalaBear-native Ring-SIS parameters.
 - **Sources and gaps.** RFC 9861 came from the RFC Editor, SWIFFT from an author's site, and the 6-round collision results from the Keccak team's third-party cryptanalysis page. IACR ePrint refused automated fetches from this network, so these papers were not read:
