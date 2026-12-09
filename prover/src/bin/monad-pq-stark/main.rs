@@ -18,7 +18,7 @@ use std::path::PathBuf;
 
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
 use codegen::{Dag, EmitParams, EvalInputs, emit_contract, eval_periodic, periodic_coefficients};
-use monad_pq_prover::rescue24::{Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace};
+use monad_pq_prover::examples::rescue24_withdraw::{Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace};
 use monad_pq_prover::stark_wire::encode_stark_proof;
 use monad_pq_prover::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, SeedRecorder, build_pcs, commitment_root,
@@ -154,7 +154,7 @@ fn main() {
         "rescue24" => {
             assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
             let air = Rescue24WithdrawAir::new(1, args.log_height);
-            run(&args, &air, "Rescue24WithdrawAir", Some("Rescue24WithdrawVerifier"), |i| {
+            run(&args, &air, "Rescue24WithdrawAir", Some(("Rescue24WithdrawVerifier", "examples/rescue24-withdraw/src/Rescue24WithdrawVerifier.sol")), |i| {
                 rescue24_withdraw_trace(&air, i)
             });
         }
@@ -201,7 +201,7 @@ fn run<A>(
     args: &Args,
     air: &A,
     air_name: &str,
-    base_contract: Option<&str>,
+    base_contract: Option<(&str, &str)>,
     gen_trace: impl Fn(usize) -> (RowMajorMatrix<F>, Vec<F>),
 )
 where

@@ -103,7 +103,7 @@ jobs:
             diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
           done
-      - name: Reproduce and verify the production Rescue-24 profile on Monad
+      - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
         run: |
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-stark \
@@ -111,8 +111,8 @@ jobs:
             --batch-pow 24 --commit-pow 20 --query-pow 24 --ood-pow 24 --proofs 2 --seed 42 \
             --contract-name Rescue24Withdraw100Verifier --import-prefix ./ \
             --out-dir "$TMP" --sol-out "$TMP/Rescue24Withdraw100Verifier.sol"
-          cmp src/stark/Rescue24Withdraw100Verifier.sol "$TMP/Rescue24Withdraw100Verifier.sol"
-          forge build --deny warnings src/stark/Rescue24Withdraw100Verifier.sol src/pcs/HidingFriVerifier.sol
+          cmp examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol "$TMP/Rescue24Withdraw100Verifier.sol"
+          forge build --deny warnings examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol src/pcs/HidingFriVerifier.sol
           python3 -I scripts/bench_stark.py "$TMP"
       - name: Install the library and verify a proof from the Rust consumer API
         run: |

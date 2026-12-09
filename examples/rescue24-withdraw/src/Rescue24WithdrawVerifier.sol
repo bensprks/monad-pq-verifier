@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
+import {EF5, KoalaBear5} from "../../../src/fields/KoalaBear5.sol";
 import {Rescue24PublicInputs} from "./Rescue24PublicInputs.sol";
-import {UniStarkVerifier} from "./UniStarkVerifier.sol";
+import {UniStarkVerifier} from "../../../src/stark/UniStarkVerifier.sol";
 
 /// @title Rescue24WithdrawVerifier
 /// @notice Abstract `UniStarkVerifier` base pinning the constraint evaluator for `Rescue24WithdrawAir`

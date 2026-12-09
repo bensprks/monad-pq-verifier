@@ -6,10 +6,11 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {IStarkVerifier} from "../../src/interfaces/IStarkVerifier.sol";
 import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
-import {Rescue24PublicInputs} from "../../src/stark/Rescue24PublicInputs.sol";
-import {Rescue24WithdrawVerifier} from "../../src/stark/Rescue24WithdrawVerifier.sol";
-import {Rescue24Withdraw100Verifier} from "../../src/stark/Rescue24Withdraw100Verifier.sol";
-import {Rescue24TestStarkVerifier} from "./generated/Rescue24TestStarkVerifier.sol";
+import {PublicInputs} from "../../src/stark/PublicInputs.sol";
+import {Rescue24PublicInputs} from "../../examples/rescue24-withdraw/src/Rescue24PublicInputs.sol";
+import {Rescue24WithdrawVerifier} from "../../examples/rescue24-withdraw/src/Rescue24WithdrawVerifier.sol";
+import {Rescue24Withdraw100Verifier} from "../../examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol";
+import {Rescue24TestStarkVerifier} from "../stark/generated/Rescue24TestStarkVerifier.sol";
 
 /// @dev Minimal concrete subclass to exercise `Rescue24WithdrawVerifier`'s constructor invariants and helper.
 contract Rescue24ConfigProbe is Rescue24WithdrawVerifier {
@@ -91,7 +92,7 @@ contract Rescue24WithdrawVerifierTest is Test {
 
     function test_ConsumerEncoderRejectsInvalidStatement() public {
         bytes32 bad = bytes32(P << 224);
-        vm.expectRevert(Rescue24PublicInputs.NonCanonicalDigest.selector);
+        vm.expectRevert(PublicInputs.NonCanonicalDigest.selector);
         this.encodeStatement(bad, 0);
         vm.expectRevert(Rescue24PublicInputs.AmountOutOfRange.selector);
         this.encodeStatement(0, Rescue24PublicInputs.MAX_AMOUNT + 1);

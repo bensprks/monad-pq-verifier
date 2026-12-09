@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Separate core primitives from application code. The Rescue-24 withdrawal verifier, its encoder and profile move from `src/stark/` and `profiles/` to `examples/rescue24-withdraw/`, unchanged (same AIR digest, `configHash` and gas).
+- Add `PublicInputs` (`src/stark/`) for canonical digest, limb and address encodings, and `monad_pq_prover::encoding`.
+- Rust: `rescue24::compress` and `compress_with_hints` take an application-chosen `u32` domain tag. The withdrawal witness, prover and `Domain` move to `monad_pq_prover::examples::rescue24_withdraw`.
+
 ## v0.1.0
 
 - Package the Keccak-256 HidingFri PCS and uni-STARK verifiers, the hinted Rescue-24 sponge, and the pinned Rescue-24 withdrawal reference profile.
