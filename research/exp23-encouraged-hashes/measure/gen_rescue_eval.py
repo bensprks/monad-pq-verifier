@@ -64,12 +64,14 @@ class Lay:
         self.H = self.G + D
         self.BRW = self.H + D
         self.RAB, self.RAA, self.RBB, self.RBA = self.BRW + 1, self.BRW + 2, self.BRW + 3, self.BRW + 4
-        self.width = self.RBA + 1
+        self.FF = self.RBA + 1 if self.r > 1 else None
+        self.width = (self.FF + D) if self.r > 1 else (self.RBA + 1)
         r = self.r
-        # Round-constant interpolants: c0[i][a][e], d[i][a][e] (period r), LAST.
+        # Round-constant interpolants: c0[i][a][e], d[i][a][e] (period r), LAST, SLOT_START.
         self.c0 = [[coeffs([RC[2 * (j * k + i)][a] for j in range(r)]) for a in range(T)] for i in range(k)]
         self.d = [[coeffs([DV[j * k + i][a] for j in range(r)]) for a in range(T)] for i in range(k)]
         self.last = coeffs([int(j == r - 1) for j in range(r)])
+        self.slot_start = coeffs([int(j == 0) for j in range(r)])
 
 
 # ---------------------------------------------------------------- KoalaBear^5 = F[X]/(X^5 + X^2 - 1)
@@ -136,6 +138,7 @@ def direct_fold(L, loc, nxt, pv, zeta, alpha, sel):
     y = e_pow(zeta, (1 << L.log_n) // r)
     one = e_base(1)
     per_last = horner(L.last, y) if r > 1 else one
+    per_slot_start = horner(L.slot_start, y) if r > 1 else one
     onehots = [horner(coeffs([int(i == row) for i in range(1 << L.log_n)]), zeta) for row in L.onehot]
     e1, e2, e3, r29, root = onehots
     cons = []
@@ -148,17 +151,23 @@ def direct_fold(L, loc, nxt, pv, zeta, alpha, sel):
             for b in range(T):
                 z = e_add(z, e_scale(loc[T * (i + 1) + b], MI[a][b]))
             cons.append(e_sub(lhs, e_pow(z, 3)))
-    o = lambda j: loc[L.XK + j]  # noqa: E731
+    xk = lambda j: loc[L.XK + j]  # noqa: E731
+    ff = lambda j: loc[L.FF + j] if r > 1 else loc[j]  # noqa: E731
+    o = lambda j: e_add(xk(j), ff(j))  # noqa: E731
     nx = lambda j: nxt[j]  # noqa: E731
     nbit = nxt[L.BIT]
     chain = e_sub(e_sub(per_last, e1), e2)
     for j in range(D):
         wire = e_add(e_mul(e_sub(one, nbit), e_sub(nx(j), o(j))), e_mul(nbit, e_sub(nx(D + j), o(j))))
-        inner = e_mul(e_sub(one, per_last), e_sub(nx(j), o(j))) if r > 1 else e_base(0)
+        inner = e_mul(e_sub(one, per_last), e_sub(nx(j), xk(j))) if r > 1 else e_base(0)
         cons.append(e_mul(sel["transition"], e_add(inner, e_mul(chain, wire))))
     if r > 1:
         for j in range(D, T):
-            cons.append(e_mul(e_sub(one, per_last), e_sub(nx(j), o(j))))
+            cons.append(e_mul(e_sub(one, per_last), e_sub(nx(j), xk(j))))
+        for j in range(D):
+            cons.append(e_mul(per_slot_start, e_sub(loc[L.FF + j], loc[j])))
+        for j in range(D):
+            cons.append(e_mul(e_sub(one, per_last), e_sub(nxt[L.FF + j], loc[L.FF + j])))
     for c in (L.BIT, L.BRW, L.RAB, L.RBB):
         cons.append(e_mul(loc[c], e_sub(loc[c], one)))
     for c in list(range(L.G, L.G + 2 * D)) + [L.BRW]:
@@ -197,10 +206,13 @@ def blocked_fold(L, loc, nxt, pv, zeta, alpha, sel):
     ys = [e_base(1)] + [e_pow(y, e) for e in range(1, r)]
     one, zero = e_base(1), e_base(0)
     last = one
+    slot_start = one
     if r > 1:
         last = e_base(L.last[0])
+        slot_start = e_base(L.slot_start[0])
         for e in range(1, r):
             last = e_add(last, e_scale(ys[e], L.last[e]))
+            slot_start = e_add(slot_start, e_scale(ys[e], L.slot_start[e]))
     zh = e_sub(e_pow(zeta, n), one)
     sels = []
     for row in L.onehot:
@@ -228,17 +240,27 @@ def blocked_fold(L, loc, nxt, pv, zeta, alpha, sel):
             acc = e_add(e_mul(acc, alpha), e_sub(lhs, e_pow(z, 3)))
     chain = e_sub(e_sub(last, e1), e2)
     nbit = nxt[L.BIT]
-    hd, he = zero, zero
+    ff_base = L.FF if r > 1 else 0
+    hd, he, hf = zero, zero, zero
     for j in range(D):
         hd = e_add(e_mul(hd, alpha), e_sub(nxt[j], loc[L.XK + j]))
         he = e_add(e_mul(he, alpha), e_sub(nxt[D + j], nxt[j]))
+        hf = e_add(e_mul(hf, alpha), loc[ff_base + j])
     s1 = e_add(e_sub(one, last), chain) if r > 1 else chain
-    acc = e_add(e_mul(acc, a8), e_mul(sel["transition"], e_add(e_mul(s1, hd), e_mul(e_mul(chain, nbit), he))))
+    acc = e_add(e_mul(acc, a8), e_mul(sel["transition"], e_add(e_sub(e_mul(s1, hd), e_mul(chain, hf)), e_mul(e_mul(chain, nbit), he))))
     if r > 1:
         h2 = zero
         for j in range(D, T):
             h2 = e_add(e_mul(h2, alpha), e_sub(nxt[j], loc[L.XK + j]))
         acc = e_add(e_mul(acc, a8), e_mul(e_sub(one, last), h2))
+        hfs = zero
+        for j in range(D):
+            hfs = e_add(e_mul(hfs, alpha), e_sub(loc[L.FF + j], loc[j]))
+        acc = e_add(e_mul(acc, a8), e_mul(slot_start, hfs))
+        hfc = zero
+        for j in range(D):
+            hfc = e_add(e_mul(hfc, alpha), e_sub(nxt[L.FF + j], loc[L.FF + j]))
+        acc = e_add(e_mul(acc, a8), e_mul(e_sub(one, last), hfc))
     for c in (L.BIT, L.BRW, L.RAB, L.RBB):
         acc = e_add(e_mul(acc, alpha), e_mul(loc[c], e_sub(loc[c], one)))
     for c in list(range(L.G, L.G + 2 * D)) + [L.BRW]:
@@ -260,7 +282,7 @@ def blocked_fold(L, loc, nxt, pv, zeta, alpha, sel):
     vphi = e_sub(e_sub(loc[L.H + 1], e_base(pv[25])), brw)
     h = zero
     for j in range(D):
-        h = e_add(e_mul(h, alpha), e_sub(loc[L.XK + j], e_base(pv[D + j])))
+        h = e_add(e_mul(h, alpha), e_sub(e_add(loc[L.XK + j], loc[ff_base + j]), e_base(pv[D + j])))
     h = e_add(e_mul(h, alpha), e_sub(nxt[D], vplo))
     h = e_add(e_mul(h, alpha), e_sub(nxt[D + 1], vphi))
     for j in range(6):
@@ -268,7 +290,7 @@ def blocked_fold(L, loc, nxt, pv, zeta, alpha, sel):
     acc = e_add(e_mul(acc, a16), e_mul(e1, h))
     h = zero
     for j in range(D):
-        h = e_add(e_mul(h, alpha), e_sub(loc[L.XK + j], e_base(pv[2 * D + j])))
+        h = e_add(e_mul(h, alpha), e_sub(e_add(loc[L.XK + j], loc[ff_base + j]), e_base(pv[2 * D + j])))
     for j in range(D):
         h = e_add(e_mul(h, alpha), e_sub(nxt[j], loc[L.G + j]))
     acc = e_add(e_mul(acc, a16), e_mul(e2, h))
@@ -280,7 +302,7 @@ def blocked_fold(L, loc, nxt, pv, zeta, alpha, sel):
     acc = e_add(e_mul(acc, a2), e_mul(r29, h))
     h = zero
     for j in range(D):
-        h = e_add(e_mul(h, alpha), e_sub(loc[L.XK + j], e_base(pv[j])))
+        h = e_add(e_mul(h, alpha), e_sub(e_add(loc[L.XK + j], loc[ff_base + j]), e_base(pv[j])))
     return e_add(e_mul(acc, a8), e_mul(root, h))
 
 
@@ -302,8 +324,8 @@ def selftest():
 
 # ---------------------------------------------------------------- Solidity
 SRC, PW, WACC, OUTL, OUTZ, SEL = 0, 1024, 1472, 2496, 3008, 3520
-SCRATCH = SEL + 11 * 32
-S_LAST, S_E1, S_E2, S_E3, S_R29, S_ROOT, S_A2, S_A8, S_A9, S_A16, S_A18 = (SEL + 32 * i for i in range(11))
+SCRATCH = SEL + 12 * 32
+S_LAST, S_START, S_E1, S_E2, S_E3, S_R29, S_ROOT, S_A2, S_A8, S_A9, S_A16, S_A18 = (SEL + 32 * i for i in range(12))
 M85, M128 = "0x1fffffffffffffffffffff", "0xffffffffffffffffffffffffffffffff"
 
 
@@ -400,8 +422,14 @@ def emit(L):
         for t in terms[1:]:
             expr = f"{expr}.add({t})"
         A(f"        _st(m + {S_LAST}, {expr});")
+        sterms = [f"EF5.wrap({h32(L.slot_start[0])})"] + [f"y{e}.mulBase({h32(L.slot_start[e])})" for e in range(1, r) if L.slot_start[e]]
+        sexpr = sterms[0]
+        for t in sterms[1:]:
+            sexpr = f"{sexpr}.add({t})"
+        A(f"        _st(m + {S_START}, {sexpr});")
     else:
         A(f"        _st(m + {S_LAST}, KoalaBear5.ONE);")
+        A(f"        _st(m + {S_START}, KoalaBear5.ONE);")
     n = 1 << L.log_n
     A("        EF5 zeta = io.zetaPow2[0];")
     A(f"        EF5 zh = io.zetaPow2[{L.log_n}].subBase(1);")
@@ -445,25 +473,38 @@ def emit(L):
     A("    }")
     A("")
     # links
+    ff_base = L.FF if r > 1 else 0
     A("    function _links(ConstraintInputs memory io, uint256 m, EF5 acc) private pure returns (EF5) {")
     A("        EF5 alpha = io.alpha;")
     A(f"        EF5 last = _ld(m + {S_LAST});")
     A(f"        EF5 chain = last.sub(_ld(m + {S_E1})).sub(_ld(m + {S_E2}));")
     A("        EF5 hd;")
     A("        EF5 he;")
+    A("        EF5 hf;")
     A("        for (uint256 j; j < 8; ++j) {")
     A("            EF5 nj = _n(io, j);")
     A(f"            hd = hd.mul(alpha).add(nj.sub(_l(io, {L.XK} + j)));")
     A("            he = he.mul(alpha).add(_n(io, 8 + j).sub(nj));")
+    A(f"            hf = hf.mul(alpha).add(_l(io, {ff_base} + j));")
     A("        }")
     s1 = "KoalaBear5.ONE.sub(last).add(chain)" if r > 1 else "chain"
-    A(f"        acc = acc.mul(_ld(m + {S_A8})).add(io.isTransition.mul({s1}.mul(hd).add(chain.mul(_n(io, {L.BIT})).mul(he))));")
+    A(f"        acc = acc.mul(_ld(m + {S_A8})).add(io.isTransition.mul({s1}.mul(hd).sub(chain.mul(hf)).add(chain.mul(_n(io, {L.BIT})).mul(he))));")
     if r > 1:
+        A("        EF5 notLast = KoalaBear5.ONE.sub(last);")
         A("        EF5 h2;")
         A("        for (uint256 j = 8; j < 16; ++j) {")
         A(f"            h2 = h2.mul(alpha).add(_n(io, j).sub(_l(io, {L.XK} + j)));")
         A("        }")
-        A(f"        acc = acc.mul(_ld(m + {S_A8})).add(KoalaBear5.ONE.sub(last).mul(h2));")
+        A(f"        acc = acc.mul(_ld(m + {S_A8})).add(notLast.mul(h2));")
+        A("        EF5 hfs;")
+        A("        EF5 hfc;")
+        A("        for (uint256 j; j < 8; ++j) {")
+        A(f"            EF5 fj = _l(io, {L.FF} + j);")
+        A("            hfs = hfs.mul(alpha).add(fj.sub(_l(io, j)));")
+        A(f"            hfc = hfc.mul(alpha).add(_n(io, {L.FF} + j).sub(fj));")
+        A("        }")
+        A(f"        acc = acc.mul(_ld(m + {S_A8})).add(_ld(m + {S_START}).mul(hfs));")
+        A(f"        acc = acc.mul(_ld(m + {S_A8})).add(notLast.mul(hfc));")
     A("        return acc;")
     A("    }")
     A("")
@@ -506,7 +547,7 @@ def emit(L):
     A(f"        EF5 vphi = _l(io, {L.H + 1}).subBase(pv[25]).sub(brw);")
     A("        EF5 h;")
     A("        for (uint256 j; j < 8; ++j) {")
-    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).subBase(pv[8 + j]));")
+    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).add(_l(io, {ff_base} + j)).subBase(pv[8 + j]));")
     A("        }")
     A("        h = h.mul(alpha).add(_n(io, 8).sub(vplo));")
     A("        h = h.mul(alpha).add(_n(io, 9).sub(vphi));")
@@ -516,7 +557,7 @@ def emit(L):
     A(f"        acc = acc.mul(_ld(m + {S_A16})).add(_ld(m + {S_E1}).mul(h));")
     A("        h = KoalaBear5.ZERO;")
     A("        for (uint256 j; j < 8; ++j) {")
-    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).subBase(pv[16 + j]));")
+    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).add(_l(io, {ff_base} + j)).subBase(pv[16 + j]));")
     A("        }")
     A("        for (uint256 j; j < 8; ++j) {")
     A(f"            h = h.mul(alpha).add(_n(io, j).sub(_l(io, {L.G} + j)));")
@@ -531,7 +572,7 @@ def emit(L):
     A(f"        acc = acc.mul(_ld(m + {S_A2})).add(_ld(m + {S_R29}).mul(h));")
     A("        h = KoalaBear5.ZERO;")
     A("        for (uint256 j; j < 8; ++j) {")
-    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).subBase(pv[j]));")
+    A(f"            h = h.mul(alpha).add(_l(io, {L.XK} + j).add(_l(io, {ff_base} + j)).subBase(pv[j]));")
     A("        }")
     A(f"        return acc.mul(_ld(m + {S_A8})).add(_ld(m + {S_ROOT}).mul(h));")
     A("    }")

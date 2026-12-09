@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Withdrawal statement under Rescue-Prime-KoalaBear-16, as an AIR with k rounds per row.
 
-Statement (36 permutations; C(a, b) = perm(a || b)[0..8], 8-element digests):
+Statement (36 permutations; C(a, b) = (perm(a || b)[0..8] + a) mod P, truncated feed-forward):
 
     NH   = C(n, TAU)                     nullifier (public)
     C'   = C(P', (v'_lo, v'_hi, l))      change note (public); v' = v - w with borrow, both limbs < 2^30
@@ -60,7 +60,10 @@ class Layout:
         self.H = self.G + D
         self.BRW = self.H + D
         self.RAB, self.RAA, self.RBB, self.RBA = self.BRW + 1, self.BRW + 2, self.BRW + 3, self.BRW + 4
-        self.width = self.RBA + 1
+        # When r > 1 (k < 8), carry the 8 left-input lanes across the slot for feed-forward.
+        # When r == 1 (k == 8), X_0[0..8] is already on the same row, so no carry columns are needed.
+        self.FF = self.RBA + 1 if self.r > 1 else None
+        self.width = (self.FF + D) if self.r > 1 else (self.RBA + 1)
         b = lambda s: s * self.r + self.r - 1  # noqa: E731
         self.onehots = {"E1": b(SLOT_NH), "E2": b(SLOT_CP), "E3": b(SLOT_P), "R29": RC_ROWS - 1,
                         "ROOT": b(SLOT_PATH0 + DEPTH - 1)}
@@ -68,12 +71,14 @@ class Layout:
 
     def shape(self):
         per_round = 16
-        n_cons = (self.k * per_round + (T if self.r > 1 else D) + 4 + 2 * D + 1
+        ff_cons = 2 * D if self.r > 1 else 0
+        n_cons = (self.k * per_round + (T if self.r > 1 else D) + ff_cons + 4 + 2 * D + 1
                   + 2 * D + 2 + 2 + 2 * D + 2 * D + D + 1 + 2 + D)
         return {"k": self.k, "rows_per_slot": self.r, "log_height": self.log_n, "width": self.width,
                 "constraints": n_cons, "degree": 3, "public_values": self.num_public,
                 "periodic": {"round_constants": 0 if self.r == 1 else 2 * T * self.k, "period": self.r,
-                             "last": 0 if self.r == 1 else 1, "one_hot": len(self.onehots)},
+                             "last": 0 if self.r == 1 else 1, "slot_start": 0 if self.r == 1 else 1,
+                             "one_hot": len(self.onehots)},
                 "slots": self.slots, "slots_used": SLOTS_USED, "rows_used": SLOTS_USED * self.r}
 
 
@@ -136,6 +141,8 @@ def build_trace(lay, rescue, w, rng):
                 row[lay.x(i, 0):lay.x(i, 0) + T] = st[j * lay.k + i]
             if j == 0:
                 row[lay.BIT] = bits[s]
+            if lay.r > 1:
+                row[lay.FF:lay.FF + D] = st[0][:D]
     vl = [w["v"][0], w["v"][1]] + w["label"]
     racc = [0, 0]
     for r, row in enumerate(rows):
@@ -158,6 +165,7 @@ def check(lay, rescue, rows, pis):
         loc, nxt = rows[r], rows[(r + 1) % lay.n]
         jrow = r % lay.r
         last = int(jrow == lay.r - 1)
+        slot_start = int(jrow == 0)
         oh = {k: int(r == v) for k, v in lay.onehots.items()}
         is_first, is_last = int(r == 0), int(r == lay.n - 1)
         chain = last - oh["E1"] - oh["E2"]
@@ -170,14 +178,18 @@ def check(lay, rescue, rows, pis):
                                                rc[2 * rnd])]
             z = [sum(mi[a][b] * (y[b] - rc[2 * rnd + 1][b]) for b in range(T)) % P for a in range(T)]
             cons += [(a - pow(b, 3, P)) % P for a, b in zip(lhs, z)]
-        o = loc[lay.x(lay.k, 0):lay.x(lay.k, 0) + T]
+        xk = loc[lay.x(lay.k, 0):lay.x(lay.k, 0) + T]
+        ff = loc[lay.FF:lay.FF + D] if lay.r > 1 else loc[lay.x(0, 0):lay.x(0, 0) + D]
+        o = [(xk[j] + ff[j]) % P for j in range(D)]
         nx = nxt[lay.x(0, 0):lay.x(0, 0) + T]
         nbit = nxt[lay.BIT]
         for j in range(D):
             wire = (1 - nbit) * (nx[j] - o[j]) + nbit * (nx[D + j] - o[j])
-            cons.append((1 - is_last) * ((1 - last) * (nx[j] - o[j]) + chain * wire))
+            cons.append((1 - is_last) * ((1 - last) * (nx[j] - xk[j]) + chain * wire))
         if lay.r > 1:
-            cons += [(1 - last) * (nx[j] - o[j]) for j in range(D, T)]
+            cons += [(1 - last) * (nx[j] - xk[j]) for j in range(D, T)]
+            cons += [slot_start * (loc[lay.FF + j] - loc[lay.x(0, j)]) for j in range(D)]
+            cons += [(1 - last) * (nxt[lay.FF + j] - loc[lay.FF + j]) for j in range(D)]
         for c in (lay.BIT, lay.BRW, lay.RAB, lay.RBB):
             cons.append(loc[c] * (loc[c] - 1))
         cons += [nxt[c] - loc[c] for c in list(range(lay.G, lay.G + 2 * D)) + [lay.BRW]]

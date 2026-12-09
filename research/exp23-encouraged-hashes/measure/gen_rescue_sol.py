@@ -17,6 +17,8 @@ lane), and x^(1/3) = x^1420470955 by a sliding-window chain (odd powers up to x^
 """
 import json
 import os
+import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,8 +117,9 @@ library RescueKB16 {{
         }}
     }}
 
-    /// 2-to-1 compression: digest = permute(left || right)[0..8]. Digests are 8 elements packed
-    /// big-endian into 32-bit lanes of a uint256.
+    /// 2-to-1 truncated feed-forward compression:
+    /// digest = (permute(left || right)[0..8] + left) mod P.
+    /// Digests are 8 elements packed big-endian into 32-bit lanes of a uint256.
     function compress(uint256 left, uint256 right) internal pure returns (uint256 out) {{
         uint256[16] memory st;
         assembly ("memory-safe") {{
@@ -129,7 +132,9 @@ library RescueKB16 {{
         permute(st);
         assembly ("memory-safe") {{
             for {{ let i := 0 }} lt(i, 8) {{ i := add(i, 1) }} {{
-                out := or(out, shl(shl(5, sub(7, i)), mload(add(st, shl(5, i)))))
+                let sh := shl(5, sub(7, i))
+                let v := addmod(mload(add(st, shl(5, i))), and(shr(sh, left), 0xffffffff), 0x7f000001)
+                out := or(out, shl(sh, v))
             }}
         }}
     }}
@@ -151,6 +156,18 @@ def main():
     right = g.pack(list(range(100, 108)))
     want = g.pack(R.compress(list(range(1, 9)), list(range(100, 108))))
     tv = TEST_VECTORS[16]
+
+    # Non-invertibility regression: (a', b') = permute^{-1}(D || R) must NOT compress to D.
+    rng_inv = random.Random(2301)
+    inv_d = [rng_inv.randrange(P) for _ in range(8)]
+    inv_r = [rng_inv.randrange(P) for _ in range(8)]
+    inv_st = R.permute_inv(inv_d + inv_r)
+    assert R.permute(inv_st) == inv_d + inv_r
+    inv_a, inv_b = g.pack(inv_st[:8]), g.pack(inv_st[8:])
+    inv_d_word = g.pack(inv_d)
+    inv_ff_want = g.pack(R.compress(inv_st[:8], inv_st[8:]))
+    assert inv_ff_want != inv_d_word
+
     open(os.path.join(out, "test", "R.t.sol"), "w").write(f"""// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
@@ -172,10 +189,31 @@ contract RescueVectorsTest {{
     function test_compress() public pure {{
         require(RescueKB16.compress({left:#x}, {right:#x}) == {want:#x}, "compress");
     }}
+
+    function test_non_invertibility_regression() public pure {{
+        uint256 got = RescueKB16.compress({inv_a:#x}, {inv_b:#x});
+        require(got == {inv_ff_want:#x} && got != {inv_d_word:#x}, "non-invertibility");
+    }}
 }}
 """)
+    # Compute feed-forward zero-subtree constants for Trees.sol and Batch.sol.
+    ff_zeros, z = [], 0
+    for _ in range(32):
+        ff_zeros.append(z)
+        z = g.pack(R.compress(g.unpack(z), g.unpack(z)))
+    zhex = "".join(f"{x:064x}" for x in ff_zeros)
+
     d = {"vectors": [{"input": list(range(16)), "output": tv}]}
     g.trees(d, out)
+    # Patch Trees.sol ZEROS to use feed-forward compression.
+    trees_p = os.path.join(out, "src", "Trees.sol")
+    trees_s = open(trees_p).read()
+    trees_s = re.sub(r'ZEROS = hex"[0-9a-fA-F]+"', f'ZEROS = hex"{zhex}"', trees_s, count=1)
+    open(trees_p, "w").write(trees_s)
+
+    # Patch gen_batch leaf/node to use feed-forward R.compress.
+    gb.leaf = lambda _d, note, meta: g.pack(R.compress(g.unpack(note), g.unpack(meta | 1)))
+    gb.node = lambda _d, l, r: g.pack(R.compress(g.unpack(l), g.unpack(r)))
     dpath = os.path.join(out, "rescue_vectors.json")
     json.dump(d, open(dpath, "w"))
     sys.argv = ["gen_batch.py", dpath, out]

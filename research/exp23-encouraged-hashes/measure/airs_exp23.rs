@@ -1,7 +1,7 @@
 //! Experiment 23 AIR: the withdrawal statement under Rescue-Prime over KoalaBear, exactly the
 //! Athena Consortium instance (report v1.0.1, t = 16, alpha = 3, 8 rounds), `k` rounds per row.
 //!
-//! Compression `C(a, b) = perm(a || b)[0..8]`. The statement has 36 permutations:
+//! Compression `C(a, b) = (perm(a || b)[0..8] + a) mod P` (truncated feed-forward). The statement has 36 permutations:
 //! `NH = C(n, TAU)`, `C' = C(P', (v'_lo, v'_hi, l))`, `P = C(n, s)`, `L = C(P, (v_lo, v_hi, l))`
 //! and 32 path levels from `L` to the root. Public values: root (8), NH (8), C' (8), w_lo, w_hi.
 //! Value limbs are 30 bits; `v' = v - w` with a borrow, both limbs of `v'` range-checked here
@@ -83,7 +83,7 @@ fn rescue_states(c: &Consts, input: [F; T]) -> Vec<[F; T]> {
 fn compress(c: &Consts, a: &[F; D], b: &[F; D]) -> [F; D] {
     let input: [F; T] = core::array::from_fn(|i| if i < D { a[i] } else { b[i - D] });
     let out = rescue_states(c, input).pop().unwrap();
-    core::array::from_fn(|i| out[i])
+    core::array::from_fn(|i| out[i] + a[i])
 }
 
 /// Checks the report's t = 16 test vector (input 0..15) and `M * M^-1 = I`.
@@ -126,6 +126,7 @@ impl RescueWithdrawAir {
                 }
             }
             periodic.push((0..r).map(|j| if j == r - 1 { F::ONE } else { F::ZERO }).collect());
+            periodic.push((0..r).map(|j| if j == 0 { F::ONE } else { F::ZERO }).collect());
         }
         let s = Self { k, r, log_n, periodic: vec![] };
         for row in s.one_hot_rows() {
@@ -173,11 +174,14 @@ impl RescueWithdrawAir {
     fn rba(&self) -> usize {
         self.brw() + 4
     }
+    fn ff(&self) -> usize {
+        self.rba() + 1
+    }
 }
 
 impl BaseAir<F> for RescueWithdrawAir {
     fn width(&self) -> usize {
-        self.rba() + 1
+        if self.r > 1 { self.ff() + D } else { self.rba() + 1 }
     }
 
     fn num_public_values(&self) -> usize {
@@ -212,8 +216,9 @@ impl<AB: AirBuilder<F = F>> Air<AB> for RescueWithdrawAir {
 
         let c0 = |i: usize, a: usize| if r > 1 { per[i * T + a].clone() } else { cst(c.rc[2 * i][a]) };
         let dd = |i: usize, a: usize| if r > 1 { per[(k + i) * T + a].clone() } else { cst(c.d[i][a]) };
-        let base = if r > 1 { 2 * k * T + 1 } else { 0 };
+        let base = if r > 1 { 2 * k * T + 2 } else { 0 };
         let last = if r > 1 { per[2 * k * T].clone() } else { AB::Expr::ONE };
+        let slot_start = if r > 1 { per[2 * k * T + 1].clone() } else { AB::Expr::ONE };
         let (e1, e2, e3, r29, root_sel) =
             (per[base].clone(), per[base + 1].clone(), per[base + 2].clone(), per[base + 3].clone(), per[base + 4].clone());
 
@@ -227,10 +232,13 @@ impl<AB: AirBuilder<F = F>> Air<AB> for RescueWithdrawAir {
             }
         }
 
-        // Links: inside a slot X_k feeds the next row's X_0; at slot ends the digest is wired into
-        // the next slot's input at the side the next direction bit names (`chain`), except after
-        // the nullifier and change-note slots; never from the last row (transition only).
-        let o = |j: usize| col(self.x(k, j));
+        // Links: inside a slot X_k feeds the next row's X_0; at slot ends the feed-forward digest
+        // `o(j) = X_k[j] + ff[j]` (or `X_k[j] + X_0[j]` when r == 1) is wired into the next slot's
+        // input at the side the next direction bit names (`chain`), except after the nullifier and
+        // change-note slots; never from the last row (transition only).
+        let xk = |j: usize| col(self.x(k, j));
+        let ff_in = |j: usize| if r > 1 { col(self.ff() + j) } else { col(self.x(0, j)) };
+        let o = |j: usize| xk(j) + ff_in(j);
         let nx = |j: usize| ncol(self.x(0, j));
         let nbit = ncol(self.bit());
         let chain = last.clone() - e1.clone() - e2.clone();
@@ -238,13 +246,19 @@ impl<AB: AirBuilder<F = F>> Air<AB> for RescueWithdrawAir {
             let mut tr = builder.when_transition();
             for j in 0..D {
                 let wire = (AB::Expr::ONE - nbit.clone()) * (nx(j) - o(j)) + nbit.clone() * (nx(D + j) - o(j));
-                let inner = if r > 1 { (AB::Expr::ONE - last.clone()) * (nx(j) - o(j)) } else { AB::Expr::ZERO };
+                let inner = if r > 1 { (AB::Expr::ONE - last.clone()) * (nx(j) - xk(j)) } else { AB::Expr::ZERO };
                 tr.assert_zero(inner + chain.clone() * wire);
             }
         }
         if r > 1 {
             for j in D..T {
-                builder.assert_zero((AB::Expr::ONE - last.clone()) * (nx(j) - o(j)));
+                builder.assert_zero((AB::Expr::ONE - last.clone()) * (nx(j) - xk(j)));
+            }
+            for j in 0..D {
+                builder.assert_zero(slot_start.clone() * (col(self.ff() + j) - col(self.x(0, j))));
+            }
+            for j in 0..D {
+                builder.assert_zero((AB::Expr::ONE - last.clone()) * (ncol(self.ff() + j) - col(self.ff() + j)));
             }
         }
 
@@ -410,6 +424,9 @@ pub fn rescue_withdraw_trace(air: &RescueWithdrawAir, seed: u64) -> (RowMajorMat
             row[air.raa()] = acc_a;
             row[air.rbb()] = fu(bb);
             row[air.rba()] = acc_b;
+            if r > 1 {
+                row[air.ff()..air.ff() + D].copy_from_slice(&st[0][..D]);
+            }
         }
     }
     let mut pis = Vec::with_capacity(RESCUE_NUM_PUBLIC);
