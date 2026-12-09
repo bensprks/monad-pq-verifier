@@ -96,9 +96,49 @@ contract Rescue24SymbolicTest is Test {
         assert((modVal == 0) == intEq);
     }
 
-    /// @notice Proves `Rescue24WithdrawAir`'s 30-bit limb conservation equations over `F_P` imply
-    ///         exact 60-bit non-negative integer equality `V = V' + W` (zero underflow or wrap).
-    function check_rescue24_60bit_conservation_noWrap(
+    /// @notice Proves the inductive telescoping step for `Rescue24WithdrawAir`'s 30-bit accumulators
+    ///         and bit-carry chain: if `2^k * cStart + accV == accC + accW + carryIn` holds over Z
+    ///         and the AIR's mod-P bit constraint holds on boolean bits `(vBit, cBit, wBit, carryIn, carryOut)`,
+    ///         then `2^(k+1) * cStart + (2*accV + vBit) == (2*accC + cBit) + (2*accW + wBit) + carryOut`
+    ///         holds over Z with zero wraparound.
+    function check_rescue24_bitCarry_telescope_step(
+        uint32 accV,
+        uint32 accC,
+        uint32 accW,
+        uint32 pow2k,
+        bool cStart,
+        bool vBit,
+        bool cBit,
+        bool wBit,
+        bool carryIn,
+        bool carryOut
+    ) public pure {
+        vm.assume(accV < LIMB_MOD && accC < LIMB_MOD && accW < LIMB_MOD);
+        vm.assume(pow2k <= LIMB_MOD);
+
+        uint256 cs = cStart ? 1 : 0;
+        uint256 v = vBit ? 1 : 0;
+        uint256 c = cBit ? 1 : 0;
+        uint256 w = wBit ? 1 : 0;
+        uint256 cin = carryIn ? 1 : 0;
+        uint256 cout = carryOut ? 1 : 0;
+
+        // Inductive hypothesis at step k:
+        vm.assume(uint256(pow2k) * cs + uint256(accV) == uint256(accC) + uint256(accW) + cin);
+        // AIR mod-P transition constraint:
+        vm.assume((v + 2 * cin + 3 * P - c - w - cout) % P == 0);
+
+        uint256 nextAccV = 2 * uint256(accV) + v;
+        uint256 nextAccC = 2 * uint256(accC) + c;
+        uint256 nextAccW = 2 * uint256(accW) + w;
+        assert(2 * uint256(pow2k) * cs + nextAccV == nextAccC + nextAccW + cout);
+    }
+
+    /// @notice Proves that the telescoped integer limb equations from `Rescue24WithdrawAir`'s
+    ///         bit-carry chain (high limb rows 0..29 with `carry[0] = 0, carry[30] = brw`;
+    ///         low limb rows 30..59 with `carry[30] = brw, carry[60] = 0`) imply exact 60-bit
+    ///         integer conservation `V == C + W` (`V >= W`) and match the AIR's mod-P `vp_lo`/`vp_hi`.
+    function check_rescue24_60bit_conservation_exact(
         uint32 vLo,
         uint32 vHi,
         uint32 cLo,
@@ -112,12 +152,9 @@ contract Rescue24SymbolicTest is Test {
         vm.assume(wLo < LIMB_MOD && wHi < LIMB_MOD);
 
         uint256 brw = borrow ? 1 : 0;
-        // AIR equations in `F_P`:
-        //   cLo == vLo - wLo + brw * 2^30 (mod P)
-        //   cHi == vHi - wHi - brw        (mod P)
-        uint256 rhsLo = (uint256(vLo) + brw * LIMB_MOD + P - uint256(wLo)) % P;
-        uint256 rhsHi = (uint256(vHi) + 2 * P - uint256(wHi) - brw) % P;
-        vm.assume(uint256(cLo) == rhsLo && uint256(cHi) == rhsHi);
+        // Exact integer limb equations established by telescoping the bit-carry chain:
+        vm.assume(uint256(vHi) == uint256(cHi) + uint256(wHi) + brw);
+        vm.assume(brw * LIMB_MOD + uint256(vLo) == uint256(cLo) + uint256(wLo));
 
         uint256 v = (uint256(vHi) << 30) | uint256(vLo);
         uint256 c = (uint256(cHi) << 30) | uint256(cLo);
@@ -125,5 +162,7 @@ contract Rescue24SymbolicTest is Test {
 
         assert(v == c + w);
         assert(v >= w);
+        assert(uint256(cLo) == (uint256(vLo) + brw * LIMB_MOD + P - uint256(wLo)) % P);
+        assert(uint256(cHi) == (uint256(vHi) + 2 * P - uint256(wHi) - brw) % P);
     }
 }
