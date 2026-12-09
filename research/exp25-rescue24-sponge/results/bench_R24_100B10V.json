@@ -1,0 +1,98 @@
+[
+  {
+    "fixture": "/private/var/folders/z5/3z3x5lm938b_rrrdxcb3yrg80000gn/T/opencode/exp25-work/fixtures/R24_100B10V",
+    "air": "Rescue24WithdrawAir",
+    "contract": "R24_100B10VStarkVerifier",
+    "command": "monad-pq-stark --air rescue24 --rounds-per-row 1 --log-height 9 --proofs 3 --seed 25 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --max-log-arity 2 --log-final-poly 5 --log-blowup 10 --queries 16 --contract-name R24_100B10StarkVerifier",
+    "config": {
+      "air_digest": "0xef1e2b663a7aa38a5eb5f2c4b8a13466f329d603fb2547ec1f26be55652fe0e0",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6687e393f5d3040c81dc8360b8db573a4a3795a92cba96c5b2ef82405210679d850382717f2ae67d0fbcb2f0000000088ffff77e0efff1f0000000000000000ecffff13e0efff1f0000000000000000fcffff03e0efff1f0000000000000000fcffff03e0efff1f0000000000000000fcffff03e0efff1f0000000000000000fafdfe05",
+      "log_arities": [
+        2,
+        2,
+        1
+      ],
+      "log_blowup": 10,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 9,
+      "max_log_arity": 2,
+      "num_constraints": 152,
+      "num_periodic_columns": 55,
+      "num_public_values": 26,
+      "num_queries": 16,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000613ada1ec6dfc23907466d78cc992c33e4efcc1a4154c33dea07cd14aca89e52da6c352569822215e0cbdf1f00000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d4f5e22b1b2406640bee63733b61e143a2ead05d21bfe35e2592335ac41b9e3bf8e99f063fd6f43fc49b443a000000003fffff40e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f000000000000000073ffff0ce0efff1f000000000000000000000000e0efff1f000000000000000092ffff6de0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 70
+    },
+    "proof_bytes": 63652,
+    "deployment": {
+      "gas_used": 17041129,
+      "runtime_bytes": 77080,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 65796,
+    "gas_used_min": 3977615,
+    "gas_used_median": 3983305,
+    "gas_used_max": 4000659,
+    "gas_spread": 23044,
+    "gas_spread_pct": 0.58,
+    "charged_gas_max": 4000659,
+    "execution_gas_max": 2941861,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 64644,
+        "floor_gas": 2572110,
+        "gas_used": 3983305,
+        "charged_gas": 3983305,
+        "floor_binds": false,
+        "execution_gas": 2941861
+      },
+      {
+        "calldata_bytes": 65796,
+        "floor_gas": 2618970,
+        "gas_used": 4000659,
+        "charged_gas": 4000659,
+        "floor_binds": false,
+        "execution_gas": 2940471
+      },
+      {
+        "calldata_bytes": 64644,
+        "floor_gas": 2571720,
+        "gas_used": 3977615,
+        "charged_gas": 3977615,
+        "floor_binds": false,
+        "execution_gas": 2936327
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 2941861,
+      "pcs_only_execution_gas": 2170681,
+      "pcs_only_charged_gas": 3211805,
+      "derived_stark_side_execution_gas": 771180
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 26,
+        "rejected": 26
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  }
+]

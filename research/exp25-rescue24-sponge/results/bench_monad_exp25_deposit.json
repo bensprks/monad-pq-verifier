@@ -1,0 +1,210 @@
+{
+  "compress": {
+    "Rescue24SwarBench": {
+      "runtime_bytes": 23618,
+      "single": {
+        "charged": 145318,
+        "gas_used": 145318,
+        "calldata_bytes": 932,
+        "floor_gas": 55460,
+        "floor_binds": false,
+        "execution": 110534,
+        "standard_intrinsic": 34784
+      },
+      "run_by_n": {
+        "0": {
+          "charged": 22812,
+          "gas_used": 22812,
+          "calldata_bytes": 132,
+          "floor_gas": 22530,
+          "floor_binds": false,
+          "execution": 1200,
+          "standard_intrinsic": 21612
+        },
+        "1": {
+          "charged": 144701,
+          "gas_used": 144701,
+          "calldata_bytes": 900,
+          "floor_gas": 53220,
+          "floor_binds": false,
+          "execution": 110813,
+          "standard_intrinsic": 33888
+        },
+        "32": {
+          "charged": 3922007,
+          "gas_used": 3922007,
+          "calldata_bytes": 24708,
+          "floor_gas": 1002330,
+          "floor_binds": false,
+          "execution": 3508475,
+          "standard_intrinsic": 413532
+        },
+        "64": {
+          "charged": 7820879,
+          "gas_used": 7820879,
+          "calldata_bytes": 49284,
+          "floor_gas": 1981350,
+          "floor_binds": false,
+          "execution": 7015739,
+          "standard_intrinsic": 805140
+        }
+      },
+      "per_compression_charged_64": 121844.796875,
+      "per_compression_exec_64": 109602.0,
+      "per_compression_charged_32": 121849.84375,
+      "per_compression_exec_32": 109602.0
+    }
+  },
+  "trees": {
+    "Rescue24SwarTree/fresh": {
+      "runtime_bytes": 24814,
+      "n": 16,
+      "calldata_bytes": 24676,
+      "floor_binds_any": false,
+      "charged_median": 3957805.5,
+      "charged_min": 3957675,
+      "charged_max": 4518940,
+      "charged_mean": 3992906,
+      "exec_median": 3544162.0,
+      "exec_mean": 3579224.5
+    },
+    "Rescue24SwarTree/long_lived": {
+      "runtime_bytes": 24814,
+      "n": 16,
+      "calldata_bytes": 24676,
+      "floor_binds_any": false,
+      "charged_median": 3942608.5,
+      "charged_min": 3942253,
+      "charged_max": 3942844,
+      "charged_mean": 3942566.25,
+      "exec_median": 3526829.0,
+      "exec_mean": 3526829
+    }
+  },
+  "batch": {
+    "Rescue24SwarPool32/fresh": {
+      "B": 32,
+      "runtime_bytes": 26466,
+      "deposit_charged_median": 64531.0,
+      "deposit_charged_mean": 64794.734375,
+      "deposit_execution_median": 42731.0,
+      "compactions": [
+        {
+          "charged": 11541707,
+          "gas_used": 11539596,
+          "calldata_bytes": 71236,
+          "floor_gas": 2835340,
+          "floor_binds": false,
+          "execution": 10392860,
+          "standard_intrinsic": 1146736
+        },
+        {
+          "charged": 11082634,
+          "gas_used": 11080523,
+          "calldata_bytes": 71236,
+          "floor_gas": 2835250,
+          "floor_binds": false,
+          "execution": 9933823,
+          "standard_intrinsic": 1146700
+        }
+      ],
+      "compaction_charged_mean": 11312170.5,
+      "compaction_exec_mean": 10163341.5,
+      "compaction_per_deposit": 353505.328125,
+      "deposit_plus_compaction_share": 418300.0625
+    },
+    "Rescue24SwarPool32/long_lived": {
+      "B": 32,
+      "runtime_bytes": 26466,
+      "deposit_charged_median": 47531.0,
+      "deposit_charged_mean": 47529.109375,
+      "deposit_execution_median": 25731.0,
+      "compactions": [
+        {
+          "charged": 11065146,
+          "gas_used": 11063035,
+          "calldata_bytes": 71236,
+          "floor_gas": 2834770,
+          "floor_binds": false,
+          "execution": 9916527,
+          "standard_intrinsic": 1146508
+        },
+        {
+          "charged": 11065181,
+          "gas_used": 11063070,
+          "calldata_bytes": 71236,
+          "floor_gas": 2834950,
+          "floor_binds": false,
+          "execution": 9916490,
+          "standard_intrinsic": 1146580
+        }
+      ],
+      "compaction_charged_mean": 11065163.5,
+      "compaction_exec_mean": 9916508.5,
+      "compaction_per_deposit": 345786.359375,
+      "deposit_plus_compaction_share": 393315.46875
+    },
+    "Rescue24SwarPool64/fresh": {
+      "B": 64,
+      "runtime_bytes": 26494,
+      "deposit_charged_median": 64531.0,
+      "deposit_charged_mean": 64661.1796875,
+      "deposit_execution_median": 42731.0,
+      "compactions": [
+        {
+          "charged": 19250993,
+          "gas_used": 19248882,
+          "calldata_bytes": 121668,
+          "floor_gas": 4822710,
+          "floor_binds": false,
+          "execution": 17307198,
+          "standard_intrinsic": 1941684
+        },
+        {
+          "charged": 18808200,
+          "gas_used": 18806089,
+          "calldata_bytes": 121668,
+          "floor_gas": 4820820,
+          "floor_binds": false,
+          "execution": 16865161,
+          "standard_intrinsic": 1940928
+        }
+      ],
+      "compaction_charged_mean": 19029596.5,
+      "compaction_exec_mean": 17086179.5,
+      "compaction_per_deposit": 297337.4453125,
+      "deposit_plus_compaction_share": 361998.625
+    },
+    "Rescue24SwarPool64/long_lived": {
+      "B": 64,
+      "runtime_bytes": 26494,
+      "deposit_charged_median": 47531.0,
+      "deposit_charged_mean": 47528.0859375,
+      "deposit_execution_median": 25731.0,
+      "compactions": [
+        {
+          "charged": 18791132,
+          "gas_used": 18789021,
+          "calldata_bytes": 121668,
+          "floor_gas": 4821390,
+          "floor_binds": false,
+          "execution": 16847865,
+          "standard_intrinsic": 1941156
+        },
+        {
+          "charged": 18791695,
+          "gas_used": 18789584,
+          "calldata_bytes": 121668,
+          "floor_gas": 4822890,
+          "floor_binds": false,
+          "execution": 16847828,
+          "standard_intrinsic": 1941756
+        }
+      ],
+      "compaction_charged_mean": 18791413.5,
+      "compaction_exec_mean": 16847846.5,
+      "compaction_per_deposit": 293615.8359375,
+      "deposit_plus_compaction_share": 341143.921875
+    }
+  }
+}

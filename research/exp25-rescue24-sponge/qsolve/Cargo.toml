@@ -1,0 +1,16 @@
+[package]
+name = "exp20-qsolve"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Fewest FRI queries reaching a proven-soundness target, from Plonky3 p3-security at the pinned revision"
+
+[dependencies]
+p3-security = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+
+[workspace]
