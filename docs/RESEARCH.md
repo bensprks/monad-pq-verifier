@@ -384,7 +384,9 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
 
 **Verdict.**
 
-- **No statement that evaluates Keccak-f in the circuit meets the target with any Keccak AIR built so far.** Shrinking the statement from 20 permutations to 2 cuts trace cells 8–10× but verification gas by only 16–23%: at 100 bits, from 9.70M to 8.19M with LeanZK and from 11.74M to 9.34M with `HidingFriPcs`.
+- **No statement that evaluates Keccak-f in the circuit meets the target with any Keccak AIR built so far.** Shrinking the statement from 20 permutations to 2 cuts trace cells 8–10× but verification gas by only 16–23%.
+  - With `HidingFriPcs` at 100 bits, it goes from 150 KB and 11.90M gas to 101 KB and 9.55M (measured openings plus estimated constraint evaluation, §14.8).
+  - With LeanZK, from 9.70M to 8.19M (estimated).
   - The Keccak AIR, not the permutation count, sets the cost. At 100 bits with LeanZK, its 441 opened columns cost 55 KB and 2.8M gas, and evaluating its 770 constraints at the out-of-domain point costs 4.0M gas (from measured op counts and op gas). Neither depends on the trace height.
 - **The hash that keeps withdrawals private in the long run must be evaluated inside the proof** (proven here, §14.3). So "Keccak for notes and nullifiers" keeps at least 2 Keccak-f permutations, and their AIR, in every such statement. Only the membership tree can move to another hash.
 - **To approach the target while keeping Keccak-hidden notes**, three pieces would be needed together:
@@ -392,23 +394,29 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
   - LeanZK, whose zero-knowledge proof is unreviewed (§6);
   - a non-Keccak membership tree.
   - Together they would land at ~55–75 KB and ~4.3–5.7M gas at 100 bits (estimated), at best touching the target. At 128 bits the same design is ~74–97 KB and ~5.3–6.8M gas.
-- **Dropping Keccak from the circuit meets the target at 100 bits with today's `HidingFriPcs`, and is at or past its upper edge at 128 bits.** An all-Poseidon2 statement (notes, nullifier and tree under Poseidon2-KoalaBear) is estimated at 48 KB and 3.3M gas at 100 bits, and 65 KB and 4.2M at 128 bits. It is not built.
-  - Its picks (2^6 rows, blowup 2^13–2^14, 11–17 queries) lie outside the model's calibrated range. Allowing for the model's error on the nearest measured openings (§14.1) puts it at ≤ 53 KB and ≤ 3.8M at 100 bits, but up to ~72 KB and ~4.8M at 128 bits.
-  - That departs from Keccak-256 application state. Long-term privacy would then rest on Poseidon2's one-wayness.
-  - This is the open decision in §14.8.
+- **Dropping Keccak from the circuit meets the target at 100 bits with today's `HidingFriPcs` (measured), and misses it by 1–10% at 128 bits.** An all-Poseidon2 statement puts notes, nullifier and tree under Poseidon2-KoalaBear. Its membership core was built as a 64-row AIR, proved, and verified on `anvil --network monad` by a generated verifier that fits in one contract (§14.8):
+  - **100 bits:** 50.1 KB and 3.97M gas. The prover takes 8.5–9.8 s and 56 MiB in Chromium.
+  - **128 bits:** 65.7 KB and 4.70M gas, with the prover at the 10 s limit (7.6–10.4 s over 3 seeds). With more headroom: 68.6 KB and 4.94M at ≤ 5.3 s.
+  - The note, nullifier and change-note rows are not built. They fit in the same 64 rows and add an estimated ~0.5 KB and ≤ 0.1M gas.
+  - **Departures:**
+    - application state (notes, nullifiers, tree root) is Poseidon2, not Keccak-256; Fiat–Shamir and the proof's Merkle trees stay Keccak-256;
+    - long-term privacy rests on Poseidon2's one-wayness;
+    - a deposit's tree insert costs 1.62M gas with our reference Yul, against 65–78k for today's Keccak tree (measured).
+  - This is the open decision in §14.9.
 
 ### 14.1 Method
 
 - **Query counts.** Plonky3's `p3-security` at the pinned revision (Johnson-regime list decoding) with the uni-STARK's grinding sites (OOD, batching, commit, query). The solver reproduces all 540 query counts of Experiment 13 exactly. LeanZK is charged one extra constraint degree for `Z_S`, as in §7.
 - **PCS gas and proof bytes.** The fitted `HidingFriVerifier` execution-gas model (§4; held-out error < 2%), generalised to several matrices per tree, plus calldata billed as `21,000 + max(4·tokens + execution, 10·tokens)` at 3.98 tokens per byte.
   - Calibration against the four measured `UniStarkVerifier` openings at 2^13 rows (26 queries): PCS execution within 2–3%, proof bytes within 1.5–4%, charged gas 2.5–4.5% low.
-  - Outside that range the model is less reliable. On the measured 2^6-row test openings (blowup 4, 8 queries, 6–10 matrices) it is 14–17% low on PCS execution, 0–10% low on proof bytes and 11–13% low on charged gas. The all-Poseidon2 picks (2^6 rows, blowup 2^13–2^14) are therefore also given scaled by the larger of those errors. Every measured miss so far is an underestimate, so it can only widen the gap for the statements that miss the target.
+  - Outside that range the model is less reliable. On the measured 2^6-row test openings (blowup 4, 8 queries, 6–10 matrices) it is 14–17% low on PCS execution, 0–10% low on proof bytes and 11–13% low on charged gas. The all-Poseidon2 statement lies there, so it is measured end to end (§14.8). Every measured miss so far is an underestimate, so it can only widen the gap for the statements that miss the target.
   - LeanZK is modelled as the same verifier without trace doubling, random codewords or the random tree, with the quotient chunks and `R` in one tree. LeanZK is not in `src/`, so these are projections.
 - **STARK-side gas.** 50k + 2.6k per query, fitted on the measured `UniStarkVerifier` rows, plus constraint evaluation.
   - Constraint evaluation is priced from the AIR's operation counts (Experiment 13's counter, structural CSE) at **measured** `KoalaBear5` op gas (main, isolated loops, via-IR): extension × extension multiply 675, extension × base constant 190, add 62, subtract 53.
   - On top of those: a fold of 737 per constraint, and 737 per coefficient for periodic columns evaluated by Horner as the generator does.
 - **Browser prover.** Commit, FRI and grinding coefficients fitted on Experiment 15's Chromium (4 threads, streaming prover) phase timings, with per-cell commit cost falling with width to match Experiment 13's measured wasm32 time of the 441-column AIR (±30%).
   - Constraint evaluation in the prover follows Experiment 13's wasm32 timings. Grinding runs at 18.0 MH/s (measured, §9).
+  - At 2^6 rows and blowup 2^13–2^14 the model is 1.8–2.3× optimistic (§14.8).
   - Picks are the cheapest charged gas at ≤ 10 s projected and ≤ 500 MiB, over log blowup 1–18 (trace plus blowup ≤ 2^24), fold arity 4 and 8, final polynomial 4–64, and four grinding presets (query/side/commit PoW bits 16/16/0, 20/20/16, 24/24/20, 26/24/20).
   - Server-side picks without the time cap are in the data.
 
@@ -488,9 +496,9 @@ Tree-hash candidates:
 
 | Hash | Security basis | Collision level | In-circuit cost per node | Verifier constraint cost | Deposit hashing cost (estimated) |
 |---|---|---:|---|---:|---:|
-| Keccak-256, 4-ary, depth 16 (today) | FIPS 202. Best collision attacks reach 6 of 24 rounds (2^123.5 on SHAKE128, Guo–Liu–Song–Tu, Asiacrypt 2022; 2^232 on SHAKE256, Zhang–Hou–Liu, Crypto 2024) | 128 | 1 Keccak-f: 384 rows × 441 columns | the Keccak AIR | < 0.1k gas/level (opcode) |
+| Keccak-256, 4-ary, depth 16 (today) | FIPS 202. Best collision attacks reach 6 of 24 rounds (2^123.5 on SHAKE128, Guo–Liu–Song–Tu, Asiacrypt 2022; 2^232 on SHAKE256, Zhang–Hou–Liu, Crypto 2024) | 128 | 1 Keccak-f: 384 rows × 441 columns | the Keccak AIR | < 0.1k gas/level (opcode); 65–78k per insert with storage (measured, §14.8) |
 | TurboSHAKE128 (Keccak-p[1600,12], c = 256), 5-ary, depth 14 | RFC 9861: 128-bit claim for ≥ 256-bit output, NIST PQ level 2. Same 6-round attacks, so a 50% margin against Keccak-256's 75% | 128 | ½ Keccak-f, same AIR | the Keccak AIR | ~15–25k gas/node in Yul, ~0.2–0.35M per deposit |
-| Poseidon2-KoalaBear-16, binary, 8-element (248-bit) digests | Algebraic, cryptanalysis only (reference) | ~124 | 1 row × ~164 columns | +~0.5–0.7M gas | ~10–15k gas/permutation, ~0.3–0.5M per deposit |
+| Poseidon2-KoalaBear-16, binary, 8-element (248-bit) digests | Algebraic, cryptanalysis only (reference) | ~124 | 1 row × 173 columns (measured AIR) | +~0.5–0.7M gas | 49k gas per compression, 1.62M per deposit (measured, reference Yul, §14.8) |
 | Ring-SIS / SWIFFT | Worst-case lattice reduction (asymptotic; Lyubashevsky–Micciancio–Peikert–Rosen, FSE 2008). Concrete SWIFFT(64, 16, 257): collisions in ~2^106 time and 2^102 space (generalized birthday, per the paper) | < 128 for SWIFFT; KoalaBear-native parameters need the lattice estimator | ~4–8k cells (bit decomposition of 2 × 64 × 31 bits) | ≥ ~2.8M gas (a dense n² linear map per node row) | ≥ ~2.5M gas per deposit (matrix via `EXTCODECOPY`, ~16 KB) |
 | Monolith | Not defined over KoalaBear in Plonky3 (Mersenne31, Goldilocks only) | — | (reference only) | — | — |
 
@@ -502,8 +510,10 @@ Results with Experiment 13's AIR (cheapest within 10 s; LeanZK and `HidingFriPcs
 | 2 Keccak-f + 15 TurboSHAKE128 nodes (dual root: shadow leaf, 5-ary path of depth 14) | 2^12 | 91.3 KB, 8.94M | 118.0 KB, 10.33M | 127.9 KB, 10.74M | 168.8 KB, 12.79M |
 | 2 Keccak-f + Poseidon2 tree in the same trace | 2^10 | 77.0 KB, 8.87M | 98.6 KB, 9.91M | 99.3 KB, 10.02M | 129.5 KB, 11.54M |
 | 2 Keccak-f only (no tree; lower bound) | 2^10 | 77.0 KB, 8.19M | 98.6 KB, 9.23M | 99.3 KB, 9.34M | 129.5 KB, 10.86M |
-| All-Poseidon2 reference (not built) | 2^6 | 31.3 KB, 2.65M | 40.5 KB, 3.16M | 48.1 KB, 3.32M | 64.9 KB, 4.22M |
-| All-Poseidon2, scaled by the model's largest 2^6-row error (§14.1) | 2^6 | ≤ 34.6 KB, ≤ 2.98M | ≤ 44.8 KB, ≤ 3.58M | ≤ 53.3 KB, ≤ 3.77M | ≤ 71.9 KB, ≤ 4.83M |
+| All-Poseidon2 (the built AIR's shape: 173 columns, 189 constraints) | 2^6 | 33.8 KB, 2.65M | 44.7 KB, 3.20M | 45.9 KB, 3.20M | 62.0 KB, 4.07M |
+| All-Poseidon2, **measured** with a deployable verifier, prover ≤ 10 s in Chromium (§14.8) | 2^6 | — | — | **50.1 KB, 3.97M** | **65.7 KB, 4.70M** |
+
+The model's all-Poseidon2 picks (blowup 2^13–2^14) take 11–22 s in Chromium. The measured row is the cheapest configuration within 10 s.
 
 With today's AIR, the split tree saves 8–9% of gas and 12–16% of bytes: not worth a departure on its own.
 
@@ -542,7 +552,7 @@ What a Keccak AIR would need, read off these floors:
 - **At 128 bits with LeanZK**, ≤ 65 KB needs ~100 columns at ≤ 2^12 rows, or ≤ 150 columns at 2^10 rows. Those leave 0.9–1.6M gas for constraints.
 - **With `HidingFriPcs`** (today's `src/`):
   - at 100 bits, ≤ 2^10 rows and ~100 columns, leaving ~1.2M gas for constraints;
-  - at 128 bits, every cell above exceeds 65 KB, so the statement must be smaller than 2^10 rows. The all-Poseidon2 reference, at 2^6 rows, is at 64.9 KB (up to ~72 KB with the model's error at 2^6 rows).
+  - at 128 bits, every cell above exceeds 65 KB, so the statement must be smaller than 2^10 rows. The all-Poseidon2 statement, at 2^6 rows, measures 64.2–68.6 KB (§14.8).
 
 Why Experiment 13's AIR is far from this:
 
@@ -556,27 +566,132 @@ Hypotheses:
 
 | Hypothesis | Result |
 |---|---|
-| 2 permutations make the trace ~10× smaller | **True for cells, misleading for cost.** Rows fall from 7,680 to 768 (10×, exact), committed cells 8×; verification gas falls 16–23% and bytes 29–32% (estimated), because width and constraint evaluation stay. |
+| 2 permutations make the trace ~10× smaller | **True for cells, misleading for cost.** Rows fall from 7,680 to 768 (10×, exact), committed cells 8×; verification gas falls 16–23% and bytes 29–32% (estimated), because width and constraint evaluation stay. With `HidingFriPcs`, measured openings give −20% gas and −32% bytes at 100 bits (§14.8). |
 | A SWIFFT tree needs ~35–60× fewer cells than 18 Keccak permutations | **Plausible for cells:** 18 Keccak-f are 3.05M cells in Experiment 13's AIR; a Ring-SIS tree is ~64–128k (24–48×, estimated). **False as a route to the target:** SWIFFT's published parameters give ~2^106 collisions, and its dense linear map costs the verifier ≥ ~2.8M gas. |
 | Monolith is ~150× smaller than Keccak | **Not applicable:** Monolith is defined over Mersenne31 and Goldilocks, not KoalaBear. One Monolith permutation per row against 169k cells per Keccak-f in Experiment 13 would be ≥ 100× (estimated); reference only. |
 | The split design lands at ~65–80 KB and ~4.5–5.5M gas | **False with any built AIR:** 77–91 KB and 8.9M (LeanZK, 100 bits). It holds only with the unbuilt verifier-optimized Keccak AIR above (~55–75 KB, ~4.3–5.7M, estimated). |
 
-### 14.8 Open decisions
+### 14.8 Measurements
 
-1. **Keep Keccak-256 for notes and nullifiers.** The target is out of reach with today's AIR: at best ~77 KB and 8.2M gas at 100 bits (2 permutations, LeanZK). Approaching it needs a verifier-optimized Keccak AIR (the targets in §14.7, a separate research and implementation effort), LeanZK in `src/` with a reviewed zero-knowledge proof, and a non-Keccak membership tree. The 128-bit target stays out of reach (estimated).
-2. **Move only the membership tree** (dual root: TurboSHAKE128, the mildest departure, or Poseidon2). It saves 8–9% of gas with today's AIR. It pays off only together with option 1's new AIR.
-3. **Move notes, nullifiers and tree to Poseidon2-KoalaBear.** With today's `HidingFriPcs` this meets the target at 100 bits (estimated 48 KB, 3.3M; ≤ 53 KB, ≤ 3.8M with the model's error). At 128 bits it is at or past the target's upper edge (65 KB, 4.2M; up to ~72 KB, ~4.8M with the error), and LeanZK would add margin (≤ 45 KB, ≤ 3.6M). It departs from Keccak-256 application state, and long-term privacy then rests on an algebraic hash with a shorter cryptanalytic record.
+**Setup.**
 
-### 14.9 Open items
+- **Verifiers.** Generated by the repository's `UniStarkVerifier` generator (Plonky3 `0d803737`) and run with `scripts/bench_stark.py` on `anvil --network monad`.
+  - Charged gas is under `gas_limit` billing, the maximum over 3 independent proofs (spread ≤ 1.1%).
+  - Every configuration rejected all its mutations: 8 random byte flips and 64 `x + p` re-encodings, plus 16 public-value increments for the Poseidon2 verifiers.
+- **Provers.** Experiment 15's streaming prover with real grinding, timed on 4 cores and 8 GB of the AMD EPYC 4584PX used in §9: natively, and in headless Chromium 159 with 4 threads (wasm32 + simd128).
+  - Times are medians of 3 runs per seed (6 natively for the Keccak stand-ins). The grinding draw depends on the seed, so the Poseidon2 configurations near 10 s ran with 3 seeds.
+  - Memory is native peak RSS and the wasm instance's peak linear memory.
+  - `†`: over the 10 s desktop target.
 
-- Measure the shrunk statements on Experiment 13's AIR:
-  - proof bytes;
-  - PCS gas on `anvil --network monad`;
-  - native and browser time and memory.
-- Build and measure the all-Poseidon2 reference end to end with the `UniStarkVerifier` generator.
-- Measure the shadow-tree deposit cost in Yul.
-- Run the lattice estimator for KoalaBear-native Ring-SIS parameters.
-- Sources and gaps. RFC 9861 came from the RFC Editor, SWIFFT from an author's site, and the 6-round collision results from the Keccak team's third-party cryptanalysis page. IACR ePrint refused automated fetches from this network, so these papers were not read:
+**Keccak statements.** A verifier for Experiment 13's AIR does not fit in one contract (§14.2), so the openings are measured with a stand-in AIR of the same width and degree: 441 columns, degree 4, 2 constraints, at each statement's height. The full statement's gas adds the `register-file` constraint evaluation, 4.03M (measured op counts × measured op gas). It is therefore estimated from measured parts.
+
+| Statement | Rows | Bits | FRI (g24) | Proof (measured) | Charged, stand-in (measured) | PCS execution (measured) | Statement, + 4.03M | Model (§14.5) |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| 20 Keccak-f (today) | 2^13 | 100 | b6, arity 8, q26 | 150.0 KB | 7.87M | 5.31M | 11.90M | 146.8 KB, 11.74M |
+| | | 128 | b6, arity 8, q36 | 198.5 KB | 10.17M | 6.83M | 14.20M | 191.8 KB, 14.04M |
+| 2 Keccak-f + 15 TurboSHAKE128 nodes | 2^12 | 100 | b7, arity 8, q22 | 131.5 KB | 6.91M | 4.64M | 10.94M | 127.9 KB, 10.74M |
+| | | 128 | b7, arity 8, q31 | 173.0 KB | 8.92M | 5.96M | 12.95M | 168.8 KB, 12.79M |
+| 2 Keccak-f only | 2^10 | 100 | b9, arity 8, q17 | 101.3 KB | 5.52M | 3.73M | 9.55M | 99.3 KB, 9.34M |
+| | | 128 | b9, arity 8, q24 | 133.3 KB | 6.98M | 4.71M | 11.01M | 129.5 KB, 10.86M |
+
+g24: query, side and commit PoW bits 24/24/20. The model is 2–3.5% low on proof bytes and 1–2% low on statement gas, so §14.2's and §14.5's Keccak rows stand.
+
+The stand-in's provers, one seed (measured):
+
+| Statement | Bits | `HidingFriPcs`: native | Chromium | Chromium memory | LeanZK: native | Chromium | Chromium memory |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 20 Keccak-f | 100 | 5.3 s | 11.4 s † | 234 MiB | 5.5 s | 8.2 s | 157 MiB |
+| | 128 | 5.2 s | 10.9 s † | 234 MiB | 5.5 s | 8.2 s | 157 MiB |
+| 2 Keccak-f + 15 TurboSHAKE128 | 100 | 4.3 s | 8.0 s | 129 MiB | 6.7 s | 7.7 s | 142 MiB |
+| | 128 | 3.9 s | 6.8 s | 129 MiB | 4.2 s | 7.5 s | 91 MiB |
+| 2 Keccak-f only | 100 | 5.3 s | 9.0 s | 82 MiB | 5.0 s | 10.0 s | 88 MiB |
+| | 128 | 5.4 s | 9.7 s | 82 MiB | 4.0 s | 6.1 s | 88 MiB |
+
+The stand-in has 2 constraints, so these times leave out the `register-file` AIR's quotient evaluation, which the model adds from Experiment 13's wasm32 timings. They are lower bounds for the full statements. Even so, today's statement with `HidingFriPcs` misses 10 s at the model's pick.
+
+**All-Poseidon2 statement.**
+
+- **The AIR.** `Poseidon2PathAir` is the membership core of the all-Poseidon2 statement.
+  - Each of its 64 rows is one Poseidon2-KoalaBear-16 compression (`digest = perm(left‖right)[0..8]`, Plonky3's constants) of the previous row's digest with a sibling, ordered by a direction bit. Public values are the leaf and the root.
+  - 173 columns: 16 inputs, the S-box outputs of 8 full rounds × 16 and of 20 partial rounds, 8 sibling elements and the bit. 189 constraints of degree 3.
+  - Its trace is checked against Plonky3's permutation.
+- **The full statement fits in the same 64 rows.** It has 36 permutations: `P`, `NH`, the leaf, 32 tree levels and `C'`. The other row types differ only in their input wiring, so selectors keep the degree at 3. Those rows are not built; they add an estimated ~0.5 KB and ≤ 0.1M gas.
+- **Constraint evaluation.**
+  - **The generator's straight-line evaluator does not fit.** It compiles to 464 KB of runtime code, 3.5× the 128 KiB limit. It was measured on an anvil with the code-size limit lifted. That relaxation applies to the measurement only: such a verifier cannot be deployed, so its gas is a lower bound.
+  - **The deployable verifier uses a table-driven evaluator.**
+    - The constraint DAG has 2,761 nodes: 369 extension multiplies, 180 base-constant multiplies, and 1,841 adds and subtracts.
+    - It is scheduled by depth and operation type into 463 runs over 598 reused memory slots, with `KoalaBear5`'s operation bodies inlined into four Yul loops.
+    - Its tables take 17.8 KB, and the runtime is 64.3 KB.
+  - **The deployable evaluator costs 0.40M gas more than straight-line code at every configuration** (measured). That is ~170 gas of decoding and memory traffic per operation, about as much as the average operation itself (165 gas).
+  - **Variants cost more** (measured). One Yul function call per operation adds another 0.08M. The same interpreter written in Solidity adds 0.28M.
+
+`HidingFriPcs`, arity 4, final polynomial 32, g24 (measured; prover ranges are over 3 seeds):
+
+| Bits | FRI | Proof | Charged gas | Straight-line lower bound | Native prover | Chromium prover | Chromium memory |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 100 | b14, q11 | 48.3 KB | 3.79M | 3.38M | 10.1 s (1 seed) | 21.8 s † (1 seed) | 149 MiB |
+| 100 | b13, q12 | 49.5 KB | 3.89M | 3.49M | 5.1–5.8 s | 11.0–14.5 s † | 87 MiB |
+| **100** | **b12, q13** | **50.1 KB** | **3.97M** | — | 3.3–3.6 s | **8.5–9.8 s** | 56 MiB |
+| 100 | b11, q14 | 51.8 KB | 4.10M | — | 1.4–1.7 s | 3.3–4.6 s | 40 MiB |
+| 128 | b13, q17 | 64.2 KB | 4.60M | 4.19M | 5.5–5.7 s | 12.8–13.4 s † | 87 MiB |
+| **128** | **b12, q18** | **65.7 KB** | **4.70M** | — | 3.1–3.7 s | **7.6–10.4 s** (1 seed †) | 56 MiB |
+| 128 | b11, q20 | 68.6 KB | 4.94M | — | 1.6–1.9 s | 4.0–5.3 s | 40 MiB |
+
+Native peak memory is 20–129 MiB.
+
+- **Model check.** The model projected 45.9 KB and 3.20M at 100 bits (b14) and 62.0 KB and 4.07M at 128 bits (b13). That is 3–5.5% below the straight-line measurements, and it leaves out the deployable evaluator's 0.40M.
+- **The model's browser times were 1.8–2.3× too optimistic** at 2^6 rows. It projected 9.4 s at b14 and 6.2 s at b13, against 21.8 s and 11.0–14.5 s measured. So the configurations within 10 s sit one or two blowup steps lower, and at b12 they cost 0.1–0.2M more gas.
+- **Against the target.**
+  - **100 bits:** b12 meets every measured criterion: 50.1 KB, 3.97M gas, 8.5–9.8 s and 56 MiB. b11 gives more prover headroom at 51.8 KB and 4.10M.
+  - **128 bits:** b12 is 1% over on bytes (65.7 KB) and 4% over on gas (4.70M), and its prover crosses 10 s on 1 of 3 seeds. b11 proves in ≤ 5.3 s at 68.6 KB and 4.94M, 6% and 10% over.
+  - **What would close the 128-bit gap:**
+    - an evaluator at the straight-line cost would bring b12 to ~4.30M (estimated);
+    - LeanZK would bring it to ~46 KB and ~3.7M, and 100 bits to ~36 KB and ~3.2M (projected: the model, corrected by the measured error and the evaluator's 0.40M). LeanZK's provers at those configurations take 7.0 s and 8.9 s in Chromium (measured, one seed). LeanZK has no Solidity verifier, and its zero-knowledge proof is unreviewed (§6).
+
+**Deposit cost.** A deposit inserts its leaf into the tree. Charged gas per insert on `anvil --network monad` (measured, 64 inserts):
+
+| Tree | Charged gas per insert | Runtime |
+|---|---:|---:|
+| Keccak-256, 4-ary, depth 16 (today) | 65k into a long-lived tree (storage already non-zero), 78k into a fresh one (medians) | 0.9 KB |
+| Poseidon2-KoalaBear-16, binary, depth 32, 8-element digests (reference Yul) | 1.62M; 49.2k per compression | 20.8 KB |
+
+An estimate from the permutation's operation count had put it at 10–15k per permutation and 0.3–0.5M per deposit; the reference implementation costs 3–5× that. It keeps the 16-element state in memory, with literal round constants and the external matrix as additions. A faster EVM Poseidon2 might pack lanes as `KoalaBear5` does, or use a 4-ary tree under Poseidon2-24. That is not attempted here.
+
+### 14.9 Open decisions
+
+1. **Keep Keccak-256 for notes and nullifiers.**
+   - The target is out of reach with today's AIR. With `HidingFriPcs` the best is 101 KB and 9.55M gas at 100 bits (2 permutations; measured openings plus estimated constraint evaluation). With LeanZK it is ~77 KB and 8.2M (estimated).
+   - Approaching the target needs three things together:
+     - a verifier-optimized Keccak AIR (the targets in §14.7, a separate research and implementation effort);
+     - LeanZK in `src/` with a reviewed zero-knowledge proof;
+     - a non-Keccak membership tree.
+   - The 128-bit target stays out of reach (estimated).
+2. **Move only the membership tree** (dual root: TurboSHAKE128, the mildest departure, or Poseidon2). It saves 8–9% of gas with today's AIR, and pays off only together with option 1's new AIR. A Poseidon2 shadow tree also adds 1.62M gas to every deposit with the reference Yul (measured).
+3. **Move notes, nullifiers and tree to Poseidon2-KoalaBear.**
+   - **Measured with today's `HidingFriPcs` and a deployable verifier:**
+     - at 100 bits, 50.1 KB, 3.97M gas and 8.5–9.8 s in Chromium, inside the target;
+     - at 128 bits, 65.7 KB and 4.70M with the prover at the 10 s limit, or 68.6 KB and 4.94M at ≤ 5.3 s: 1–10% over.
+   - **What could bring 128 bits inside:**
+     - an evaluator nearer the straight-line cost, up to 0.40M less (§14.8);
+     - LeanZK, ~46 KB and ~3.7M (projected), once its zero-knowledge proof is reviewed.
+   - **Departures:**
+     - Keccak-256 application state;
+     - long-term privacy rests on an algebraic hash with a shorter cryptanalytic record;
+     - each deposit pays 1.62M gas for the tree insert with the reference Yul, against 65–78k today.
+
+### 14.10 Open items
+
+- **Keccak statements.** Their constraint evaluation (4.03M) is estimated from measured op counts and op gas, because a verifier for Experiment 13's AIR does not fit in one contract (§14.2). Their prover times are measured without the `register-file` quotient (§14.8).
+- **All-Poseidon2 statement.**
+  - Build its note, nullifier and change-note rows: selectors over the same 64 rows, an estimated ~0.5 KB and ≤ 0.1M gas.
+  - Build a deployable constraint evaluator closer to straight-line cost. Up to 0.40M gas is at stake at every configuration.
+  - Build a faster Poseidon2 tree insert in Yul. The reference costs 1.62M per deposit.
+- **Not measured.**
+  - LeanZK has no Solidity verifier, so its gas figures are projections.
+  - The TurboSHAKE128 shadow-tree deposit cost is not measured in Yul.
+  - Prover times are from one machine and Chromium only, with no Firefox, WebKit or mobile runs.
+- **Not run.** The lattice estimator for KoalaBear-native Ring-SIS parameters.
+- **Sources and gaps.** RFC 9861 came from the RFC Editor, SWIFFT from an author's site, and the 6-round collision results from the Keccak team's third-party cryptanalysis page. IACR ePrint refused automated fetches from this network, so these papers were not read:
   - ePrint 2022/184 and the Crypto 2024 paper (6-round collisions);
   - 2015/1167 (lattice accumulators);
   - 2023/323 (Poseidon2);
