@@ -9,7 +9,7 @@ How to add the verifier to a Foundry project, deploy and call it, generate proof
 Requires [Foundry](https://book.getfoundry.sh/) ≥ 1.9.0.
 
 ```bash
-forge install bensprks/monad-pq-verifier@v0.1.0
+forge install bensprks/monad-pq-zk@v0.1.0
 ```
 
 Your `foundry.toml` needs Solidity ≥ 0.8.30 and `via_ir = true`. Without `via_ir` the verifier fails to compile with "stack too deep".
@@ -25,15 +25,15 @@ bytecode_hash = "none"
 ```
 
 ```solidity
-import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
-import {IStarkVerifier} from "monad-pq-verifier/interfaces/IStarkVerifier.sol";
-import {HidingFriCore} from "monad-pq-verifier/pcs/HidingFriCore.sol";
-import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
-import {UniStarkVerifier} from "monad-pq-verifier/stark/UniStarkVerifier.sol";
-import {Rescue24HintedSwar} from "monad-pq-verifier/hash/Rescue24HintedSwar.sol";
-import {Rescue24PublicInputs} from "monad-pq-verifier/stark/Rescue24PublicInputs.sol";
-import {Rescue24WithdrawVerifier} from "monad-pq-verifier/stark/Rescue24WithdrawVerifier.sol";
-import {Rescue24Withdraw100Verifier} from "monad-pq-verifier/stark/Rescue24Withdraw100Verifier.sol";
+import {IPcsVerifier} from "monad-pq-zk/interfaces/IPcsVerifier.sol";
+import {IStarkVerifier} from "monad-pq-zk/interfaces/IStarkVerifier.sol";
+import {HidingFriCore} from "monad-pq-zk/pcs/HidingFriCore.sol";
+import {HidingFriVerifier} from "monad-pq-zk/pcs/HidingFriVerifier.sol";
+import {UniStarkVerifier} from "monad-pq-zk/stark/UniStarkVerifier.sol";
+import {Rescue24HintedSwar} from "monad-pq-zk/hash/Rescue24HintedSwar.sol";
+import {Rescue24PublicInputs} from "monad-pq-zk/stark/Rescue24PublicInputs.sol";
+import {Rescue24WithdrawVerifier} from "monad-pq-zk/stark/Rescue24WithdrawVerifier.sol";
+import {Rescue24Withdraw100Verifier} from "monad-pq-zk/stark/Rescue24Withdraw100Verifier.sol";
 ```
 
 ## Deploy
@@ -159,7 +159,7 @@ cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 --seed 42 \
 Pin the Rust dependency to the same tag as the Solidity package. Release CI uses Rust 1.96.0, pinned in [`prover/rust-toolchain.toml`](../prover/rust-toolchain.toml), with Plonky3 revision `0d80373`.
 
 ```toml
-monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-verifier", tag = "v0.1.0" }
+monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.1.0" }
 ```
 
 Build a `rescue24::WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount, and recipient. Pass it to `rescue24::prove_withdrawal` with a cryptographic RNG initialized from fresh secret entropy. The result contains canonical `public_inputs` and packed `proof` bytes. Use `root()`, `nullifier()`, and `change_note()` for the three digests in Solidity `bytes32` order. Compare the computed root with the pool's root. The prover emits proof bytes directly. The fixture exporter records the diagnostic layout and section offsets. The `encode_digest`, `decode_digest`, and `compress_with_hints` functions use the same digest and hint encodings as Solidity.
@@ -174,8 +174,8 @@ cargo run --locked --release --example rescue24_withdraw
 ## Run the tests
 
 ```bash
-git clone --recursive https://github.com/bensprks/monad-pq-verifier
-cd monad-pq-verifier
+git clone --recursive https://github.com/bensprks/monad-pq-zk
+cd monad-pq-zk
 forge test
 ```
 
@@ -191,7 +191,7 @@ python3 -I scripts/bench_fixtures.py          # gas for each PCS test fixture on
 python3 -I scripts/bench_stark.py             # gas & mutation checks for generated uni-STARK verifiers on local Monad
 ```
 
-`scripts/monad_bench.py` measures any verifier on local Monad (`anvil --network monad`): charged gas under `gas_limit` billing, the spread across proofs, and rejection of mutated and non-canonical proofs. The full measurement behind the README's gas figures is on branch [`research/verifier-gas-data`](https://github.com/bensprks/monad-pq-verifier/tree/research/verifier-gas-data/research/verifier-gas).
+`scripts/monad_bench.py` measures any verifier on local Monad (`anvil --network monad`): charged gas under `gas_limit` billing, the spread across proofs, and rejection of mutated and non-canonical proofs. The full measurement behind the README's gas figures is on branch [`research/verifier-gas-data`](https://github.com/bensprks/monad-pq-zk/tree/research/verifier-gas-data/research/verifier-gas).
 
 The full pre-push checklist is in [`AGENTS.md`](../AGENTS.md#local-verification-commands).
 

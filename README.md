@@ -37,7 +37,7 @@ Downstream applications (such as privacy pools) `forge install` this library and
 ## Install
 
 ```bash
-forge install bensprks/monad-pq-verifier@v0.1.0
+forge install bensprks/monad-pq-zk@v0.1.0
 ```
 
 The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust consumers, `monad_pq_prover::rescue24` exposes withdrawal proving, digest conversion, and compression hints.

@@ -25,17 +25,17 @@ fs_permissions = [{ access = "read", path = "./fixtures" }]
 TOML
 
 git init -q
-git -c protocol.file.allow=always clone -q --recurse-submodules "file://$repo" lib/monad-pq-verifier
-git -C lib/monad-pq-verifier checkout -q --detach "$revision"
+git -c protocol.file.allow=always clone -q --recurse-submodules "file://$repo" lib/monad-pq-zk
+git -C lib/monad-pq-zk checkout -q --detach "$revision"
 cat > test/ConsumerSmoke.t.sol <<'SOL'
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 import {stdJson} from "forge-std/StdJson.sol";
-import {IStarkVerifier} from "monad-pq-verifier/interfaces/IStarkVerifier.sol";
-import {Rescue24PublicInputs} from "monad-pq-verifier/stark/Rescue24PublicInputs.sol";
-import {Rescue24Withdraw100Verifier} from "monad-pq-verifier/stark/Rescue24Withdraw100Verifier.sol";
+import {IStarkVerifier} from "monad-pq-zk/interfaces/IStarkVerifier.sol";
+import {Rescue24PublicInputs} from "monad-pq-zk/stark/Rescue24PublicInputs.sol";
+import {Rescue24Withdraw100Verifier} from "monad-pq-zk/stark/Rescue24Withdraw100Verifier.sol";
 
 contract ConsumerSmoke is Test {
     using stdJson for string;

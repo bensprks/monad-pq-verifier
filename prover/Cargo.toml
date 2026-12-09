@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 default-run = "monad-pq-prover"
-description = "Plonky3 HidingFriPcs (KoalaBear^5, Keccak-256) prover and differential test-vector exporter for monad-pq-verifier"
+description = "Plonky3 HidingFriPcs (KoalaBear^5, Keccak-256) prover and differential test-vector exporter for monad-pq-zk"
 
 [dependencies]
 p3-air = { git = "https://github.com/Plonky3/Plonky3", rev = "0d803737b681774186cd283b1fd2d8e493655c82" }
