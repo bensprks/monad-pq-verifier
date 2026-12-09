@@ -397,11 +397,12 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
 - **Dropping Keccak from the circuit meets the target at 100 bits with today's `HidingFriPcs` (measured), and misses it by 1–10% at 128 bits.** An all-Poseidon2 statement puts notes, nullifier and tree under Poseidon2-KoalaBear. Its membership core was built as a 64-row AIR, proved, and verified on `anvil --network monad` by a generated verifier that fits in one contract (§14.8):
   - **100 bits:** 50.1 KB and 3.97M gas. The prover takes 8.5–9.8 s and 56 MiB in Chromium.
   - **128 bits:** 65.7 KB and 4.70M gas, with the prover at the 10 s limit (7.6–10.4 s over 3 seeds). With more headroom: 68.6 KB and 4.94M at ≤ 5.3 s.
-  - **Heavier grinding at 128 bits (§14.9)** reaches 62.3 KB and 4.56M (measured). It needs a grinder 3.5–7.5× faster than the CPU one in Chromium to stay within 10 s. WebGPU could supply that, but its rates are unmeasured.
+  - **Heavier grinding at 128 bits (§14.9)** reaches 62.3 KB and 4.56M at query PoW 28 (measured). It needs a grinder 3.5–7.5× faster than the CPU one in Chromium to stay within 10 s. WebGPU could supply that, but its rates are unmeasured.
+  - **With a two-element PoW witness** (a small protocol change), query PoW 32 at b13 gives 58.6 KB and 4.31M (measured stand-in), inside on bytes and gas. But its prover already takes 10.3 s in Chromium before grinding.
   - The note, nullifier and change-note rows are not built. They fit in the same 64 rows and add an estimated ~0.5 KB and ≤ 0.1M gas.
   - **Departures:**
     - application state (notes, nullifiers, tree root) is Poseidon2, not Keccak-256; Fiat–Shamir and the proof's Merkle trees stay Keccak-256;
-    - long-term privacy rests on Poseidon2's one-wayness;
+    - long-term privacy rests on Poseidon2's one-wayness. The Athena Consortium rates Poseidon2 Adequate, below Rescue and BLAKE2 (§14.10);
     - a deposit's tree insert costs 1.62M gas with our reference Yul, against 65–78k for today's Keccak tree (measured). Batched compaction brings it to 170–217k per deposit (measured, §14.9), with deposits withdrawable once compacted. A hidden L0 branch that removes the wait costs every withdrawal ~0.9M (measured).
   - This is the open decision in §14.10.
 
@@ -750,7 +751,6 @@ Measured with deployable verifiers (82.1 KB runtime). Every mutation was rejecte
 
 - **Why extra grinding saves few queries.** In the Johnson regime a query is worth ~5.5–6.5 bits at blowup 2^11–2^13 (proven: p3-security's bound, computed by `qsolve`). One PoW bit replaces one bit of the query term, so dropping a query takes ~6 PoW bits, less any slack in the current count.
   - Up to 28 bits, one query drops in each of three configurations: b11 from q20 to q19 at query PoW 26, b12 from q18 to q17 at 28, and b13 from q17 to q16 at query and side PoW 26.
-  - b12 stays at q17 up to 32 bits.
 - **Quantum accounting.** Classical soundness stays ≥ 128 bits. In the QROM, Grover search halves grinding bits just as CMS19's bound halves query bits. So the profile stays at ~64 QROM bits (§5) whichever mix supplies the 128 classical bits. Grinding buys no quantum security.
 
 | FRI | PoW query / side / commit | Proof | Charged gas | Change from g24 | Expected grinding hashes (90th percentile) |
@@ -761,8 +761,14 @@ Measured with deployable verifiers (82.1 KB runtime). Every mutation was rejecte
 | b12, q17 | 28 / 24 / 20 | 62.3 KB | 4.56M | −3.3 KB, −0.14M | 303M (654M) |
 | b13, q17 (§14.8) | 24 / 24 / 20 | 64.2 KB | 4.60M | | 51M (91M) |
 | **b13, q16** | **26 / 26 / 20** | **61.6 KB** | **4.47M** | −2.7 KB, −0.13M | 202M (358M) |
+| b11, q18, two-element witness | 30 / 26 / 20 | 62.0 KB | 4.64M | −6.7 KB, −0.30M | 1.21G (2.6G) |
+| **b13, q15, two-element witness** | **32 / 26 / 20** | **58.6 KB** | **4.31M** | −5.6 KB, −0.28M | 4.43G (10.1G) |
 
-Proof sizes and gas are measured: 3 proofs each, spread ≤ 0.6%, every mutation rejected. The hash counts are expected values over the per-proof draw (estimated).
+Proof sizes and gas are measured: 3 proofs each, spread ≤ 0.9%, every mutation rejected. The last two rows are measured cost stand-ins plus an estimate:
+- the stand-in has the same FRI shape with query PoW 24, because the verifier's PoW check costs the same at any bit count;
+- the two-element witness adds 4 bytes and < 0.2k gas (estimated).
+
+The hash counts are expected values over the per-proof draw (estimated).
 
 Prover times, measured on §14.8's machine (Chromium 159, 4 threads; native, 4 threads). Real grinding is shown over 3 seeds, medians of 3 runs each. "Off" runs with all PoW bits at 0, for timing only. The needed rate is the grinding rate at which the expected (90th-percentile) hash count fits in 10 s minus the Chromium time with grinding off:
 
@@ -784,14 +790,20 @@ Prover times, measured on §14.8's machine (Chromium 159, 4 threads; native, 4 t
   - Those GPU rates are unmeasured: Experiment 19's WebGPU page has not run on a named device. This row is therefore a projection.
 - **b13 q16 (61.6 KB and 4.47M, inside on bytes and gas) misses 10 s with grinding off** (10.3 s in Chromium). No grinder brings it inside on this CPU. It would need a faster non-grinding prover (§9's FRI phase) or a faster device.
 - **Memory stays far below 500 MiB** (40–87 MiB).
-- **The PoW witness is one field element.** A search over all p ≈ 2^31 candidates finds no witness with probability e^{−p/2^b}: 0.04% at 28 bits, 14% at 30 and 61% at 32.
-  - **Beyond 28 bits, `qsolve` drops one more query in two places:** b11 q18 (query PoW 30, side PoW 26), worth ~59.6 KB and ~4.60M; b13 q15 (query PoW 32, side PoW 26), ~58.9 KB and ~4.34M (estimated: the measured savings per query applied again).
-  - **Either needs one of two changes:**
-    - A prover that restarts with fresh hiding randomness when the search runs out. The verifier is unchanged, but each failure costs a full scan of 2^31 candidates and a new proof.
-    - A two-element (62-bit) witness. That changes Plonky3's challenger, the proof format and the verifier's PoW check.
-  - **Either also needs a GPU grinder** (projected):
-    - b11 q18 grinds 1.2G hashes on average, which needs ≥ 163 MH/s (352 MH/s at the 90th percentile) to fit 10 s;
-    - b13 q15 grinds 4.4G and inherits b13's 10.3 s without grinding.
+- **The PoW witness today, as pinned.**
+  - The pinned Plonky3 (`0d803737`, 2026-10-26) includes upstream `8abbf90f` (2026-10-22), "grind for the smallest proof-of-work witness".
+  - The prover squeezes one byte, then tries candidates 0, 1, …, p − 1 in order. Each candidate is absorbed as one KoalaBear element in 4 little-endian Montgomery bytes, and the prover returns the smallest that passes. So a proof's witness and hash count are fixed by its transcript.
+  - The verifier (`KeccakSponge.checkPow`) requires the witness to be `< p` and zero at 0 bits (invariant 4).
+  - If no candidate passes, the prover panics. That happens with probability e^{−p/2^b}: 0.04% at 28 bits, 1.9% at 29, 14% at 30, 37% at 31 and 61% at 32.
+- **Widening the witness is the protocol change for ≥ 30 bits.**
+  - With two elements (62 bits, each `< p`) or a `u64`, the no-solution probability falls to e^{−2^32} and e^{−2^34} at 30 bits: never in practice.
+  - Two elements keep invariant 4's `< p` rule per element. A `u64` is not a field element, so the rule would need restating for it.
+  - Cost: 4 calldata bytes per widened site, and only the query site needs it (< 0.2k gas, estimated).
+  - The transcript changes on both sides: a wide grinder in Plonky3's challenger, and a wide `checkPow` in `src/`, with the usual differential and mutation tests. Not built here.
+  - Without a verifier change, a prover can instead restart with fresh hiding randomness when the search runs out. Each failure costs a full 2^31-candidate scan and a new proof.
+- **What the wide witness buys at 128 bits.** By `qsolve`, one more query drops in two configurations; b12 stays at q17 up to 32 bits.
+  - **b11 q18 (query PoW 30): 62.0 KB and 4.64M**, 3% over on gas. It grinds 1.21G hashes on average, which needs ≥ 163 MH/s (353 MH/s at the 90th percentile) to fit 10 s next to b11's 2.6 s without grinding (projected).
+  - **b13 q15 (query PoW 32): 58.6 KB and 4.31M**, inside on bytes and gas. It grinds 4.43G hashes, ~2.2 s at 2,000 MH/s, and it inherits b13's 10.3 s without grinding, so it misses 10 s on this CPU whatever the grinder.
 
 ### 14.10 Open decisions
 
@@ -810,10 +822,18 @@ Prover times, measured on §14.8's machine (Chromium 159, 4 threads; native, 4 t
    - **What could bring 128 bits inside:**
      - an evaluator nearer the straight-line cost, up to 0.40M less (§14.8);
      - heavier grinding with a faster grinder (§14.9). b12 q17 at query PoW 28 measures 62.3 KB and 4.56M. It fits 10 s with a ≥ 63 MH/s grinder on average (135 MH/s at the 90th percentile), 3.5–7.5× the CPU rate in Chromium. That needs WebGPU grinding, whose rates are unmeasured (projected). With the evaluator above it would be inside on bytes and gas;
+     - a two-element PoW witness, which permits query PoW 30–32 (§14.9). b13 q15 is then 58.6 KB and 4.31M (measured stand-in plus 4 bytes), inside on bytes and gas. It needs both a GPU-class grinder (4.43G hashes, ~2.2 s at 2,000 MH/s; projected) and a prover that runs under 10 s at blowup 2^13 before grinding (10.3 s today). b11 q18 is 62.0 KB and 4.64M with a ≥ 163 MH/s grinder;
      - LeanZK, ~46 KB and ~3.7M (projected), once its zero-knowledge proof is reviewed.
    - **Departures:**
      - Keccak-256 application state;
-     - long-term privacy rests on an algebraic hash with a shorter cryptanalytic record;
+     - long-term privacy rests on an algebraic hash with a shorter cryptanalytic record. The Athena Consortium's concluding report (*On the Hash Functions to Use in ZK-friendly Protocols Defined over Small Primes*, v1.0, 29 November 2026) assesses permutations over Mersenne31, KoalaBear and Goldilocks.
+       - Its ratings: **Encouraged** for Rescue and BLAKE2; **Adequate** for Poseidon, Poseidon2 and the 64-bit XHash variants; **Premature** for BLAKE3, Monolith, Tip5 and the Mersenne31 XHash variants; **Unrecommended** for Anemoi and Griffin.
+       - It knows no full-round attack on the Poseidon instances it lists. It notes that Poseidon cryptanalysis carries over to Poseidon2, and cites 2026 KoalaBear-specific results:
+         - degree annihilation against reduced-round Poseidon at t = 16 (Sanso–Vitto, ePrint 2026/1254);
+         - full-round distinguishers in compression mode built on a deliberately chosen MDS matrix (Vitto, 2026/1579; Jo, 2026/1760). It judges their CICO-2 form less relevant to its setting;
+         - for Poseidon2's 2-to-1 compression at t = 16, a round-skipping construction that skips one external round (Merz–Rodriguez Garcia, 2026/306).
+       - This statement uses Poseidon2-KoalaBear-16 in exactly that compression mode, with Plonky3's constants and matrices.
+       - The report's Rescue-Prime instance for KoalaBear (α = 3, 8 rounds, t = 16 or 24) and BLAKE2 are the encouraged alternatives. §14.9's L0/L1 figures are machine-readable (`batched_deposits.json` on the research branch), so a tree under either can be costed from its per-node gas;
      - each deposit pays for a Poseidon2 tree insert with the reference Yul: 1.62M one at a time, or 170–217k with batched compaction, against 65–78k today (measured, §14.9). With batching, a deposit becomes withdrawable at compaction. A hidden-flag L0 branch would remove the wait but costs every withdrawal ~0.9M (measured).
 
 ### 14.11 Open items
@@ -830,7 +850,7 @@ Prover times, measured on §14.8's machine (Chromium 159, 4 threads; native, 4 t
   - GPU grinding. Experiment 19's WebGPU page has not run on a named device, so the 500–2,000 MH/s figures are the proposal's. The 128-bit configurations that need a fast grinder (§14.9) are projections until it has.
   - Prover times are from one machine and Chromium only, with no Firefox, WebKit or mobile runs.
 - **Not run.** The lattice estimator for KoalaBear-native Ring-SIS parameters.
-- **Sources and gaps.** RFC 9861 came from the RFC Editor, SWIFFT from an author's site, and the 6-round collision results from the Keccak team's third-party cryptanalysis page. IACR ePrint refused automated fetches from this network, so these papers were not read:
+- **Sources and gaps.** RFC 9861 came from the RFC Editor, SWIFFT from an author's site, and the 6-round collision results from the Keccak team's third-party cryptanalysis page. The Athena report was read from athena-hashes.net: the PDF served is marked v1.0.1 of 30 November 2026, and the site lists v1.0 of 29 November. The 2026 ePrints it cites (2026/306, 1254, 1579, 1760) were not read. IACR ePrint refused automated fetches from this network, so these papers were not read:
   - ePrint 2022/184 and the Crypto 2024 paper (6-round collisions);
   - 2015/1167 (lattice accumulators);
   - 2023/323 (Poseidon2);
