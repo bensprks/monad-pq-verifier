@@ -369,3 +369,46 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 16. Experiment 22: LeanZK over STIR
+
+**Status: in progress. Every figure below is a model estimate; the measured verifier and prover are pending.**
+
+Question: does a non-hiding STIR PCS (Plonky3 `p3-stir`, `TwoAdicStirPcs`), with LeanZK supplying zero knowledge in the STARK (§6), beat FRI on Monad gas and proof size for the withdrawal statements? Code and data are on branch [`research/exp22-leanzk-stir`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp22-leanzk-stir/research/exp22-leanzk-stir).
+
+**Soundness pricing (audit of `p3-stir` at the pinned rev `0d803737`).** The Johnson-regime schedule prices every term of STIR's round-by-round soundness (ACFY24; Arnon's thesis, Lemma 5.4.4):
+
+- proximity gaps with DKT26 Thm 5.12's exceptional-line count;
+- list size `1/(2η√ρ)` at radius `1 − √ρ − η`;
+- OOD error `ℓ²/2 · (d/(|F| − |L|))^s` with `s = 1`;
+- query error `(√ρ + η)^t`.
+
+It adds three conservative terms of its own (a fold sumcheck term, a query-combination term and an `Ans` check term) and a union-bound buffer of `⌈log₂(#terms)⌉` bits. Two restrictions matter here:
+
+- `η ≤ √ρ/20`, inherited from the BCIKS20-era statement in STIR's proof, so DKT26's line count is always taken at `m ≥ 10`;
+- exactly one OOD sample per round under Johnson.
+
+The OOD term carries no grinding. Over `KoalaBear⁵` (153 usable bits under Johnson) it is at most about `147 − 2·log₂(1/ρ) − log₂ d` bits. A multi-round 128-bit schedule targets about 133 bits after the buffer, which needs `log₂ d ≤ 14 − 2·log₂(1/ρ)`. So **`p3-stir` has no 128-bit Johnson schedule for the 2^13-row Keccak AIR or the 2^14–2^16-row floor shapes, at any rate**. Two OOD samples (allowed by the paper, not offered by `p3-stir`) would remove that limit.
+
+**Zero knowledge.** STIR's messages are deterministic functions of the batched polynomial `B` and the verifier's challenges, so LeanZK's argument (`LEANZK_HVZK.md`, unreviewed) carries over if STIR's own Merkle trees are unsalted and deterministic. Input rows are revealed only at the round-0 query positions, so `Q` in conditions C1/C2 becomes the round-0 draw count `t₀`. This extension is ours and unreviewed.
+
+**Model (estimates).** Cheapest charged gas within the projected 10 s / 500 MiB browser budget. Both columns use the LeanZK layout. FRI is experiment 20's pick (p3-security query counts), STIR is this experiment's port of `p3-stir`'s schedule. `†`: hypothetical `p3-stir` with two OOD samples under Johnson.
+
+| Statement | Bits | FRI | STIR | STIR, 2 OOD† |
+|---|---:|---:|---:|---:|
+| 20 Keccak-f, register-file AIR (441 × 2^13) | 100 | 108.9 KB, 9.70M | 104.1 KB, 11.42M | 104.2 KB, 11.47M |
+| | 128 | 140.9 KB, 11.24M | infeasible | 177.1 KB, 18.10M |
+| floor, 100 cols × 2^14 | 100 | 70.6 KB, 3.67M | 71.1 KB, 5.83M | 71.2 KB, 5.92M |
+| floor, 150 cols × 2^15 | 100 | 84.0 KB, 4.40M | 86.4 KB, 7.84M | 89.4 KB, 8.21M |
+
+Preliminary findings:
+
+1. **STIR barely shrinks these proofs.** Round-0 queries read the wide input rows, and STIR leaves them at FRI's count. Later rounds save little: the cheapest schedules start at rate `2^-7`–`2^-8`, and each round multiplies the rate by `2/k`, so query counts fall only from 21–29 to 14–19. Meanwhile each later-round query opens a fiber in a tree that halves per round, not one that shrinks by the folding factor.
+2. **STIR costs more Monad gas.** Each later-round query materialises the virtual oracle on a `k`-point fiber:
+   - `Ans` and the vanishing polynomial reduced and evaluated;
+   - a batched inversion;
+   - degree correction.
+
+   That is about 60–90k gas per query at `k = 8`, against about 12k for a FRI query-round. Monad bills execution, which these verifiers are dominated by, so the PCS spends 1.6–1.9× FRI's gas on the floor shapes.
