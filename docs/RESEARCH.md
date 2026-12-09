@@ -1,6 +1,6 @@
 # Architecture Research & Design Rationale
 
-This document summarizes the benchmarking and audit experiments used to select the verifier architecture for Monad: experiments 01–11 (archived at git tag [`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive)), experiment 12 (LeanZK, §6, archived at [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)), experiment 13 (§7, [`research-archive-exp13`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp13/research/exp13-keccak-air)), experiment 14 (§8, [`research-archive-exp14`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp14/research/gkr-keccak)), and experiment 15 (§9, [`research-archive-exp15`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp15/research/exp15-browser-ram)).
+This document summarizes the benchmarking and audit experiments used to select the verifier architecture for Monad: experiments 01–11 ([`research-archive`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive)), experiment 12 (LeanZK, §6, [`research-archive-exp12`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp12/research/lean-zk)), experiment 13 (§7, [`research-archive-exp13`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp13/research/exp13-keccak-air)), experiment 14 (§8, [`research-archive-exp14`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp14/research/gkr-keccak)), experiment 15 (§9, [`research-archive-exp15`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp15/research/exp15-browser-ram)), and experiments 16–25 (§§10–18, archived at tags `research-archive-exp16` through `research-archive-exp25`).
 
 ---
 
@@ -369,3 +369,197 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 10. Experiment 16: Lattice-Based Polynomial Commitments
+
+Audit-first evaluation of five lattice PCSs (Module-SIS binding) against a 20-Keccak-f withdrawal target (`≤ 55–65 KB`, `≤ 3.5–4.5M` Monad gas, statistical ZK, `≤ 10 s` browser, Keccak-256 Fiat–Shamir). Kernels were measured as real transactions on `anvil --network monad`; proof sizes come from the papers and Akita's schedule catalog (`LayerZero-Labs/akita@8512fec`). Artifacts: [`research-archive-exp16`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp16/research/exp16-lattice-pcs).
+
+**Verdict: kill gate #1 (`> 5M` gas or `> 75 KB`) eliminates all five schemes.** No prover was built.
+
+| Scheme | Paper | ZK | Reported PCS size | Lower-bound counts, measured kernels (charge) | Estimate (KB, gate ×1 / ×2) | Verdict |
+|---|---|---|---:|---:|---:|---|
+| **Akita fp32** | ePrint 2026/1983 | None | 57.7–67.9 KB | **11.0M** | 84.6 KB, 34.6M / 65.8M | **Killed** (gas, bytes, no ZK) |
+| **Akita fp128** | ePrint 2026/1983 | None | 61.7–73.9 KB | **27.9M** | 90.6 KB, 57.1M / 110.6M | **Killed** (gas, bytes, no ZK) |
+| **Hachi** | ePrint 2026/156 | None | 55.1 KB (est., `2^30`) | **24.6M** | 70.5 KB, 88.1M / 173.2M | **Killed** (gas, no ZK) |
+| **Greyhound** | ePrint 2024/1293 | Sketch | 46 KB (`2^26`) | **112.2M** | 63.5 KB, 428M / 854M | **Killed** (gas) |
+| **Jindo** | ePrint 2026/044 | Comp. (M-LWE) | 315–1,207 KB | **13.2M** (floor) | 1,224 KB, 50.3M | **Killed** (bytes & gas) |
+| **Serval** | ePrint 2025/1903 | None | 259–436 KB | **11.0M** (floor) | 2,034 KB, 83.4M | **Killed** (bytes & gas) |
+
+Key findings:
+1. **Regenerating public matrices on EVM dominates:** expanding with Keccak-256 and scanning costs **101–110 gas/coeff** (measured, hand-unrolled Yul); Akita scans ≥ 65,536 (fp32) or 262,144 (fp128) coefficients directly.
+2. **Keccak PIOP without GKR wiring:** an AIR zerocheck over Experiment 13's `register-file` layout avoids §8's 27–48M GKR wiring cost, adding `8.6–15.5 KB` and `0.16–0.33M` gas (128-bit prime) or `0.62–3.38M` (`F_{q^4}`, 444 gas/mul measured).
+3. **ZK & QROM gaps:** Akita, Hachi, and Serval are binding-only; Jindo is computationally hiding (M-LWE); none has a QROM Fiat–Shamir soundness analysis.
+
+---
+
+## 11. Experiment 17: All Lattice Routes on Monad & KRF
+
+Follow-up evaluating every lattice construction—including a new EVM verifier technique, **Kronecker Random-Prime Fingerprints (KRF)**—for a 20-Keccak-f withdrawal. Kernels and end-to-end KRF row verification were measured on `anvil --network monad`; KRF's counting lemmas are formally verified in Lean 4 (`v4.37.0-rc2`, Mathlib `0c200c9`, no `sorry`). Artifacts: [`research-archive-exp17`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp17/research/exp17-lattice-monad).
+
+**Verdict: no lattice route clears the bar.** KRF cuts Experiment 16's matrix scan gas ~8×, so gas is no longer the sole killer—**proof size, statistical ZK, and QROM soundness** independently eliminate every route.
+
+- **KRF lever (measured):** stores public matrices in contract-code ROM (`EXTCODECOPY`: 49.5k gas for 256 KiB) and checks lifted integer ring relations modulo a transcript-derived Proth prime certified by one `MODEXP` (4,784 gas) at **12.9 gas/coeff** (1,069 gas per `d = 64` ring element; end-to-end prototype `18.3k + 3.8k/elem`, 66/66 differential cases pass). Reusable outside this repo (e.g. on-chain Falcon verification), but does not shrink proofs or add ZK/QROM soundness.
+- **Route verdicts:**
+
+| Route | Best size | Best charge | Statistical ZK | Verdict |
+|---|---|---|---|---|
+| **A: Akita/Hachi PCS + KRF** | 64.7–86.9 KB, no ZK (est.) | 5.1–8.7M at counts (est., down from 11.0–32.6M) | None | **Eliminated** (bytes, no ZK, no QROM) |
+| **B: LaBRADOR binary R1CS** | ~49 KB, no ZK (lit.) | ≥ 268M (fresh `256 × n` JL projection; est.) | Comp. only | **Eliminated** |
+| **C: Polylog / hierarchical Ajtai** | ≥ 112 KB (vSIS); 501 KB (std M-SIS, CMNW24) | ≥ 4.6M floor | No | **Eliminated** (HyperWolf `2025/922` was withdrawn) |
+| **D: Folding / IVC** | 76–118 KB, no ZK (Nightstream) | ≥ 3.1M floor | No | **Eliminated** (single statement) |
+| **E: Native lattice pool** | 135–277 KB (est.); 143.7 KB pub. | ≥ 5.9M floor | Comp. only | **Eliminated** (Ajtai node ≥ 1,392–1,728 bits → 56k–111k witness bits; breaks Keccak state) |
+| **F: Stat. ZK + QROM (binds A–E)** | +3–6× for regularity-regime stat. hiding (est.) | — | Achievable at 3–6× size | **Independent elimination:** DFM20 leaves 20.8 QROM bits at 3 rounds before M-SIS extraction loss (vacuous) |
+
+---
+
+## 12. Experiment 18: Blind Wrap (Browser ZK → Untrusted Relayer)
+
+Evaluates a two-layer architecture: the browser produces a fast low-blowup statistically ZK Layer-1 proof `π1` (`register-file` 20-Keccak-f), and an untrusted relayer (or self-wrap) proves "I verified a valid `π1` for public statement `x`" in a non-ZK Layer-2 proof optimized for Monad gas (`B = 1` or batched). Full proofs (`BLIND_WRAP.md`), measurements, and models: [`research-archive-exp18`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp18/research/exp18-blind-wrap).
+
+**Verdict:**
+- **Keccak-only recursion fails:** verifying `π1` takes **3,108–9,048 Keccak-f permutations** (measured in Plonky3), so Layer 2 stays at `2^29.7` cells, KoalaBear's 2-adicity 24 caps its rate at `2^-3`, and on-chain Keccak constraint evaluation alone costs `4.09–7.63M` → **285 KB and 17.4–20.9M gas** at `B = 1` (est.).
+- **Ephemeral Poseidon2 penultimate layer passes at 100 bits (`B = 1`), misses at 128 bits:** Poseidon2 never touches on-chain state or long-term privacy (Theorem 1, our unreviewed post-processing proof: on-chain proof inherits `π1`'s statistical ZK regardless of relayer behavior), but soundness rests on Poseidon2 at verification time.
+
+| Design (100-bit, Layer 1 `b3 g20`, est. anchored on measured kernels & WHIR openings) | Final PCS | Proof (`B = 1`) | Gas (`B = 1`) | Per-user (`B = 10`) |
+|---|---|---:|---:|---:|
+| **Keccak-only blind wrap** | FRI (`ρ = 2^-3`, 49q) | 285 KB | 17.4–20.9M | 1.7–2.1M |
+| **Poseidon2 penultimate + compression (FRI)** | FRI (`ρ = 2^-10`, 15q, pow 28) | **59.8 KB** | **3.53–4.24M** | **0.36–0.43M** |
+| **Poseidon2 penultimate + compression (WHIR)** | WHIR (`k = 20`, `log 1/ρ = 8`, pow 30) | **53.4 KB** | **3.78–4.49M** | ~0.4M |
+
+- **Browser Layer 1 (measured Chromium 4 workers + calibrated against real AIR):** `1.3–2.0 s` and `190–354 MiB` at log blowup 1–3 (`π1` = `278–670 KB`).
+- **Relayer cost (projected from measured native runs):** `~1.5–2 min` on a 16-core server (`~6 min` on 4-core desktop self-wrap).
+- **128-bit gap:** Poseidon2 wrap lands at `79–88 KB` and `4.64–5.35M` gas, and 4 Keccak-256 layers compose to `~126` bits (2-bit shortfall).
+- **Primary fit:** Strong future path for **legacy/fixed-circuit apps** like Community Passport (DKIM SHA-256 + RSA-2048), where the app cannot choose an algebraic hash; parked until needed.
+
+---
+
+## 13. Experiment 19: Capacity-Regime Codes, VEIL, ZK-WHIR & WebGPU Grinding
+
+Audits whether proven proximity gaps beyond Johnson (folded RS, multiplicity codes, DKT26), published ZK compilers (VEIL, ZK-WHIR `2026/391`), or heavier grinding can break the PCS floor on `KoalaBear⁵` two-adic domains. Full proofs (`CAPACITY_PROXIMITY.md`), Lean 4 formalization (ArkLib `30b8a9bbe53b`), and WebGPU grinder: [`research-archive-exp19`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp19/research/exp19-capacity-codes).
+
+**Verdict: no proven code or ZK layer breaks the 441-column Keccak PCS floor.** Keep `HidingFriPcs` on `main` and LeanZK as the research cost-reduction track.
+
+1. **Capacity-regime codes lose on gas:** We machine-checked in Lean 4 that two-adic FRS and univariate multiplicity codes are subspace designs achieving MCA up to capacity (`exp19_frsCode_cyclic_mcaError_le`). However, every query must read whole `s`-element symbols, so proven FRS (`s ≥ 16`) costs **9–15× MORE Monad gas** (`72–97M` on `register-file`) than RS at Johnson (`5.1–7.8M` PCS est.).
+2. **RS beyond Johnson on two-adic domains:** DKT26 first-order radius buys ≤ 6% gas; subfield lower bounds (`subfield_epsCa_lower_bound`) rule out RS capacity near `1 − ρ`. Even conjectured RS capacity still leaves `3.79M` PCS + `4.03M` Keccak constraints.
+3. **ZK-layer audit:**
+   - **VEIL (ePrint 2026/683):** Rejected. Unique-decoding binding costs **2.9–3.1× Johnson PCS gas** (`14.9M / 319 KB` at 100b, est.), its full-ZK check projects to `≥ 10^8` gas on-chain, and our audit of its Lean formalization identified a modelling gap (details withheld here pending disclosure).
+   - **ZK-WHIR (2026/391 Thm 10.2):** Rejected (`KoalaBear⁵` infeasible at `2^22`; `318–563 KB` on `KoalaBear⁸`).
+   - **`HidingFriPcs`:** IOP-level HVZK is proved on paper (HAK24 Thm 8); writing and reviewing its compiled salted-Merkle/Fiat–Shamir proof remains an open pre-audit item.
+4. **Grinding:** Witness `< P` caps reliable PoW at ~28–29 bits (`14%` restart rate at 30 bits). A WebGPU Keccak-256 grinder (`grinding/index.html`) passed 256/256 correctness self-tests on SwiftShader; real GPU device rates remain unmeasured.
+
+---
+
+## 14. Experiment 20: Statement Shrink & All-Poseidon2 Withdrawal
+
+Evaluates shrinking the 20-Keccak-f withdrawal statement (down to 2 Keccak-f, split trees, or an all-Poseidon2 statement) plus batched `L0 → L1` deposits and heavier grinding. All measurements on `anvil --network monad` and 4-thread Chromium (`wasm32 + simd128`). Artifacts: [`research-archive-exp20`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp20/research/exp20-statement-shrink).
+
+**Compression-mode security fix:** An initial draft defined `C(a, b) = permute(a || b)[0..8]` (0-bit security, trivially invertible via `permute⁻¹(D || R)`). Caught before anything entered `main`/`src/` and fixed across all code, AIRs, and benchmarks to Poseidon2's published **truncated feed-forward compression** `C(a, b) = (permute(a || b)[0..8] + a) mod P` (ePrint 2023/323 §5.2; ideal-permutation optimality proved in Andreeva et al., USENIX Security 2026; `+200` gas/compression, `+0` AIR columns, verified with an explicit `permute⁻¹` non-invertibility test).
+
+**Verdict:**
+1. **Keccak-in-circuit cannot hit the target even at 2 permutations:** The hash hiding notes (`P`, `NH`, `C'`) must run in-circuit. Dropping 20 Keccak-f → 2 Keccak-f cuts cells 8× but gas only ~20% (`150 KB / 11.90M` → `101 KB / 9.55M` at 100b, measured stand-in openings + `4.03M` measured-op constraint eval), because the 441-column AIR width and 770 constraints are height-independent.
+2. **All-Poseidon2 (64-row path AIR, 173 cols, 189 deg-3 constraints, table-driven `64.3 KB` verifier) meets the 100-bit target TODAY on `HidingFriPcs` (measured):**
+
+| Profile (`HidingFriPcs`, `g24`, arity 4, final 32) | Proof (meas.) | Charged Gas (meas.) | Straight-line LB | Chromium 4t (meas., pre-FF) | RAM |
+|---|---:|---:|---:|---:|---:|
+| **100-bit (`b12 q13`)** | **49.5 KB** | **4.00M** | 3.38–3.57M | **8.5–9.8 s** | **56 MiB** |
+| **128-bit (`b12 q18`)** | **65.7 KB** | **4.70M** | 4.19–4.30M | 7.6–10.4 s (1/3 †) | 56 MiB |
+| **100-bit w/ hidden L0 branch (`b12 q13`)** | 53.7 KB | **4.88M** (+0.88M) | — | — | — |
+
+*(All configs rejected 8/8 bit flips, 16/16 or 336/336 public-input increments, and 64/64 `x + p` encodings.)*
+
+3. **Batched `L0 → L1` deposits (measured, feed-forward `Poseidon2KB16` = `49.4k`/comp):**
+   - Single depth-32 insert: **1.62M** long-lived (`20.8 KB` runtime) vs `65–78k` for 4-ary Keccak.
+   - Batched `B = 32`: `4.55M` compaction → **192.1k** long-lived / **217.1k** fresh per deposit (`23.4 KB` runtime).
+   - Batched `B = 64`: `7.71M` compaction → **170.5k** long-lived / **191.4k** fresh per deposit (`23.4 KB` runtime).
+   - Dropping the hidden L0 withdrawal branch saves `0.88M` on every withdrawal (deposits become withdrawable at compaction, with permissionless early compaction as fallback).
+4. **Athena Consortium hash report (v1.0.1, 30 Nov 2026):** Rates **Rescue** and **BLAKE2** **Encouraged**, and **Poseidon / Poseidon2** **Adequate** (citing 2026 KoalaBear round-skipping/reduced-round results, no full-round break).
+
+---
+
+## 15. Experiment 22: LeanZK over STIR (Model Audit)
+
+Preliminary model audit of Plonky3 `p3-stir` (`TwoAdicStirPcs`, rev `0d803737`) paired with LeanZK. Artifacts: [`research-archive-exp22`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp22/research/exp22-leanzk-stir).
+
+**Verdict: parked — loses to FRI on Monad gas and is infeasible at 128 bits in `p3-stir`.**
+- `p3-stir`'s single OOD sample (`s = 1`) under Johnson caps `log₂ d ≤ 14 − 2·log₂(1/ρ)` over `KoalaBear⁵`, making 128-bit schedules infeasible for `2^13+`-row AIRs.
+- Model estimates put STIR at **1.6–1.9× FRI's PCS gas** on floor shapes (`11.42M` vs `9.70M` on `register-file` at 100b; `5.83M` vs `3.67M` on `100 × 2^14`) because materializing the virtual oracle on each `k`-point fiber costs ~60–90k gas/query vs ~12k for FRI, while round-0 still reads all wide columns.
+
+---
+
+## 16. Experiment 23: Encouraged Hashes — Rescue-Prime (`t = 16`, Feed-Forward)
+
+Benchmarks Athena's KoalaBear **Rescue-Prime** (`t = 16, α = 3, α⁻¹ = 1420470955, 8` rounds, `RESCUE(p,16,8)`, test vector verified) on the full 36-compression withdrawal statement (`NH`, `C'`, `P`, `L`, 32 tree levels, 30-bit value-conservation range checks) using `k = 2` meet-in-the-middle degree-3 rounds per row (`2^8` rows, **78 columns** incl. 8 feed-forward carry columns, **156 constraints**) and a custom `UniStarkVerifier` constraint evaluator (`107.1 KB` runtime). BLAKE2 was not run. Artifacts: [`research-archive-exp23`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp23/research/exp23-encouraged-hashes).
+
+**Security note:** Same `permute(a || b)[0..8]` → feed-forward `Tr_8(π(a || b) + (a || b))` fix applied and re-measured (`+8` carry cols, `+86–107k` withdrawal gas). However, Athena's **"Encouraged"** rating applies to Rescue-Prime in **sponge mode** (`c = 8`), so `t = 16` feed-forward mode requires independent algebraic cryptanalysis before production use (addressed in Experiment 25, §18).
+
+**Measured on `anvil --network monad` (3 proofs each, `g24`, arity 4, final 32; 8/8 flips, 26/26 `pi+1`, 64/64 `x+p` rejected):**
+
+| Config (`2^8 × 78`, `107.1 KB` runtime) | Proof Bytes | `charged_gas_max` | PCS / STARK Exec | Chromium 4t (pre-FF 70-col) |
+|---|---:|---:|---:|---:|
+| **100-bit (`b12 q13`)** | **50,890 B** | **3.29M** | 1.83M / 0.61M | **9.66 s** med., 148 MiB |
+| **100-bit (`b11 q14`)** | 52,070 B | 3.38M | 1.90M / 0.61M | — |
+| **128-bit (`b12 q18`)** | **67,670 B** | **4.03M** | 2.31M / 0.62M | 11.30–11.36 s † |
+
+- **Unhinted on-chain deposit bottleneck (measured):** Reference Yul `x^(1/3)` addition chain costs **268.2k gas/compression** → `8.62M` single insert, `24.24M` `B = 32` compaction (`808k/deposit`), and `41.19M` `B = 64` compaction (**exceeds 30M tx cap**). Solved in Experiment 24 (§17).
+
+---
+
+## 17. Experiment 24: Optimizing Rescue-Prime On-Chain Deposit Gas
+
+Solves Experiment 23's 268k on-chain Rescue deposit bottleneck with three trustless techniques (all using feed-forward compression `Tr_8(π(a || b) + (a || b))` with `permute⁻¹` non-invertibility regression tests). Artifacts: [`research-archive-exp24`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp24/research/exp24-rescue-deposits).
+
+1. **Idea 1 (`RescueHinted`):** Since `gcd(3, P − 1) = 1`, `y ↦ y^3 mod P` is a bijection. Caller supplies the 128 unique inverse-S-box outputs (`512 B`/comp); Yul checks branchless SWAR `< P`, exact framing, and `y^3 == state mod P` (zero trust). Beats meet-in-the-middle round hints (`165.6k` vs `173.5k` charged).
+2. **Idea 2 (`RescueHintedSwar`):** Fuses Idea 1 with column-major **3-lane 85-bit SWAR MDS** (`16 · (P − 1)^2 + 2(P − 1) < 2^66 < 2^85`, zero cross-lane carry) and an 8-row final matvec. Passes 7/7 Foundry suites and **536/536 structured mutations**.
+
+**Measured on `anvil --network monad` (`gas_limit` billing, `floor_binds = false`):**
+
+| Metric | Exp 23 Baseline | Idea 1 (`RescueHinted`) | **Idea 2 (`RescueHintedSwar`)** | Exp 20 Poseidon2 FF |
+|---|---:|---:|---:|---:|
+| Compression exec / charged gas | 268.2k / 268.2k | 157.4k / 165.6k | **61.1k / 69.3k (−74%, 3.9×)** | 49.4k / 49.4k |
+| Single depth-32 insert (LL / fresh) | 8.62M / 8.63M | 5.34M / 5.36M | **2.26M / 2.28M** | 1.62M / 1.63M |
+| `B = 32` compaction / amort. LL | 24.24M / 807.5k | 15.01M / 516.3k | **6.34M / 245.7k** | 4.55M / 192.1k |
+| `B = 64` compaction / amort. LL | 41.19M ‡ / 693.6k | 25.49M / 445.7k | **10.76M / 215.6k** | 7.71M / 170.5k |
+| Pool runtime (`L0Pool32` / `64`) | 77.9 KB | 10.8 KB | **16.9 KB** | 23.4 KB |
+
+3. **Idea 3 — STARK-proved batch compaction (projected, with Idea 2 fallback):** Reusing `HidingFriPcs` (`UniStarkVerifier`) + on-chain Keccak L0 check + post-commit `KoalaBear⁵` RLC projects **143.6k → 72.1k/deposit** (100b) and **176.2k → 76.6k/deposit** (128b) for `B = 32..256` (`3–13 s` native 4-core).
+
+---
+
+## 18. Experiment 25: Athena `RESCUE(p, 24, 8)` True Capacity-8 Sponge (v1 Candidate)
+
+Eliminates Experiment 23/24's feed-forward mode caveat by benchmarking Athena's **100% unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge** (`t = 24, r = 16, c = 8, α = 3, 8` rounds, `TEST_VECTORS[24]` verified):
+
+```text
+compress24(left, right, domain_tag) =
+    permute_24(unpack8(left) || unpack8(right) || [domain_tag, 0, 0, 0, 0, 0, 0, 0])[0..8]
+```
+
+with `DOMAIN_LEAF = 1`, `DOMAIN_NODE = 2`, `DOMAIN_NH = 3`, `DOMAIN_PK = 4` (`~2^124` collision, `~2^248` preimage, rated **Encouraged** by Athena v1.0.1 with zero mode gap and zero AIR feed-forward carry columns). Artifacts: [`research-archive-exp25`](https://github.com/bensprks/monad-pq-verifier/tree/research-archive-exp25/research/exp25-rescue24-sponge).
+
+- **Deposits (`Rescue24HintedSwar`, measured):** `768 B` inverse-S-box hints/comp + 3-lane 85-bit SWAR `24 × 24` MDS (`24 · (P − 1)^2 + (P − 1) < 2^66.6 < 2^85`). 6/6 Foundry tests pass (Athena `t = 24` vector, `P − 1` boundary, `permute_24⁻¹` capacity-IV non-invertibility + domain separation, depth-32 insert & `B = 32` compaction, 100% mutation rejection):
+  - **121.8k** charged (`109.6k` exec) per compression; **3.94M** single depth-32 insert (`24.8 KB`);
+  - `B = 32`: **11.07M** (36.9% cap) → **393.3k** amortized LL (`418.3k` fresh), `26.5 KB` pool;
+  - `B = 64`: **18.79M** (62.6% cap) → **341.1k** amortized LL (`362.0k` fresh), `26.5 KB` pool.
+- **Withdrawals (`Rescue24WithdrawAir`, `k = 1`, `2^9 × 70` cols, 152 deg-≤3 constraints, measured):** Custom packed-constant wide-layout evaluator shrinks verifier bytecode to **77,080 B** (58.8% of 128 KiB cap — 30 KB smaller than Rescue-16). Real Plonky3 `HidingFriPcs` proofs (`g24`/`g20`, arity 4, final 32, 3 proofs each; 8/8 flips, 26/26 `pi+1`, 64/64 `x+p` rejected):
+
+| Config (`2^9 × 70`, `77.1 KB` runtime) | Proven Bits | LDE | Proof Bytes | `charged_gas_max` (spread) | PCS / STARK Exec | Native 1t (`g24`) | Browser 4t (proj.) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`R24_100B11V`** (`b11 q14`) | **100.98** | `2^21` | **59,740 B** | **3.77M** (0.51%) | 2.00M / 0.77M | 9.46 s | ~9.7–10.0 s |
+| **`R24_100B10V`** (`b10 q16`) | **103.98** | `2^20` | **63,652 B** | **4.00M** (0.58%) | 2.17M / 0.77M | 7.35 s | ~5.5–7.0 s |
+| **`R24_128B11V`** (`b11 q20`) | **128.00** | `2^21` | **80,884 B** | **4.69M** (0.89%) | 2.60M / 0.78M | 9.92 s | ~11.0–11.5 s |
+| **`R24_128B10V`** (`b10 q22`) | **128.00** | `2^20` | **84,796 B** | **4.93M** (0.19%) | 2.76M / 0.78M | 4.53 s | ~6.5–8.0 s |
+
+**Head-to-head summary (measured on Monad, long-lived, `B = 64` batched deposits):**
+
+| Metric | **Athena `RESCUE(p, 24, 8)` Sponge (§18)** | Rescue `t = 16` FF (§§16–17) | Poseidon2 `t = 16` FF (§14) |
+|---|---|---|---|
+| Athena rating / mode | **"Encouraged" (unmodified sponge)** | "Encouraged" sponge (*FF unreviewed*) | "Adequate" (published FF) |
+| 100-bit withdrawal | **59.7 KB / 3.77M** (`b11 q14`) | 50.9 KB / 3.29M | 49.5 KB / 4.00M |
+| `B = 64` deposit (amort. LL) | **341.1k** (`18.79M` tx) | 215.6k (`10.76M` tx) | 170.5k (`7.71M` tx) |
+| **100-bit pair total (`B = 64`)** | **4.11M** *(beats Poseidon2!)* | 3.51M | 4.17M |
+| **128-bit pair total (`B = 64`)** | **5.03M** (`b11 q20`) | 4.25M | 4.87M |
+| Verifier / Pool bytecode | **77.1 KB / 26.5 KB** | 107.1 KB / 16.9 KB | 64.3 KB / 23.4 KB |
+
+**Selection:** Adopt unmodified Athena **`RESCUE(p, 24, 8)` true capacity-8 sponge** + **`Rescue24HintedSwar` batched `L0 → L1` deposits** on canonical **`HidingFriPcs` / `UniStarkVerifier`** (100% Keccak-256 PCS & Fiat–Shamir, proven Johnson bounds, statistical ZK) as the v1 privacy-pool reference architecture, with a V1→V2 shielded rollover path.
