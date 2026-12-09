@@ -1,0 +1,10 @@
+[
+ {"name": "P2path/lean", "layout": "lean", "note": "experiment 20's all-Poseidon2 statement: Poseidon2PathAir, 173 columns x 2^6 rows, 189 constraints (shape measured); op counts are experiment 20's P2ref estimate", "log_height": 6, "width": 173, "degree": 3, "constraints": 189, "ops": {"mul": 350, "mul_const": 830, "add": 2500}, "ops_total": 3680},
+ {"name": "exp13-RF/20perm/lean", "layout": "lean", "note": "experiment 13 register-file Keccak AIR, 20 Keccak-f", "log_height": 13, "width": 441, "degree": 4, "constraints": 770, "ops": {"mul": 3544, "mul_const": 2139, "add": 7661}, "ops_total": 13344, "periodic": [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]},
+ {"name": "floor/W100/2^14", "layout": "lean", "log_height": 14, "width": 100, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000},
+ {"name": "floor/W150/2^14", "layout": "lean", "log_height": 14, "width": 150, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000},
+ {"name": "floor/W100/2^15", "layout": "lean", "log_height": 15, "width": 100, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000},
+ {"name": "floor/W150/2^15", "layout": "lean", "log_height": 15, "width": 150, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000},
+ {"name": "floor/W100/2^16", "layout": "lean", "log_height": 16, "width": 100, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000},
+ {"name": "floor/W150/2^16", "layout": "lean", "log_height": 16, "width": 150, "degree": 4, "constraints": 1, "ops": {}, "ops_total": 1000}
+]

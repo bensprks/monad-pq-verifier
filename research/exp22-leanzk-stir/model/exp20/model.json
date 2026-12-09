@@ -1,0 +1,241 @@
+{
+ "components": {
+  "fri_fold": {
+   "sections": [
+    "fri_fold_arith"
+   ],
+   "features": [
+    "folds_a2",
+    "folds_a4",
+    "folds_a8"
+   ],
+   "coef": [
+    1595.0,
+    3409.0,
+    7344.999999999999
+   ]
+  },
+  "merkle": {
+   "sections": [
+    "input_merkle_walk",
+    "fri_merkle_walk",
+    "input_merkle_merge",
+    "fri_merkle_merge"
+   ],
+   "features": [
+    "merkle_hashes",
+    "tree_leaves"
+   ],
+   "coef": [
+    260.52249050671435,
+    73.7614084883683
+   ]
+  },
+  "row_dot": {
+   "sections": [
+    "deep_row_dot"
+   ],
+   "features": [
+    "row_elems",
+    "q_batches"
+   ],
+   "coef": [
+    95.12061844720638,
+    1092.2741601225603
+   ]
+  },
+  "canonical": {
+   "sections": [
+    "input_canonical",
+    "fri_canonical"
+   ],
+   "features": [
+    "row_bytes",
+    "fri_entry_bytes",
+    "q_batches_rounds"
+   ],
+   "coef": [
+    3.969013461399721,
+    3.9564287778165457,
+    268.025806960522
+   ]
+  },
+  "leaf_hash": {
+   "sections": [
+    "input_leaf_hash",
+    "fri_leaf_hash"
+   ],
+   "features": [
+    "row_bytes",
+    "input_leaves",
+    "fri_leaves"
+   ],
+   "coef": [
+    0.29412501693663373,
+    260.7009943204955,
+    1112.7366957975016
+   ]
+  },
+  "deep_combine": {
+   "sections": [
+    "deep_combine"
+   ],
+   "features": [
+    "q_points",
+    "q_batches"
+   ],
+   "coef": [
+    747.000000000002,
+    1748.9146072069555
+   ]
+  },
+  "deep_claims": {
+   "sections": [
+    "deep_claims_horner"
+   ],
+   "features": [
+    "claims",
+    "points"
+   ],
+   "coef": [
+    621.8355596847431,
+    1575.3892369210882
+   ]
+  },
+  "deep_point_setup": {
+   "sections": [
+    "deep_point_coeffs"
+   ],
+   "features": [
+    "points"
+   ],
+   "coef": [
+    17325.0
+   ]
+  },
+  "deep_denominators": {
+   "sections": [
+    "deep_xq_dvals",
+    "deep_batch_inv"
+   ],
+   "features": [
+    "nq",
+    "q_points"
+   ],
+   "coef": [
+    1181.2112961622,
+    495.0000000000005
+   ]
+  },
+  "alpha_powers": {
+   "sections": [
+    "deep_alpha_powers"
+   ],
+   "features": [
+    "max_width",
+    "one"
+   ],
+   "coef": [
+    595.9999999999999,
+    1199.0000000000146
+   ]
+  },
+  "fri_misc": {
+   "sections": [
+    "fri_next_factor",
+    "fri_setup",
+    "fri_fold_mats"
+   ],
+   "features": [
+    "q_rounds",
+    "nq",
+    "fold_mats"
+   ],
+   "coef": [
+    439.94709796883683,
+    1136.5156210088528,
+    2150.7749742328388
+   ]
+  },
+  "final_poly": {
+   "sections": [
+    "final_horner",
+    "final_setup",
+    "final_x",
+    "final_poly_check"
+   ],
+   "features": [
+    "final_terms",
+    "final_len",
+    "nq"
+   ],
+   "coef": [
+    72.21915694336995,
+    641.4961413881537,
+    1342.8363090907224
+   ]
+  },
+  "fixed": {
+   "sections": [
+    "setup",
+    "absorb_claims_random",
+    "batch_pow_alpha",
+    "commit_phase",
+    "query_pow_indices",
+    "sort_queries",
+    "misc"
+   ],
+   "features": [
+    "one",
+    "nq",
+    "claims",
+    "rounds",
+    "points"
+   ],
+   "coef": [
+    26601.133963692562,
+    2262.581574829725,
+    80.33224534962972,
+    4418.345143272264,
+    2211.108421390968
+   ]
+  }
+ },
+ "features_doc": "see features() in fit_model.py",
+ "train": 34,
+ "holdout": 16,
+ "tokens_per_calldata_byte": 3.979484652003563,
+ "fit_train": {
+  "n": 34,
+  "max_abs_rel_err": 0.02040840053688637,
+  "rms_rel_err": 0.005812456313396816
+ },
+ "fit_holdout": {
+  "n": 16,
+  "max_abs_rel_err": 0.01979629458826183,
+  "rms_rel_err": 0.009230840265105457
+ },
+ "fit_validate": {
+  "n": 15,
+  "max_abs_rel_err": 0.009229526448879566,
+  "rms_rel_err": 0.004658318088233257
+ },
+ "charged_train": {
+  "n": 34,
+  "charged_max_abs_rel_err": 0.028403080485927632,
+  "charged_rms_rel_err": 0.008354471143438989,
+  "proof_bytes_max_abs_rel_err": 0.029870681126794862
+ },
+ "charged_holdout": {
+  "n": 16,
+  "charged_max_abs_rel_err": 0.043187536655320054,
+  "charged_rms_rel_err": 0.01403037938667247,
+  "proof_bytes_max_abs_rel_err": 0.09437439436819788
+ },
+ "charged_validate": {
+  "n": 15,
+  "charged_max_abs_rel_err": 0.013642003072293725,
+  "charged_rms_rel_err": 0.006325322019653461,
+  "proof_bytes_max_abs_rel_err": 0.01800966610248903
+ }
+}
