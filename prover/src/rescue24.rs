@@ -156,9 +156,13 @@ fn compress24(c: &Consts, a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; D] {
 
 /// Serializes a digest to its Solidity `bytes32` representation: lane 0 first, big-endian per lane.
 pub fn encode_digest(digest: &Digest) -> [u8; 32] {
+    pack_digest_lanes(digest.map(|lane| lane.as_canonical_u32()))
+}
+
+fn pack_digest_lanes(lanes: [u32; D]) -> [u8; 32] {
     let mut word = [0; 32];
-    for (lane, bytes) in digest.iter().zip(word.chunks_exact_mut(4)) {
-        bytes.copy_from_slice(&lane.as_canonical_u32().to_be_bytes());
+    for (lane, bytes) in lanes.into_iter().zip(word.chunks_exact_mut(4)) {
+        bytes.copy_from_slice(&lane.to_be_bytes());
     }
     word
 }
@@ -533,6 +537,27 @@ pub struct WithdrawalProof {
     pub proof: Vec<u8>,
 }
 
+impl WithdrawalProof {
+    /// State-tree root in the Solidity `bytes32` digest encoding.
+    pub fn root(&self) -> [u8; 32] {
+        self.packed_digest(0)
+    }
+
+    /// Public nullifier in the Solidity `bytes32` digest encoding.
+    pub fn nullifier(&self) -> [u8; 32] {
+        self.packed_digest(D)
+    }
+
+    /// Change note in the Solidity `bytes32` digest encoding.
+    pub fn change_note(&self) -> [u8; 32] {
+        self.packed_digest(2 * D)
+    }
+
+    fn packed_digest(&self, offset: usize) -> [u8; 32] {
+        pack_digest_lanes(self.public_inputs[offset..offset + D].try_into().unwrap())
+    }
+}
+
 /// Proves an actual note and Merkle path with the pinned 100-bit profile.
 /// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
 pub fn prove_withdrawal(
@@ -557,7 +582,7 @@ pub fn prove_withdrawal(
     .len();
     Ok(WithdrawalProof {
         public_inputs: inputs.map(|lane| lane.as_canonical_u32()),
-        proof: stark_wire::encode_stark_proof(&proof, PRODUCTION_FRI.num_queries, rounds).bytes,
+        proof: stark_wire::encode_stark_proof_bytes(&proof, PRODUCTION_FRI.num_queries, rounds),
     })
 }
 
@@ -683,6 +708,7 @@ mod tests {
     use rescue24_consts::RESCUE_TEST_VECTOR;
 
     type TestSC = StarkConfig<MyPcs, EF, Challenger>;
+    const TEST_QUERIES: usize = 4;
 
     fn test_config() -> TestSC {
         let mut rng = StdRng::seed_from_u64(7);
@@ -690,7 +716,7 @@ mod tests {
             log_blowup: 2,
             log_final_poly_len: 5,
             max_log_arity: 2,
-            num_queries: 4,
+            num_queries: TEST_QUERIES,
             batch_pow_bits: 0,
             commit_pow_bits: 0,
             query_pow_bits: 0,
@@ -787,6 +813,11 @@ mod tests {
         for (trace, pis) in [(t0, p0), (t1, p1)] {
             let proof = prove(&config, &air, trace, &pis).expect("prove valid witness");
             verify(&config, &air, &proof, &pis).expect("verify valid witness");
+
+            let rounds = proof.opening_proof.1.commit_phase_commits.len();
+            let recorded = stark_wire::encode_stark_proof(&proof, TEST_QUERIES, rounds);
+            let consumer_bytes = stark_wire::encode_stark_proof_bytes(&proof, TEST_QUERIES, rounds);
+            assert_eq!(consumer_bytes, recorded.bytes, "consumer and exporter proof bytes");
         }
     }
 

@@ -94,8 +94,10 @@ verifier.verify(inputs, proof);
 | Public inputs | Encoding |
 |---|---|
 | `[0, 8)`, `[8, 16)`, `[16, 24)` | Merkle root, nullifier, change note. Each is an EVM `bytes32` with eight big-endian 32-bit lanes in order, lane 0 at the most significant end. Each lane is strictly below the KoalaBear modulus. |
-| `[24, 26)` | Unsigned amount in base units, low then high 30-bit limb. The bound is `2^60 - 1` per note and withdrawal, about 1.153 MON at 18 decimals. |
+| `[24, 26)` | Unsigned amount in the pool's accounting unit, low then high 30-bit limb. The bound is `2^60 - 1` units per note and withdrawal. |
 | `[26, 32)` | Recipient address as six 27-bit limbs, least significant first. The top limb uses 25 bits. |
+
+A native MON pool using this profile can fix its accounting unit at **1 gwei (10⁹ wei)**. That supports up to **1,152,921,504.606846975 MON** per note. Check that the amount in wei is an exact multiple of 1 gwei before crediting a deposit, then check the 60-bit bound on the converted amount before committing the note. Use gwei throughout note values, change, and proof inputs. Compute the actual payout from the verified amount by multiplying by 1 gwei at the custody boundary. A pool that uses wei as its accounting unit has a limit of about 1.153 MON.
 
 These encodings match Solidity's big-endian word convention for application digests and the existing Rescue-24 hash library. A digest encoded with lane 0 in the low word must be reordered at the boundary. The verifier ABI still takes `uint32[]` and raw proof bytes. Inside the packed proof, field elements use the existing little-endian Montgomery encoding.
 
@@ -154,13 +156,13 @@ cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 --seed 42 \
 
 ### Rust consumer API
 
-Pin the Rust dependency to the same tag as the Solidity package:
+Pin the Rust dependency to the same tag as the Solidity package. Release CI uses Rust 1.96.0, pinned in [`prover/rust-toolchain.toml`](../prover/rust-toolchain.toml), with Plonky3 revision `0d80373`.
 
 ```toml
 monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-verifier", tag = "v0.1.0" }
 ```
 
-Build a `rescue24::WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount, and recipient. Pass it to `rescue24::prove_withdrawal` with a cryptographic RNG initialized from fresh secret entropy. The result contains canonical `public_inputs` and packed `proof` bytes. Compare the computed root with the pool's root. The `encode_digest`, `decode_digest`, and `compress_with_hints` functions use the same digest and hint encodings as Solidity.
+Build a `rescue24::WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount, and recipient. Pass it to `rescue24::prove_withdrawal` with a cryptographic RNG initialized from fresh secret entropy. The result contains canonical `public_inputs` and packed `proof` bytes. Use `root()`, `nullifier()`, and `change_note()` for the three digests in Solidity `bytes32` order. Compare the computed root with the pool's root. The prover emits proof bytes directly. The fixture exporter records the diagnostic layout and section offsets. The `encode_digest`, `decode_digest`, and `compress_with_hints` functions use the same digest and hint encodings as Solidity.
 
 The library builds for `wasm32-unknown-unknown`. A browser integrator supplies fresh secret entropy through its host, such as Web Crypto in the proving worker. The public demo runs the same API as an integrator:
 

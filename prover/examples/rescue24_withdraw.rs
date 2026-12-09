@@ -7,17 +7,10 @@ use serde_json::json;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let witness = withdrawal_fixture(1);
     let result = prove_withdrawal(&witness, &mut rand::rng())?;
-    let packed = |offset: usize| {
-        let word = result.public_inputs[offset..offset + 8]
-            .iter()
-            .flat_map(|element| element.to_be_bytes())
-            .collect::<Vec<_>>();
-        hex_bytes(&word)
-    };
     let statement = json!({
-        "root": packed(0),
-        "nullifier": packed(8),
-        "change_note": packed(16),
+        "root": hex_bytes(&result.root()),
+        "nullifier": hex_bytes(&result.nullifier()),
+        "change_note": hex_bytes(&result.change_note()),
         "amount": witness.withdraw_amount,
         "recipient": hex_bytes(&witness.recipient),
         "proof": hex_bytes(&result.proof),

@@ -102,6 +102,10 @@ impl CanObserve<F> for SeedRecorder {
 
 pub fn push_field_le(out: &mut Vec<u8>, layout: &mut Vec<Value>, f: F) {
     layout.push(json!({"offset": out.len(), "size": 4, "modulus": F::ORDER_U32, "endian": "le"}));
+    append_field_le(out, f);
+}
+
+fn append_field_le(out: &mut Vec<u8>, f: F) {
     out.extend_from_slice(&f.to_unique_u32().to_le_bytes());
 }
 
@@ -130,38 +134,95 @@ pub struct PcsWire {
     pub sections: Map<String, Value>,
 }
 
+#[derive(Default)]
+struct WireDiagnostics {
+    layout: Vec<Value>,
+    sections: Map<String, Value>,
+}
+
+#[derive(Default)]
+struct ProofEncoder {
+    bytes: Vec<u8>,
+    diagnostics: Option<WireDiagnostics>,
+}
+
+impl ProofEncoder {
+    fn recording() -> Self {
+        Self {
+            bytes: Vec::new(),
+            diagnostics: Some(WireDiagnostics::default()),
+        }
+    }
+
+    fn field(&mut self, value: F) {
+        if let Some(diagnostics) = &mut self.diagnostics {
+            push_field_le(&mut self.bytes, &mut diagnostics.layout, value);
+        } else {
+            append_field_le(&mut self.bytes, value);
+        }
+    }
+
+    fn extension(&mut self, value: EF) {
+        for &coefficient in value.as_basis_coefficients_slice() {
+            self.field(coefficient);
+        }
+    }
+
+    fn section(&mut self, prefix: &str, name: &str, start: usize) {
+        if let Some(diagnostics) = &mut self.diagnostics {
+            diagnostics
+                .sections
+                .insert(format!("{prefix}{name}"), json!([start, self.bytes.len()]));
+        }
+    }
+}
+
 /// Packs a `HidingFriPcs` proof into the flat calldata layout `HidingFriVerifier` parses.
 ///
 /// Sections, in order: random-codeword openings, batch PoW, FRI commit phase (roots + PoW),
 /// final polynomial, query PoW, input openings (per commitment: per query, every matrix's row
 /// followed by its salt, then pruned Merkle siblings), FRI commit-phase openings.
 pub fn encode_pcs_proof(proof: &PcsProof, num_queries: usize, num_rounds: usize) -> PcsWire {
+    let mut encoder = ProofEncoder::recording();
+    append_pcs_proof(&mut encoder, proof, num_queries, num_rounds, "");
+    let diagnostics = encoder.diagnostics.unwrap();
+    PcsWire {
+        bytes: encoder.bytes,
+        layout: diagnostics.layout,
+        sections: diagnostics.sections,
+    }
+}
+
+fn append_pcs_proof(
+    encoder: &mut ProofEncoder,
+    proof: &PcsProof,
+    num_queries: usize,
+    num_rounds: usize,
+    prefix: &str,
+) {
     let (rand_openings, fri_proof) = proof;
-    let mut proof_bytes = Vec::new();
-    let mut proof_layout = Vec::new();
-    let mut sections = Map::new();
 
     // Section 1: Hiding random-codeword openings
-    let s1 = proof_bytes.len();
+    let s1 = encoder.bytes.len();
     for rand_round in rand_openings {
         for rand_mat in rand_round {
             for rand_pt in rand_mat {
                 assert_eq!(rand_pt.len(), RANDOM_CODEWORDS);
                 for &v in rand_pt {
-                    push_ef_le(&mut proof_bytes, &mut proof_layout, v);
+                    encoder.extension(v);
                 }
             }
         }
     }
-    sections.insert("random_openings".into(), json!([s1, proof_bytes.len()]));
+    encoder.section(prefix, "random_openings", s1);
 
     // Section 2: Batch PoW witness
-    let s2 = proof_bytes.len();
-    push_field_le(&mut proof_bytes, &mut proof_layout, fri_proof.batch_pow_witness);
-    sections.insert("batch_pow".into(), json!([s2, proof_bytes.len()]));
+    let s2 = encoder.bytes.len();
+    encoder.field(fri_proof.batch_pow_witness);
+    encoder.section(prefix, "batch_pow", s2);
 
     // Section 3: FRI commit phase roots + commit PoW witnesses
-    let s3 = proof_bytes.len();
+    let s3 = encoder.bytes.len();
     assert_eq!(fri_proof.commit_phase_commits.len(), num_rounds);
     assert_eq!(fri_proof.commit_pow_witnesses.len(), num_rounds);
     for (cap, &pow_w) in fri_proof
@@ -170,25 +231,25 @@ pub fn encode_pcs_proof(proof: &PcsProof, num_queries: usize, num_rounds: usize)
         .zip(fri_proof.commit_pow_witnesses.iter())
     {
         assert_eq!(cap.roots().len(), 1);
-        proof_bytes.extend_from_slice(&cap.roots()[0]);
-        push_field_le(&mut proof_bytes, &mut proof_layout, pow_w);
+        encoder.bytes.extend_from_slice(&cap.roots()[0]);
+        encoder.field(pow_w);
     }
-    sections.insert("commit_phase".into(), json!([s3, proof_bytes.len()]));
+    encoder.section(prefix, "commit_phase", s3);
 
     // Section 4: Final polynomial
-    let s4 = proof_bytes.len();
+    let s4 = encoder.bytes.len();
     for &c in &fri_proof.final_poly {
-        push_ef_le(&mut proof_bytes, &mut proof_layout, c);
+        encoder.extension(c);
     }
-    sections.insert("final_poly".into(), json!([s4, proof_bytes.len()]));
+    encoder.section(prefix, "final_poly", s4);
 
     // Section 5: Query PoW witness
-    let s5 = proof_bytes.len();
-    push_field_le(&mut proof_bytes, &mut proof_layout, fri_proof.query_pow_witness);
-    sections.insert("query_pow".into(), json!([s5, proof_bytes.len()]));
+    let s5 = encoder.bytes.len();
+    encoder.field(fri_proof.query_pow_witness);
+    encoder.section(prefix, "query_pow", s5);
 
     // Section 6: Input batch openings (rows + salts + pruned Merkle siblings)
-    let s6 = proof_bytes.len();
+    let s6 = encoder.bytes.len();
     for batch in &fri_proof.input_openings {
         let (salts, pruned) = &batch.opening_proof;
         assert_eq!(batch.opened_values.len(), num_queries);
@@ -197,58 +258,55 @@ pub fn encode_pcs_proof(proof: &PcsProof, num_queries: usize, num_rounds: usize)
             assert_eq!(q_rows.len(), q_salts.len());
             for (row, salt) in q_rows.iter().zip(q_salts.iter()) {
                 for &v in row {
-                    push_field_le(&mut proof_bytes, &mut proof_layout, v);
+                    encoder.field(v);
                 }
                 assert_eq!(salt.len(), SALT_ELEMS);
                 for &sv in salt {
-                    push_field_le(&mut proof_bytes, &mut proof_layout, sv);
+                    encoder.field(sv);
                 }
             }
         }
         let n_sibs = u16::try_from(pruned.sibling_hashes.len()).expect("siblings fit u16");
-        proof_bytes.extend_from_slice(&n_sibs.to_be_bytes());
+        encoder.bytes.extend_from_slice(&n_sibs.to_be_bytes());
         for sib in &pruned.sibling_hashes {
-            proof_bytes.extend_from_slice(sib);
+            encoder.bytes.extend_from_slice(sib);
         }
     }
-    sections.insert("input_openings".into(), json!([s6, proof_bytes.len()]));
+    encoder.section(prefix, "input_openings", s6);
 
     // Section 7: FRI commit-phase openings (sibling EF5s + salts + pruned Merkle siblings)
-    let s7 = proof_bytes.len();
+    let s7 = encoder.bytes.len();
     for opening in &fri_proof.commit_phase_openings {
         let (salts, pruned) = &opening.opening_proof;
         assert_eq!(opening.sibling_values.len(), num_queries);
         assert_eq!(salts.len(), num_queries);
         for (sib_vals, q_salts) in opening.sibling_values.iter().zip(salts.iter()) {
             for &sv in sib_vals {
-                push_ef_le(&mut proof_bytes, &mut proof_layout, sv);
+                encoder.extension(sv);
             }
             assert_eq!(q_salts.len(), 1);
             assert_eq!(q_salts[0].len(), SALT_ELEMS);
             for &s in &q_salts[0] {
-                push_field_le(&mut proof_bytes, &mut proof_layout, s);
+                encoder.field(s);
             }
         }
         let n_sibs = u16::try_from(pruned.sibling_hashes.len()).expect("siblings fit u16");
-        proof_bytes.extend_from_slice(&n_sibs.to_be_bytes());
+        encoder.bytes.extend_from_slice(&n_sibs.to_be_bytes());
         for sib in &pruned.sibling_hashes {
-            proof_bytes.extend_from_slice(sib);
+            encoder.bytes.extend_from_slice(sib);
         }
     }
-    sections.insert("fri_openings".into(), json!([s7, proof_bytes.len()]));
-
-    PcsWire {
-        bytes: proof_bytes,
-        layout: proof_layout,
-        sections,
-    }
+    encoder.section(prefix, "fri_openings", s7);
 }
 
 pub type PcsCommitment = <MyPcs as Pcs<EF, Challenger>>::Commitment;
 
 /// The single Merkle root of a cap-height-0 commitment.
 pub fn commitment_root(c: &PcsCommitment) -> Vec<u8> {
+    cap_root(c).to_vec()
+}
+
+fn cap_root(c: &PcsCommitment) -> &[u8] {
     assert_eq!(c.roots().len(), 1, "cap_height must be 0");
-    let root: &[u8] = &c.roots()[0];
-    root.to_vec()
+    &c.roots()[0]
 }
