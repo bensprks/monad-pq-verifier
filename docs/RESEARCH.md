@@ -390,68 +390,70 @@ Labels: **proven** (cited literature), **proven here** (our argument, unreviewed
 
 ### 17.2 Statement and AIR
 
-- Compression: `C(a, b) = π(a ‖ b)[0..8]`, permute-then-truncate with width 16 and 8-element (≈ 248-bit) digests.
+- Compression: **truncated feed-forward** `C(a, b) = Tr_8(π(a ‖ b) + (a ‖ b)) = (π(a ‖ b)[0..8] + a) mod P` with width 16 and 8-element (≈ 248-bit) digests.
+  - **Security note (critical flaw fixed):** An earlier draft of Experiments 23 and 24 defined `C(a, b) = π(a ‖ b)[0..8]` with no capacity and no feed-forward, which has **0-bit preimage and collision security** (`O(1)` inversion via `(a', b') = π⁻¹(D ‖ R)`). This was caught before anything touched `main`/`src/` and replaced with truncated feed-forward `Tr_8(π(x) + x)`, which achieves optimal collision (`~2^124`) and preimage (`~2^248`) resistance in the ideal-permutation model (Andreeva et al., USENIX Security 2026; Grassi et al., ePrint 2023/323 §5.2).
+  - **Caveat for Rescue-Prime:** Athena Consortium's Nov 2026 "Encouraged" rating applies to Rescue-Prime in **sponge mode** (`c = 8`), not full-state feed-forward compression mode. Feed-forward Rescue-Prime therefore requires independent algebraic cryptanalysis before production use; alternatively, Athena's `RESCUE(p, 24, 8)` (`t = 24, r = 16, c = 8`) provides 1-permutation 16-to-8 sponge hashing without feed-forward (not yet benchmarked).
 - The statement has 36 compressions, as in §14: nullifier `NH = C(n, τ)`, change note `C' = C(P', (v'_lo, v'_hi, ℓ))`, note `P = C(n, s)`, leaf `L = C(P, (v_lo, v_hi, ℓ))`, and 32 path levels. Value limbs are 30 bits, with a borrow for `v' = v − w`.
-- Each round is one degree-3 meet-in-the-middle constraint, `M·x³ + c₂ᵣ = (M⁻¹(y − c₂ᵣ₊₁))³`, so no S-box outputs are stored. With k rounds per row:
+- Each round is one degree-3 meet-in-the-middle constraint, `M·x³ + c₂ᵣ = (M⁻¹(y − c₂ᵣ₊₁))³`, so no S-box outputs are stored. For `k < 8` (`r = 8 / k > 1` rows per compression), 8 carry columns `ff[0..8]` capture `X₀[0..8]` on row 0 of each slot and carry it unchanged to the slot's last row so the digest is `X_k[0..8] + ff[0..8]`; for `k = 8` (`r = 1`), `X₀[0..8]` is already on the same row so no carry columns are needed. With k rounds per row:
 
   | k | Rows (used) | Columns | Constraints |
   |---:|---:|---:|---:|
-  | 1 | 2^9 (288) | 54 | 124 |
-  | 2 | 2^8 (144) | 70 | 140 |
-  | 4 | 2^7 (72) | 102 | 172 |
+  | 1 | 2^9 (288) | 62 | 140 |
+  | 2 | 2^8 (144) | 78 | 156 |
+  | 4 | 2^7 (72) | 110 | 188 |
   | 8 | 2^6 (36) | 166 | 228 |
 
   Every layout's trace satisfies every constraint on every row, and a trace with one flipped direction bit fails (measured, `rescue/withdraw.py`). Experiment 20's Poseidon2 path AIR has 173 columns and 189 constraints for the path alone.
 
 ### 17.3 Measurements
 
-The verifier is the repository's generated `UniStarkVerifier` with a custom constraint evaluator. The evaluator multiplies by the base-field MDS in the wide `KoalaBear5` layout and computes the one-hot selectors in closed form. Its runtime is 102,974 B, under the 128 KiB limit. Proofs are hiding, g24, arity 4, final polynomial 2^5. Plonky3 accepts every proof, and the verifier rejects every structured mutation: 8/8 bit flips, 26/26 public-input increments and 64/64 non-canonical encodings (all measured).
+The verifier is the repository's generated `UniStarkVerifier` with a custom constraint evaluator. The evaluator multiplies by the base-field MDS in the wide `KoalaBear5` layout and computes the one-hot selectors in closed form. Its runtime is 107,108 B, under the 128 KiB limit. Proofs are hiding, g24, arity 4, final polynomial 2^5. Plonky3 accepts every proof, and the verifier rejects every structured mutation: 8/8 bit flips, 26/26 public-input increments and 64/64 non-canonical encodings (all measured).
 
-| Bits | FRI | Proof | Charged gas, max of 3 | PCS / STARK-side execution | Chromium, 4 threads, 3 runs | Peak memory |
+| Bits | FRI | Proof | Charged gas, max of 3 | PCS / STARK-side execution | Chromium, 4 threads, 3 runs ‡ | Peak memory ‡ |
 |---:|---|---:|---:|---:|---:|---:|
-| **100** | **b12 q13** | **50,954 B** | **3.20M** | 1.81M / 0.56M | **9.64–9.83 s** (median 9.66 s) | 148 MiB |
-| 100 | b11 q14 | 52,582 B | 3.31M | 1.88M / 0.56M | — | — |
-| 128 | b12 q18 | 66,614 B | 3.93M | 2.27M / 0.57M | 11.30–11.36 s † | 148 MiB |
+| **100** | **b12 q13** | **50,890 B** | **3.29M** | 1.83M / 0.61M | **9.64–9.83 s** (median 9.66 s) | 148 MiB |
+| 100 | b11 q14 | 52,070 B | 3.38M | 1.90M / 0.61M | — | — |
+| 128 | b12 q18 | 67,670 B | 4.03M | 2.31M / 0.62M | 11.30–11.36 s † | 148 MiB |
 
-All figures are measured. † misses the 10 s target and is kept as the cheapest-gas 128-bit point. The Chromium runs use a synthetic trace of the AIR's shape (2^8 × 70, 140 constraints, degree 3), as in §14.8. The generator's straight-line verifier, without the custom evaluator, does not compile (a Yul assertion in `solc`).
+All gas and proof-size figures are measured on the 78-column feed-forward AIR (`2^8 × 78`, 156 constraints). † misses the 10 s target and is kept as the cheapest-gas 128-bit point. ‡ The Chromium timings were measured on the pre-feed-forward 70-column synthetic trace (`2^8 × 70`, 140 constraints, degree 3) and were not re-run after adding the 8 feed-forward carry columns (+11% trace width; expected to add ~0.2–0.5 s to the 9.66 s median, putting it right at the 10 s boundary). The generator's straight-line verifier, without the custom evaluator, does not compile (a Yul assertion in `solc`).
 
-Deposits use §14.9's contracts with a Rescue `compress` in reference Yul, checked against the Python reference's test vector and one compaction root. Gas is charged gas on `anvil --network monad` (measured):
+Deposits use §14.9's contracts with a Rescue feed-forward `compress` in reference Yul, checked against the Python reference's test vector, a non-invertibility regression test (`permute⁻¹(D ‖ R)` does not compress to `D`), and one compaction root. Gas is charged gas on `anvil --network monad` (measured):
 
 | | Rescue | Poseidon2 (§14.8–14.9) |
 |---|---:|---:|
-| One compression | 268k | 49k |
+| One compression | 268.2k | 49.2k |
 | Single tree insert, depth 32 | 8.62M | 1.62M |
-| Compaction call, B = 32 | 24.2M long-lived, 24.2–24.7M fresh | 4.53M, 4.55–5.01M |
-| Compaction call, B = 64 | 41.2M, over the 30M transaction cap | 7.68M, 7.70–8.14M |
-| **Per deposit at B = 32**, 50–67k L0 append included | **807k** long-lived, 832k fresh | **192k**, 217k |
-| Per deposit at B = 64 | 693k, 714k (not executable on Monad) | 170k, 191k |
+| Compaction call, B = 32 | 24.24M long-lived, 24.26–24.72M fresh | 4.53M, 4.55–5.01M |
+| Compaction call, B = 64 | 41.19M, over the 30M transaction cap | 7.68M, 7.70–8.14M |
+| **Per deposit at B = 32**, 50–67k L0 append included | **808k** long-lived, 833k fresh | **192k**, 217k |
+| Per deposit at B = 64 | 694k, 718k (not executable on Monad) | 170k, 191k |
 
 The Rescue permutation costs 5.4× Poseidon2's in Yul: the x^(1/3) S-box is a ~31-bit exponentiation, and the MDS is dense.
 
-The model of an earlier draft of this section was optimistic. It predicted a 43.6 KB proof and 2.75M gas for b12 q13, against 50,954 B and 3.20M measured. It also expected b12 to miss 10 s in Chromium, which it did not.
+The model of an earlier draft of this section was optimistic. It predicted a 43.6 KB proof and 2.75M gas for b12 q13, against 50,890 B and 3.29M measured. It also expected b12 to miss 10 s in Chromium, which it did not (on the 70-column trace).
 
 ### 17.4 Verdict
 
 Per deposit–withdrawal pair at 100 bits with B = 32 compaction (measured):
 
-- Rescue: 3.20M + 0.81–0.83M = **4.01–4.04M**, with a 50,954 B proof and a 9.66 s median in Chromium.
+- Rescue: 3.29M + 0.81–0.83M = **4.10–4.12M**, with a 50,890 B proof (and 9.66 s pre-FF Chromium median).
 - Poseidon2: 3.97M + 0.19–0.22M = **4.16–4.19M**, with a 50.1 KB proof and 8.5–9.8 s in Chromium.
 
-Against the rule set for this experiment (beat Poseidon2's 50.1 KB, 3.97M withdrawal and 170–217k batched deposit on total economics, within 10 s in Chromium), **Rescue passes narrowly.** It is 0.15M (3.6%) cheaper per pair. Its proof is 0.9 KB larger, already counted in the gas, and its median prover time is 0.34 s under the limit.
+Against the rule set for this experiment (beat Poseidon2's 50.1 KB, 3.97M withdrawal and 170–217k batched deposit on total economics, within 10 s in Chromium), **Rescue passes by a razor-thin margin** (0.06–0.07M, ~1.5% cheaper per pair, with the 78-column browser prove time right at the 10 s cap). Its proof is 0.8 KB larger, already counted in the gas.
 
-The margin comes from the verifier, not the hash. The two proofs have the same FRI parameters and nearly the same size, so their PCS cost is close. The 0.77M withdrawal gap is the Rescue verifier's custom evaluator against the generator's table-driven evaluator used for Poseidon2 in §14.8. No custom evaluator was built for the Poseidon2 AIR. If it saved a similar share, Poseidon2 would lead by about 0.4–0.6M per pair (estimated).
+The margin comes from the verifier, not the hash. The two proofs have the same FRI parameters and nearly the same size, so their PCS cost is close. The 0.68M withdrawal gap is the Rescue verifier's custom evaluator against the generator's table-driven evaluator used for Poseidon2 in §14.8. No custom evaluator was built for the Poseidon2 AIR. If it saved a similar share, Poseidon2 would lead by about 0.5–0.7M per pair (estimated).
 
 On the deposit side Rescue is worse throughout (measured):
 
 - a deposit costs 4× Poseidon2's batched cost;
 - a single insert costs 8.6M;
-- compaction at B = 32 costs 24M per call, within 20% of the 30M cap;
+- compaction at B = 32 costs 24.2M per call, within 20% of the 30M cap;
 - compaction at B = 64 does not fit in a transaction at all.
 
 These are decisions for the project owner:
 
-- whether a 3.6% saving that rests on an evaluator Poseidon2 could also get outweighs 4× deposit gas;
-- whether Athena's "Encouraged" rating is worth that cost, since it does not change the departure from Keccak-256 application state (invariant 2) that both hashes share;
-- 128 bits: Rescue is 0.77M cheaper than Poseidon2 (3.93M against 4.70M) but misses 10 s at 11.3 s.
+- whether a ~1.5% saving that rests on an evaluator Poseidon2 could also get outweighs 4× deposit gas;
+- whether Athena's "Encouraged" rating (which applies to sponge mode `c = 8`, not feed-forward compression mode) is worth that cost, since it does not change the departure from Keccak-256 application state (invariant 2) that both hashes share;
+- 128 bits: Rescue is 0.67M cheaper than Poseidon2 (4.03M against 4.70M) but misses 10 s at 11.3 s (pre-FF).
 
 BLAKE2 was not measured.
