@@ -107,6 +107,25 @@ Create a note with `precommitment = C(nullifierSecret, noteSecret, DOMAIN_PK)` a
 
 The reference AIR binds one depth-32 state root, a nullifier, a change note, the amount, and the recipient. A pool must authenticate that root and enforce single-use nullifiers. Association membership, relayer terms, and any explicit pool or chain context need a statement that covers those fields. Supporting wider amounts also requires a new AIR and profile.
 
+#### Transaction binding
+
+A proof protects only the fields in its public inputs. Anyone who sees a withdrawal before it is included, such as a relayer or a mempool observer, can copy the proof into a new transaction and change any field the proof does not cover. With v1, the pool contract builds the statement itself from the root, nullifier, change note, amount and recipient. A changed recipient or amount therefore fails verification. The v1 statement does not cover:
+
+| Field | Exposure under v1 | v1-safe practice |
+|---|---|---|
+| Relayer address and fee | A submitter can set or redirect any fee the pool takes from calldata. | Pay out exactly the verified `amount` to the verified `recipient`. Do not deduct a fee taken from calldata. |
+| Change-note ciphertext | A submitter can replace the ciphertext the pool emits. No funds move, but on-chain recovery of the change note fails. | The wallet keeps the change-note opening locally and does not rely only on the emitted ciphertext. |
+| Chain and pool | The statement names a root, not a deployment. A proof is valid wherever that root is accepted and the nullifier is unspent, for example on a chain fork or a pool that imports the same tree. | Do not share roots between deployments. |
+| Deadline | A submitter can hold a transaction and send it later, while the root is still accepted. It still pays only the verified recipient. | Bound root history to limit how long a proof stays valid. |
+
+Binding these fields needs a new statement, AIR and profile. The new statement adds one public `context` digest. The pool computes it on chain with Keccak-256 over the fields it must bind, for example the chain ID, pool address, relayer, fee, deadline and the hash of each emitted ciphertext. The wallet commits to the same digest when it proves. Changing any bound field changes the digest, and the proof no longer verifies.
+
+#### Note encryption
+
+The verifiers never see note ciphertexts. A pool that posts note openings on chain must encrypt them, for example for change notes, shielded transfers or seed-phrase recovery. Use a post-quantum key encapsulation mechanism: ML-KEM-768 (FIPS 203), preferably in a hybrid with X25519, followed by an AEAD with a 256-bit key. Ciphertexts protected only by ECDH can be archived now and decrypted by a future quantum computer. That would reveal note values and owners and link deposits to withdrawals, regardless of how the commitments are hashed. A pool whose users keep note secrets off chain posts no ciphertexts and needs no note encryption.
+
+Encryption and the commitment hash protect different data, and long-term privacy needs both. Rescue-24 protects the commitments, nullifiers and tree. The KEM protects the ciphertexts. A V1→V2 rollover can move funds out of a weakened hash, but it cannot make data that is already public private again.
+
 **Gas limit.** Monad charges a transaction's gas limit, not the gas it uses. Charged gas varies by under 2.5% between proofs of one configuration, so a gas limit a few percent above a measured proof is enough. Set it from your own measurements rather than a wallet's default headroom.
 
 ## Generate proofs
