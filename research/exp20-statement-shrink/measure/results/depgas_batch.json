@@ -1,0 +1,194 @@
+{
+ "L0Pool32/fresh": {
+  "B": 32,
+  "runtime_bytes": 23390,
+  "deposit_charged_median": 66972.0,
+  "deposit_charged_min": 66960,
+  "deposit_charged_max": 83657,
+  "deposit_charged_mean": 67234.328125,
+  "deposit_execution_median": 45172.0,
+  "compactions": [
+   {
+    "charged": 5006036,
+    "gas_used": 5003918,
+    "calldata_bytes": 2052,
+    "floor_binds": false,
+    "execution": 4959410,
+    "standard_intrinsic": 44508
+   },
+   {
+    "charged": 4547035,
+    "gas_used": 4544917,
+    "calldata_bytes": 2052,
+    "floor_binds": false,
+    "execution": 4500373,
+    "standard_intrinsic": 44544
+   }
+  ],
+  "compaction_charged_mean": 4776535.5,
+  "compaction_per_deposit": 149266.734375,
+  "deposit_plus_compaction_share": 216501.0625,
+  "snapshot_check": {
+   "1": {
+    "charged": 40148,
+    "gas_used": 40148,
+    "calldata_bytes": 164,
+    "floor_binds": false,
+    "execution": 17952,
+    "standard_intrinsic": 22196
+   },
+   "32": {
+    "charged": 80790,
+    "gas_used": 80790,
+    "calldata_bytes": 2148,
+    "floor_binds": true,
+    "execution": null,
+    "standard_intrinsic": 44916
+   }
+  }
+ },
+ "L0Pool32/long_lived": {
+  "B": 32,
+  "runtime_bytes": 23390,
+  "deposit_charged_median": 49972.0,
+  "deposit_charged_min": 49657,
+  "deposit_charged_max": 50244,
+  "deposit_charged_mean": 49968.703125,
+  "deposit_execution_median": 28172.0,
+  "compactions": [
+   {
+    "charged": 4529691,
+    "gas_used": 4527573,
+    "calldata_bytes": 2052,
+    "floor_binds": false,
+    "execution": 4483077,
+    "standard_intrinsic": 44496
+   },
+   {
+    "charged": 4529714,
+    "gas_used": 4527596,
+    "calldata_bytes": 2052,
+    "floor_binds": false,
+    "execution": 4483040,
+    "standard_intrinsic": 44556
+   }
+  ],
+  "compaction_charged_mean": 4529702.5,
+  "compaction_per_deposit": 141553.203125,
+  "deposit_plus_compaction_share": 191521.90625,
+  "snapshot_check": {
+   "1": {
+    "charged": 40184,
+    "gas_used": 40184,
+    "calldata_bytes": 164,
+    "floor_binds": false,
+    "execution": 17952,
+    "standard_intrinsic": 22232
+   },
+   "32": {
+    "charged": 80850,
+    "gas_used": 80850,
+    "calldata_bytes": 2148,
+    "floor_binds": true,
+    "execution": null,
+    "standard_intrinsic": 44940
+   }
+  }
+ },
+ "L0Pool64/fresh": {
+  "B": 64,
+  "runtime_bytes": 23400,
+  "deposit_charged_median": 66994.0,
+  "deposit_charged_min": 66970,
+  "deposit_charged_max": 83691,
+  "deposit_charged_mean": 67124.4140625,
+  "deposit_execution_median": 45194.0,
+  "compactions": [
+   {
+    "charged": 8141171,
+    "gas_used": 8139053,
+    "calldata_bytes": 4100,
+    "floor_binds": false,
+    "execution": 8071005,
+    "standard_intrinsic": 68048
+   },
+   {
+    "charged": 7699098,
+    "gas_used": 7696980,
+    "calldata_bytes": 4100,
+    "floor_binds": false,
+    "execution": 7628968,
+    "standard_intrinsic": 68012
+   }
+  ],
+  "compaction_charged_mean": 7920134.5,
+  "compaction_per_deposit": 123752.1015625,
+  "deposit_plus_compaction_share": 190876.515625,
+  "snapshot_check": {
+   "1": {
+    "charged": 40160,
+    "gas_used": 40160,
+    "calldata_bytes": 164,
+    "floor_binds": false,
+    "execution": 17952,
+    "standard_intrinsic": 22208
+   },
+   "64": {
+    "charged": 139640,
+    "gas_used": 139640,
+    "calldata_bytes": 4196,
+    "floor_binds": true,
+    "execution": null,
+    "standard_intrinsic": 68456
+   }
+  }
+ },
+ "L0Pool64/long_lived": {
+  "B": 64,
+  "runtime_bytes": 23400,
+  "deposit_charged_median": 49994.0,
+  "deposit_charged_min": 49691,
+  "deposit_charged_max": 50266,
+  "deposit_charged_mean": 49990.1015625,
+  "deposit_execution_median": 28194.0,
+  "compactions": [
+   {
+    "charged": 7681694,
+    "gas_used": 7679576,
+    "calldata_bytes": 4100,
+    "floor_binds": false,
+    "execution": 7611672,
+    "standard_intrinsic": 67904
+   },
+   {
+    "charged": 7681717,
+    "gas_used": 7679599,
+    "calldata_bytes": 4100,
+    "floor_binds": false,
+    "execution": 7611635,
+    "standard_intrinsic": 67964
+   }
+  ],
+  "compaction_charged_mean": 7681705.5,
+  "compaction_per_deposit": 120026.6484375,
+  "deposit_plus_compaction_share": 170016.75,
+  "snapshot_check": {
+   "1": {
+    "charged": 40184,
+    "gas_used": 40184,
+    "calldata_bytes": 164,
+    "floor_binds": false,
+    "execution": 17952,
+    "standard_intrinsic": 22232
+   },
+   "64": {
+    "charged": 139340,
+    "gas_used": 139340,
+    "calldata_bytes": 4196,
+    "floor_binds": true,
+    "execution": null,
+    "standard_intrinsic": 68336
+   }
+  }
+ }
+}

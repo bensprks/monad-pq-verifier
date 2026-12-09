@@ -211,3 +211,136 @@ pub fn poseidon2_path_trace(seed: u64, n: usize) -> (RowMajorMatrix<F>, Vec<F>) 
     pis.extend_from_slice(&cur);
     (RowMajorMatrix::new(values, P2_PATH_COLS), pis)
 }
+
+/// `Poseidon2PathL0Air`: `Poseidon2PathAir` plus the withdrawal's L0 branch (batched deposits).
+/// A hidden flag picks the branch. Flag 0: the path's root must equal the public root (membership in
+/// the L1 tree). Flag 1: the first row's first 10 inputs (in the full statement, the leaf row's
+/// `P || value, label`) must equal one of `L0_SLOTS` public L0 entries, chosen by a hidden one-hot
+/// selector. Extra columns: the flag and the selector. Public values: leaf (8), root (8), then the
+/// L0 snapshot, `L0_SLOTS` entries of `L0_ENTRY` elements (zero-padded).
+pub const L0_SLOTS: usize = 32;
+pub const L0_ENTRY: usize = 10;
+const COL_FLAG: usize = P2_PATH_COLS;
+const COL_SEL: usize = COL_FLAG + 1;
+pub const P2_PATH_L0_COLS: usize = COL_SEL + L0_SLOTS;
+
+pub struct Poseidon2PathL0Air;
+
+impl BaseAir<F> for Poseidon2PathL0Air {
+    fn width(&self) -> usize {
+        P2_PATH_L0_COLS
+    }
+
+    fn num_public_values(&self) -> usize {
+        16 + L0_SLOTS * L0_ENTRY
+    }
+
+    fn max_constraint_degree(&self) -> Option<usize> {
+        Some(3)
+    }
+}
+
+impl<AB: AirBuilder<F = F>> Air<AB> for Poseidon2PathL0Air {
+    fn eval(&self, builder: &mut AB) {
+        let main = builder.main();
+        let pis = builder.public_values();
+        let leaf: Vec<AB::Expr> = (0..8).map(|j| pis[j].into()).collect();
+        let root: Vec<AB::Expr> = (0..8).map(|j| pis[8 + j].into()).collect();
+        let entries: Vec<Vec<AB::Expr>> = (0..L0_SLOTS)
+            .map(|s| (0..L0_ENTRY).map(|k| pis[16 + s * L0_ENTRY + k].into()).collect())
+            .collect();
+        let local = main.current_slice();
+        let next = main.next_slice();
+        let col = |c: usize| -> AB::Expr { local[c].into() };
+
+        let mut state: [AB::Expr; P2_WIDTH] = core::array::from_fn(|i| col(COL_IN + i));
+        L::external_linear_layer(&mut state);
+        for r in 0..HALF_FULL {
+            for i in 0..P2_WIDTH {
+                let x = state[i].clone() + AB::Expr::from(KOALABEAR_POSEIDON2_RC_16_EXTERNAL_INITIAL[r][i]);
+                let c = COL_BEGIN + r * P2_WIDTH + i;
+                builder.assert_eq(col(c), x.cube());
+                state[i] = col(c);
+            }
+            L::external_linear_layer(&mut state);
+        }
+        for r in 0..PARTIAL {
+            let x = state[0].clone() + AB::Expr::from(KOALABEAR_POSEIDON2_RC_16_INTERNAL[r]);
+            let c = COL_PARTIAL + r;
+            builder.assert_eq(col(c), x.cube());
+            state[0] = col(c);
+            L::internal_linear_layer(&mut state);
+        }
+        for r in 0..HALF_FULL {
+            for i in 0..P2_WIDTH {
+                let x = state[i].clone() + AB::Expr::from(KOALABEAR_POSEIDON2_RC_16_EXTERNAL_FINAL[r][i]);
+                let c = COL_END + r * P2_WIDTH + i;
+                builder.assert_eq(col(c), x.cube());
+                state[i] = col(c);
+            }
+            L::external_linear_layer(&mut state);
+        }
+        let out: Vec<AB::Expr> = state[..8].to_vec();
+
+        let bit = col(COL_BIT);
+        builder.assert_bool(bit.clone());
+        let flag = col(COL_FLAG);
+        builder.assert_bool(flag.clone());
+        for s in 0..L0_SLOTS {
+            builder.assert_bool(col(COL_SEL + s));
+        }
+
+        let mut first = builder.when_first_row();
+        for j in 0..8 {
+            let sib = col(COL_SIB + j);
+            first.assert_eq(col(COL_IN + j), leaf[j].clone() + bit.clone() * (sib.clone() - leaf[j].clone()));
+            first.assert_eq(col(COL_IN + 8 + j), sib.clone() + bit.clone() * (leaf[j].clone() - sib));
+        }
+        // L0 branch: exactly one selector set iff flag = 1, and the selected entry equals the inputs.
+        let sel_sum = (0..L0_SLOTS).fold(AB::Expr::ZERO, |acc, s| acc + col(COL_SEL + s));
+        first.assert_eq(sel_sum, flag.clone());
+        for k in 0..L0_ENTRY {
+            let pick = (0..L0_SLOTS).fold(AB::Expr::ZERO, |acc, s| {
+                acc + col(COL_SEL + s) * (entries[s][k].clone() - col(COL_IN + k))
+            });
+            first.assert_zero(pick);
+        }
+
+        let nbit: AB::Expr = next[COL_BIT].into();
+        let mut tr = builder.when_transition();
+        for j in 0..8 {
+            let nsib: AB::Expr = next[COL_SIB + j].into();
+            tr.assert_eq(next[COL_IN + j], out[j].clone() + nbit.clone() * (nsib.clone() - out[j].clone()));
+            tr.assert_eq(next[COL_IN + 8 + j], nsib.clone() + nbit.clone() * (out[j].clone() - nsib));
+        }
+        // The flag is one value for the whole trace.
+        tr.assert_eq(next[COL_FLAG], flag.clone());
+        // L1 branch: the root check applies only when flag = 0.
+        let mut last = builder.when_last_row();
+        for j in 0..8 {
+            last.assert_zero((AB::Expr::ONE - flag.clone()) * (out[j].clone() - root[j].clone()));
+        }
+    }
+}
+
+/// `poseidon2_path_trace` plus the L0 branch taken (flag 1): a random L0 snapshot whose entry
+/// `seed % L0_SLOTS` is the first row's first `L0_ENTRY` inputs.
+pub fn poseidon2_path_l0_trace(seed: u64, n: usize) -> (RowMajorMatrix<F>, Vec<F>) {
+    let (path, mut pis) = poseidon2_path_trace(seed, n);
+    let pick = (seed as usize) % L0_SLOTS;
+    let mut values = Vec::with_capacity(P2_PATH_L0_COLS * n);
+    for r in 0..n {
+        values.extend_from_slice(&path.values[r * P2_PATH_COLS..(r + 1) * P2_PATH_COLS]);
+        values.push(F::ONE);
+        for s in 0..L0_SLOTS {
+            values.push(if s == pick { F::ONE } else { F::ZERO });
+        }
+    }
+    let mut rng = StdRng::seed_from_u64(seed ^ 0x10_0000);
+    for s in 0..L0_SLOTS {
+        for k in 0..L0_ENTRY {
+            pis.push(if s == pick { path.values[k] } else { F::from_u32(rng.random_range(0..0x7f00_0000u32)) });
+        }
+    }
+    (RowMajorMatrix::new(values, P2_PATH_L0_COLS), pis)
+}

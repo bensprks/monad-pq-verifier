@@ -1,0 +1,96 @@
+[
+  {
+    "fixture": "test/fixtures/exp20/P2L0P128B12I",
+    "air": "Poseidon2PathL0Air",
+    "contract": "P2L0P128B12IStarkVerifier",
+    "command": "monad-pq-stark --air p2pathl0 --proofs 3 --seed 20 --contract-name P2L0P128B12StarkVerifier --log-height 6 --max-log-arity 2 --log-final-poly 5 --log-blowup 12 --queries 18 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20",
+    "config": {
+      "air_digest": "0xea23d0456ba8d7a1beb346e7baaf9d952eb39975d46f8b8927a2c6ccf6aced8c",
+      "batch_pow_bits": 24,
+      "commit_pow_bits": 20,
+      "fri_seed": "0xecfeff13a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f27e920df48d090ac22a153cc82cc73745b845396f6ebe0f1bd5c4634bc69c3437e4ce47b252744dfa3e840400000000b8ffff47e0efff1f0000000000000000e8ffff17e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+      "log_arities": [
+        2
+      ],
+      "log_blowup": 12,
+      "log_final_poly_len": 5,
+      "log_num_quotient_chunks": 3,
+      "log_trace_height": 6,
+      "max_log_arity": 2,
+      "num_constraints": 234,
+      "num_periodic_columns": 0,
+      "num_public_values": 336,
+      "num_queries": 18,
+      "num_quotient_chunks": 8,
+      "ood_pow_bits": 24,
+      "opens_next_row": true,
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000019166565feb6ff016ba33814ae85a6502f97c3504748d438071ca5788e126671314ecb4eaa002454ac5a875300000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 24,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff560000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090d3a06e8e3bff6fb428694b1765c768f4b9710b693cfa15e2ff271d51f6ba2e35f82449ee0bce110b998374000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f000000000000000061feff1ee0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "trace_width": 206
+    },
+    "proof_bytes": 68720,
+    "deployment": {
+      "gas_used": 18112304,
+      "runtime_bytes": 82059,
+      "exceeds_code_limit": false
+    },
+    "proofs_measured": 3,
+    "calldata_bytes_max": 79748,
+    "gas_used_min": 5604134,
+    "gas_used_median": 5605196,
+    "gas_used_max": 5607900,
+    "gas_spread": 3766,
+    "gas_spread_pct": 0.07,
+    "charged_gas_max": 5607900,
+    "execution_gas_max": 4429288,
+    "exceeds_tx_gas_cap": false,
+    "runs": [
+      {
+        "calldata_bytes": 79620,
+        "floor_gas": 2910030,
+        "gas_used": 5604134,
+        "charged_gas": 5604134,
+        "floor_binds": false,
+        "execution_gas": 4427522
+      },
+      {
+        "calldata_bytes": 79620,
+        "floor_gas": 2910150,
+        "gas_used": 5605196,
+        "charged_gas": 5605196,
+        "floor_binds": false,
+        "execution_gas": 4428536
+      },
+      {
+        "calldata_bytes": 79748,
+        "floor_gas": 2915030,
+        "gas_used": 5607900,
+        "charged_gas": 5607900,
+        "floor_binds": false,
+        "execution_gas": 4429288
+      }
+    ],
+    "split_first_proof": {
+      "stark_execution_gas": 4427522,
+      "pcs_only_execution_gas": 2602920,
+      "pcs_only_charged_gas": 3724676,
+      "derived_stark_side_execution_gas": 1824602
+    },
+    "rejection": {
+      "proof_byte_flips": {
+        "tried": 8,
+        "rejected": 8
+      },
+      "public_input_plus_one": {
+        "tried": 336,
+        "rejected": 336
+      },
+      "noncanonical_x_plus_p": {
+        "tried": 64,
+        "rejected": 64,
+        "layout": "layout.json (full proof)"
+      }
+    }
+  }
+]

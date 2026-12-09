@@ -11,7 +11,11 @@ Reads from <results-dir>:
   bench_p2v.json, bench_p2c.json   the same with one Yul function call per operation (vm_p2.py)
   bench_p2v_solidity_interp.json   the same interpreter written in Solidity
   bench_dup.json               control: every operation run executed twice (vm_p2.py --dup)
+  bench_pow_*.json             Poseidon2PathAir at 128 bits with heavier grinding (query PoW 26/28), deployable evaluator
+  bench_l0_*.json              Poseidon2PathL0Air (the withdrawal's L0 branch for batched deposits), deployable evaluator
   depgas.json                  tree inserts (Keccak-256 4-ary depth 16; Poseidon2 binary depth 32)
+  depgas_batch.json            batched deposits: L0 append, B-leaf compaction, snapshot check (B = 32, 64)
+  grindrate.jsonl              native Keccak-256 grinding rate on the timing cores (exp15 grind)
   native-timing.jsonl          exp15 streaming prover, native, 4 cores
   browser/*.json               the same prover in headless Chromium, 4 threads (wasm32 + simd128)
   jobs_model.json, model_hiding_picks.json   the cost model's predictions for the same jobs
@@ -96,7 +100,8 @@ def main():
         ("yul_vm_calls", "bench_p2c.json", "V"),
         ("solidity_interpreter", "bench_p2v_solidity_interp.json", "V"),
         ("control_double_pass", "bench_dup.json", "D"),
-    ] + [("deployable_inline_vm", os.path.basename(f), "I") for f in sorted(glob.glob(os.path.join(d, "bench_inl_*.json")))]
+    ] + [("deployable_inline_vm", os.path.basename(f), "I")
+         for pat in ("bench_inl_*.json", "bench_pow_*.json") for f in sorted(glob.glob(os.path.join(d, pat)))]
     for kind, fname, suffix in variants:
         for r in load(d, fname):
             base = r["contract"].replace("StarkVerifier", "")
@@ -115,6 +120,25 @@ def main():
                 "proof_bytes": round(entry["model"]["proof_bytes"] / ev["straight_line"]["proof_bytes"], 3),
                 "charged": round(entry["model"]["charged"] / ev["straight_line"]["charged_gas_max"], 3),
             }
+
+    out["poseidon2_path_l0_branch"] = {}
+    for f in sorted(glob.glob(os.path.join(d, "bench_l0_*.json"))):
+        for r in load(d, os.path.basename(f)):
+            name = r["contract"].replace("StarkVerifier", "")[:-1]
+            row = gas_row(r)
+            row["fri"] = r["config"]
+            base = out["poseidon2_path"].get(name.replace("P2L0", "P2", 1), {}).get("evaluators", {}).get(
+                "deployable_inline_vm")
+            if base:
+                row["minus_without_l0_branch"] = {k: row[k] - base[k] for k in (
+                    "proof_bytes", "calldata_bytes_max", "charged_gas_max", "execution_gas_max",
+                    "pcs_execution_gas", "stark_side_execution_gas")}
+            out["poseidon2_path_l0_branch"][name] = row
+    out["deposit_batched"] = load(d, "depgas_batch.json") or None
+    gp = os.path.join(d, "grindrate.jsonl")
+    out["grind_rate_native"] = [
+        {k: g[k] for k in ("job", "threads", "hashes", "total_ms", "hashes_per_s")}
+        for g in (json.loads(x) for x in open(gp) if x.strip())] if os.path.exists(gp) else None
 
     jm = load(d, "jobs_model.json") or {}
     prover = {}

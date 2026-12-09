@@ -181,6 +181,54 @@
             ],
             "chromium_peak_mib": 40,
             "within_10s": true
+          },
+          {
+            "bits": 128,
+            "log_blowup": 11,
+            "queries": 19,
+            "pow": "query 26, side 24, commit 20",
+            "proof_bytes": 64136,
+            "charged_gas": 4767583,
+            "chromium_s": [
+              12.11,
+              4.7,
+              13.13
+            ],
+            "chromium_s_grinding_off": 2.6,
+            "chromium_peak_mib": 40,
+            "within_10s": false
+          },
+          {
+            "bits": 128,
+            "log_blowup": 12,
+            "queries": 17,
+            "pow": "query 28, side 24, commit 20",
+            "proof_bytes": 62328,
+            "charged_gas": 4559733,
+            "chromium_s": [
+              48.65,
+              41.0,
+              38.69
+            ],
+            "chromium_s_grinding_off": 5.16,
+            "chromium_peak_mib": 56,
+            "within_10s": false
+          },
+          {
+            "bits": 128,
+            "log_blowup": 13,
+            "queries": 16,
+            "pow": "query 26, side 26, commit 20",
+            "proof_bytes": 61552,
+            "charged_gas": 4468891,
+            "chromium_s": [
+              13.67,
+              18.07,
+              42.87
+            ],
+            "chromium_s_grinding_off": 10.33,
+            "chromium_peak_mib": 87,
+            "within_10s": false
           }
         ],
         "common_fri": {
@@ -199,6 +247,68 @@
             78417
           ]
         }
+      }
+    },
+    {
+      "id": "all-poseidon2-l0-branch",
+      "label": "measured shape of the built Poseidon2PathL0Air (measure/airs_exp20.rs): the all-Poseidon2 membership core plus the withdrawal's L0 branch for batched deposits",
+      "statement": "as all-poseidon2, plus a hidden flag choosing between L1 membership (the root check) and equality of the leaf preimage with one of 32 public L0 entries of 10 elements (note 8, value, label), selected by 32 one-hot selector columns",
+      "app_state": "as all-poseidon2; the L0 snapshot is bound on chain by a Keccak-256 chain over the entries (measure/gen_batch.py)",
+      "columns": 206,
+      "column_breakdown": "Poseidon2PathAir's 173, 1 flag, 32 selectors",
+      "rows": 64,
+      "rows_used": 64,
+      "constraints": 234,
+      "degree": 3,
+      "periodic_columns": 0,
+      "public_values": 336,
+      "ops": {
+        "mul": 742,
+        "mul_const": 180,
+        "add": 1801,
+        "sub": 737
+      },
+      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 4,185 nodes",
+      "opens_next_row": true,
+      "measured": {
+        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 82,059 B runtime); prover not timed",
+        "source": "measure/results/bench_l0_*.json",
+        "configs": [
+          {
+            "bits": 100,
+            "log_blowup": 12,
+            "queries": 13,
+            "pow": "24/24/24/20",
+            "proof_bytes": 53044,
+            "calldata_bytes": 64068,
+            "charged_gas": 4857689,
+            "stark_side_execution_gas": 1819432,
+            "pcs_execution_gas": 2109911
+          },
+          {
+            "bits": 128,
+            "log_blowup": 12,
+            "queries": 18,
+            "pow": "24/24/24/20",
+            "proof_bytes": 68720,
+            "calldata_bytes": 79748,
+            "charged_gas": 5607900,
+            "stark_side_execution_gas": 1824602,
+            "pcs_execution_gas": 2602920
+          },
+          {
+            "bits": 128,
+            "log_blowup": 13,
+            "queries": 16,
+            "pow": "26/26/26/20",
+            "proof_bytes": 64088,
+            "calldata_bytes": 76516,
+            "charged_gas": 5380708,
+            "stark_side_execution_gas": 1822758,
+            "pcs_execution_gas": 2420427
+          }
+        ],
+        "pow_order": "ood / batch / query / commit bits"
       }
     }
   ],
