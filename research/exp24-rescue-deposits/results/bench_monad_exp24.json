@@ -1,0 +1,466 @@
+{
+  "compress": {
+    "RescueHintedBench": {
+      "runtime_bytes": 7122,
+      "single": {
+        "charged": 188304,
+        "gas_used": 188304,
+        "calldata_bytes": 644,
+        "floor_gas": 44810,
+        "floor_binds": false,
+        "execution": 157780,
+        "standard_intrinsic": 30524
+      },
+      "run_by_n": {
+        "0": {
+          "charged": 22530,
+          "gas_used": 22530,
+          "calldata_bytes": 132,
+          "floor_gas": 22530,
+          "floor_binds": true,
+          "execution": null,
+          "standard_intrinsic": 21612
+        },
+        "1": {
+          "charged": 187829,
+          "gas_used": 187829,
+          "calldata_bytes": 644,
+          "floor_gas": 43040,
+          "floor_binds": false,
+          "execution": 158013,
+          "standard_intrinsic": 29816
+        },
+        "32": {
+          "charged": 5313840,
+          "gas_used": 5313840,
+          "calldata_bytes": 16516,
+          "floor_gas": 675610,
+          "floor_binds": false,
+          "execution": 5030996,
+          "standard_intrinsic": 282844
+        },
+        "64": {
+          "charged": 10605200,
+          "gas_used": 10605200,
+          "calldata_bytes": 32900,
+          "floor_gas": 1328570,
+          "floor_binds": false,
+          "execution": 10061172,
+          "standard_intrinsic": 544028
+        }
+      },
+      "per_compression_charged_64": 165354.21875,
+      "per_compression_exec_64": 157193.0,
+      "per_compression_charged_32": 165353.4375,
+      "per_compression_exec_32": 157193.0
+    },
+    "RescueSwarBench": {
+      "runtime_bytes": 13264,
+      "single": {
+        "charged": 92293,
+        "gas_used": 92293,
+        "calldata_bytes": 644,
+        "floor_gas": 44810,
+        "floor_binds": false,
+        "execution": 61769,
+        "standard_intrinsic": 30524
+      },
+      "run_by_n": {
+        "0": {
+          "charged": 22641,
+          "gas_used": 22641,
+          "calldata_bytes": 132,
+          "floor_gas": 22530,
+          "floor_binds": false,
+          "execution": 1029,
+          "standard_intrinsic": 21612
+        },
+        "1": {
+          "charged": 91818,
+          "gas_used": 91818,
+          "calldata_bytes": 644,
+          "floor_gas": 43040,
+          "floor_binds": false,
+          "execution": 62002,
+          "standard_intrinsic": 29816
+        },
+        "32": {
+          "charged": 2234792,
+          "gas_used": 2234792,
+          "calldata_bytes": 16516,
+          "floor_gas": 675610,
+          "floor_binds": false,
+          "execution": 1951948,
+          "standard_intrinsic": 282844
+        },
+        "64": {
+          "charged": 4446888,
+          "gas_used": 4446888,
+          "calldata_bytes": 32900,
+          "floor_gas": 1328570,
+          "floor_binds": false,
+          "execution": 3902860,
+          "standard_intrinsic": 544028
+        }
+      },
+      "per_compression_charged_64": 69128.859375,
+      "per_compression_exec_64": 60966.0,
+      "per_compression_charged_32": 69129.71875,
+      "per_compression_exec_32": 60966.0
+    },
+    "RescueMitmBench": {
+      "runtime_bytes": 11750,
+      "single": {
+        "charged": 196248,
+        "gas_used": 196248,
+        "calldata_bytes": 644,
+        "floor_gas": 44840,
+        "floor_binds": false,
+        "execution": 165712,
+        "standard_intrinsic": 30536
+      },
+      "run_by_n": {
+        "0": {
+          "charged": 22530,
+          "gas_used": 22530,
+          "calldata_bytes": 132,
+          "floor_gas": 22530,
+          "floor_binds": true,
+          "execution": null,
+          "standard_intrinsic": 21612
+        },
+        "1": {
+          "charged": 195737,
+          "gas_used": 195737,
+          "calldata_bytes": 644,
+          "floor_gas": 42980,
+          "floor_binds": false,
+          "execution": 165945,
+          "standard_intrinsic": 29792
+        },
+        "32": {
+          "charged": 5567120,
+          "gas_used": 5567120,
+          "calldata_bytes": 16516,
+          "floor_gas": 675490,
+          "floor_binds": false,
+          "execution": 5284324,
+          "standard_intrinsic": 282796
+        },
+        "64": {
+          "charged": 11111792,
+          "gas_used": 11111792,
+          "calldata_bytes": 32900,
+          "floor_gas": 1328450,
+          "floor_binds": false,
+          "execution": 10567812,
+          "standard_intrinsic": 543980
+        }
+      },
+      "per_compression_charged_64": 173269.71875,
+      "per_compression_exec_64": 165109.0,
+      "per_compression_charged_32": 173268.4375,
+      "per_compression_exec_32": 165109.0
+    }
+  },
+  "trees": {
+    "RescueHintedTree/fresh": {
+      "runtime_bytes": 8436,
+      "n": 16,
+      "calldata_bytes": 16484,
+      "floor_binds_any": false,
+      "charged_median": 5349752.0,
+      "charged_min": 5349602,
+      "charged_max": 5910808,
+      "charged_mean": 5384826.5,
+      "exec_median": 5066742.0,
+      "exec_mean": 5101804.5
+    },
+    "RescueHintedTree/long_lived": {
+      "runtime_bytes": 8436,
+      "n": 16,
+      "calldata_bytes": 16484,
+      "floor_binds_any": false,
+      "charged_median": 5334554.5,
+      "charged_min": 5334350,
+      "charged_max": 5334723,
+      "charged_mean": 5334550.5,
+      "exec_median": 5049409.0,
+      "exec_mean": 5049409
+    },
+    "RescueSwarTree/fresh": {
+      "runtime_bytes": 14578,
+      "n": 16,
+      "calldata_bytes": 16484,
+      "floor_binds_any": false,
+      "charged_median": 2270782.0,
+      "charged_min": 2270470,
+      "charged_max": 2831832,
+      "charged_mean": 2305813.75,
+      "exec_median": 1987694.0,
+      "exec_mean": 2022756.5
+    },
+    "RescueSwarTree/long_lived": {
+      "runtime_bytes": 14578,
+      "n": 16,
+      "calldata_bytes": 16484,
+      "floor_binds_any": false,
+      "charged_median": 2255531.0,
+      "charged_min": 2255352,
+      "charged_max": 2255651,
+      "charged_mean": 2255516.75,
+      "exec_median": 1970361.0,
+      "exec_mean": 1970361
+    }
+  },
+  "batch": {
+    "RescueHintedPool32/fresh": {
+      "B": 32,
+      "runtime_bytes": 10676,
+      "deposit_charged_median": 64415.0,
+      "deposit_charged_mean": 64677.984375,
+      "deposit_execution_median": 42615.0,
+      "compactions": [
+        {
+          "charged": 15464367,
+          "gas_used": 15462256,
+          "calldata_bytes": 48196,
+          "floor_gas": 1917040,
+          "floor_binds": false,
+          "execution": 14682840,
+          "standard_intrinsic": 779416
+        },
+        {
+          "charged": 15005378,
+          "gas_used": 15003267,
+          "calldata_bytes": 48196,
+          "floor_gas": 1917160,
+          "floor_binds": false,
+          "execution": 14223803,
+          "standard_intrinsic": 779464
+        }
+      ],
+      "compaction_charged_mean": 15234872.5,
+      "compaction_exec_mean": 14453321.5,
+      "compaction_per_deposit": 476089.765625,
+      "deposit_plus_compaction_share": 540767.75
+    },
+    "RescueHintedPool32/long_lived": {
+      "B": 32,
+      "runtime_bytes": 10676,
+      "deposit_charged_median": 47415.0,
+      "deposit_charged_mean": 47412.546875,
+      "deposit_execution_median": 25615.0,
+      "compactions": [
+        {
+          "charged": 14987722,
+          "gas_used": 14985611,
+          "calldata_bytes": 48196,
+          "floor_gas": 1916260,
+          "floor_binds": false,
+          "execution": 14206507,
+          "standard_intrinsic": 779104
+        },
+        {
+          "charged": 14988021,
+          "gas_used": 14985910,
+          "calldata_bytes": 48196,
+          "floor_gas": 1917100,
+          "floor_binds": false,
+          "execution": 14206470,
+          "standard_intrinsic": 779440
+        }
+      ],
+      "compaction_charged_mean": 14987871.5,
+      "compaction_exec_mean": 14206488.5,
+      "compaction_per_deposit": 468370.984375,
+      "deposit_plus_compaction_share": 515783.53125
+    },
+    "RescueHintedPool64/fresh": {
+      "B": 64,
+      "runtime_bytes": 10686,
+      "deposit_charged_median": 64415.0,
+      "deposit_charged_mean": 64545.5546875,
+      "deposit_execution_median": 42615.0,
+      "compactions": [
+        {
+          "charged": 25919575,
+          "gas_used": 25917464,
+          "calldata_bytes": 82500,
+          "floor_gas": 3260970,
+          "floor_binds": false,
+          "execution": 24600476,
+          "standard_intrinsic": 1316988
+        },
+        {
+          "charged": 25477298,
+          "gas_used": 25475187,
+          "calldata_bytes": 82500,
+          "floor_gas": 3260370,
+          "floor_binds": false,
+          "execution": 24158439,
+          "standard_intrinsic": 1316748
+        }
+      ],
+      "compaction_charged_mean": 25698436.5,
+      "compaction_exec_mean": 24379457.5,
+      "compaction_per_deposit": 401538.0703125,
+      "deposit_plus_compaction_share": 466083.625
+    },
+    "RescueHintedPool64/long_lived": {
+      "B": 64,
+      "runtime_bytes": 10686,
+      "deposit_charged_median": 47415.0,
+      "deposit_charged_mean": 47412.8359375,
+      "deposit_execution_median": 25615.0,
+      "compactions": [
+        {
+          "charged": 25460494,
+          "gas_used": 25458383,
+          "calldata_bytes": 82500,
+          "floor_gas": 3261600,
+          "floor_binds": false,
+          "execution": 24141143,
+          "standard_intrinsic": 1317240
+        },
+        {
+          "charged": 25460517,
+          "gas_used": 25458406,
+          "calldata_bytes": 82500,
+          "floor_gas": 3261750,
+          "floor_binds": false,
+          "execution": 24141106,
+          "standard_intrinsic": 1317300
+        }
+      ],
+      "compaction_charged_mean": 25460505.5,
+      "compaction_exec_mean": 24141124.5,
+      "compaction_per_deposit": 397820.3984375,
+      "deposit_plus_compaction_share": 445233.234375
+    },
+    "RescueSwarPool32/fresh": {
+      "B": 32,
+      "runtime_bytes": 16781,
+      "deposit_charged_median": 64531.0,
+      "deposit_charged_mean": 64794.171875,
+      "deposit_execution_median": 42731.0,
+      "compactions": [
+        {
+          "charged": 6804345,
+          "gas_used": 6802234,
+          "calldata_bytes": 48196,
+          "floor_gas": 1917520,
+          "floor_binds": false,
+          "execution": 6022626,
+          "standard_intrinsic": 779608
+        },
+        {
+          "charged": 6345020,
+          "gas_used": 6342909,
+          "calldata_bytes": 48196,
+          "floor_gas": 1916800,
+          "floor_binds": false,
+          "execution": 5563589,
+          "standard_intrinsic": 779320
+        }
+      ],
+      "compaction_charged_mean": 6574682.5,
+      "compaction_exec_mean": 5793107.5,
+      "compaction_per_deposit": 205458.828125,
+      "deposit_plus_compaction_share": 270253.0
+    },
+    "RescueSwarPool32/long_lived": {
+      "B": 32,
+      "runtime_bytes": 16781,
+      "deposit_charged_median": 47531.0,
+      "deposit_charged_mean": 47526.859375,
+      "deposit_execution_median": 25731.0,
+      "compactions": [
+        {
+          "charged": 6327736,
+          "gas_used": 6325625,
+          "calldata_bytes": 48196,
+          "floor_gas": 1916830,
+          "floor_binds": false,
+          "execution": 5546293,
+          "standard_intrinsic": 779332
+        },
+        {
+          "charged": 6327819,
+          "gas_used": 6325708,
+          "calldata_bytes": 48196,
+          "floor_gas": 1917130,
+          "floor_binds": false,
+          "execution": 5546256,
+          "standard_intrinsic": 779452
+        }
+      ],
+      "compaction_charged_mean": 6327777.5,
+      "compaction_exec_mean": 5546274.5,
+      "compaction_per_deposit": 197743.046875,
+      "deposit_plus_compaction_share": 245269.90625
+    },
+    "RescueSwarPool64/fresh": {
+      "B": 64,
+      "runtime_bytes": 16791,
+      "deposit_charged_median": 64531.0,
+      "deposit_charged_mean": 64661.1796875,
+      "deposit_execution_median": 42731.0,
+      "compactions": [
+        {
+          "charged": 11197288,
+          "gas_used": 11195177,
+          "calldata_bytes": 82500,
+          "floor_gas": 3261540,
+          "floor_binds": false,
+          "execution": 9877961,
+          "standard_intrinsic": 1317216
+        },
+        {
+          "charged": 10755299,
+          "gas_used": 10753188,
+          "calldata_bytes": 82500,
+          "floor_gas": 3261660,
+          "floor_binds": false,
+          "execution": 9435924,
+          "standard_intrinsic": 1317264
+        }
+      ],
+      "compaction_charged_mean": 10976293.5,
+      "compaction_exec_mean": 9656942.5,
+      "compaction_per_deposit": 171504.5859375,
+      "deposit_plus_compaction_share": 236165.765625
+    },
+    "RescueSwarPool64/long_lived": {
+      "B": 64,
+      "runtime_bytes": 16791,
+      "deposit_charged_median": 47531.0,
+      "deposit_charged_mean": 47528.9296875,
+      "deposit_execution_median": 25731.0,
+      "compactions": [
+        {
+          "charged": 10738435,
+          "gas_used": 10736324,
+          "calldata_bytes": 82500,
+          "floor_gas": 3262740,
+          "floor_binds": false,
+          "execution": 9418628,
+          "standard_intrinsic": 1317696
+        },
+        {
+          "charged": 10737294,
+          "gas_used": 10735183,
+          "calldata_bytes": 82500,
+          "floor_gas": 3259980,
+          "floor_binds": false,
+          "execution": 9418591,
+          "standard_intrinsic": 1316592
+        }
+      ],
+      "compaction_charged_mean": 10737864.5,
+      "compaction_exec_mean": 9418609.5,
+      "compaction_per_deposit": 167779.1328125,
+      "deposit_plus_compaction_share": 215308.0625
+    }
+  }
+}
