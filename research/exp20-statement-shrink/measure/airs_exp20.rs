@@ -4,9 +4,10 @@
 //!   constraint and one transition constraint, so the PCS opening and STARK overhead are those of
 //!   a `width`-column degree-4 AIR while constraint evaluation stays negligible.
 //! - `Poseidon2PathAir`: a Merkle path under Poseidon2-KoalaBear-16 (Plonky3's default constants),
-//!   one 2-to-1 compression per row (`digest = perm(left || right)[0..8]`). Columns: the 16 inputs,
-//!   the S-box outputs of the 8 full rounds (16 each) and 20 partial rounds (1 each), the sibling
-//!   digest and the direction bit. Public values: the leaf (8) and the root (8).
+//!   one 2-to-1 feed-forward compression per row (`digest = (perm(left || right)[0..8] + left) mod P`,
+//!   Grassi et al., ePrint 2023/323 §5.2; Andreeva et al., USENIX Security 2026 PA mode). Columns:
+//!   the 16 inputs, the S-box outputs of the 8 full rounds (16 each) and 20 partial rounds (1 each),
+//!   the sibling digest and the direction bit. Public values: the leaf (8) and the root (8).
 
 use monad_pq_prover::F;
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
@@ -134,7 +135,9 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Poseidon2PathAir {
             }
             L::external_linear_layer(&mut state);
         }
-        let out: Vec<AB::Expr> = state[..8].to_vec();
+        // Feed-forward compression (ePrint 2023/323 §5.2 / USENIX Security 2026 PA mode):
+        // C(a, b) = (permute(a || b) + (a || b))[0..8] = (permute(a || b)[0..8] + a) mod P.
+        let out: Vec<AB::Expr> = (0..8).map(|j| state[j].clone() + col(COL_IN + j)).collect();
 
         let bit = col(COL_BIT);
         builder.assert_bool(bit.clone());
@@ -205,7 +208,15 @@ pub fn poseidon2_path_trace(seed: u64, n: usize) -> (RowMajorMatrix<F>, Vec<F>) 
         row[COL_SIB..COL_SIB + 8].copy_from_slice(&sib);
         row[COL_BIT] = F::from_u32(bit);
         values.extend_from_slice(&row);
-        cur = core::array::from_fn(|j| s[j]);
+        // Feed-forward compression: C(a, b) = (permute(a || b)[0..8] + a) mod P.
+        cur = core::array::from_fn(|j| s[j] + input[j]);
+        if input[..8].iter().any(|&x| x != F::ZERO) {
+            assert_ne!(
+                &cur[..],
+                &s[..8],
+                "feed-forward regression: compress must differ from truncated permute"
+            );
+        }
     }
     let mut pis = leaf.to_vec();
     pis.extend_from_slice(&cur);
@@ -280,7 +291,9 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Poseidon2PathL0Air {
             }
             L::external_linear_layer(&mut state);
         }
-        let out: Vec<AB::Expr> = state[..8].to_vec();
+        // Feed-forward compression (ePrint 2023/323 §5.2 / USENIX Security 2026 PA mode):
+        // C(a, b) = (permute(a || b) + (a || b))[0..8] = (permute(a || b)[0..8] + a) mod P.
+        let out: Vec<AB::Expr> = (0..8).map(|j| state[j].clone() + col(COL_IN + j)).collect();
 
         let bit = col(COL_BIT);
         builder.assert_bool(bit.clone());

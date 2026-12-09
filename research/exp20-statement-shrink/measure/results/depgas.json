@@ -1,20 +1,20 @@
 {
  "inserts": {
   "P2Tree/fresh": {
-   "runtime_bytes": 20829,
+   "runtime_bytes": 20843,
    "n": 64,
-   "charged_median": 1623482.5,
-   "charged_min": 1615940,
-   "charged_max": 2192025,
-   "charged_mean": 1632245.875
+   "charged_median": 1629882.5,
+   "charged_min": 1622340,
+   "charged_max": 2198425,
+   "charged_mean": 1638645.875
   },
   "P2Tree/long_lived": {
-   "runtime_bytes": 20829,
+   "runtime_bytes": 20843,
    "n": 64,
-   "charged_median": 1615718.0,
-   "charged_min": 1615607,
-   "charged_max": 1615817,
-   "charged_mean": 1615716.3125
+   "charged_median": 1622118.0,
+   "charged_min": 1622007,
+   "charged_max": 1622217,
+   "charged_mean": 1622116.3125
   },
   "Keccak4Tree/fresh": {
    "runtime_bytes": 946,
@@ -36,11 +36,11 @@
  "compress": {
   "estimate_by_n": {
    "0": 21860,
-   "1": 70821,
-   "32": 1594998,
-   "64": 3168342
+   "1": 71021,
+   "32": 1601398,
+   "64": 3181142
   },
-  "per_compression": 49163.78125,
-  "per_compression_32": 49160.5625
+  "per_compression": 49363.78125,
+  "per_compression_32": 49360.5625
  }
 }

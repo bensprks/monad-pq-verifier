@@ -32,11 +32,11 @@ H = 8  # epochs whose L0 snapshots stay valid (pending or recently compacted)
 
 
 def leaf(d, note, meta):
-    return g.pack(g.py_perm(d, g.unpack(note) + g.unpack(meta | 1))[:8])
+    return g.py_compress(d, note, meta | 1)
 
 
 def node(d, l, r):
-    return g.pack(g.py_perm(d, g.unpack(l) + g.unpack(r))[:8])
+    return g.py_compress(d, l, r)
 
 
 def zeros(d):

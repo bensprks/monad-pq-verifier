@@ -3,12 +3,12 @@
     "fixture": "test/fixtures/exp20/P2L0P100B12I",
     "air": "Poseidon2PathL0Air",
     "contract": "P2L0P100B12IStarkVerifier",
-    "command": "monad-pq-stark --air p2pathl0 --proofs 3 --seed 20 --contract-name P2L0P100B12StarkVerifier --log-height 6 --max-log-arity 2 --log-final-poly 5 --log-blowup 12 --queries 13 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20",
+    "command": "monad-pq-stark --air p2pathl0 --proofs 3 --seed 20 --ood-pow 24 --batch-pow 24 --query-pow 24 --commit-pow 20 --contract-name P2L0P100B12StarkVerifier --log-height 6 --max-log-arity 2 --log-final-poly 5 --log-blowup 12 --queries 13",
     "config": {
-      "air_digest": "0xea23d0456ba8d7a1beb346e7baaf9d952eb39975d46f8b8927a2c6ccf6aced8c",
-      "batch_pow_bits": 24,
-      "commit_pow_bits": 20,
-      "fri_seed": "0xecfeff13a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090a1f753774c147f6fed109b067754f2bcdfc52f88dea06c21b643d882c72764179c73eb2b1aa4cb2e88e4d00000000b8ffff47e0efff1f0000000000000000e8ffff17e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+      "air_digest": "0xdf7716cbf958c1d9fe790dfcc8e41766f503d31858a9cd6b1eb76d5f12cefa8d",
+      "batch_pow_bits": 8,
+      "commit_pow_bits": 8,
+      "fri_seed": "0xecfeff13a050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004fad6a2fe278dc1d1d1d1561b067614ef4eeef0b0f76c76fe61f0c18ccc29632d60c4f296b883613aa910c5400000000b8ffff47e0efff1f0000000000000000e8ffff17e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
       "log_arities": [
         2
       ],
@@ -22,60 +22,60 @@
       "num_public_values": 336,
       "num_queries": 13,
       "num_quotient_chunks": 8,
-      "ood_pow_bits": 24,
+      "ood_pow_bits": 8,
       "opens_next_row": true,
-      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000019166565feb6ff016ba33814ae85a6502f97c3504748d438071ca5788e126671314ecb4eaa002454ac5a875300000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
-      "query_pow_bits": 24,
-      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff560000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090d3a06e8e3bff6fb428694b1765c768f4b9710b693cfa15e2ff271d51f6ba2e35f82449ee0bce110b998374000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f000000000000000061feff1ee0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+      "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d102d7151c2242dfc0c75029ca88e6327c3a458fc4e8002c2f38b3c98641666a85e5e56676e0c1717d2d46700000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+      "query_pow_bits": 8,
+      "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c26c4c3c6bd35e13a618f65837eec948c084433fb6a523489a28ef644f4dab2f7389950c1bd55564c0bd0a3e000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f000000000000000061feff1ee0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
       "trace_width": 206
     },
-    "proof_bytes": 53044,
+    "proof_bytes": 53684,
     "deployment": {
-      "gas_used": 18112304,
-      "runtime_bytes": 82059,
+      "gas_used": 18120304,
+      "runtime_bytes": 82109,
       "exceeds_code_limit": false
     },
     "proofs_measured": 3,
-    "calldata_bytes_max": 64068,
-    "gas_used_min": 4844945,
-    "gas_used_median": 4855567,
-    "gas_used_max": 4857689,
-    "gas_spread": 12744,
-    "gas_spread_pct": 0.26,
-    "charged_gas_max": 4857689,
-    "execution_gas_max": 3929343,
+    "calldata_bytes_max": 64708,
+    "gas_used_min": 4866079,
+    "gas_used_median": 4873548,
+    "gas_used_max": 4877053,
+    "gas_spread": 10974,
+    "gas_spread_pct": 0.23,
+    "charged_gas_max": 4877053,
+    "execution_gas_max": 3938001,
     "exceeds_tx_gas_cap": false,
     "runs": [
       {
-        "calldata_bytes": 63940,
-        "floor_gas": 2284060,
-        "gas_used": 4855567,
-        "charged_gas": 4855567,
+        "calldata_bytes": 64580,
+        "floor_gas": 2311010,
+        "gas_used": 4873548,
+        "charged_gas": 4873548,
         "floor_binds": false,
-        "execution_gas": 3929343
+        "execution_gas": 3936544
       },
       {
-        "calldata_bytes": 63556,
-        "floor_gas": 2269540,
-        "gas_used": 4844945,
-        "charged_gas": 4844945,
+        "calldata_bytes": 64196,
+        "floor_gas": 2295230,
+        "gas_used": 4866079,
+        "charged_gas": 4866079,
         "floor_binds": false,
-        "execution_gas": 3924529
+        "execution_gas": 3935387
       },
       {
-        "calldata_bytes": 64068,
-        "floor_gas": 2290500,
-        "gas_used": 4857689,
-        "charged_gas": 4857689,
+        "calldata_bytes": 64708,
+        "floor_gas": 2316130,
+        "gas_used": 4877053,
+        "charged_gas": 4877053,
         "floor_binds": false,
-        "execution_gas": 3928889
+        "execution_gas": 3938001
       }
     ],
     "split_first_proof": {
-      "stark_execution_gas": 3929343,
-      "pcs_only_execution_gas": 2109911,
-      "pcs_only_charged_gas": 2981291,
-      "derived_stark_side_execution_gas": 1819432
+      "stark_execution_gas": 3936544,
+      "pcs_only_execution_gas": 2115152,
+      "pcs_only_charged_gas": 2997324,
+      "derived_stark_side_execution_gas": 1821392
     },
     "rejection": {
       "proof_byte_flips": {

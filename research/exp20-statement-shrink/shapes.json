@@ -72,13 +72,13 @@
       "ops": {
         "mul": 369,
         "mul_const": 180,
-        "add": 1460,
+        "add": 1468,
         "sub": 381
       },
-      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 2,761 nodes, 198 opened-value reads, 189 folds",
+      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 2,769 nodes, 198 opened-value reads, 189 folds (feed-forward compression)",
       "opens_next_row": true,
       "measured": {
-        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 64,259 B runtime); straight_line is the generator's own evaluator, 464,466 B runtime, measured with the code-size limit lifted (not deployable). Prover: exp15 streaming prover, Chromium 159 headless, 4 threads, median of 3 runs per seed; seeds 20-22",
+        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 64,303 B runtime after feed-forward fix; earlier rows 64,259 B); straight_line is the generator's own evaluator, 464,466 B runtime, measured with the code-size limit lifted (not deployable). Prover: exp15 streaming prover, Chromium 159 headless, 4 threads, median of 3 runs per seed; seeds 20-22",
         "source": "measure/measured.json",
         "configs": [
           {
@@ -113,8 +113,8 @@
             "bits": 100,
             "log_blowup": 12,
             "queries": 13,
-            "proof_bytes": 50136,
-            "charged_gas": 3973779,
+            "proof_bytes": 49496,
+            "charged_gas": 3998698,
             "chromium_s": [
               9.82,
               8.62,
@@ -158,7 +158,7 @@
             "log_blowup": 12,
             "queries": 18,
             "proof_bytes": 65664,
-            "charged_gas": 4699294,
+            "charged_gas": 4700534,
             "chromium_s": [
               10.39,
               9.99,
@@ -263,8 +263,8 @@
           "layout": "hiding (HidingFriPcs)"
         },
         "deposit_tree_insert_charged_gas": {
-          "poseidon2_binary_depth32_reference_yul": 1615718,
-          "per_compression": 49164,
+          "poseidon2_binary_depth32_reference_yul": 1622118,
+          "per_compression": 49364,
           "keccak256_4ary_depth16": [
             65436,
             78417
@@ -288,13 +288,13 @@
       "ops": {
         "mul": 742,
         "mul_const": 180,
-        "add": 1801,
+        "add": 1809,
         "sub": 737
       },
-      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 4,185 nodes",
+      "ops_source": "measured: the generated verifier's constraint evaluation parsed into a DAG (measure/vm_p2.py), 4,193 nodes (feed-forward compression)",
       "opens_next_row": true,
       "measured": {
-        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 82,059 B runtime); prover not timed",
+        "label": "measured on anvil --network monad (charged gas, gas_limit billing, max over 3 proofs) with the deployable verifier (table-driven evaluator, 82,109 B runtime after feed-forward fix; earlier 128-bit rows 82,059 B); prover not timed",
         "source": "measure/results/bench_l0_*.json",
         "configs": [
           {
@@ -302,11 +302,11 @@
             "log_blowup": 12,
             "queries": 13,
             "pow": "24/24/24/20",
-            "proof_bytes": 53044,
-            "calldata_bytes": 64068,
-            "charged_gas": 4857689,
-            "stark_side_execution_gas": 1819432,
-            "pcs_execution_gas": 2109911
+            "proof_bytes": 53684,
+            "calldata_bytes": 64708,
+            "charged_gas": 4877053,
+            "stark_side_execution_gas": 1821392,
+            "pcs_execution_gas": 2115152
           },
           {
             "bits": 128,

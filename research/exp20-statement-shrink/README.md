@@ -23,7 +23,7 @@ prover natively and in Chromium, and the deposit-side tree cost (`measured.json`
 | `opgas/` | Foundry harness that measures `KoalaBear5` op gas on the repository's `src/fields/KoalaBear5.sol` (`forge test -vv` in `opgas/`). |
 | `measure/airs_exp20.rs`, `patch_prover.py`, `patch_codegen.py` | Two AIRs for `monad-pq-stark` (`--air wide --width W`: a W-column degree-4 shape stand-in; `--air p2path`: a Poseidon2-KoalaBear-16 Merkle path, one compression per row, checked against Plonky3's permutation), and a memory-spill mode for the Solidity generator above 40 named values (small AIRs generate byte-identical code). Applied to a copy of `prover/`. |
 | `measure/patch_codegen2.py`, `flatten_p2.py` | Make the Poseidon2 path verifier compile under via-IR. solc's load forwarding undoes the memory spill and the stack layout fails ("Could not create stack layout"), also with the evaluation split into functions. `flatten_p2.py --reload` rewrites the generated evaluation as one field operation per statement, each statement re-deriving the scratch base from the free-memory pointer, so no value or address stays live across statements. Constraint order and values are unchanged; the verifier accepts the fixtures' proofs. |
-| `measure/vm_p2.py` | The deployable evaluator. Parses the generated evaluation into a DAG (2,761 nodes, 2,390 field operations), schedules it by depth and operation type into runs over 598 reused memory slots, and emits byte tables (17.8 KB) plus a Yul interpreter: `--inline` writes the `KoalaBear5` bodies into the four run loops (64,259 B runtime); without it, one Yul function call per operation; `--dup` executes every run twice (control for the interpreter's cost). |
+| `measure/vm_p2.py` | The deployable evaluator. Parses the generated evaluation into a DAG (2,769 nodes, 2,398 field operations with feed-forward compression), schedules it by depth and operation type into runs over 598 reused memory slots, and emits byte tables (17.9 KB) plus a Yul interpreter: `--inline` writes the `KoalaBear5` bodies into the four run loops (64,303 B runtime); without it, one Yul function call per operation; `--dup` executes every run twice (control for the interpreter's cost). |
 | `measure/gen.sh`, `regen_p2.sh`, `regen_p2b.sh`, `regen_p2c.sh` | Proofs, fixtures and verifiers for the measured configurations. |
 | `measure/bench.sh`, `bench2.sh`, `bench4.sh`, `bench5.sh`, `bench_inl.sh`, `bench_dup.sh`, `anvil_nolimit.sh` | `scripts/bench_stark.py` on them: Keccak stand-ins, the straight-line Poseidon2 verifier (runtime over 128 KiB, on an anvil with the code-size limit lifted: `anvil_nolimit.sh`), and the table-driven ones under the normal limits. |
 | `measure/jobs*.jsonl`, `presets.json`, `timing.sh` | Prover timing jobs (cheapest-gas picks, both layouts) for experiment 15's streaming prover: native (`scripts/native.py`) and Chromium 4 threads (`scripts/headless.sh`), from `research/exp15-browser-ram`. |
@@ -61,7 +61,7 @@ cd ../opgas && forge test -vv
 - **Keccak shapes (441 columns, 2^10–2^13 rows).** Measured stand-in openings put the model 2–3.5% low on proof bytes and 1–2% low on statement gas.
 - **All-Poseidon2 shape (173 columns, 2^6 rows, blowup 2^13–2^14).** Against the straight-line verifier, the model is 3.5–5% low on proof bytes and 3–5.5% low on charged gas. The deployable evaluator adds 0.40M gas that the model does not include.
 - **Browser prover at 2^6 rows.** The model is 1.8–2.3× optimistic: it projected 9.4 s (blowup 2^14) and 6.2 s (2^13), against 21.8 s and 11.0–14.5 s measured (3 seeds). Within 10 s the measured picks are at blowup 2^11–2^12.
-- **Deposit.** The reference Poseidon2 Yul costs 49.2k gas per compression, 3–5× the earlier estimate of 10–15k.
+- **Deposit.** The reference Poseidon2 Yul (feed-forward compression `(permute(a || b)[0..8] + a) mod P`, ePrint 2023/323 §5.2 / USENIX Security 2026 PA mode) costs 49.4k gas per compression, 3–5× the earlier estimate of 10–15k.
 
 ## Batched deposits and heavier grinding (§14.9)
 
@@ -69,7 +69,7 @@ All measured on the same setup as above; `measure/measured.json` keys in parenth
 
 - **Batched deposits** (`deposit_batched`).
   - An L0 append costs 50k charged gas into a long-lived pool and 67k into a fresh one.
-  - Compaction costs 4.53M for 32 leaves and 7.68M for 64, about 50k per Poseidon2 compression.
+  - Compaction costs 4.55M for 32 leaves and 7.71M for 64, about 49.4k per Poseidon2 compression.
   - Per deposit, compaction share included: 170–217k, against 1.62M for a single insert.
 - **The withdrawal's L0 branch** (`poseidon2_path_l0_branch`) adds 0.88–0.91M charged gas and 2.5–3.1 KB of proof to every withdrawal:
   - +0.67M on the STARK side, for 320 public values and 45 constraints;

@@ -2,13 +2,13 @@
   "experiment": "exp20-statement-shrink, docs/RESEARCH.md §14.9",
   "labels": "all values measured on anvil --network monad (charged gas, gas_limit billing) unless a key ends in _estimated or sits under 'model'",
   "tree": {
-    "hash": "Poseidon2-KoalaBear-16, 2-to-1 compression (digest = perm(left||right)[0..8]), Plonky3 constants; leaves domain-tagged",
+    "hash": "Poseidon2-KoalaBear-16, 2-to-1 feed-forward compression (digest = (perm(left||right)[0..8] + left) mod P; ePrint 2023/323 §5.2 / USENIX Security 2026 PA mode), Plonky3 constants; leaves domain-tagged",
     "shape": "binary, depth 32, 8-element (248-bit) digests, append-only, 32-entry root history",
     "implementation": "reference Yul (measure/gen_p2sol.py)",
-    "gas_per_compression": 49164,
+    "gas_per_compression": 49364,
     "single_insert_charged_median": {
-      "long_lived": 1615718.0,
-      "fresh": 1623482.5
+      "long_lived": 1622118.0,
+      "fresh": 1629882.5
     },
     "keccak256_4ary_depth16_insert_charged_median": {
       "long_lived": 65436.0,
@@ -28,12 +28,12 @@
       },
       "compaction_charged": {
         "long_lived": [
-          4529691,
-          4529714
+          4547691,
+          4547714
         ],
         "fresh": [
-          5006036,
-          4547035
+          5024036,
+          4565035
         ]
       },
       "compaction_calldata_bytes": 2052,
@@ -45,18 +45,18 @@
       },
       "compaction_overhead_beyond_compressions_estimated": 104962,
       "per_deposit_with_compaction_share": {
-        "long_lived": 191522,
-        "fresh": 216501
+        "long_lived": 192084,
+        "fresh": 217064
       },
       "compaction_share_per_deposit": {
-        "long_lived": 141553,
-        "fresh": 149267
+        "long_lived": 142116,
+        "fresh": 149829
       },
       "snapshot_check_charged": {
         "1": 40184,
         "32": 80850
       },
-      "runtime_bytes": 23390
+      "runtime_bytes": 23404
     },
     "64": {
       "deposit_append_charged_median": {
@@ -65,12 +65,12 @@
       },
       "compaction_charged": {
         "long_lived": [
-          7681694,
-          7681717
+          7712294,
+          7712317
         ],
         "fresh": [
-          8141171,
-          7699098
+          8171771,
+          7729698
         ]
       },
       "compaction_calldata_bytes": 4100,
@@ -82,18 +82,18 @@
       },
       "compaction_overhead_beyond_compressions_estimated": 159647,
       "per_deposit_with_compaction_share": {
-        "long_lived": 170017,
-        "fresh": 190877
+        "long_lived": 170495,
+        "fresh": 191355
       },
       "compaction_share_per_deposit": {
-        "long_lived": 120027,
-        "fresh": 123752
+        "long_lived": 120505,
+        "fresh": 124230
       },
       "snapshot_check_charged": {
         "1": 40184,
         "64": 139340
       },
-      "runtime_bytes": 23400
+      "runtime_bytes": 23414
     }
   },
   "model": {
@@ -109,27 +109,27 @@
         "log_blowup": 12,
         "queries": 13,
         "pow_ood_batch_query_commit": [
-          24,
-          24,
-          24,
-          20
+          8,
+          8,
+          8,
+          8
         ],
-        "proof_bytes": 53044,
-        "calldata_bytes": 64068,
-        "charged_gas": 4857689,
+        "proof_bytes": 53684,
+        "calldata_bytes": 64708,
+        "charged_gas": 4877053,
         "without_l0_branch": {
-          "proof_bytes": 50136,
-          "calldata_bytes": 50916,
-          "charged_gas": 3973779
+          "proof_bytes": 49496,
+          "calldata_bytes": 51940,
+          "charged_gas": 3998698
         },
         "delta": {
-          "proof_bytes": 2908,
-          "calldata_bytes": 13152,
-          "charged_gas": 883910,
-          "pcs_execution": 114319,
-          "stark_side_execution": 669599
+          "proof_bytes": 4188,
+          "calldata_bytes": 12768,
+          "charged_gas": 878355,
+          "pcs_execution": 124373,
+          "stark_side_execution": 669751
         },
-        "runtime_bytes": 82059
+        "runtime_bytes": 82109
       },
       "P2L0P128B12": {
         "bits": 128,
@@ -147,14 +147,14 @@
         "without_l0_branch": {
           "proof_bytes": 65664,
           "calldata_bytes": 66308,
-          "charged_gas": 4699294
+          "charged_gas": 4700534
         },
         "delta": {
           "proof_bytes": 3056,
           "calldata_bytes": 13440,
-          "charged_gas": 908606,
-          "pcs_execution": 128568,
-          "stark_side_execution": 671172
+          "charged_gas": 907366,
+          "pcs_execution": 129316,
+          "stark_side_execution": 669412
         },
         "runtime_bytes": 82059
       },

@@ -150,6 +150,49 @@ def perm_body_mem(d, diag):
     return out
 
 
+def _mat_inv(m):
+    """Invert a 16x16 matrix over GF(P) via Gauss-Jordan elimination."""
+    n = len(m)
+    a = [[m[i][j] % P for j in range(n)] + [1 if i == j else 0 for j in range(n)] for i in range(n)]
+    for col in range(n):
+        piv = next(r for r in range(col, n) if a[r][col] != 0)
+        a[col], a[piv] = a[piv], a[col]
+        inv_p = pow(a[col][col], P - 2, P)
+        a[col] = [(x * inv_p) % P for x in a[col]]
+        for r in range(n):
+            if r != col and a[r][col] != 0:
+                f = a[r][col]
+                a[r] = [(a[r][c] - f * a[col][c]) % P for c in range(2 * n)]
+    return [row[n:] for row in a]
+
+
+def py_perm_inv(d, y):
+    """Inverse of Poseidon2-KoalaBear-16 permutation (used for non-invertibility regression test)."""
+    ext_inv = _mat_inv(d["external_matrix"])
+    inn_inv = _mat_inv(d["internal_matrix"])
+    mv = lambda m, v: [sum(m[i][j] * v[j] for j in range(16)) % P for i in range(16)]  # noqa: E731
+    sbox_inv_exp = pow(3, -1, P - 1)
+    s = list(y)
+    for r in range(3, -1, -1):
+        s = mv(ext_inv, s)
+        s = [(pow(s[i], sbox_inv_exp, P) - d["rc_external_final"][r][i]) % P for i in range(16)]
+    for r in range(19, -1, -1):
+        s = mv(inn_inv, s)
+        s[0] = (pow(s[0], sbox_inv_exp, P) - d["rc_internal"][r]) % P
+    for r in range(3, -1, -1):
+        s = mv(ext_inv, s)
+        s = [(pow(s[i], sbox_inv_exp, P) - d["rc_external_initial"][r][i]) % P for i in range(16)]
+    s = mv(ext_inv, s)
+    return s
+
+
+def py_compress(d, l, r):
+    """2-to-1 feed-forward compression: C(a, b) = (permute(a || b)[0..8] + a) mod P."""
+    la, rb = unpack(l), unpack(r)
+    out = py_perm(d, la + rb)
+    return pack([(out[i] + la[i]) % P for i in range(8)])
+
+
 def main():
     d = json.load(open(sys.argv[1]))
     out_dir = sys.argv[2]
@@ -176,8 +219,9 @@ library Poseidon2KB16 {{
         }}
     }}
 
-    /// 2-to-1 compression: digest = permute(left || right)[0..8]. Digests are 8 elements packed
-    /// big-endian into 32-bit lanes of a uint256.
+    /// 2-to-1 feed-forward compression (Grassi et al., ePrint 2023/323 §5.2; Andreeva et al.,
+    /// USENIX Security 2026 PA mode): digest = (permute(left || right)[0..8] + left) mod P.
+    /// Digests are 8 canonical elements packed big-endian into 32-bit lanes of a uint256.
     function compress(uint256 left, uint256 right) internal pure returns (uint256 out) {{
         uint256[16] memory st;
         assembly ("memory-safe") {{
@@ -190,7 +234,9 @@ library Poseidon2KB16 {{
         permute(st);
         assembly ("memory-safe") {{
             for {{ let i := 0 }} lt(i, 8) {{ i := add(i, 1) }} {{
-                out := or(out, shl(shl(5, sub(7, i)), mload(add(st, shl(5, i)))))
+                let sh := shl(5, sub(7, i))
+                let lane := addmod(mload(add(st, shl(5, i))), and(shr(sh, left), 0xffffffff), 0x7f000001)
+                out := or(out, shl(sh, lane))
             }}
         }}
     }}
@@ -211,6 +257,48 @@ library Poseidon2KB16 {{
             require(st[i] == want[i], "Poseidon2 vector mismatch");
         }}
     }}""")
+    # Non-invertibility regression check in Python and Solidity:
+    # For target digest D and arbitrary padding R, (a', b') = permute^{-1}(D || R) satisfies
+    # permute(a' || b')[0..8] == D (breaking the old truncated-permutation mode in O(1)),
+    # whereas feed-forward compress(a', b') != D.
+    target_d = [11, 22, 33, 44, 55, 66, 77, 88]
+    pad_r = [101, 202, 303, 404, 505, 606, 707, 808]
+    inv_in = py_perm_inv(d, target_d + pad_r)
+    assert py_perm(d, inv_in) == target_d + pad_r, "py_perm_inv failed"
+    inv_l, inv_r = pack(inv_in[:8]), pack(inv_in[8:])
+    target_d_packed = pack(target_d)
+    ff_out = py_compress(d, inv_l, inv_r)
+    assert ff_out != target_d_packed, "feed-forward compress must not be inverted by permute^{-1}(D || R)"
+
+    for k, t in enumerate(d["vectors"]):
+        l_p = pack(t["input"][:8])
+        r_p = pack(t["input"][8:])
+        c_want = py_compress(d, l_p, r_p)
+        trunc_out = pack(t["output"][:8])
+        diff_check = f'require(got != {trunc_out:#x}, "compress equals truncated permute");' if l_p != 0 else ""
+        vec_lines.append(f"""
+    function test_compress_vector_{k}() public pure {{
+        uint256 got = Poseidon2KB16.compress({l_p:#x}, {r_p:#x});
+        require(got == {c_want:#x}, "Poseidon2 feed-forward compress mismatch");
+        {diff_check}
+    }}""")
+
+    inv_in_str = ", ".join(str(x) for x in inv_in)
+    vec_lines.append(f"""
+    function test_compress_non_invertible_via_perm_inv() public pure {{
+        // (a', b') = permute^{{-1}}(D || R) inverts truncated permute, but must NOT invert compress.
+        uint256[16] memory st = [uint256({inv_in_str.split(', ')[0]}), {', '.join(inv_in_str.split(', ')[1:])}];
+        Poseidon2KB16.permute(st);
+        uint256 truncOut;
+        for (uint256 i = 0; i < 8; i++) {{
+            truncOut |= st[i] << (32 * (7 - i));
+        }}
+        require(truncOut == {target_d_packed:#x}, "perm_inv witness does not match D");
+        uint256 got = Poseidon2KB16.compress({inv_l:#x}, {inv_r:#x});
+        require(got == {ff_out:#x}, "compress mismatch on perm_inv witness");
+        require(got != {target_d_packed:#x}, "CRITICAL: compress inverted by permute^{{-1}}(D || R)");
+    }}""")
+
     test = f"""// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
@@ -221,10 +309,6 @@ contract P2VectorsTest {{{''.join(vec_lines)}
 """
     open(os.path.join(out_dir, "test", "P2.t.sol"), "w").write(test)
     print("diag", diag)
-
-
-if __name__ == "__main__":
-    main()
 
 
 def py_perm(d, x):
@@ -260,7 +344,7 @@ def trees(d, out_dir):
     zeros, z = [], 0
     for _ in range(32):
         zeros.append(z)
-        z = pack(py_perm(d, unpack(z) + unpack(z))[:8])
+        z = py_compress(d, z, z)
     zhex = "".join(f"{x:064x}" for x in zeros)
     src = f"""// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
@@ -369,6 +453,8 @@ contract P2Bench {{
     return zeros
 
 
-if __name__ == "__main__" and len(sys.argv) > 2:
-    trees(json.load(open(sys.argv[1])), sys.argv[2])
-    print("trees written")
+if __name__ == "__main__":
+    main()
+    if len(sys.argv) > 2:
+        trees(json.load(open(sys.argv[1])), sys.argv[2])
+        print("trees written")

@@ -48,7 +48,7 @@ doc = {
     "experiment": "exp20-statement-shrink, docs/RESEARCH.md §14.9",
     "labels": "all values measured on anvil --network monad (charged gas, gas_limit billing) unless a key ends in _estimated or sits under 'model'",
     "tree": {
-        "hash": "Poseidon2-KoalaBear-16, 2-to-1 compression (digest = perm(left||right)[0..8]), Plonky3 constants; leaves domain-tagged",
+        "hash": "Poseidon2-KoalaBear-16, 2-to-1 feed-forward compression (digest = (perm(left||right)[0..8] + left) mod P; ePrint 2023/323 §5.2 / USENIX Security 2026 PA mode), Plonky3 constants; leaves domain-tagged",
         "shape": "binary, depth 32, 8-element (248-bit) digests, append-only, 32-entry root history",
         "implementation": "reference Yul (measure/gen_p2sol.py)",
         "gas_per_compression": round(c),

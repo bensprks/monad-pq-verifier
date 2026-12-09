@@ -713,14 +713,14 @@
     "deployable_inline_vm": {
      "air": "Poseidon2PathAir",
      "contract": "P2P100B12IStarkVerifier",
-     "proof_bytes": 50136,
-     "calldata_bytes_max": 50916,
-     "charged_gas_max": 3973779,
-     "execution_gas_max": 3147687,
-     "gas_spread_pct": 0.46,
-     "pcs_execution_gas": 1995592,
-     "stark_side_execution_gas": 1149833,
-     "runtime_bytes": 64259,
+     "proof_bytes": 49496,
+     "calldata_bytes_max": 51940,
+     "charged_gas_max": 3998698,
+     "execution_gas_max": 3156186,
+     "gas_spread_pct": 1.08,
+     "pcs_execution_gas": 1990779,
+     "stark_side_execution_gas": 1151641,
+     "runtime_bytes": 64303,
      "exceeds_code_limit": false,
      "proofs_measured": 3,
      "rejection": {
@@ -889,12 +889,12 @@
      "contract": "P2P128B12IStarkVerifier",
      "proof_bytes": 65664,
      "calldata_bytes_max": 66308,
-     "charged_gas_max": 4699294,
-     "execution_gas_max": 3627782,
-     "gas_spread_pct": 1.03,
-     "pcs_execution_gas": 2474352,
-     "stark_side_execution_gas": 1153430,
-     "runtime_bytes": 64259,
+     "charged_gas_max": 4700534,
+     "execution_gas_max": 3628794,
+     "gas_spread_pct": 0.48,
+     "pcs_execution_gas": 2473604,
+     "stark_side_execution_gas": 1155190,
+     "runtime_bytes": 64303,
      "exceeds_code_limit": false,
      "proofs_measured": 3,
      "rejection": {
@@ -2930,20 +2930,20 @@
  "deposit": {
   "inserts": {
    "P2Tree/fresh": {
-    "runtime_bytes": 20829,
+    "runtime_bytes": 20843,
     "n": 64,
-    "charged_median": 1623482.5,
-    "charged_min": 1615940,
-    "charged_max": 2192025,
-    "charged_mean": 1632245.875
+    "charged_median": 1629882.5,
+    "charged_min": 1622340,
+    "charged_max": 2198425,
+    "charged_mean": 1638645.875
    },
    "P2Tree/long_lived": {
-    "runtime_bytes": 20829,
+    "runtime_bytes": 20843,
     "n": 64,
-    "charged_median": 1615718.0,
-    "charged_min": 1615607,
-    "charged_max": 1615817,
-    "charged_mean": 1615716.3125
+    "charged_median": 1622118.0,
+    "charged_min": 1622007,
+    "charged_max": 1622217,
+    "charged_mean": 1622116.3125
    },
    "Keccak4Tree/fresh": {
     "runtime_bytes": 946,
@@ -2965,26 +2965,26 @@
   "compress": {
    "estimate_by_n": {
     "0": 21860,
-    "1": 70821,
-    "32": 1594998,
-    "64": 3168342
+    "1": 71021,
+    "32": 1601398,
+    "64": 3181142
    },
-   "per_compression": 49163.78125,
-   "per_compression_32": 49160.5625
+   "per_compression": 49363.78125,
+   "per_compression_32": 49360.5625
   }
  },
  "poseidon2_path_l0_branch": {
   "P2L0P100B12": {
    "air": "Poseidon2PathL0Air",
    "contract": "P2L0P100B12IStarkVerifier",
-   "proof_bytes": 53044,
-   "calldata_bytes_max": 64068,
-   "charged_gas_max": 4857689,
-   "execution_gas_max": 3929343,
-   "gas_spread_pct": 0.26,
-   "pcs_execution_gas": 2109911,
-   "stark_side_execution_gas": 1819432,
-   "runtime_bytes": 82059,
+   "proof_bytes": 53684,
+   "calldata_bytes_max": 64708,
+   "charged_gas_max": 4877053,
+   "execution_gas_max": 3938001,
+   "gas_spread_pct": 0.23,
+   "pcs_execution_gas": 2115152,
+   "stark_side_execution_gas": 1821392,
+   "runtime_bytes": 82109,
    "exceeds_code_limit": false,
    "proofs_measured": 3,
    "rejection": {
@@ -3003,10 +3003,10 @@
     }
    },
    "fri": {
-    "air_digest": "0xea23d0456ba8d7a1beb346e7baaf9d952eb39975d46f8b8927a2c6ccf6aced8c",
-    "batch_pow_bits": 24,
-    "commit_pow_bits": 20,
-    "fri_seed": "0xecfeff13a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090a1f753774c147f6fed109b067754f2bcdfc52f88dea06c21b643d882c72764179c73eb2b1aa4cb2e88e4d00000000b8ffff47e0efff1f0000000000000000e8ffff17e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
+    "air_digest": "0xdf7716cbf958c1d9fe790dfcc8e41766f503d31858a9cd6b1eb76d5f12cefa8d",
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xecfeff13a050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004fad6a2fe278dc1d1d1d1561b067614ef4eeef0b0f76c76fe61f0c18ccc29632d60c4f296b883613aa910c5400000000b8ffff47e0efff1f0000000000000000e8ffff17e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f8fdfe07",
     "log_arities": [
      2
     ],
@@ -3020,20 +3020,20 @@
     "num_public_values": 336,
     "num_queries": 13,
     "num_quotient_chunks": 8,
-    "ood_pow_bits": 24,
+    "ood_pow_bits": 8,
     "opens_next_row": true,
-    "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000019166565feb6ff016ba33814ae85a6502f97c3504748d438071ca5788e126671314ecb4eaa002454ac5a875300000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
-    "query_pow_bits": 24,
-    "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff560000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000090d3a06e8e3bff6fb428694b1765c768f4b9710b693cfa15e2ff271d51f6ba2e35f82449ee0bce110b998374000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f000000000000000061feff1ee0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+    "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d102d7151c2242dfc0c75029ca88e6327c3a458fc4e8002c2f38b3c98641666a85e5e56676e0c1717d2d46700000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+    "query_pow_bits": 8,
+    "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c26c4c3c6bd35e13a618f65837eec948c084433fb6a523489a28ef644f4dab2f7389950c1bd55564c0bd0a3e000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f000000000000000061feff1ee0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
     "trace_width": 206
    },
    "minus_without_l0_branch": {
-    "proof_bytes": 2908,
-    "calldata_bytes_max": 13152,
-    "charged_gas_max": 883910,
-    "execution_gas_max": 781656,
-    "pcs_execution_gas": 114319,
-    "stark_side_execution_gas": 669599
+    "proof_bytes": 4188,
+    "calldata_bytes_max": 12768,
+    "charged_gas_max": 878355,
+    "execution_gas_max": 781815,
+    "pcs_execution_gas": 124373,
+    "stark_side_execution_gas": 669751
    }
   },
   "P2L0P128B12": {
@@ -3092,10 +3092,10 @@
    "minus_without_l0_branch": {
     "proof_bytes": 3056,
     "calldata_bytes_max": 13440,
-    "charged_gas_max": 908606,
-    "execution_gas_max": 801506,
-    "pcs_execution_gas": 128568,
-    "stark_side_execution_gas": 671172
+    "charged_gas_max": 907366,
+    "execution_gas_max": 800494,
+    "pcs_execution_gas": 129316,
+    "stark_side_execution_gas": 669412
    }
   },
   "P2L0P128B13Q26": {
@@ -3164,7 +3164,7 @@
  "deposit_batched": {
   "L0Pool32/fresh": {
    "B": 32,
-   "runtime_bytes": 23390,
+   "runtime_bytes": 23404,
    "deposit_charged_median": 66972.0,
    "deposit_charged_min": 66960,
    "deposit_charged_max": 83657,
@@ -3172,25 +3172,25 @@
    "deposit_execution_median": 45172.0,
    "compactions": [
     {
-     "charged": 5006036,
-     "gas_used": 5003918,
+     "charged": 5024036,
+     "gas_used": 5021918,
      "calldata_bytes": 2052,
      "floor_binds": false,
-     "execution": 4959410,
+     "execution": 4977410,
      "standard_intrinsic": 44508
     },
     {
-     "charged": 4547035,
-     "gas_used": 4544917,
+     "charged": 4565035,
+     "gas_used": 4562917,
      "calldata_bytes": 2052,
      "floor_binds": false,
-     "execution": 4500373,
+     "execution": 4518373,
      "standard_intrinsic": 44544
     }
    ],
-   "compaction_charged_mean": 4776535.5,
-   "compaction_per_deposit": 149266.734375,
-   "deposit_plus_compaction_share": 216501.0625,
+   "compaction_charged_mean": 4794535.5,
+   "compaction_per_deposit": 149829.234375,
+   "deposit_plus_compaction_share": 217063.5625,
    "snapshot_check": {
     "1": {
      "charged": 40148,
@@ -3212,7 +3212,7 @@
   },
   "L0Pool32/long_lived": {
    "B": 32,
-   "runtime_bytes": 23390,
+   "runtime_bytes": 23404,
    "deposit_charged_median": 49972.0,
    "deposit_charged_min": 49657,
    "deposit_charged_max": 50244,
@@ -3220,25 +3220,25 @@
    "deposit_execution_median": 28172.0,
    "compactions": [
     {
-     "charged": 4529691,
-     "gas_used": 4527573,
+     "charged": 4547691,
+     "gas_used": 4545573,
      "calldata_bytes": 2052,
      "floor_binds": false,
-     "execution": 4483077,
+     "execution": 4501077,
      "standard_intrinsic": 44496
     },
     {
-     "charged": 4529714,
-     "gas_used": 4527596,
+     "charged": 4547714,
+     "gas_used": 4545596,
      "calldata_bytes": 2052,
      "floor_binds": false,
-     "execution": 4483040,
+     "execution": 4501040,
      "standard_intrinsic": 44556
     }
    ],
-   "compaction_charged_mean": 4529702.5,
-   "compaction_per_deposit": 141553.203125,
-   "deposit_plus_compaction_share": 191521.90625,
+   "compaction_charged_mean": 4547702.5,
+   "compaction_per_deposit": 142115.703125,
+   "deposit_plus_compaction_share": 192084.40625,
    "snapshot_check": {
     "1": {
      "charged": 40184,
@@ -3260,7 +3260,7 @@
   },
   "L0Pool64/fresh": {
    "B": 64,
-   "runtime_bytes": 23400,
+   "runtime_bytes": 23414,
    "deposit_charged_median": 66994.0,
    "deposit_charged_min": 66970,
    "deposit_charged_max": 83691,
@@ -3268,25 +3268,25 @@
    "deposit_execution_median": 45194.0,
    "compactions": [
     {
-     "charged": 8141171,
-     "gas_used": 8139053,
+     "charged": 8171771,
+     "gas_used": 8169653,
      "calldata_bytes": 4100,
      "floor_binds": false,
-     "execution": 8071005,
+     "execution": 8101605,
      "standard_intrinsic": 68048
     },
     {
-     "charged": 7699098,
-     "gas_used": 7696980,
+     "charged": 7729698,
+     "gas_used": 7727580,
      "calldata_bytes": 4100,
      "floor_binds": false,
-     "execution": 7628968,
+     "execution": 7659568,
      "standard_intrinsic": 68012
     }
    ],
-   "compaction_charged_mean": 7920134.5,
-   "compaction_per_deposit": 123752.1015625,
-   "deposit_plus_compaction_share": 190876.515625,
+   "compaction_charged_mean": 7950734.5,
+   "compaction_per_deposit": 124230.2265625,
+   "deposit_plus_compaction_share": 191354.640625,
    "snapshot_check": {
     "1": {
      "charged": 40160,
@@ -3308,7 +3308,7 @@
   },
   "L0Pool64/long_lived": {
    "B": 64,
-   "runtime_bytes": 23400,
+   "runtime_bytes": 23414,
    "deposit_charged_median": 49994.0,
    "deposit_charged_min": 49691,
    "deposit_charged_max": 50266,
@@ -3316,25 +3316,25 @@
    "deposit_execution_median": 28194.0,
    "compactions": [
     {
-     "charged": 7681694,
-     "gas_used": 7679576,
+     "charged": 7712294,
+     "gas_used": 7710176,
      "calldata_bytes": 4100,
      "floor_binds": false,
-     "execution": 7611672,
+     "execution": 7642272,
      "standard_intrinsic": 67904
     },
     {
-     "charged": 7681717,
-     "gas_used": 7679599,
+     "charged": 7712317,
+     "gas_used": 7710199,
      "calldata_bytes": 4100,
      "floor_binds": false,
-     "execution": 7611635,
+     "execution": 7642235,
      "standard_intrinsic": 67964
     }
    ],
-   "compaction_charged_mean": 7681705.5,
-   "compaction_per_deposit": 120026.6484375,
-   "deposit_plus_compaction_share": 170016.75,
+   "compaction_charged_mean": 7712305.5,
+   "compaction_per_deposit": 120504.7734375,
+   "deposit_plus_compaction_share": 170494.875,
    "snapshot_check": {
     "1": {
      "charged": 40184,
