@@ -369,3 +369,67 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 19. Experiment 25: Athena RESCUE(p, 24, 8) True Capacity-8 Sponge
+
+Experiments 23 and 24 used Rescue-Prime at width `t = 16` in truncated feed-forward mode (`Tr_8(π(a ‖ b) + (a ‖ b))`), which carries a cryptanalytic caveat: Athena Consortium's Nov 30, 2026 report (v1.0.1) rates Rescue-Prime **"Encouraged"** specifically in **sponge mode** (`c = 8`), not full-state feed-forward compression mode.
+
+Experiment 25 benchmarks Athena Consortium's **100% unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge** (`t = 24, r = 16, c = 8, α = 3, 8 rounds`, KoalaBear `P = 0x7f000001`). A 2-to-1 compression absorbs all 16 input elements into the rate alongside a fixed 8-element domain-separated capacity IV and squeezes 8 elements in **one permutation**:
+
+```text
+compress24(left, right, domain_tag) =
+    permute_24(unpack8(left) || unpack8(right) || [domain_tag, 0, 0, 0, 0, 0, 0, 0])[0..8]
+```
+
+with `DOMAIN_LEAF = 1`, `DOMAIN_NODE = 2`, `DOMAIN_NH = 3`, `DOMAIN_PK = 4`. This eliminates the feed-forward mode gap completely (unmodified Athena "Encouraged" sponge security: `~2^124` collision, `~2^248` preimage) and removes all feed-forward carry columns from the withdrawal AIR. All code, contracts, Foundry tests, verifiers, and raw JSON benchmarks are on branch [`research/exp25-rescue24-sponge`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp25-rescue24-sponge/research/exp25-rescue24-sponge).
+
+### 19.1 On-Chain Deposit & Compaction Gas (`Rescue24HintedSwar`, Measured on Monad)
+
+Extending Experiment 24's Idea 2 to `t = 24`:
+- Calldata supplies the `8 × 24 = 192` inverse-S-box hints per compression (**768 bytes** packed big-endian `uint32`s), checked with branchless SWAR `< P` canonicality on inputs, domain tag, and every hinted element, exact `hints.length` framing, and `y^3 == state mod P`.
+- Column-major **3-lane 85-bit SWAR MDS** packs the `24 × 24` MDS into 8 stack accumulators (`24 / 3 = 8` words per column; max lane sum `24 · (P - 1)^2 + (P - 1) < 2^66.6 < 2^85`, 18.4+ bits of headroom, zero cross-lane carry), computing only the 8 output rows in round 7 of `compressAt`.
+- **Verification (6/6 Foundry tests pass):** Athena `t = 24` test vector (`TEST_VECTORS[24]`) verbatim, `P - 1` all-max overflow boundary, 5 random leaf/node compressions vs. `rescue_ref.py`, explicit **non-invertibility + domain-separation regression test** (`(a', b', c') = permute_24⁻¹(D ‖ R)` verified to yield `c' != IV_8`, `compress24(a', b', DOMAIN_NODE) != D`, and `compress24(a', b', DOMAIN_LEAF) != compress24(a', b', DOMAIN_NODE)`), depth-32 tree insert + `B = 32` compaction root match, and structured mutation tests (hint LSB flips, `y + P` shifts, edge values `P` / `0xffffffff`, `domainTag = P`, truncated/trailing hints -> 100% revert).
+
+**Measured on `anvil --network monad` (`gas_limit` billing, `floor_binds = false` everywhere):**
+- **Per-compression (64-chain):** **121,845 charged** (`109,602` exec + 768 B hints); standalone single tx **145,318 charged** (`110,534` exec).
+- **Single depth-32 insert (24.7 KB cd):** **3,942,608** long-lived / **3,957,806** fresh (`24,814 B` runtime).
+- **`B = 32` compaction (90 comps, 71.2 KB cd):** **11,065,164** long-lived (36.9% of Monad's 30M tx cap) / **11,312,170** fresh -> **393,315** amortized/deposit (LL) / **418,300** (fresh), incl. 47.5k/64.5k L0 append (`26,466 B` runtime).
+- **`B = 64` compaction (153 comps, 121.7 KB cd):** **18,791,414** long-lived (62.6% of Monad's 30M tx cap) / **19,029,596** fresh -> **341,144** amortized/deposit (LL) / **361,999** (fresh) (`26,494 B` runtime).
+
+### 19.2 Withdrawal STARK Verifier (`Rescue24WithdrawAir`, Measured on Monad)
+
+`Rescue24WithdrawAir` (`k = 1` round/row, `r = 8` rows/compression -> `36 × 8 = 288` used rows -> `2^9 = 512` rows) requires **zero feed-forward carry columns**, giving **70 trace columns** (narrower than Experiment 23's 78-column `t = 16` feed-forward AIR) and **152 degree-≤3 constraints**. Capacity lanes `17..23` are constrained to `0` at every `slot_start`, and lane `16` is pinned to the slot's domain tag (`DOMAIN_NH`, `DOMAIN_LEAF`, `DOMAIN_PK`, or `DOMAIN_NODE`).
+
+In the custom `UniStarkVerifier` constraint evaluator (`gen_rescue24_eval.py`, differential-checked via `--selftest`), storing the `24 × 24` MDS / `M⁻¹` matrices (`2,304 B` each) and periodic round-constant polynomials (`768 B` each) as packed `bytes` constants with a shared Yul wide-layout loop cuts runtime bytecode to **77,080 B** (58.8% of Monad's 128 KiB limit — **30 KB smaller** than Experiment 23's 107,108 B `t = 16` verifier).
+
+**Measured on `anvil --network monad` (real Plonky3 `HidingFriPcs` proofs, `g24`/`g20` grinding, arity 4, final poly 32, exact `p3-security` proven bounds, 3 independent proofs each; all 4 configs reject 8/8 byte flips, 26/26 `pi + 1`, and 64/64 `x + p`):**
+
+| Config (`k = 1`, `2^9 × 70`) | Proven Bits (`p3-security`) | LDE Height | Proof Bytes | `charged_gas_max` (spread) | PCS / STARK-side Exec | Runtime Bytes | Native 1-thread Prove (med. of 3, incl. `g24`) | Browser 4t (projected) † |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`R24_100B11V`** (`b11 q14`) | **100.98** | `2^21` | **59,740 B** | **3,770,567** (0.51%) | 2.00M / 0.77M | **77,080 B** | 9.46 s | ~9.7–10.0 s |
+| **`R24_100B10V`** (`b10 q16`) | **103.98** | `2^20` | **63,652 B** | **4,000,659** (0.58%) | 2.17M / 0.77M | **77,080 B** | 7.35 s | ~5.5–7.0 s |
+| **`R24_128B11V`** (`b11 q20`) | **128.00** | `2^21` | **80,884 B** | **4,691,127** (0.89%) | 2.60M / 0.78M | **77,080 B** | 9.92 s | ~11.0–11.5 s |
+| **`R24_128B10V`** (`b10 q22`) | **128.00** | `2^20` | **84,796 B** | **4,927,379** (0.19%) | 2.76M / 0.78M | **77,080 B** | 4.53 s | ~6.5–8.0 s |
+
+† *Projected, not measured in Chromium:* `R24_100B11V` has the **exact same** `W = 70` trace width and `2^21` LDE height as Experiment 23's measured 4-thread Chromium streaming benchmark (`9.60–9.75 s`, `148 MiB` peak memory, `g24`), differing only by 1 extra FRI fold round and 1 extra query; `b10` halves the LDE height to `2^20` (~2× less commitment work). Native timings are single-threaded `monad-pq-stark` runs including stochastic `2^24` grinding draws.
+
+### 19.3 Head-to-Head Comparison & Verdict
+
+| Metric (Measured on `anvil --network monad`, long-lived) | **Athena `RESCUE(p, 24, 8)` True Sponge + `Rescue24HintedSwar` (Exp 25)** | Rescue `t = 16` Feed-Forward + `RescueHintedSwar` (Exp 23/24) | Poseidon2 `t = 16` Feed-Forward (Exp 20) |
+|---|---|---|---|
+| Athena Nov 2026 rating / mode gap | **"Encouraged" (100% unmodified sponge, zero mode gap)** | "Encouraged" sponge only (*feed-forward unreviewed*) | "Adequate" (feed-forward) |
+| Per-compression charged / exec gas | **121.8k / 109.6k** (768 B hints) | 69.3k / 61.1k (512 B hints) | 49.2k / 49.2k |
+| Single depth-32 insert | **3.94M** | 2.26M | 1.62M |
+| `B = 32` compaction / amortized per deposit | **11.07M** (36.9% cap) / **393.3k** | 6.34M / 245.7k | 4.53M / 191.5k |
+| `B = 64` compaction / amortized per deposit | **18.79M** (62.6% cap) / **341.1k** | 10.76M / 215.6k | 7.68M / 170.0k |
+| 100-bit withdrawal STARK (proof / gas) | **59.7 KB / 3.77M** (`b11 q14`) · 63.7 KB / 4.00M (`b10 q16`) | 50.9 KB / 3.29M (`b12 q13`) | 50.1 KB / 3.97M |
+| 128-bit withdrawal STARK (proof / gas) | **80.9 KB / 4.69M** (`b11 q20`) · 84.8 KB / 4.93M (`b10 q22`) | 67.7 KB / 4.03M (`b12 q18`) | 65.7 KB / 4.70M |
+| Withdrawal verifier runtime (< 128 KiB) | **77,080 B** (58.8%) | 107,108 B (81.7%) | < 128 KiB |
+| Deposit pool runtime (`L0Pool64`) | **26,494 B** (20.2%) | 16,872 B (12.9%) | 23,400 B (17.9%) |
+| **100-bit pair total (`B = 64` / `B = 32`)** | **4.11M / 4.16M** (`b11 q14`) | 3.51M / 3.54M | 4.14M / 4.16M |
+| **128-bit pair total (`B = 64` / `B = 32`)** | **5.03M / 5.08M** (`b11 q20`) | 4.25M / 4.28M | 4.87M / 4.89M |
+
+**Verdict: GO.** Athena's unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge **matches and slightly beats Experiment 20's Poseidon2 on 100-bit total deposit + withdrawal pair gas** (`4.11M` vs. `4.14M` at `B = 64`, `4.16M` vs. `4.16M` at `B = 32`), fits `B = 64` compaction at 62.6% of Monad's 30M tx cap, shrinks the withdrawal verifier to `77.1 KB` (30 KB smaller than Rescue-16), and eliminates the feed-forward cryptanalytic caveat completely for only `+0.60M` gas/pair (`+17%`) over Rescue-16 feed-forward. If an algebraic hash is accepted for privacy-pool application state, unmodified `RESCUE(p, 24, 8)` sponge + `Rescue24HintedSwar` is the cleanest security-first choice.
+
