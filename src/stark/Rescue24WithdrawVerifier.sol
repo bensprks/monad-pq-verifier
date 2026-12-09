@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {EF5, KoalaBear5} from "../fields/KoalaBear5.sol";
+import {Rescue24PublicInputs} from "./Rescue24PublicInputs.sol";
 import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 
 /// @title Rescue24WithdrawVerifier
@@ -44,18 +45,8 @@ abstract contract Rescue24WithdrawVerifier is UniStarkVerifier {
 
     /// @notice Encodes a 160-bit EVM `recipient` address into the 6 x 27-bit little-endian canonical
     ///         KoalaBear limbs expected in `publicInputs[26..32]`.
-    function encodeRecipient(address recipient) internal pure returns (uint32[6] memory limbs) {
-        uint256 r = uint256(uint160(recipient));
-        uint256 mask = (1 << 27) - 1;
-        for (uint256 i = 0; i < 6;) {
-            // Each limb is masked to 27 bits (< 2^27 < P < 2^32), so narrowing to `uint32` cannot truncate.
-            // forge-lint: disable-next-line(unsafe-typecast)
-            limbs[i] = uint32(r & mask);
-            r >>= 27;
-            unchecked {
-                ++i;
-            }
-        }
+    function encodeRecipient(address recipient) internal pure returns (uint32[6] memory) {
+        return Rescue24PublicInputs.encodeRecipient(recipient);
     }
 
     /// @dev Packed-constant wide-layout constraint fold for `Rescue24WithdrawAir` (`k = 1`, `2^9` rows).

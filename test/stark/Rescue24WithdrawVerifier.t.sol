@@ -6,6 +6,7 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {IStarkVerifier} from "../../src/interfaces/IStarkVerifier.sol";
 import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
+import {Rescue24PublicInputs} from "../../src/stark/Rescue24PublicInputs.sol";
 import {Rescue24WithdrawVerifier} from "../../src/stark/Rescue24WithdrawVerifier.sol";
 import {Rescue24Withdraw100Verifier} from "../../src/stark/Rescue24Withdraw100Verifier.sol";
 import {Rescue24TestStarkVerifier} from "./generated/Rescue24TestStarkVerifier.sol";
@@ -71,6 +72,33 @@ contract Rescue24WithdrawVerifierTest is Test {
 
         verifier.verify(pis0, proof0);
         verifier.verify(pis1, proof1);
+    }
+
+    function test_ConsumerEncoderMatchesRustProof() public view {
+        (, uint32[] memory expected, bytes memory proof) = _load(FIXTURE);
+        bytes32[3] memory digests;
+        for (uint256 d = 0; d < 3; ++d) {
+            for (uint256 lane = 0; lane < 8; ++lane) {
+                digests[d] |= bytes32(uint256(expected[8 * d + lane]) << (224 - 32 * lane));
+            }
+        }
+        uint256 amount = uint256(expected[24]) | (uint256(expected[25]) << 30);
+        uint32[] memory actual =
+            Rescue24PublicInputs.encode(digests[0], digests[1], digests[2], amount, TEST_RECIPIENT_0);
+        assertEq(abi.encode(actual), abi.encode(expected));
+        verifier.verify(actual, proof);
+    }
+
+    function test_ConsumerEncoderRejectsInvalidStatement() public {
+        bytes32 bad = bytes32(P << 224);
+        vm.expectRevert(Rescue24PublicInputs.NonCanonicalDigest.selector);
+        this.encodeStatement(bad, 0);
+        vm.expectRevert(Rescue24PublicInputs.AmountOutOfRange.selector);
+        this.encodeStatement(0, Rescue24PublicInputs.MAX_AMOUNT + 1);
+    }
+
+    function encodeStatement(bytes32 root, uint256 amount) external pure returns (uint32[] memory) {
+        return Rescue24PublicInputs.encode(root, 0, 0, amount, address(type(uint160).max));
     }
 
     function test_RejectsFrontRunRecipientSubstitution() public {

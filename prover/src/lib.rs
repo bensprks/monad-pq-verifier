@@ -19,6 +19,10 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde_json::{Map, Value, json};
 
+pub mod rescue24;
+#[doc(hidden)]
+pub mod stark_wire;
+
 pub type F = KoalaBear;
 pub type EF = QuinticTrinomialExtensionField<F>;
 pub type ByteHash = Keccak256Hash;

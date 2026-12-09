@@ -10,7 +10,6 @@
 
 mod airs;
 mod codegen;
-mod rescue24;
 mod sponge;
 
 use std::env;
@@ -19,10 +18,11 @@ use std::path::PathBuf;
 
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
 use codegen::{Dag, EmitParams, EvalInputs, emit_contract, eval_periodic, periodic_coefficients};
-use rescue24::{Rescue24WithdrawAir, rescue24_withdraw_trace};
+use monad_pq_prover::rescue24::{Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace};
+use monad_pq_prover::stark_wire::encode_stark_proof;
 use monad_pq_prover::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, SeedRecorder, build_pcs, commitment_root,
-    encode_pcs_proof, hex_bytes, push_ef_le, push_field_le,
+    hex_bytes, push_ef_le,
 };
 use p3_air::{Air, AirLayout, BaseAir, SymbolicAirBuilder, capture_symbolic_constraints};
 use p3_commit::{
@@ -651,57 +651,7 @@ where
         .domain_separator::<F, EF>()
         .seed(&mut fri_rec);
 
-    // Flat proof: commitments, OOD PoW witness, opened values, then the PCS opening proof.
-    let mut bytes = Vec::new();
-    let mut layout = Vec::new();
-    let mut sections = Map::new();
-    let mut section = |name: &str, start: usize, end: usize| {
-        sections.insert(name.to_string(), json!([start, end]));
-    };
-    let pcs_commitments: Vec<String> = [&rand_com, &proof.commitments.trace, &proof.commitments.quotient_chunks]
-        .iter()
-        .map(|c| {
-            bytes.extend_from_slice(&commitment_root(c));
-            hex_bytes(&commitment_root(c))
-        })
-        .collect();
-    section("random_commitment", 0, 32);
-    section("trace_commitment", 32, 64);
-    section("quotient_commitment", 64, 96);
-    push_field_le(&mut bytes, &mut layout, proof.ood_pow_witness);
-    section("ood_pow", 96, 100);
-    let put = |name: &str, vals: &[EF], bytes: &mut Vec<u8>, layout: &mut Vec<Value>| {
-        let start = bytes.len();
-        for &v in vals {
-            push_ef_le(bytes, layout, v);
-        }
-        (name.to_string(), start, bytes.len())
-    };
-    let mut opened_sections = vec![
-        put("opened_random", random_vals, &mut bytes, &mut layout),
-        put("opened_trace_local", &ov.trace_local, &mut bytes, &mut layout),
-    ];
-    if let Some(next) = &ov.trace_next {
-        opened_sections.push(put("opened_trace_next", next, &mut bytes, &mut layout));
-    }
-    let flat_chunks: Vec<EF> = ov.quotient_chunks.iter().flatten().copied().collect();
-    opened_sections.push(put("opened_quotient", &flat_chunks, &mut bytes, &mut layout));
-    for (name, s, e) in opened_sections {
-        section(&name, s, e);
-    }
-    let pcs_offset = bytes.len();
-    let wire = encode_pcs_proof(&proof.opening_proof, args.fri.num_queries, log_arities.len());
-    for mut entry in wire.layout {
-        let off = entry["offset"].as_u64().unwrap() as usize + pcs_offset;
-        entry["offset"] = json!(off);
-        layout.push(entry);
-    }
-    for (name, range) in &wire.sections {
-        let r = range.as_array().unwrap();
-        let (s, e) = (r[0].as_u64().unwrap() as usize, r[1].as_u64().unwrap() as usize);
-        section(&format!("pcs_{name}"), s + pcs_offset, e + pcs_offset);
-    }
-    bytes.extend_from_slice(&wire.bytes);
+    let wire = encode_stark_proof(proof, args.fri.num_queries, log_arities.len());
 
     // HidingFriVerifier claims blob for the same opening: per commitment, matrix and point,
     // the point followed by its claimed values.
@@ -720,14 +670,14 @@ where
 
     Exported {
         public_inputs: pis.iter().map(|v| v.as_canonical_u32()).collect(),
-        bytes,
-        layout,
-        sections,
-        pcs_offset,
+        bytes: wire.bytes,
+        layout: wire.layout,
+        sections: wire.sections,
+        pcs_offset: wire.pcs_offset,
         alpha,
         zeta,
         pcs_state,
-        pcs_commitments,
+        pcs_commitments: wire.pcs_commitments,
         pcs_claims,
         stark_seed,
         pcs_seed: pcs_rec.0,

@@ -106,6 +106,35 @@ library Rescue24HintedSwar {
         return compressAt(left, right, domainTag, hintOff, rcPtr, mdsPtr);
     }
 
+    struct Compression {
+        uint256 left;
+        uint256 right;
+        uint256 domainTag;
+    }
+
+    /// @notice Verifies independent compressions with one contiguous hint frame per input.
+    function compressBatch(Compression[] memory inputs, bytes calldata hints)
+        internal
+        pure
+        returns (uint256[] memory digests)
+    {
+        uint256 count = inputs.length;
+        if (hints.length != count * HINT_BYTES) revert InvalidHintLength();
+        digests = new uint256[](count);
+        if (count == 0) return digests;
+
+        uint256 hintOff;
+        assembly ("memory-safe") {
+            hintOff := hints.offset
+        }
+        (uint256 rcPtr, uint256 mdsPtr) = loadTables();
+        for (uint256 i = 0; i < count; ++i) {
+            Compression memory input = inputs[i];
+            digests[i] = compressAt(input.left, input.right, input.domainTag, hintOff, rcPtr, mdsPtr);
+            hintOff += HINT_BYTES;
+        }
+    }
+
     /// @notice Verifies a 2-to-1 true capacity-8 sponge compression reading hints at `hintOff`.
     /// @dev Caller must ensure `[hintOff, hintOff + HINT_BYTES)` is within calldata bounds.
     function compressAt(uint256 left, uint256 right, uint256 domainTag, uint256 hintOff, uint256 rcPtr, uint256 mdsPtr)
@@ -114,6 +143,8 @@ library Rescue24HintedSwar {
         returns (uint256 out)
     {
         if (!isCanonicalWord(left) || !isCanonicalWord(right) || domainTag >= P) {
+            // Every item in a batch must be canonical.
+            // forge-lint: disable-next-line(require-revert-in-loop)
             revert NonCanonicalElement();
         }
         uint256[24] memory st;
@@ -147,6 +178,8 @@ library Rescue24HintedSwar {
         _matvecCubeRc(st, rcPtr + 3584, mdsPtr);
         uint256 b7;
         (out, b7) = _matvecHint8Rc(st, hintOff + 672, rcPtr + 3840, mdsPtr);
+        // A single invalid frame invalidates the batch.
+        // forge-lint: disable-next-line(require-revert-in-loop)
         if ((badHint | b7) != 0) revert InvalidHint();
     }
 

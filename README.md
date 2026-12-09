@@ -1,26 +1,26 @@
-# monad-pq-verifier
+# Monad PQ ZK
 
-Post-quantum, zero-knowledge STARK verifier primitives for Monad.
+Hash-based zero-knowledge STARK primitives for Monad.
 
 Proofs use Plonky3 `HidingFriPcs` over KoalaBear⁵ with standard 32-byte Keccak-256 commitments and Fiat–Shamir transcripts—no elliptic curves, no pairings, no trusted setup. The v1 withdrawal verifier pairs that proof system with Athena Consortium's unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge.
 
-**Status:** Core PCS, uni-STARK, and v1 Rescue-24 withdrawal verifiers pass differential, fuzz, mutation, and Halmos symbolic tests against real Plonky3 proofs. **This code has not been audited.**
+**Status:** v0.1.0 is a reference release for integration and benchmarking. The verifiers are tested against Plonky3 proofs and include fuzz, mutation, and symbolic arithmetic checks. **This code has not been audited.**
 
 ## At a glance
 
-Measured on local Monad (`anvil --network monad`, max charged gas incl. calldata; every mutated and non-canonical proof rejected):
+Measured on local Monad with charged gas including calldata. The benchmark rejected every mutation it tested.
 
 | | **v1 Withdrawal STARK** (`Rescue24Withdraw100Verifier`) | Standalone PCS (`HidingFriVerifier`, 100-bit) | Standalone PCS (`HidingFriVerifier`, 128-bit) |
 |---|---:|---:|---:|
 | Scope | Full withdrawal (36 Rescue-24 sponges, 60-bit conservation, recipient binding) | Opening only (2^13 × 96+20 benchmark) | Opening only (2^13 × 96+20 benchmark) |
-| Proven soundness | **100.98 bits** (~50 QROM) | 100 bits (~50 QROM) | 127.3 bits (~64 QROM) |
+| Classical proof soundness | **100.98 bits** | 100 bits | 127.3 bits |
 | Proof size | **59.6–60.6 KB** | 79.1 KB | 102.5 KB |
 | Gas on Monad | **3.80M** | 4.00M | 5.08M |
 | Gas spread across proofs | **0.66%** | 2.4% | 1.1% |
 | Contract runtime *(128 KiB cap)* | **83.5 KB** | 33.2 KB | 33.2 KB |
 | Browser proving time | PENDING | PENDING | PENDING |
 
-All profiles use proven Johnson-regime soundness bounds and statistical zero-knowledge in the classical ROM (see [security model](docs/RESEARCH.md#5-explicit-security-model) for the 155-bit leaf-salt QROM caveat).
+The classical soundness figures use proven Johnson-regime bounds. See the [security model](docs/RESEARCH.md#5-explicit-security-model) for the scope of the proof guarantees, the QROM estimates, and the application hash assumptions.
 
 ## What's in this repo
 
@@ -29,23 +29,25 @@ All profiles use proven Johnson-regime soundness bounds and statistical zero-kno
 | `HidingFriVerifier` (`IPcsVerifier`) | Standalone Plonky3 `HidingFriPcs` opening verifier (`33.2 KB`). |
 | `UniStarkVerifier` (`IStarkVerifier`) | Base verifier for any Plonky3 `p3-uni-stark` circuit, with Rust generator in `prover/`. |
 | `Rescue24HintedSwar` | On-chain verifier for Athena `RESCUE(p, 24, 8)` true capacity-8 sponge (`~122k` gas/compression with calldata hints + 3-lane SWAR MDS). |
-| `Rescue24Withdraw100Verifier` | Ready-to-deploy 100-bit withdrawal verifier (`83.5 KB`, 73 cols × 512 rows, 32 public inputs incl. recipient binding). |
+| `Rescue24PublicInputs` | Solidity statement encoder for pools that use a separate verifier. |
+| `Rescue24Withdraw100Verifier` | Pinned 100-bit withdrawal reference verifier (`83.5 KB`, 73 cols × 512 rows, 32 public inputs incl. recipient binding). |
 
 Downstream applications (such as privacy pools) `forge install` this library and own their own custody, batched deposit queues, and migration/rollover contracts.
 
 ## Install
 
 ```bash
-forge install bensprks/monad-pq-verifier
+forge install bensprks/monad-pq-verifier@v0.1.0
 ```
 
-Requires Solidity ≥ 0.8.30 with `via_ir = true`.
+The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust consumers, `monad_pq_prover::rescue24` exposes withdrawal proving, digest conversion, and compression hints.
 
 ## Documentation
 
 | | |
 |---|---|
 | [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Deploy, verify, encode public inputs, generate proofs, run tests & benchmarks, repo layout |
+| [Withdrawal profile](profiles/rescue24-withdraw-100.json) | AIR and configuration identifiers, toolchain, and wire limits |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiments 01–25, security model, why each alternative was kept or eliminated |
 
 ## License
