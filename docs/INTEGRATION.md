@@ -9,7 +9,7 @@ How to add the verifier to a Foundry project, deploy and call it, generate proof
 Requires [Foundry](https://book.getfoundry.sh/) ≥ 1.9.0.
 
 ```bash
-forge install bensprks/monad-pq-verifier
+forge install bensprks/monad-pq-zk@v0.1.0
 ```
 
 Your `foundry.toml` needs Solidity ≥ 0.8.30 and `via_ir = true`. Without `via_ir` the verifier fails to compile with "stack too deep".
@@ -17,18 +17,23 @@ Your `foundry.toml` needs Solidity ≥ 0.8.30 and `via_ir = true`. Without `via_
 ```toml
 [profile.default]
 solc = "0.8.30"
+evm_version = "prague"
 via_ir = true
+optimizer = true
+optimizer_runs = 1_000_000
+bytecode_hash = "none"
 ```
 
 ```solidity
-import {IPcsVerifier} from "monad-pq-verifier/interfaces/IPcsVerifier.sol";
-import {IStarkVerifier} from "monad-pq-verifier/interfaces/IStarkVerifier.sol";
-import {HidingFriCore} from "monad-pq-verifier/pcs/HidingFriCore.sol";
-import {HidingFriVerifier} from "monad-pq-verifier/pcs/HidingFriVerifier.sol";
-import {UniStarkVerifier} from "monad-pq-verifier/stark/UniStarkVerifier.sol";
-import {Rescue24HintedSwar} from "monad-pq-verifier/hash/Rescue24HintedSwar.sol";
-import {Rescue24WithdrawVerifier} from "monad-pq-verifier/stark/Rescue24WithdrawVerifier.sol";
-import {Rescue24Withdraw100Verifier} from "monad-pq-verifier/stark/Rescue24Withdraw100Verifier.sol";
+import {IPcsVerifier} from "monad-pq-zk/interfaces/IPcsVerifier.sol";
+import {IStarkVerifier} from "monad-pq-zk/interfaces/IStarkVerifier.sol";
+import {HidingFriCore} from "monad-pq-zk/pcs/HidingFriCore.sol";
+import {HidingFriVerifier} from "monad-pq-zk/pcs/HidingFriVerifier.sol";
+import {UniStarkVerifier} from "monad-pq-zk/stark/UniStarkVerifier.sol";
+import {Rescue24HintedSwar} from "monad-pq-zk/hash/Rescue24HintedSwar.sol";
+import {Rescue24PublicInputs} from "monad-pq-zk/stark/Rescue24PublicInputs.sol";
+import {Rescue24WithdrawVerifier} from "monad-pq-zk/stark/Rescue24WithdrawVerifier.sol";
+import {Rescue24Withdraw100Verifier} from "monad-pq-zk/stark/Rescue24Withdraw100Verifier.sol";
 ```
 
 ## Deploy
@@ -79,16 +84,28 @@ Generated STARK verifiers inherit `UniStarkVerifier` (which builds on `HidingFri
 
 ### v1 Rescue-24 withdrawal verifier & hash library
 
-Downstream privacy pools can `forge install` this repository and import `Rescue24HintedSwar` (for hinted on-chain Merkle tree updates using `compress24` / `compressAt` with `DOMAIN_LEAF = 1`, `DOMAIN_NODE = 2`) alongside `Rescue24Withdraw100Verifier` (implementing `IStarkVerifier` at 100.98 proven bits, `b11 q14`, `g24/g20`).
+Deploy `Rescue24Withdraw100Verifier` and pin its address in the pool. The [release profile](../profiles/rescue24-withdraw-100.json) records the expected `configHash()`, AIR digest, proof parameters, and compiler settings. Use `Rescue24PublicInputs` from the pool to construct the verified statement from its own root and the amount and recipient it will pay:
 
-`Rescue24Withdraw100Verifier.verify(publicInputs, proof)` expects `32` canonical KoalaBear (`< P`) public inputs:
-- `publicInputs[0..8]`: 8-lane Merkle root,
-- `publicInputs[8..16]`: 8-lane nullifier (`DOMAIN_NH = 3`),
-- `publicInputs[16..24]`: 8-lane change-note commitment (`DOMAIN_LEAF = 1`),
-- `publicInputs[24..26]`: `(withdrawValueLo, withdrawValueHi)` (30-bit limbs),
-- `publicInputs[26..32]`: `recipientLimbs[6]` — the 160-bit EVM `address recipient` split into 6 × 27-bit little-endian limbs (use `Rescue24WithdrawVerifier.encodeRecipient(recipient)`), absorbed into the Fiat–Shamir transcript before `alpha` is sampled to prevent front-running.
+```solidity
+uint32[] memory inputs = Rescue24PublicInputs.encode(root, nullifier, changeNote, amount, recipient);
+verifier.verify(inputs, proof);
+```
 
-See [`test/hash/Rescue24HintedSwar.t.sol`](../test/hash/Rescue24HintedSwar.t.sol) and [`test/stark/Rescue24WithdrawVerifier.t.sol`](../test/stark/Rescue24WithdrawVerifier.t.sol).
+| Public inputs | Encoding |
+|---|---|
+| `[0, 8)`, `[8, 16)`, `[16, 24)` | Merkle root, nullifier, change note. Each is an EVM `bytes32` with eight big-endian 32-bit lanes in order, lane 0 at the most significant end. Each lane is strictly below the KoalaBear modulus. |
+| `[24, 26)` | Unsigned amount in the pool's accounting unit, low then high 30-bit limb. The bound is `2^60 - 1` units per note and withdrawal. |
+| `[26, 32)` | Recipient address as six 27-bit limbs, least significant first. The top limb uses 25 bits. |
+
+A native MON pool using this profile can fix its accounting unit at **1 gwei (10⁹ wei)**. That supports up to **1,152,921,504.606846975 MON** per note. Check that the amount in wei is an exact multiple of 1 gwei before crediting a deposit, then check the 60-bit bound on the converted amount before committing the note. Use gwei throughout note values, change, and proof inputs. Compute the actual payout from the verified amount by multiplying by 1 gwei at the custody boundary. A pool that uses wei as its accounting unit has a limit of about 1.153 MON.
+
+These encodings match Solidity's big-endian word convention for application digests and the existing Rescue-24 hash library. A digest encoded with lane 0 in the low word must be reordered at the boundary. The verifier ABI still takes `uint32[]` and raw proof bytes. Inside the packed proof, field elements use the existing little-endian Montgomery encoding.
+
+Create a note with `precommitment = C(nullifierSecret, noteSecret, DOMAIN_PK)` and `leaf = C(precommitment, [valueLo, valueHi, label0, …, label5], DOMAIN_LEAF)`. The public nullifier is `C(nullifierSecret, [1, 0, …, 0], DOMAIN_NH)`. For each tree level, use `DOMAIN_NODE` and order the inputs according to the leaf index. The change note keeps the six label lanes.
+
+`Rescue24HintedSwar.compress24` takes one exact 768-byte hint frame. `compressBatch` takes independent compressions and their concatenated frames in matching order, and loads the tables once. For dependent tree steps using `compressAt`, the caller checks every offset against the bounds of the hint region. Each frame has eight rounds of 24 canonical big-endian lanes.
+
+The reference AIR binds one depth-32 state root, a nullifier, a change note, the amount, and the recipient. A pool must authenticate that root and enforce single-use nullifiers. Association membership, relayer terms, and any explicit pool or chain context need a statement that covers those fields. Supporting wider amounts also requires a new AIR and profile.
 
 **Gas limit.** Monad charges a transaction's gas limit, not the gas it uses. Charged gas varies by under 2.5% between proofs of one configuration, so a gas limit a few percent above a measured proof is enough. Set it from your own measurements rather than a wallet's default headroom.
 
@@ -137,11 +154,28 @@ cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 --seed 42 \
     --out-dir ../scratch/stark/fib --sol-out ../scratch/FibonacciStarkVerifier.sol
 ```
 
+### Rust consumer API
+
+Pin the Rust dependency to the same tag as the Solidity package. Release CI uses Rust 1.96.0, pinned in [`prover/rust-toolchain.toml`](../prover/rust-toolchain.toml), with Plonky3 revision `0d80373`.
+
+```toml
+monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.1.0" }
+```
+
+Build a `rescue24::WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount, and recipient. Pass it to `rescue24::prove_withdrawal` with a cryptographic RNG initialized from fresh secret entropy. The result contains canonical `public_inputs` and packed `proof` bytes. Use `root()`, `nullifier()`, and `change_note()` for the three digests in Solidity `bytes32` order. Compare the computed root with the pool's root. The prover emits proof bytes directly. The fixture exporter records the diagnostic layout and section offsets. The `encode_digest`, `decode_digest`, and `compress_with_hints` functions use the same digest and hint encodings as Solidity.
+
+The library builds for `wasm32-unknown-unknown`. A browser integrator supplies fresh secret entropy through its host, such as Web Crypto in the proving worker. The public demo runs the same API as an integrator:
+
+```bash
+cd prover
+cargo run --locked --release --example rescue24_withdraw
+```
+
 ## Run the tests
 
 ```bash
-git clone --recursive https://github.com/bensprks/monad-pq-verifier
-cd monad-pq-verifier
+git clone --recursive https://github.com/bensprks/monad-pq-zk
+cd monad-pq-zk
 forge test
 ```
 
@@ -157,7 +191,7 @@ python3 -I scripts/bench_fixtures.py          # gas for each PCS test fixture on
 python3 -I scripts/bench_stark.py             # gas & mutation checks for generated uni-STARK verifiers on local Monad
 ```
 
-`scripts/monad_bench.py` measures any verifier on local Monad (`anvil --network monad`): charged gas under `gas_limit` billing, the spread across proofs, and rejection of mutated and non-canonical proofs. The full measurement behind the README's gas figures is on branch [`research/verifier-gas-data`](https://github.com/bensprks/monad-pq-verifier/tree/research/verifier-gas-data/research/verifier-gas).
+`scripts/monad_bench.py` measures any verifier on local Monad (`anvil --network monad`): charged gas under `gas_limit` billing, the spread across proofs, and rejection of mutated and non-canonical proofs. The full measurement behind the README's gas figures is on branch [`research/verifier-gas-data`](https://github.com/bensprks/monad-pq-zk/tree/research/verifier-gas-data/research/verifier-gas).
 
 The full pre-push checklist is in [`AGENTS.md`](../AGENTS.md#local-verification-commands).
 

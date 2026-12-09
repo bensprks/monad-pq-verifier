@@ -27,16 +27,11 @@ contract Rescue24Harness {
         uint256 dom1,
         bytes calldata hints
     ) external pure returns (uint256 d0, uint256 d1) {
-        if (hints.length != 2 * Rescue24HintedSwar.HINT_BYTES) {
-            revert Rescue24HintedSwar.InvalidHintLength();
-        }
-        uint256 baseOff;
-        assembly ("memory-safe") {
-            baseOff := hints.offset
-        }
-        (uint256 rcPtr, uint256 mdsPtr) = Rescue24HintedSwar.loadTables();
-        d0 = Rescue24HintedSwar.compressAt(l0, r0, dom0, baseOff, rcPtr, mdsPtr);
-        d1 = Rescue24HintedSwar.compressAt(l1, r1, dom1, baseOff + Rescue24HintedSwar.HINT_BYTES, rcPtr, mdsPtr);
+        Rescue24HintedSwar.Compression[] memory batch = new Rescue24HintedSwar.Compression[](2);
+        batch[0] = Rescue24HintedSwar.Compression(l0, r0, dom0);
+        batch[1] = Rescue24HintedSwar.Compression(l1, r1, dom1);
+        uint256[] memory digests = Rescue24HintedSwar.compressBatch(batch, hints);
+        return (digests[0], digests[1]);
     }
 }
 
@@ -244,6 +239,13 @@ contract Rescue24HintedSwarTest is Test {
         );
         assertEq(d0, 0x324a60c43d91c1f8466d504633bba66f6fdddaae5d116a322350ede122ecd719);
         assertEq(d1, 0x6fbb34ae60af431b62c636c75143beea1bec84e62219b62f7be982c3694bc223);
+    }
+
+    function test_BatchRejectsTruncatedAndTrailingFrames() public {
+        vm.expectRevert(Rescue24HintedSwar.InvalidHintLength.selector);
+        harness.compressTwoBatch(0, 0, 1, 0, 0, 2, new bytes(2 * Rescue24HintedSwar.HINT_BYTES - 1));
+        vm.expectRevert(Rescue24HintedSwar.InvalidHintLength.selector);
+        harness.compressTwoBatch(0, 0, 1, 0, 0, 2, new bytes(2 * Rescue24HintedSwar.HINT_BYTES + 1));
     }
 
     function testFuzz_IsCanonicalWord(uint256 word) public pure {

@@ -19,14 +19,17 @@
 //! For `k = 1` (`r = 8` rows per permutation, `36 * 8 = 288` used rows -> `2^9 = 512` rows), trace
 //! width is 73 columns with 164 constraints of degree at most 3.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, sync::OnceLock};
 
-use monad_pq_prover::F;
+use crate::{Challenger, F, FriConfig, build_pcs, stark_wire};
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
-use p3_field::PrimeCharacteristicRing;
+use p3_field::{PrimeCharacteristicRing, PrimeField32};
+use p3_fri::fold_schedule;
+use p3_keccak::Keccak256Hash;
 use p3_matrix::dense::RowMajorMatrix;
+use p3_uni_stark::prove;
 use rand::rngs::StdRng;
-use rand::{RngExt, SeedableRng};
+use rand::{CryptoRng, RngExt, SeedableRng};
 
 #[allow(clippy::unreadable_literal, dead_code)]
 mod rescue24_consts {
@@ -38,8 +41,8 @@ use rescue24_consts::{RESCUE_BETA, RESCUE_MDS, RESCUE_MDS_INV, RESCUE_RC, RESCUE
 const T: usize = RESCUE_T;
 const D: usize = 8;
 const LIMB: usize = 30;
-const DEPTH: usize = 32;
-const BATCH_SIZE: usize = 64;
+/// The depth of the state tree committed by the v0.1.0 withdrawal AIR.
+pub const DEPTH: usize = 32;
 const SLOT_NH: usize = 0;
 const SLOT_CP: usize = 1;
 const SLOT_P: usize = 2;
@@ -47,6 +50,20 @@ const SLOT_L: usize = 3;
 const SLOT_PATH0: usize = 4;
 const SLOTS_USED: usize = SLOT_PATH0 + DEPTH;
 const AMOUNT_BITS: usize = 2 * LIMB;
+/// Largest note amount supported by the v0.1.0 withdrawal profile, in asset base units.
+pub const MAX_AMOUNT: u64 = (1 << AMOUNT_BITS) - 1;
+/// Trace height advertised by `Rescue24Withdraw100Verifier`, before masking.
+pub const LOG_TRACE_HEIGHT: usize = 9;
+const OOD_POW_BITS: usize = 24;
+const PRODUCTION_FRI: FriConfig = FriConfig {
+    log_blowup: 11,
+    log_final_poly_len: 5,
+    max_log_arity: 2,
+    num_queries: 14,
+    batch_pow_bits: 24,
+    commit_pow_bits: 20,
+    query_pow_bits: 24,
+};
 const TAU: [u32; D] = [1, 0, 0, 0, 0, 0, 0, 0];
 const DOMAIN_LEAF: u32 = 1;
 const DOMAIN_NODE: u32 = 2;
@@ -55,16 +72,24 @@ const DOMAIN_PK: u32 = 4;
 pub const RESCUE24_NUM_RECIPIENT_LIMBS: usize = 6;
 pub const RESCUE24_NUM_PUBLIC: usize = 3 * D + 2 + RESCUE24_NUM_RECIPIENT_LIMBS;
 const P_U32: u32 = 0x7f00_0001;
+/// Exact byte length of the calldata hints for one compression.
+pub const HINT_BYTES: usize = RESCUE_ROUNDS * T * 4;
 
-/// Fixed test recipient addresses bound into proof 0 (EOA) and proof 1 (V2 rollover pool).
-pub const TEST_RECIPIENT_0: [u8; 20] = [
-    0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
-    0x11, 0x11, 0x11, 0x01,
-];
-pub const TEST_RECIPIENT_1: [u8; 20] = [
-    0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
-    0x22, 0x22, 0x22, 0x02,
-];
+/// A Rescue-24 digest in lane order, with each element represented by the pinned KoalaBear type.
+pub type Digest = [F; D];
+
+/// The v0.1.0 application hash domains.
+#[derive(Clone, Copy)]
+#[repr(u32)]
+pub enum Domain {
+    Leaf = DOMAIN_LEAF,
+    Node = DOMAIN_NODE,
+    Nullifier = DOMAIN_NH,
+    PublicKey = DOMAIN_PK,
+}
+
+#[doc(hidden)]
+pub mod fixtures;
 
 struct Consts {
     m: [[F; T]; T],
@@ -78,29 +103,34 @@ fn matvec(m: &[[F; T]; T], x: &[F; T]) -> [F; T] {
     core::array::from_fn(|a| (0..T).fold(F::ZERO, |acc, b| acc + m[a][b] * x[b]))
 }
 
-fn consts() -> Consts {
-    let f = F::from_u32;
-    let m: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
-    let mi: [[F; T]; T] =
-        core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS_INV[a][b])));
-    let rc: [[F; T]; 2 * RESCUE_ROUNDS] =
-        core::array::from_fn(|r| core::array::from_fn(|a| f(RESCUE_RC[r][a])));
-    let d = core::array::from_fn(|r| matvec(&mi, &rc[2 * r + 1]));
-    Consts { m, mi, rc, d }
+fn consts() -> &'static Consts {
+    static CONSTS: OnceLock<Consts> = OnceLock::new();
+    CONSTS.get_or_init(|| {
+        let f = F::from_u32;
+        let m: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
+        let mi: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS_INV[a][b])));
+        let rc: [[F; T]; 2 * RESCUE_ROUNDS] =
+            core::array::from_fn(|r| core::array::from_fn(|a| f(RESCUE_RC[r][a])));
+        let d = core::array::from_fn(|r| matvec(&mi, &rc[2 * r + 1]));
+        Consts { m, mi, rc, d }
+    })
 }
 
-/// The 9 states of one `RESCUE(p, 24, 8)` permutation (input, then after each round).
+fn round(c: &Consts, state: [F; T], r: usize) -> ([F; T], [F; T]) {
+    let cubed = state.map(|value| value.cube());
+    let mid = matvec(&c.m, &cubed);
+    let inv = core::array::from_fn(|a| (mid[a] + c.rc[2 * r][a]).exp_u64(RESCUE_BETA));
+    let next = matvec(&c.m, &inv);
+    (core::array::from_fn(|a| next[a] + c.rc[2 * r + 1][a]), inv)
+}
+
+/// The 9 states of one permutation (input, then after each round).
 fn rescue24_states(c: &Consts, input: [F; T]) -> Vec<[F; T]> {
-    let mut s = input;
-    let mut out = vec![s];
+    let mut state = input;
+    let mut out = vec![state];
     for r in 0..RESCUE_ROUNDS {
-        let cubed: [F; T] = core::array::from_fn(|a| s[a].cube());
-        let mid = matvec(&c.m, &cubed);
-        let mid: [F; T] = core::array::from_fn(|a| mid[a] + c.rc[2 * r][a]);
-        let inv: [F; T] = core::array::from_fn(|a| mid[a].exp_u64(RESCUE_BETA));
-        let nxt = matvec(&c.m, &inv);
-        s = core::array::from_fn(|a| nxt[a] + c.rc[2 * r + 1][a]);
-        out.push(s);
+        (state, _) = round(c, state, r);
+        out.push(state);
     }
     out
 }
@@ -122,6 +152,52 @@ fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; T] {
 fn compress24(c: &Consts, a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; D] {
     let out = rescue24_states(c, sponge_input(a, b, domain_tag)).pop().unwrap();
     core::array::from_fn(|i| out[i])
+}
+
+/// Serializes a digest to its Solidity `bytes32` representation: lane 0 first, big-endian per lane.
+pub fn encode_digest(digest: &Digest) -> [u8; 32] {
+    pack_digest_lanes(digest.map(|lane| lane.as_canonical_u32()))
+}
+
+fn pack_digest_lanes(lanes: [u32; D]) -> [u8; 32] {
+    let mut word = [0; 32];
+    for (lane, bytes) in lanes.into_iter().zip(word.chunks_exact_mut(4)) {
+        bytes.copy_from_slice(&lane.to_be_bytes());
+    }
+    word
+}
+
+/// Decodes a Solidity `bytes32` digest, rejecting any non-canonical lane.
+pub fn decode_digest(word: [u8; 32]) -> Option<Digest> {
+    let mut digest = [F::ZERO; D];
+    for (lane, bytes) in digest.iter_mut().zip(word.chunks_exact(4)) {
+        let value = u32::from_be_bytes(bytes.try_into().unwrap());
+        if value >= P_U32 {
+            return None;
+        }
+        *lane = F::from_u32(value);
+    }
+    Some(digest)
+}
+
+/// Computes a domain-separated Rescue-24 compression.
+pub fn compress(left: &Digest, right: &Digest, domain: Domain) -> Digest {
+    compress24(consts(), left, right, domain as u32)
+}
+
+/// Returns a compression and its exact 768-byte on-chain hint frame.
+pub fn compress_with_hints(left: &Digest, right: &Digest, domain: Domain) -> (Digest, [u8; HINT_BYTES]) {
+    let c = consts();
+    let mut state = sponge_input(left, right, domain as u32);
+    let mut hints = [0; HINT_BYTES];
+    for (r, frame) in hints.chunks_exact_mut(T * 4).enumerate() {
+        let inv;
+        (state, inv) = round(c, state, r);
+        for (lane, bytes) in inv.iter().zip(frame.chunks_exact_mut(4)) {
+            bytes.copy_from_slice(&lane.as_canonical_u32().to_be_bytes());
+        }
+    }
+    (core::array::from_fn(|i| state[i]), hints)
 }
 
 /// Encodes a 20-byte EVM address into 6 x 27-bit little-endian canonical KoalaBear limbs (`< P`).
@@ -423,122 +499,147 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
     }
 }
 
-/// Deterministic note witness for one deposit in the shared epoch-0 test batch.
-struct TestNote {
-    nn: [F; D],
-    s: [F; D],
-    p_new: [F; D],
-    p_key: [F; D],
-    v_lo: u32,
-    v_hi: u32,
-    w_lo: u32,
-    w_hi: u32,
-    label0: u32,
-    recipient: [u8; 20],
+/// Private inputs to the v0.1.0 withdrawal relation. Siblings are ordered from the leaf upwards.
+pub struct WithdrawalWitness {
+    pub nullifier: Digest,
+    pub secret: Digest,
+    pub change_precommitment: Digest,
+    pub label: [F; 6],
+    pub value: u64,
+    pub withdraw_amount: u64,
+    pub leaf_index: u32,
+    pub siblings: [Digest; DEPTH],
+    pub recipient: [u8; 20],
 }
 
-fn test_note(c: &Consts, idx: usize) -> TestNote {
-    let mut rng = StdRng::seed_from_u64(0x5232_3400 + idx as u64);
-    let mut rf = || F::from_u32(rng.random_range(0..P_U32));
-    let nn: [F; D] = core::array::from_fn(|_| rf());
-    let s: [F; D] = core::array::from_fn(|_| rf());
-    let p_new: [F; D] = core::array::from_fn(|_| rf());
-    let p_key = compress24(c, &nn, &s, DOMAIN_PK);
-    let (v_lo, v_hi, w_lo, w_hi, label0, recipient) = if idx == 0 {
-        (500_000, 2, 200_000, 1, 7, TEST_RECIPIENT_0)
-    } else {
-        // Exercises borrow across the 30-bit limb boundary (`v_lo < w_lo`).
-        (100_000, 3, 250_000, 1, 9, TEST_RECIPIENT_1)
-    };
-    TestNote { nn, s, p_new, p_key, v_lo, v_hi, w_lo, w_hi, label0, recipient }
+#[derive(Debug)]
+pub enum WithdrawalError {
+    AmountOutOfRange,
+    WithdrawalExceedsValue,
+    ProvingFailed(String),
 }
 
-/// Builds a valid withdrawal trace for proof `proof_idx` (`0` or `1` spend leaves `0` and `1` of
-/// the same 64-leaf epoch-0 batch in `Rescue24L0Pool`; higher indices use independent random paths).
-pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (RowMajorMatrix<F>, Vec<F>) {
+impl core::fmt::Display for WithdrawalError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::AmountOutOfRange => f.write_str("amount exceeds the 60-bit Rescue-24 profile"),
+            Self::WithdrawalExceedsValue => f.write_str("withdrawal exceeds the note value"),
+            Self::ProvingFailed(error) => write!(f, "withdrawal proving failed: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for WithdrawalError {}
+
+/// Inputs and packed proof accepted by the v0.1.0 `Rescue24Withdraw100Verifier`.
+pub struct WithdrawalProof {
+    pub public_inputs: [u32; RESCUE24_NUM_PUBLIC],
+    pub proof: Vec<u8>,
+}
+
+impl WithdrawalProof {
+    /// State-tree root in the Solidity `bytes32` digest encoding.
+    pub fn root(&self) -> [u8; 32] {
+        self.packed_digest(0)
+    }
+
+    /// Public nullifier in the Solidity `bytes32` digest encoding.
+    pub fn nullifier(&self) -> [u8; 32] {
+        self.packed_digest(D)
+    }
+
+    /// Change note in the Solidity `bytes32` digest encoding.
+    pub fn change_note(&self) -> [u8; 32] {
+        self.packed_digest(2 * D)
+    }
+
+    fn packed_digest(&self, offset: usize) -> [u8; 32] {
+        pack_digest_lanes(self.public_inputs[offset..offset + D].try_into().unwrap())
+    }
+}
+
+/// Proves an actual note and Merkle path with the pinned 100-bit profile.
+/// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
+pub fn prove_withdrawal(
+    witness: &WithdrawalWitness,
+    rng: &mut impl CryptoRng,
+) -> Result<WithdrawalProof, WithdrawalError> {
+    let air = Rescue24WithdrawAir::new(1, LOG_TRACE_HEIGHT);
+    let (trace, inputs) = withdrawal_trace(&air, witness)?;
+    let mut seeds = [0; 32];
+    rng.fill(&mut seeds);
+    let (pcs, _) = build_pcs(&mut StdRng::from_seed(seeds), &PRODUCTION_FRI);
+    let config = stark_wire::StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
+        .with_ood_proof_of_work_bits(OOD_POW_BITS);
+    let proof = prove(&config, &air, trace, &inputs)
+        .map_err(|error| WithdrawalError::ProvingFailed(format!("{error:?}")))?;
+    let log_lde = LOG_TRACE_HEIGHT + 1 + PRODUCTION_FRI.log_blowup;
+    let rounds = fold_schedule(
+        &[log_lde],
+        PRODUCTION_FRI.log_blowup + PRODUCTION_FRI.log_final_poly_len,
+        PRODUCTION_FRI.max_log_arity,
+    )
+    .len();
+    Ok(WithdrawalProof {
+        public_inputs: inputs.map(|lane| lane.as_canonical_u32()),
+        proof: stark_wire::encode_stark_proof_bytes(&proof, PRODUCTION_FRI.num_queries, rounds),
+    })
+}
+
+/// Builds a witness trace and the canonical public-input field values.
+pub fn withdrawal_trace(
+    air: &Rescue24WithdrawAir,
+    witness: &WithdrawalWitness,
+) -> Result<(RowMajorMatrix<F>, [F; RESCUE24_NUM_PUBLIC]), WithdrawalError> {
+    if witness.value > MAX_AMOUNT || witness.withdraw_amount > MAX_AMOUNT {
+        return Err(WithdrawalError::AmountOutOfRange);
+    }
+    let change = witness
+        .value
+        .checked_sub(witness.withdraw_amount)
+        .ok_or(WithdrawalError::WithdrawalExceedsValue)?;
+
     let c = consts();
     let (k, r) = (air.k, air.r);
     let n = 1usize << air.log_n;
     let slots = n / r;
     let fu = F::from_u32;
-
-    // Precompute empty-subtree zeros matching `Rescue24L0Pool.ZEROS`.
-    let mut zeros = [[F::ZERO; D]; DEPTH];
-    for lvl in 1..DEPTH {
-        zeros[lvl] = compress24(&c, &zeros[lvl - 1], &zeros[lvl - 1], DOMAIN_NODE);
-    }
-
-    let note = test_note(&c, proof_idx);
-    let borrow = u32::from(note.v_lo < note.w_lo);
-    let vp_lo = note.v_lo + (borrow << LIMB) - note.w_lo;
-    let vp_hi = note.v_hi - note.w_hi - borrow;
-    assert!(vp_lo < 1 << LIMB && vp_hi < 1 << LIMB);
-
-    let vl: [F; D] = [fu(note.v_lo), fu(note.v_hi), fu(note.label0), F::ZERO, F::ZERO, F::ZERO, F::ZERO, F::ZERO];
-    let vpl: [F; D] = [fu(vp_lo), fu(vp_hi), fu(note.label0), F::ZERO, F::ZERO, F::ZERO, F::ZERO, F::ZERO];
-    let tau: [F; D] = TAU.map(fu);
-
-    // Build the 64-leaf epoch-0 batch: leaves 0 and 1 are `test_note(0)` and `test_note(1)`,
-    // leaves 2..63 are empty `(0, 0)` deposits.
-    let mut leaves = [[F::ZERO; D]; BATCH_SIZE];
-    let empty_leaf = compress24(&c, &[F::ZERO; D], &[F::ZERO; D], DOMAIN_LEAF);
-    for (idx, leaf) in leaves.iter_mut().enumerate() {
-        if idx < 2 {
-            let tn = test_note(&c, idx);
-            let m = [fu(tn.v_lo), fu(tn.v_hi), fu(tn.label0), F::ZERO, F::ZERO, F::ZERO, F::ZERO, F::ZERO];
-            *leaf = compress24(&c, &tn.p_key, &m, DOMAIN_LEAF);
-        } else {
-            *leaf = empty_leaf;
-        }
-    }
-
-    let mut path_sibs = [[F::ZERO; D]; DEPTH];
-    let mut path_bits = [0u32; DEPTH];
-    if proof_idx < 2 {
-        let mut cur_lvl = leaves.to_vec();
-        let mut idx = proof_idx;
-        for level in 0..6 {
-            path_bits[level] = (idx & 1) as u32;
-            path_sibs[level] = cur_lvl[idx ^ 1];
-            cur_lvl = (0..cur_lvl.len() / 2)
-                .map(|j| compress24(&c, &cur_lvl[2 * j], &cur_lvl[2 * j + 1], DOMAIN_NODE))
-                .collect();
-            idx >>= 1;
-        }
-        for level in 6..DEPTH {
-            path_bits[level] = 0;
-            path_sibs[level] = zeros[level];
-        }
-    } else {
-        let mut rng = StdRng::seed_from_u64(0x5232_34ff + proof_idx as u64);
-        for level in 0..DEPTH {
-            path_bits[level] = rng.random_range(0..2u32);
-            path_sibs[level] = core::array::from_fn(|_| F::from_u32(rng.random_range(0..P_U32)));
-        }
-    }
+    let split = |value: u64| [(value & ((1 << LIMB) - 1)) as u32, (value >> LIMB) as u32];
+    let original = split(witness.value);
+    let withdraw = split(witness.withdraw_amount);
+    let borrow = u32::from(original[0] < withdraw[0]);
+    let message = |limbs: [u32; 2]| {
+        let mut result = [F::ZERO; D];
+        result[..2].copy_from_slice(&limbs.map(fu));
+        result[2..].copy_from_slice(&witness.label);
+        result
+    };
+    let vl = message(original);
+    let vpl = message(split(change));
+    let tau = TAU.map(fu);
 
     let mut ins = vec![[F::ZERO; T]; slots];
     let mut bits = vec![0u32; slots];
-    ins[SLOT_NH] = sponge_input(&note.nn, &tau, DOMAIN_NH);
-    ins[SLOT_CP] = sponge_input(&note.p_new, &vpl, DOMAIN_LEAF);
-    ins[SLOT_P] = sponge_input(&note.nn, &note.s, DOMAIN_PK);
-    let nh = compress24(&c, &note.nn, &tau, DOMAIN_NH);
-    let cp = compress24(&c, &note.p_new, &vpl, DOMAIN_LEAF);
-    let p = compress24(&c, &note.nn, &note.s, DOMAIN_PK);
+    ins[SLOT_NH] = sponge_input(&witness.nullifier, &tau, DOMAIN_NH);
+    ins[SLOT_CP] = sponge_input(&witness.change_precommitment, &vpl, DOMAIN_LEAF);
+    ins[SLOT_P] = sponge_input(&witness.nullifier, &witness.secret, DOMAIN_PK);
+    let nh = compress24(c, &witness.nullifier, &tau, DOMAIN_NH);
+    let cp = compress24(c, &witness.change_precommitment, &vpl, DOMAIN_LEAF);
+    let p = compress24(c, &witness.nullifier, &witness.secret, DOMAIN_PK);
     ins[SLOT_L] = sponge_input(&p, &vl, DOMAIN_LEAF);
-    let mut node = compress24(&c, &p, &vl, DOMAIN_LEAF);
+    let mut node = compress24(c, &p, &vl, DOMAIN_LEAF);
     let mut root = [F::ZERO; D];
     for slot in SLOT_PATH0..slots {
         let level = slot - SLOT_PATH0;
         let (b, sib) = if level < DEPTH {
-            (path_bits[level], path_sibs[level])
+            ((witness.leaf_index >> level) & 1, witness.siblings[level])
         } else {
             (0, [F::ZERO; D])
         };
         let (a, bb) = if b == 0 { (node, sib) } else { (sib, node) };
         ins[slot] = sponge_input(&a, &bb, DOMAIN_NODE);
         bits[slot] = b;
-        node = compress24(&c, &a, &bb, DOMAIN_NODE);
+        node = compress24(c, &a, &bb, DOMAIN_NODE);
         if slot == SLOT_PATH0 + DEPTH - 1 {
             root = node;
         }
@@ -546,15 +647,10 @@ pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (
 
     let width = air.width();
     let mut values = vec![F::ZERO; width * n];
-    let amount = |lo, hi| u64::from(lo) | (u64::from(hi) << LIMB);
-    let amounts = [
-        amount(note.v_lo, note.v_hi),
-        amount(vp_lo, vp_hi),
-        amount(note.w_lo, note.w_hi),
-    ];
+    let amounts = [witness.value, change, witness.withdraw_amount];
     let mut accumulators = [F::ZERO; 3];
     for slot in 0..slots {
-        let st = rescue24_states(&c, ins[slot]);
+        let st = rescue24_states(c, ins[slot]);
         for j in 0..r {
             let row_idx = slot * r + j;
             let row = &mut values[row_idx * width..(row_idx + 1) * width];
@@ -564,7 +660,7 @@ pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (
             if j == 0 {
                 row[air.bit()] = fu(bits[slot]);
             }
-            row[air.g()..air.g() + D].copy_from_slice(&note.nn);
+            row[air.g()..air.g() + D].copy_from_slice(&witness.nullifier);
             row[air.h()..air.h() + D].copy_from_slice(&vl);
             row[air.brw()] = fu(borrow);
             if row_idx == LIMB {
@@ -587,32 +683,32 @@ pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (
             if row_idx < AMOUNT_BITS {
                 let shift = AMOUNT_BITS - row_idx;
                 let mask = (1 << shift) - 1;
-                row[air.carry()] =
-                    fu((((amounts[1] & mask) + (amounts[2] & mask)) >> shift) as u32);
+                row[air.carry()] = fu((((amounts[1] & mask) + (amounts[2] & mask)) >> shift) as u32);
             }
         }
     }
 
-    let mut pis = Vec::with_capacity(RESCUE24_NUM_PUBLIC);
-    pis.extend_from_slice(&root);
-    pis.extend_from_slice(&nh);
-    pis.extend_from_slice(&cp);
-    pis.push(fu(note.w_lo));
-    pis.push(fu(note.w_hi));
-    pis.extend_from_slice(&encode_recipient(note.recipient));
-    (RowMajorMatrix::new(values, width), pis)
+    let mut inputs = [F::ZERO; RESCUE24_NUM_PUBLIC];
+    inputs[0..D].copy_from_slice(&root);
+    inputs[D..2 * D].copy_from_slice(&nh);
+    inputs[2 * D..3 * D].copy_from_slice(&cp);
+    inputs[24..26].copy_from_slice(&withdraw.map(fu));
+    inputs[26..].copy_from_slice(&encode_recipient(witness.recipient));
+    Ok((RowMajorMatrix::new(values, width), inputs))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use monad_pq_prover::{Challenger, EF, FriConfig, MyPcs, build_pcs};
+    use crate::{EF, MyPcs};
+    use fixtures::rescue24_withdraw_trace;
     use p3_field::PrimeField32;
     use p3_keccak::Keccak256Hash;
     use p3_uni_stark::{StarkConfig, prove, verify};
     use rescue24_consts::RESCUE_TEST_VECTOR;
 
     type TestSC = StarkConfig<MyPcs, EF, Challenger>;
+    const TEST_QUERIES: usize = 4;
 
     fn test_config() -> TestSC {
         let mut rng = StdRng::seed_from_u64(7);
@@ -620,20 +716,75 @@ mod tests {
             log_blowup: 2,
             log_final_poly_len: 5,
             max_log_arity: 2,
-            num_queries: 4,
+            num_queries: TEST_QUERIES,
             batch_pow_bits: 0,
             commit_pow_bits: 0,
             query_pow_bits: 0,
         };
         let (pcs, _) = build_pcs(&mut rng, &fri);
-        TestSC::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
-            .with_ood_proof_of_work_bits(0)
+        TestSC::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {})).with_ood_proof_of_work_bits(0)
+    }
+
+    #[test]
+    fn digest_and_hints_match_solidity_vector() {
+        use p3_symmetric::CryptographicHasher;
+        let left = [
+            0x30, 0x40, 0x4c, 0xfb, 0x62, 0x5d, 0xc4, 0xae, 0x76, 0xa1, 0x01, 0x76, 0x6b, 0xf9, 0x07, 0x03,
+            0x6b, 0xf6, 0x10, 0x15, 0x01, 0xf6, 0x9a, 0x88, 0x1b, 0x65, 0xda, 0x02, 0x77, 0x2a, 0x27, 0x75,
+        ];
+        let right = [
+            0x6f, 0x94, 0x21, 0xa6, 0x27, 0x02, 0x19, 0xdb, 0x51, 0x77, 0x94, 0x1d, 0x3c, 0x9d, 0xfd, 0x9c,
+            0x05, 0x6d, 0x1a, 0xe8, 0x6d, 0xd4, 0x5b, 0x0a, 0x79, 0xfa, 0xfd, 0x0b, 0x60, 0xf1, 0xf7, 0xd6,
+        ];
+        let left_lanes = decode_digest(left).unwrap();
+        let right_lanes = decode_digest(right).unwrap();
+        assert_eq!(encode_digest(&left_lanes), left);
+        assert_eq!(encode_digest(&right_lanes), right);
+        assert!(decode_digest([0xff; 32]).is_none());
+
+        let (digest, hints) = compress_with_hints(&left_lanes, &right_lanes, Domain::Leaf);
+        assert_eq!(digest, compress(&left_lanes, &right_lanes, Domain::Leaf));
+        assert_eq!(
+            encode_digest(&digest),
+            [
+                0x57, 0x7a, 0xb3, 0x84, 0x4b, 0x80, 0xe9, 0x8e, 0x62, 0xef, 0x85, 0xa7, 0x14, 0x0f, 0x75,
+                0x3d, 0x66, 0xff, 0x87, 0xdc, 0x1a, 0x4f, 0xaa, 0x4a, 0x5d, 0x20, 0x4b, 0xaa, 0x0a, 0xff,
+                0x47, 0xef
+            ]
+        );
+        assert_eq!(
+            crate::hex_bytes(&Keccak256Hash {}.hash_iter(hints)),
+            "0x7a972d8bfffcd06736b95d75a6dd9f661f1a4dbaf2f2f15c0a470a4e98f8dbc9"
+        );
+    }
+
+    #[test]
+    fn caller_witness_enforces_amount_bounds() {
+        let air = Rescue24WithdrawAir::new(1, LOG_TRACE_HEIGHT);
+        let mut witness = fixtures::withdrawal_fixture(1);
+        witness.value = MAX_AMOUNT;
+        witness.withdraw_amount = MAX_AMOUNT;
+        let (trace, inputs) = withdrawal_trace(&air, &witness).unwrap();
+        p3_air::check_constraints(&air, &trace, &inputs);
+
+        witness.value -= 1;
+        assert!(matches!(
+            withdrawal_trace(&air, &witness),
+            Err(WithdrawalError::WithdrawalExceedsValue)
+        ));
+        witness.withdraw_amount = MAX_AMOUNT + 1;
+        assert!(matches!(
+            withdrawal_trace(&air, &witness),
+            Err(WithdrawalError::AmountOutOfRange)
+        ));
     }
 
     #[test]
     fn athena_t24_test_vector_and_mds_inverse() {
         let c = consts();
-        let out = rescue24_states(&c, core::array::from_fn(F::from_usize)).pop().unwrap();
+        let out = rescue24_states(c, core::array::from_fn(F::from_usize))
+            .pop()
+            .unwrap();
         for a in 0..T {
             assert_eq!(out[a].as_canonical_u32(), RESCUE_TEST_VECTOR[a], "lane {a}");
             for b in 0..T {
@@ -651,13 +802,22 @@ mod tests {
         let (t0, p0) = rescue24_withdraw_trace(&air, 0);
         let (t1, p1) = rescue24_withdraw_trace(&air, 1);
         // Proof 0 and Proof 1 spend leaves 0 and 1 of the exact same epoch-0 batch.
-        assert_eq!(&p0[0..8], &p1[0..8], "proof 0 and proof 1 must share epoch-0 root");
+        assert_eq!(
+            &p0[0..8],
+            &p1[0..8],
+            "proof 0 and proof 1 must share epoch-0 root"
+        );
         assert_ne!(&p0[8..16], &p1[8..16], "distinct nullifiers");
 
         let config = test_config();
         for (trace, pis) in [(t0, p0), (t1, p1)] {
             let proof = prove(&config, &air, trace, &pis).expect("prove valid witness");
             verify(&config, &air, &proof, &pis).expect("verify valid witness");
+
+            let rounds = proof.opening_proof.1.commit_phase_commits.len();
+            let recorded = stark_wire::encode_stark_proof(&proof, TEST_QUERIES, rounds);
+            let consumer_bytes = stark_wire::encode_stark_proof_bytes(&proof, TEST_QUERIES, rounds);
+            assert_eq!(consumer_bytes, recorded.bytes, "consumer and exporter proof bytes");
         }
     }
 
@@ -668,7 +828,9 @@ mod tests {
         let air = Rescue24WithdrawAir::new(1, 9);
         let (trace, mut pis) = rescue24_withdraw_trace(&air, 1);
         let rejects = |trace: &RowMajorMatrix<F>, pis: &[F]| {
-            !check_all_constraints(&air, trace, pis, Some(1)).failures.is_empty()
+            !check_all_constraints(&air, trace, pis, Some(1))
+                .failures
+                .is_empty()
         };
         for row in [0, LIMB, AMOUNT_BITS] {
             let mut bad = trace.clone();
@@ -700,9 +862,8 @@ mod tests {
         let air = Rescue24WithdrawAir::new(1, 9);
         let w = air.width();
         let (trace, pis) = rescue24_withdraw_trace(&air, 1);
-        let rejects = |t: &RowMajorMatrix<F>, p: &[F]| {
-            !check_all_constraints(&air, t, p, Some(1)).failures.is_empty()
-        };
+        let rejects =
+            |t: &RowMajorMatrix<F>, p: &[F]| !check_all_constraints(&air, t, p, Some(1)).failures.is_empty();
 
         // 1. Value underflow (`w_hi > v_hi`, withdrawing more than note balance).
         let mut underflow_pis = pis.clone();
