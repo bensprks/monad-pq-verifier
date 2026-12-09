@@ -369,3 +369,56 @@ Key findings:
    - Grinding dominates the remaining browser time: a SIMD Keccak-256 batch for the grinding search in wasm, and a re-sweep of grinding bits against queries using the measured rates and times (`results/grind.csv` and `results/prove.csv` on the branch).
    - The FRI phase sets the remaining memory floor: the batched FRI input is an extension-field vector of LDE height (about 80–160 MiB for these picks), committed by Plonky3's `prove_fri` as the first fold round. Streaming that round too would bring the peak near the commitments' 36–65 MiB.
    - Dense salted leaves for Plonky3's `MerkleTreeHidingMmcs` upstream would remove its per-row allocation.
+
+---
+
+## 17. Experiment 23: Encouraged Hashes
+
+The Athena Consortium's hash report (v1.0.1, 30 Nov 2026) rates Rescue and BLAKE2 "Encouraged", and Poseidon2 "Adequate". The ratings weigh security only, not performance. Can a withdrawal statement built on an Encouraged hash match or beat Experiment 20's all-Poseidon2 statement (§14: 50.1 KB and 3.97M gas at 100 bits, 65.7 KB and 4.70M at 128 bits) against the same target? The target is a proof of 55–65 KB, 3.5–4.5M Monad gas, complete statistical zero knowledge, a desktop browser prover within 10 s and 500 MiB, proven soundness at 100 and 128 bits, and Keccak-256 for Fiat–Shamir and long-lived application state.
+
+Scripts and data are on branch [`research/exp23-encouraged-hashes`](https://github.com/bensprks/monad-pq-verifier/tree/research/exp23-encouraged-hashes/research/exp23-encouraged-hashes).
+
+Labels: **proven** (cited literature), **proven here** (our argument, unreviewed), **measured**, **estimated** (Experiment 20's calibrated model), **conjectured** (never counted towards a result).
+
+**Status: in progress.** Measurements on `anvil --network monad` and in Chromium are pending; this section will carry the verdict.
+
+### 17.1 The Rescue instance
+
+- Athena's KoalaBear Rescue is Rescue-Prime [SAD20]: α = 3, α⁻¹ = 1420470955, 8 rounds, width 16 or 24, capacity 8. It is not Plonky3's `p3-rescue` instance (Rescue-Prime Optimized), so this experiment uses its own reference.
+- An independent Python reference reproduces both of the report's test vectors (t = 16 and t = 24), its printed MDS matrices and its round-constant tables (measured, `rescue/rescue_ref.py`).
+- The report's prose says the t = 16 constants are a prefix of the t = 24 seed. Its tables, test vectors and reference script instead seed each width separately (`RESCUE(p,16,8)` and `RESCUE(p,24,8)`). This experiment follows the tables.
+
+### 17.2 Statement and AIR
+
+- Compression: `C(a, b) = π(a ‖ b)[0..8]`, permute-then-truncate with width 16 and 8-element (≈ 248-bit) digests.
+- The statement has 36 compressions, as in §14: nullifier `NH = C(n, τ)`, change note `C' = C(P', (v'_lo, v'_hi, ℓ))`, note `P = C(n, s)`, leaf `L = C(P, (v_lo, v_hi, ℓ))`, and 32 path levels. Value limbs are 30 bits, with a borrow for `v' = v − w`.
+- Each round is one degree-3 meet-in-the-middle constraint, `M·x³ + c₂ᵣ = (M⁻¹(y − c₂ᵣ₊₁))³`, so no S-box outputs are stored. With k rounds per row:
+
+  | k | Rows (used) | Columns | Constraints |
+  |---:|---:|---:|---:|
+  | 1 | 2^9 (288) | 54 | 124 |
+  | 2 | 2^8 (144) | 70 | 140 |
+  | 4 | 2^7 (72) | 102 | 172 |
+  | 8 | 2^6 (36) | 166 | 228 |
+
+  Every layout's trace satisfies every constraint on every row, and a trace with one flipped direction bit fails (measured, `rescue/withdraw.py`). Experiment 20's Poseidon2 path AIR has 173 columns and 189 constraints for the path alone.
+
+### 17.3 Estimates before measurement
+
+Experiment 20's model, with constraint evaluation priced either by the generator's op counts or by a custom evaluator that multiplies by the base-field MDS with the lazy extension-field kernels (estimated):
+
+| k | Bits | FRI | Proof | Gas, generator ops | Gas, custom evaluator |
+|---:|---:|---|---:|---:|---:|
+| 2 | 100 | b12 q13 | 43.6 KB | 3.13M | 2.75M |
+| 2 | 128 | b12 q18 | 56.9 KB | 3.84M | 3.46M |
+| 4 | 100 | b13 q12 | 43.2 KB | 3.44M | 2.85M |
+| 8 | 100 | b14 q11 | 44.5 KB | 4.03M | 3.18M |
+
+The model was 1.8–2.3× optimistic on Chromium time in §14, and k = 2 has ~1.6× the trace cells of the Poseidon2 AIR, so k = 2 at blowup 12 is expected to miss 10 s in the browser; blowup 11 (more queries) is the likely fit. Both are to be measured.
+
+### 17.4 Pending
+
+- Rescue: proof, gas and browser time at 100 and 128 bits with the repository's generator and a deployable evaluator; deposit tree insert in Yul, single and batched.
+- BLAKE2s and BLAKE2b: the `BLAKE2F` precompile's gas on `anvil --network monad`, and an ARX AIR estimate before any build.
+- Security of the compression mode against Athena's claims and the cited attacks.
+- Verdict and departures from the invariants, framed as decisions.
