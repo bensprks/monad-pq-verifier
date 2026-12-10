@@ -42,6 +42,9 @@ use p3_util::{log2_strict_usize, reverse_bits_len};
 
 use super::transcript::{AuxProverTranscript, AuxStarkShape};
 use super::{AuxAir, AuxCommitments, AuxOpenedValues, AuxProof, aux_layout, check_aux_shape};
+use crate::stark_wire::StarkConfig;
+use crate::stream::{StreamConfig, StreamHidingFriPcs};
+use crate::{Challenger, EF, F, MyPcs};
 
 /// Proves `air` on `trace`. Without an aux phase this is `p3_uni_stark::prove`, call for call.
 pub fn prove<SC, A>(
@@ -53,6 +56,7 @@ pub fn prove<SC, A>(
 where
     SC: StarkGenericConfig,
     SC::Challenger: GrindingChallenger<Witness = Val<SC>>,
+    SC::Pcs: MergedQuotientPcs<SC>,
     A: AuxAir<Val<SC>, SC::Challenge>
         + Air<SymbolicAirBuilder<Val<SC>, SC::Challenge>>
         + for<'a> Air<ProverConstraintFolderWithLookups<'a, SC>>,
@@ -148,20 +152,13 @@ where
     drop(trace_on_quotient_domain);
     drop(aux_on_quotient_domain);
     let quotient_flat = RowMajorMatrix::new_col(quotient).flatten_to_base();
-    let merged = merged_quotient_lde::<SC>(
-        pcs,
-        quotient_domain,
-        ext_trace_domain,
-        quotient_flat,
-        num_quotient_chunks,
-    )
-    .inspect_err(|_| transcript.abort())
-    .map_err(|source| ProvingError::Pcs {
-        phase: "quotient commitment",
-        source,
-    })?;
     let (quotient_commit, quotient_data) = pcs
-        .commit_ldes(vec![merged])
+        .commit_merged_quotient(
+            quotient_domain,
+            ext_trace_domain,
+            quotient_flat,
+            num_quotient_chunks,
+        )
         .inspect_err(|_| transcript.abort())
         .map_err(|source| ProvingError::Pcs {
             phase: "quotient commitment",
@@ -386,6 +383,62 @@ where
 }
 
 /// The quotient matrix `[Q'_0 | .. | Q'_{k-1} | R | random codewords]` as a bit-reversed LDE on
+/// Commits the merged quotient matrix (module docs): the stock PCS forms its LDE
+/// ([`merged_quotient_lde`]); the streaming PCS ([`crate::stream`]) commits it from coefficients,
+/// with the same commitment and proof.
+pub trait MergedQuotientPcs<SC: StarkGenericConfig> {
+    #[allow(clippy::type_complexity)]
+    fn commit_merged_quotient(
+        &self,
+        quotient_domain: Domain<SC>,
+        ext_trace_domain: Domain<SC>,
+        quotient_flat: RowMajorMatrix<Val<SC>>,
+        num_chunks: usize,
+    ) -> Result<(Com<SC>, PcsProverData<SC>), PcsProverError<SC>>;
+}
+
+type PcsProverData<SC> = <<SC as StarkGenericConfig>::Pcs as Pcs<
+    <SC as StarkGenericConfig>::Challenge,
+    <SC as StarkGenericConfig>::Challenger,
+>>::ProverData;
+
+impl MergedQuotientPcs<StarkConfig> for MyPcs {
+    fn commit_merged_quotient(
+        &self,
+        quotient_domain: Domain<StarkConfig>,
+        ext_trace_domain: Domain<StarkConfig>,
+        quotient_flat: RowMajorMatrix<F>,
+        num_chunks: usize,
+    ) -> Result<(Com<StarkConfig>, PcsProverData<StarkConfig>), PcsProverError<StarkConfig>> {
+        let merged = merged_quotient_lde::<StarkConfig>(
+            self,
+            quotient_domain,
+            ext_trace_domain,
+            quotient_flat,
+            num_chunks,
+        )?;
+        UnivariateStarkPcs::<EF, Challenger>::commit_ldes(self, vec![merged])
+    }
+}
+
+impl MergedQuotientPcs<StreamConfig> for StreamHidingFriPcs {
+    fn commit_merged_quotient(
+        &self,
+        quotient_domain: Domain<StreamConfig>,
+        ext_trace_domain: Domain<StreamConfig>,
+        quotient_flat: RowMajorMatrix<F>,
+        num_chunks: usize,
+    ) -> Result<(Com<StreamConfig>, PcsProverData<StreamConfig>), PcsProverError<StreamConfig>>
+    {
+        self.commit_merged_quotient_coeffs(
+            quotient_domain,
+            ext_trace_domain,
+            quotient_flat,
+            num_chunks,
+        )
+    }
+}
+
 /// `g K` (module docs). Without a zero-knowledge PCS: `[Q_0 | .. | Q_{k-1}]`.
 pub fn merged_quotient_lde<SC: StarkGenericConfig>(
     pcs: &SC::Pcs,
