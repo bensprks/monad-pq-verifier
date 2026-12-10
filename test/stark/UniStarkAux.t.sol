@@ -9,6 +9,7 @@ import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
 import {EF5, KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {LogupStarkVerifier} from "./generated/LogupStarkVerifier.sol";
 import {BignumStarkVerifier} from "./generated/BignumStarkVerifier.sol";
+import {BignumChallengeValues} from "./BignumChallengeValues.sol";
 import {FibonacciStarkVerifier} from "./generated/FibonacciStarkVerifier.sol";
 
 /// @dev The bignum verifier with a hook that returns `N(gamma) + 1`.
@@ -25,6 +26,30 @@ contract WrongValueBignum is BignumStarkVerifier {
 contract WrongLengthBignum is BignumStarkVerifier {
     function _challengeValues(uint256[] memory, EF5[] memory) internal pure override returns (EF5[] memory) {
         return new EF5[](2);
+    }
+}
+
+/// @dev The bignum verifier with a hook that returns `N(gamma)` with `P` added to lane 0: the same
+///      field element, non-canonically encoded.
+contract LaneOverflowBignum is BignumStarkVerifier {
+    function _challengeValues(uint256[] memory pv, EF5[] memory ch) internal pure override returns (EF5[] memory v) {
+        v = super._challengeValues(pv, ch);
+        v[0] = EF5.wrap(EF5.unwrap(v[0]) + KoalaBear5.P);
+    }
+}
+
+/// @dev The bignum verifier with a hook that sets a bit above the five packed lanes.
+contract StrayBitsBignum is BignumStarkVerifier {
+    function _challengeValues(uint256[] memory pv, EF5[] memory ch) internal pure override returns (EF5[] memory v) {
+        v = super._challengeValues(pv, ch);
+        v[0] = EF5.wrap(EF5.unwrap(v[0]) | (1 << 255));
+    }
+}
+
+/// @dev Exposes the bignum challenge-value hook, so its public-input checks are tested directly.
+contract BignumHookProbe is BignumStarkVerifier {
+    function challengeValues(uint256[] memory pv, EF5[] memory ch) external pure returns (EF5[] memory) {
+        return _challengeValues(pv, ch);
     }
 }
 
@@ -188,6 +213,31 @@ contract UniStarkAuxTest is Test {
         IStarkVerifier wrongLength = new WrongLengthBignum();
         vm.expectRevert(UniStarkVerifier.InvalidStarkConfig.selector);
         wrongLength.verify(pis, proof);
+    }
+
+    function test_RejectsNonCanonicalChallengeValues() public {
+        (, uint32[] memory pis, bytes memory proof) = _load(BIGNUM, 0);
+        IStarkVerifier laneOverflow = new LaneOverflowBignum();
+        vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+        laneOverflow.verify(pis, proof);
+        IStarkVerifier strayBits = new StrayBitsBignum();
+        vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+        strayBits.verify(pis, proof);
+    }
+
+    function test_BignumHookRejectsLimbsOf2To11OrMore() public {
+        BignumHookProbe probe = new BignumHookProbe();
+        uint256[] memory pv = new uint256[](16);
+        EF5[] memory ch = new EF5[](1);
+        ch[0] = KoalaBear5.ONE;
+        pv[15] = (1 << 11) - 1;
+        assertEq(EF5.unwrap(probe.challengeValues(pv, ch)[0]), (1 << 11) - 1);
+        for (uint256 j = 0; j < 16; ++j) {
+            pv[j] = 1 << 11;
+            vm.expectRevert(BignumChallengeValues.NonCanonicalPublicInput.selector);
+            probe.challengeValues(pv, ch);
+            pv[j] = 0;
+        }
     }
 
     function test_RejectsProofForAnotherStatement() public {

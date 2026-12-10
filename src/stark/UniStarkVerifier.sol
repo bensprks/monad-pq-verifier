@@ -27,7 +27,8 @@ import {KeccakSponge} from "../crypto/KeccakSponge.sol";
 ///      of `width` extension columns (each as 5 base columns) and its root is observed before
 ///      `alpha`. Constraints read the aux columns at `zeta` and `zeta * g`, the challenges, and
 ///      `numChallengeValues` values the verifier derives from the public inputs and the challenges
-///      (`_challengeValues`, overridden by the application). Without an aux phase, proofs,
+///      (`_challengeValues`, overridden by the application; it may read only the public inputs, the
+///      challenges and deployment-time constants). Without an aux phase, proofs,
 ///      transcript and `configHash` are exactly those of `p3-uni-stark`.
 ///
 ///      Proof layout (no ABI padding; field elements are 4-byte little-endian Montgomery, `< P`):
@@ -413,6 +414,10 @@ abstract contract UniStarkVerifier is HidingFriCore, IStarkVerifier {
         // Application hook: values bound to the statement through the public inputs, never read from the proof.
         io.challengeValues = numChallengeValues == 0 ? new EF5[](0) : _challengeValues(pv, challenges);
         if (io.challengeValues.length != numChallengeValues) revert InvalidStarkConfig();
+        // The constraint fold assumes canonical lanes; at most `MAX_CHALLENGE_VALUES` values.
+        for (uint256 k = 0; k < numChallengeValues; ++k) {
+            if (!io.challengeValues[k].isCanonical()) revert KoalaBear5.NonCanonicalFieldElement();
+        }
 
         EF5 rhs = _recomposeQuotient(zetaN, quotientOff).mul(zH);
         if (EF5.unwrap(_evalConstraints(io)) != EF5.unwrap(rhs)) revert InvalidProof();
@@ -485,9 +490,17 @@ abstract contract UniStarkVerifier is HidingFriCore, IStarkVerifier {
     /// @dev Shape of the challenge (aux) phase; the default is none. Read during construction.
     function _auxParams() internal pure virtual returns (AuxParams memory) {}
 
-    /// @dev Challenge-dependent values (e.g. a registered modulus evaluated at a challenge), derived from
-    ///      the canonical public values and the aux challenges. Must return `numChallengeValues` values
-    ///      and match the prover's `AuxAir::challenge_values`.
+    /// @dev Challenge-dependent values (e.g. a modulus evaluated at a challenge), derived from the
+    ///      canonical public values and the aux challenges. Must return `numChallengeValues` canonical
+    ///      values and match the prover's `AuxAir::challenge_values`.
+    ///
+    ///      SOUNDNESS: this runs after every challenge is drawn, so its inputs are not in the transcript
+    ///      unless they come from the public values. Everything it reads must be either fixed at
+    ///      deployment (`constant` or `immutable`) or bound by the public values (for example, a
+    ///      registry entry whose hash is a public input and is checked here). Never read state a prover
+    ///      can influence after seeing a challenge (a mutable registry, another contract's storage, a
+    ///      caller-supplied argument): a prover could commit a false trace, learn the challenge, then
+    ///      choose that state to satisfy the constraints.
     function _challengeValues(uint256[] memory, EF5[] memory) internal view virtual returns (EF5[] memory) {
         return new EF5[](0);
     }
