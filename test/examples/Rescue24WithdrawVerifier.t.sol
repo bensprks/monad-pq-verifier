@@ -31,7 +31,7 @@ contract Rescue24ConfigProbe is Rescue24WithdrawVerifier {
 contract Rescue24WithdrawVerifierTest is Test {
     using stdJson for string;
 
-    string private constant FIXTURE = "test/fixtures/stark/rescue24/fixture.json";
+    string private constant FIXTURE = "test/fixtures/stark/rescue24/";
     uint256 private constant P = KoalaBear5.P;
 
     address private constant TEST_RECIPIENT_0 = 0x1111111111111111111111111111111111111101;
@@ -46,9 +46,8 @@ contract Rescue24WithdrawVerifierTest is Test {
     }
 
     function test_AcceptsPlonky3ProofsAndRecipientEncoding() public view {
-        (string memory json, uint32[] memory pis0, bytes memory proof0) = _load(FIXTURE);
-        uint32[] memory pis1 = _readPis(json, ".more_proofs[0].public_inputs");
-        bytes memory proof1 = json.readBytes(".more_proofs[0].proof");
+        (, uint32[] memory pis0, bytes memory proof0) = _load(FIXTURE);
+        (, uint32[] memory pis1, bytes memory proof1) = _loadAt(FIXTURE, 1);
 
         assertEq(pis0.length, 32);
         assertEq(pis1.length, 32);
@@ -139,15 +138,14 @@ contract Rescue24WithdrawVerifierTest is Test {
 
     function test_RejectsMutationInEveryProofSection() public {
         (string memory json, uint32[] memory pis, bytes memory proof) = _load(FIXTURE);
-        string[15] memory names = [
-            "random_commitment",
+        string[14] memory names = [
             "trace_commitment",
             "quotient_commitment",
             "ood_pow",
-            "opened_random",
             "opened_trace_local",
             "opened_trace_next",
             "opened_quotient",
+            "opened_random",
             "pcs_random_openings",
             "pcs_batch_pow",
             "pcs_commit_phase",
@@ -167,14 +165,13 @@ contract Rescue24WithdrawVerifierTest is Test {
                 verifier.verify(pis, bad);
             }
         }
-        assertEq(_section(json, "random_commitment")[0], 0);
+        assertEq(_section(json, "trace_commitment")[0], 0);
         assertEq(_section(json, "pcs_fri_openings")[1], proof.length);
     }
 
     function test_RejectsNonCanonicalTrailingTruncatedAndCrossProof() public {
         (string memory json, uint32[] memory pis0, bytes memory proof0) = _load(FIXTURE);
-        uint32[] memory pis1 = _readPis(json, ".more_proofs[0].public_inputs");
-        bytes memory proof1 = json.readBytes(".more_proofs[0].proof");
+        (, uint32[] memory pis1, bytes memory proof1) = _loadAt(FIXTURE, 1);
 
         // Non-canonical proof field element (x + P).
         uint256 off = _section(json, "opened_trace_local")[0];
@@ -293,14 +290,24 @@ contract Rescue24WithdrawVerifierTest is Test {
         limbs[5] = uint32(r >> 135);
     }
 
-    function _load(string memory path)
+    function _load(string memory dir)
         private
         view
         returns (string memory json, uint32[] memory pis, bytes memory proof)
     {
-        json = vm.readFile(path);
-        pis = _readPis(json, ".public_inputs");
-        proof = json.readBytes(".proof");
+        return _loadAt(dir, 0);
+    }
+
+    /// @dev Proof `i` of a fixture: raw `proofs[i].file` next to the metadata-only `fixture.json`.
+    function _loadAt(string memory dir, uint256 i)
+        private
+        view
+        returns (string memory json, uint32[] memory pis, bytes memory proof)
+    {
+        json = vm.readFile(string.concat(dir, "fixture.json"));
+        string memory key = string.concat(".proofs[", vm.toString(i), "]");
+        pis = _readPis(json, string.concat(key, ".public_inputs"));
+        proof = vm.readFileBinary(string.concat(dir, json.readString(string.concat(key, ".file"))));
     }
 
     function _readPis(string memory json, string memory key) private pure returns (uint32[] memory pis) {

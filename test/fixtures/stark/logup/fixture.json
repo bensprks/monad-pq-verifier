@@ -2,38 +2,38 @@
   "air": "LogupAir",
   "challenges": {
     "alpha": [
-      1605823720,
-      593788730,
-      1601409463,
-      1605195226,
-      72893367
+      761440295,
+      1648878091,
+      1015153408,
+      1968536922,
+      2062652509
     ],
     "aux": [
       [
-        64905067,
-        874790794,
-        1622537556,
-        913000423,
-        829337748
+        1625062053,
+        6024933,
+        1613595789,
+        362178966,
+        229260414
       ],
       [
-        464826690,
-        1364924699,
-        1952525740,
-        1353349319,
-        116908887
+        1987065479,
+        1423129614,
+        1994346062,
+        453483850,
+        1153184154
       ]
     ],
     "challenge_values": [],
     "zeta": [
-      1849506070,
-      1218431449,
-      513206707,
-      360850089,
-      1109578236
+      1700147878,
+      1812090983,
+      1853341942,
+      1202658916,
+      1683166471
     ]
   },
-  "command": "monad-pq-stark --air logup --log-height 9 --proofs 2 --seed 42 --proof-format bin",
+  "command": "monad-pq-stark --air logup --log-height 9 --proofs 2 --seed 42",
   "config": {
     "air_digest": "0x6819cd3f5a79d7624f9a257dffb32a467c52326056d44c09a43991df79ee1e59",
     "aux_width": 1,
@@ -59,26 +59,25 @@
     "num_quotient_chunks": 8,
     "ood_pow_bits": 8,
     "opens_next_row": false,
-    "pcs_seed": "0xb2fdff4da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000653ca01ad09cbd2fec128a1239de6945fcc17402f8806c07bab2334490626c6ef6696109178e5a68c69d8139000000007dfeff02e0efff1f0000000000000000f8ffff07e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f8fdfe07",
+    "pcs_seed": "0x8cfeff73a050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f684eb08c084083f8e0a337143fe793cb431a34b43c5cd3ce2d1571c5d1af522e2e0761c1b977563c8e316360000000057ffff28e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f8fdfe07",
     "query_pow_bits": 8,
-    "stark_seed": "0x43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f1907651d3c1a310dff4e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000079d5b00555126f2a7df2f901b68feb4994322f6af2e7a70d53dd5d2c3362054c51a2e12e9a136064d07eb82e000000000fffff70e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f000000000000000000000000e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+    "stark_seed": "0x43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f190705ed237a2b7a2f543780a448c6531f394194333e4f15ff30000000000000000000000000000000000000000000000000000000000000000019b1b5655b2ef9246752d818c6aede38ea9136156d1494123553cd4aa21deb5da255005d82d4067cee1a8a10000000000fffff70e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f000000000000000000000000e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
     "trace_width": 3
   },
   "contract": "LogupStarkVerifier",
-  "field_layout_count": 2720,
+  "field_layout_count": 1880,
   "pcs": {
     "commitments": [
-      "0xc7e7a7b02436659fa3a296f37ddc99759123d2c44dcb9235d441f57bd1b206ec",
       "0xe9b4bfa2254bcfb57f34bd2b4b384fe956544e37aa9853b913ecdd89aaee064b",
-      "0x717c4493d57e2bb4468f29091d1fee53ef709397ef12136bb7b1e3ac788defd8",
-      "0xb6e257efdb8a6c3fec71aa44f26dfb3ce84f1197551fd3195c912bb53e98ceeb"
+      "0x869c1ed0628fd5c4a335032e8e42b5cb23c80284ac1c9dd642e40b10b634c4a7",
+      "0xaa174d9ddf247c6d50cd71e007fc755f69808321ef21a3c6c78ec34f478640e5"
     ],
-    "points": "0x1620c90b97a39b5650da5672b804a51c81bbaf79cff45c600831423e6262b5054c8cd62346ff5933",
-    "proof_offset": 1292,
-    "transcript_state": "0xb1152587f21f9a7fc222d1fc958222a91e96e9b3489fc9d9ee3d3916c62fb800"
+    "points": "0xd810bb5b12ef47145f245342c3c4802cb560c500dab3084c7c88e44a933c9c07680da2798792ef72",
+    "proof_offset": 1260,
+    "transcript_state": "0xa47f7076794d3abf6453150747af1e64ee77c0f66c025067e55632a620131300"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 21166,
+  "proof_bytes": 16364,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -91,72 +90,68 @@
   ],
   "sections": {
     "aux_commitment": [
-      96,
-      128
-    ],
-    "ood_pow": [
-      128,
-      132
-    ],
-    "opened_aux_local": [
-      1092,
-      1192
-    ],
-    "opened_aux_next": [
-      1192,
-      1292
-    ],
-    "opened_quotient": [
-      292,
-      1092
-    ],
-    "opened_random": [
-      132,
-      232
-    ],
-    "opened_trace_local": [
-      232,
-      292
-    ],
-    "pcs_batch_pow": [
-      2492,
-      2496
-    ],
-    "pcs_commit_phase": [
-      2496,
-      2604
-    ],
-    "pcs_final_poly": [
-      2604,
-      2684
-    ],
-    "pcs_fri_openings": [
-      15848,
-      21166
-    ],
-    "pcs_input_openings": [
-      2688,
-      15848
-    ],
-    "pcs_query_pow": [
-      2684,
-      2688
-    ],
-    "pcs_random_openings": [
-      1292,
-      2492
-    ],
-    "quotient_commitment": [
       64,
       96
     ],
-    "random_commitment": [
-      0,
-      32
+    "ood_pow": [
+      96,
+      100
     ],
-    "trace_commitment": [
+    "opened_aux_local": [
+      1060,
+      1160
+    ],
+    "opened_aux_next": [
+      1160,
+      1260
+    ],
+    "opened_quotient": [
+      160,
+      960
+    ],
+    "opened_random": [
+      960,
+      1060
+    ],
+    "opened_trace_local": [
+      100,
+      160
+    ],
+    "pcs_batch_pow": [
+      1660,
+      1664
+    ],
+    "pcs_commit_phase": [
+      1664,
+      1772
+    ],
+    "pcs_final_poly": [
+      1772,
+      1852
+    ],
+    "pcs_fri_openings": [
+      10950,
+      16364
+    ],
+    "pcs_input_openings": [
+      1856,
+      10950
+    ],
+    "pcs_query_pow": [
+      1852,
+      1856
+    ],
+    "pcs_random_openings": [
+      1260,
+      1660
+    ],
+    "quotient_commitment": [
       32,
       64
+    ],
+    "trace_commitment": [
+      0,
+      32
     ]
   }
 }

@@ -36,7 +36,7 @@ use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use p3_fri::fold_schedule;
 use p3_keccak::Keccak256Hash;
 use p3_matrix::dense::RowMajorMatrix;
-use p3_uni_stark::prove;
+use crate::aux_stark::prove;
 use rand::rngs::StdRng;
 use rand::{CryptoRng, RngExt, SeedableRng};
 
@@ -594,7 +594,8 @@ mod tests {
     use super::*;
     use crate::{EF, MyPcs};
     use fixtures::rescue24_withdraw_trace;
-    use p3_uni_stark::{StarkConfig, prove, verify};
+    use crate::aux_stark::{prove, verify};
+    use p3_uni_stark::StarkConfig;
 
     type TestSC = StarkConfig<MyPcs, EF, Challenger>;
     const TEST_QUERIES: usize = 4;

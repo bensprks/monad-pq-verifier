@@ -1,4 +1,29 @@
-//! Prover: `p3_uni_stark::prove_with_preprocessed` (no preprocessed columns) plus the aux phase.
+//! Prover: `p3_uni_stark::prove_with_preprocessed` (no preprocessed columns) plus the aux phase,
+//! with the quotient chunks and the randomizer in one matrix.
+//!
+//! # The merged quotient matrix
+//!
+//! Upstream commits the `k` randomized quotient chunks as `k` hiding matrices (each `Q'_i` with
+//! its own `num_random_codewords` random columns) and the randomizer `R` (a uniform polynomial of
+//! degree `< 2N` in `DIMENSION + num_random_codewords` columns) under a second commitment. All of
+//! them are LDEs of degree-`< 2N` polynomials on the same coset `g K`, `|K| = 2N * blowup`, in the
+//! same bit-reversed row order. [`merged_quotient_lde`] lays them side by side:
+//!
+//! ```text
+//!     [ Q'_0 | .. | Q'_{k-1} | R | random codewords ]     widths DIMENSION each, then
+//!                                                          DIMENSION + num_random_codewords
+//! ```
+//!
+//! - Each `Q'_i = Q_i + Z_{H_i} t_i` keeps upstream's mask (`get_quotient_ldes`), including the
+//!   balancing mask on the last chunk, so `sum_i c_i Q'_i` still equals the quotient on `H`.
+//! - The chunks' own random columns are dropped. They only mask the FRI batch combination, and
+//!   the matrix keeps `R`'s `num_random_codewords >= DIMENSION` random codewords for that, besides
+//!   `R` itself, whose `zeta` value is public but which is otherwise uniform.
+//! - Each column is still an independent polynomial; a query reveals one row of each, as before
+//!   (one salted leaf instead of two). The per-column hiding budget is unchanged
+//!   (`commit_ldes` checks it).
+//! - Soundness: `R` is sampled independently of every challenge and bound before `zeta` as before;
+//!   one root now binds all `k + 1` polynomials instead of two roots.
 
 use p3_air::symbolic::{AirLayout, SymbolicAirBuilder, capture_symbolic_constraints};
 use p3_air::{Air, RowWindow};
@@ -7,6 +32,7 @@ use p3_challenger::GrindingChallenger;
 use p3_commit::{Pcs, PolynomialSpace, UnivariateStarkPcs};
 use p3_field::{BasedVectorSpace, PackedFieldExtension, PackedValue, PrimeCharacteristicRing};
 use p3_matrix::Matrix;
+use p3_matrix::bitrev::BitReversibleMatrix;
 use p3_matrix::dense::{RowMajorMatrix, RowMajorMatrixView};
 use p3_maybe_rayon::prelude::*;
 use p3_uni_stark::{
@@ -57,7 +83,6 @@ where
         num_periodic_columns: air.num_periodic_columns(),
         num_quotient_chunks,
         opens_main_next_row: !air.main_next_row_columns().is_empty(),
-        has_randomization: SC::Pcs::ZK,
         ood_pow_bits: config.ood_proof_of_work_bits(),
         num_aux_challenges: air.num_aux_challenges(),
         aux_width: air.aux_width(),
@@ -122,36 +147,31 @@ where
     drop(trace_on_quotient_domain);
     drop(aux_on_quotient_domain);
     let quotient_flat = RowMajorMatrix::new_col(quotient).flatten_to_base();
+    let merged = merged_quotient_lde::<SC>(
+        pcs,
+        quotient_domain,
+        ext_trace_domain,
+        quotient_flat,
+        num_quotient_chunks,
+    )
+    .inspect_err(|_| transcript.abort())
+    .map_err(|source| ProvingError::Pcs {
+        phase: "quotient commitment",
+        source,
+    })?;
     let (quotient_commit, quotient_data) = pcs
-        .commit_quotient(quotient_domain, quotient_flat, num_quotient_chunks)
+        .commit_ldes(vec![merged])
         .inspect_err(|_| transcript.abort())
         .map_err(|source| ProvingError::Pcs {
             phase: "quotient commitment",
             source,
         })?;
 
-    let (r_commit, r_data) = if SC::Pcs::ZK {
-        let (c, d) = pcs
-            .get_opt_randomization_poly_commitment(core::iter::once(ext_trace_domain))
-            .inspect_err(|_| transcript.abort())
-            .map_err(|source| ProvingError::Pcs {
-                phase: "randomization commitment",
-                source,
-            })?
-            .expect("ZK is enabled, so we should have randomization commitments");
-        (Some(c), Some(d))
-    } else {
-        (None, None)
-    };
-
-    let (zeta, ood_pow_witness) = transcript.ood_phase::<Com<SC>>(quotient_commit.clone(), r_commit.clone());
+    let (zeta, ood_pow_witness) = transcript.ood_phase::<Com<SC>>(quotient_commit.clone());
     let zeta_next = trace_domain.next_point(zeta).expect("two-adic next point");
 
     let main_next = !air.main_next_row_columns().is_empty();
-    let mut rounds = Vec::with_capacity(4);
-    if let Some(d) = &r_data {
-        rounds.push((d, vec![vec![zeta]]).into());
-    }
+    let mut rounds = Vec::with_capacity(3);
     rounds.push(
         (
             &trace_data,
@@ -159,7 +179,7 @@ where
         )
             .into(),
     );
-    rounds.push((&quotient_data, vec![vec![zeta]; num_quotient_chunks]).into());
+    rounds.push((&quotient_data, vec![vec![zeta]]).into());
     if let Some(d) = &aux_data {
         rounds.push((d, vec![vec![zeta, zeta_next]]).into());
     }
@@ -172,13 +192,15 @@ where
         })?;
     transcript.finish();
 
-    let t = usize::from(SC::Pcs::ZK);
-    let random = r_data.is_some().then(|| opened[0][0][0].clone());
-    let trace_local = opened[t][0][0].clone();
-    let trace_next = main_next.then(|| opened[t][0][1].clone());
-    let quotient_chunks = opened[t + 1].iter().map(|v| v[0].clone()).collect();
+    let ext_degree = <SC::Challenge as BasedVectorSpace<Val<SC>>>::DIMENSION;
+    let trace_local = opened[0][0][0].clone();
+    let trace_next = main_next.then(|| opened[0][0][1].clone());
+    let merged_values = &opened[1][0][0];
+    let (chunk_values, random_values) = merged_values.split_at(num_quotient_chunks * ext_degree);
+    let quotient_chunks = chunk_values.chunks(ext_degree).map(<[_]>::to_vec).collect();
+    let random = SC::Pcs::ZK.then(|| random_values.to_vec());
     let (aux_local, aux_next) = if has_aux {
-        (opened[t + 2][0][0].clone(), opened[t + 2][0][1].clone())
+        (opened[2][0][0].clone(), opened[2][0][1].clone())
     } else {
         (Vec::new(), Vec::new())
     };
@@ -186,8 +208,7 @@ where
         commitments: AuxCommitments {
             trace: trace_commit,
             aux: aux_commit,
-            quotient_chunks: quotient_commit,
-            random: r_commit,
+            quotient: quotient_commit,
         },
         opened_values: AuxOpenedValues {
             trace_local,
@@ -344,4 +365,48 @@ where
     });
     result.truncate(quotient_size);
     result
+}
+
+/// The quotient matrix `[Q'_0 | .. | Q'_{k-1} | R | random codewords]` as a bit-reversed LDE on
+/// `g K` (module docs). Without a zero-knowledge PCS: `[Q_0 | .. | Q_{k-1}]`.
+pub fn merged_quotient_lde<SC: StarkGenericConfig>(
+    pcs: &SC::Pcs,
+    quotient_domain: Domain<SC>,
+    ext_trace_domain: Domain<SC>,
+    quotient_flat: RowMajorMatrix<Val<SC>>,
+    num_chunks: usize,
+) -> Result<RowMajorMatrix<Val<SC>>, PcsProverError<SC>> {
+    let ext_degree = <SC::Challenge as BasedVectorSpace<Val<SC>>>::DIMENSION;
+    let evals = quotient_domain.split_evals(num_chunks, quotient_flat);
+    let domains = quotient_domain.split_domains(num_chunks);
+    let chunks = pcs.get_quotient_ldes(domains.into_iter().zip(evals), num_chunks)?;
+    let height = chunks[0].height();
+    assert!(chunks.iter().all(|c| c.height() == height && c.width() >= ext_degree));
+    let random = if SC::Pcs::ZK {
+        // Upstream's randomizer, read back as its LDE. Its commitment is discarded unopened.
+        let (_, data) = pcs
+            .get_opt_randomization_poly_commitment(core::iter::once(ext_trace_domain))?
+            .expect("a zero-knowledge PCS has a randomizer");
+        let lde_domain = ext_trace_domain.create_disjoint_domain(height);
+        let natural = pcs
+            .get_evaluations_on_domain_no_random(&data, 0, lde_domain)
+            .to_row_major_matrix();
+        assert_eq!(natural.height(), height, "randomizer LDE height");
+        Some(natural.bit_reverse_rows().to_row_major_matrix())
+    } else {
+        None
+    };
+    let random_width = random.as_ref().map_or(0, |r| r.width());
+    let width = num_chunks * ext_degree + random_width;
+    let mut values = Val::<SC>::zero_vec(width * height);
+    values.par_chunks_mut(width).enumerate().for_each(|(row, out)| {
+        for (i, chunk) in chunks.iter().enumerate() {
+            let src = &chunk.values[row * chunk.width()..row * chunk.width() + ext_degree];
+            out[i * ext_degree..(i + 1) * ext_degree].copy_from_slice(src);
+        }
+        if let Some(r) = &random {
+            out[num_chunks * ext_degree..].copy_from_slice(&r.values[row * random_width..(row + 1) * random_width]);
+        }
+    });
+    Ok(RowMajorMatrix::new(values, width))
 }

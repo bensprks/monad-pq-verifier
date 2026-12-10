@@ -15,7 +15,7 @@ pub use crate::aux_stark::AuxAir;
 use crate::aux_stark::{AuxProof, AuxStarkShape, aux_layout, ext_columns};
 pub use crate::sponge::ByteSponge;
 pub use crate::stark_wire::StarkConfig;
-use crate::stark_wire::encode_aux_stark_proof;
+use crate::stark_wire::encode_stark_proof;
 use crate::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, RANDOM_CODEWORDS,
     SeedRecorder, build_pcs, commitment_root, hex_bytes, push_ef_le,
@@ -71,9 +71,6 @@ pub struct Args {
     pub sol_out: Option<PathBuf>,
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
-    /// Write each proof as raw `proof_{i}.bin` next to a metadata-only `fixture.json` (no hex proofs
-    /// and no PCS claims blob, which duplicates opened values) instead of hex inside the JSON.
-    pub bin_proofs: bool,
     pub command: String,
 }
 
@@ -97,8 +94,9 @@ impl<A> StarkAir for A where
 }
 
 /// Computes proven classical soundness (`p3-security`, Johnson list-decoding regime) of the STARK
-/// rounds for `air`, counting the aux matrix (`EF::DIMENSION * aux_width` columns plus hiding FRI's
-/// random columns, opened at two points) in the batched-openings term.
+/// rounds for `air`. The batched-openings term counts the merged quotient matrix (the chunks
+/// carry no random columns of their own, only the randomizer's matrix does) and the aux matrix
+/// (`EF::DIMENSION * aux_width` columns plus hiding FRI's random columns, opened at two points).
 pub fn proven_security<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     air: &A,
     log_height: usize,
@@ -131,6 +129,7 @@ pub fn proven_security<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
         OpeningShape::hiding(RANDOM_CODEWORDS),
         grinding,
     );
+    stark.num_batched_functions -= stark.num_quotient_chunks * RANDOM_CODEWORDS;
     if air.aux_width() > 0 {
         let d = <EF as BasedVectorSpace<F>>::DIMENSION;
         stark.num_batched_functions += 2 * (d * air.aux_width() + RANDOM_CODEWORDS);
@@ -197,7 +196,6 @@ pub struct Exported {
     pub zeta: EF,
     pub pcs_state: [u8; 32],
     pub pcs_commitments: Vec<String>,
-    pub pcs_claims: Vec<u8>,
     /// `zeta` and `zeta * g` in the claims blob's encoding (the claimed values are the proof's openings).
     pub pcs_points: Vec<u8>,
     pub stark_seed: Vec<u8>,
@@ -386,12 +384,17 @@ fn run_with_parents<A: StarkAir>(
         },
     );
 
-    let proof_json = |e: &Exported| {
-        json!({
-            "public_inputs": e.public_inputs,
-            "proof": hex_bytes(&e.bytes),
+    // Proofs are raw `proof_{i}.bin` files next to a metadata-only `fixture.json`; the PCS claims
+    // are the opened values (already in the proof) at `pcs.points`. Printed to stdout, each proof
+    // is inlined as hex instead.
+    let proofs: Vec<Value> = exported
+        .iter()
+        .enumerate()
+        .map(|(i, e)| match args.out_dir {
+            Some(_) => json!({"public_inputs": e.public_inputs, "file": format!("proof_{i}.bin")}),
+            None => json!({"public_inputs": e.public_inputs, "proof": hex_bytes(&e.bytes)}),
         })
-    };
+        .collect();
     let report = json!({
         "air": air_name,
         "contract": args.contract_name,
@@ -420,8 +423,6 @@ fn run_with_parents<A: StarkAir>(
             "pcs_seed": hex_bytes(&first.pcs_seed),
             "fri_seed": hex_bytes(&first.fri_seed),
         },
-        "public_inputs": first.public_inputs,
-        "proof": hex_bytes(&first.bytes),
         "proof_bytes": first.bytes.len(),
         "sections": first.sections,
         "field_layout_count": first.layout.len(),
@@ -433,9 +434,9 @@ fn run_with_parents<A: StarkAir>(
             "proof_offset": first.pcs_offset,
             "transcript_state": hex_bytes(&first.pcs_state),
             "commitments": first.pcs_commitments,
-            "claims": hex_bytes(&first.pcs_claims),
+            "points": hex_bytes(&first.pcs_points),
         },
-        "more_proofs": exported[1..].iter().map(proof_json).collect::<Vec<_>>(),
+        "proofs": proofs,
     });
     let mut report = report;
     if aux != [0; 3] {
@@ -457,28 +458,11 @@ fn run_with_parents<A: StarkAir>(
         }
         fs::write(path, &contract).expect("write contract");
     }
-    if args.bin_proofs {
-        let obj = report.as_object_mut().unwrap();
-        for key in ["public_inputs", "proof", "more_proofs"] {
-            obj.remove(key);
-        }
-        let pcs = obj["pcs"].as_object_mut().unwrap();
-        pcs.remove("claims");
-        pcs.insert("points".into(), json!(hex_bytes(&exported[0].pcs_points)));
-        let proofs: Vec<Value> = exported
-            .iter()
-            .enumerate()
-            .map(|(i, e)| json!({"public_inputs": e.public_inputs, "file": format!("proof_{i}.bin")}))
-            .collect();
-        obj.insert("proofs".into(), json!(proofs));
-    }
     match &args.out_dir {
         Some(dir) => {
             fs::create_dir_all(dir).expect("mkdir");
-            if args.bin_proofs {
-                for (i, e) in exported.iter().enumerate() {
-                    fs::write(dir.join(format!("proof_{i}.bin")), &e.bytes).expect("write proof");
-                }
+            for (i, e) in exported.iter().enumerate() {
+                fs::write(dir.join(format!("proof_{i}.bin")), &e.bytes).expect("write proof");
             }
             fs::write(dir.join("fixture.json"), serde_json::to_string_pretty(&report).unwrap())
                 .unwrap();
@@ -570,7 +554,6 @@ pub fn export_proof<A: StarkAir>(
     assert!(ov.quotient_chunks.iter().all(|c| c.len() == 5));
     assert_eq!(proof.commitments.aux.is_some(), aux_width > 0);
     assert_eq!((ov.aux_local.len(), ov.aux_next.len()), (5 * aux_width, 5 * aux_width));
-    let rand_com: PcsCommitment = proof.commitments.random.clone().expect("ZK proof has a random commitment");
 
     // Transcript seed, then the replay: aux challenges, alpha, zeta, and the opening argument under
     // the claims in the order UniStarkVerifier hands them to HidingFriVerifier.
@@ -582,7 +565,6 @@ pub fn export_proof<A: StarkAir>(
         num_periodic_columns: pinned.periodic.len(),
         num_quotient_chunks: k,
         opens_main_next_row: pinned.opens_next,
-        has_randomization: true,
         ood_pow_bits: args.ood_pow_bits,
         num_aux_challenges: num_challenges,
         aux_width,
@@ -599,17 +581,11 @@ pub fn export_proof<A: StarkAir>(
         .constraint_phase::<PcsCommitment>(proof.commitments.aux.clone())
         .expect("constraint phase");
     let zeta: EF = t
-        .ood_phase::<PcsCommitment>(
-            proof.commitments.quotient_chunks.clone(),
-            Some(rand_com.clone()),
-            proof.ood_pow_witness,
-        )
+        .ood_phase::<PcsCommitment>(proof.commitments.quotient.clone(), proof.ood_pow_witness)
         .expect("ood phase");
     let zeta_next = init_domain.next_point(zeta).expect("two-adic next point");
-    let chunk_claim_domains = vec![trace_domain; k];
-    let claims =
-        crate::aux_stark::opening_claims::<StarkConfig>(proof, trace_domain, &chunk_claim_domains, zeta, zeta_next);
-    // UniStarkVerifier hands every chunk to HidingFriVerifier on the trace-height domain.
+    let claims = crate::aux_stark::opening_claims::<StarkConfig>(proof, trace_domain, zeta, zeta_next);
+    // UniStarkVerifier hands every matrix to HidingFriVerifier on the trace-height domain.
     assert!(claims.iter().flat_map(|c| &c.matrices).all(|m| m.domain.size() == 2 * n));
     let opened = t.delegate(|c| <MyPcs as Pcs<EF, Challenger>>::verify(pcs, claims.clone(), &proof.opening_proof, c));
     t.finish();
@@ -629,8 +605,7 @@ pub fn export_proof<A: StarkAir>(
         s.observe(&commitment_root(aux));
     }
     assert_eq!(s.sample_ef(), alpha, "alpha");
-    s.observe(&commitment_root(&proof.commitments.quotient_chunks));
-    s.observe(&commitment_root(&rand_com));
+    s.observe(&commitment_root(&proof.commitments.quotient));
     assert!(s.check_pow(args.ood_pow_bits, proof.ood_pow_witness), "ood PoW");
     assert_eq!(s.sample_ef(), zeta, "zeta");
     let pcs_state = s.chaining_state();
@@ -734,23 +709,9 @@ pub fn export_proof<A: StarkAir>(
         .domain_separator::<F, EF>()
         .seed(&mut fri_rec);
 
-    let wire = encode_aux_stark_proof(proof, args.fri.num_queries, log_arities.len());
+    let wire = encode_stark_proof(proof, args.fri.num_queries, log_arities.len());
 
-    // HidingFriVerifier claims blob for the same opening: per commitment, matrix and point,
-    // the point followed by its claimed values.
-    let mut pcs_claims = Vec::new();
     let mut scratch = Vec::new();
-    for round in &claims {
-        for mat in &round.matrices {
-            for pt in &mat.points {
-                push_ef_le(&mut pcs_claims, &mut scratch, pt.point);
-                for &v in &pt.values {
-                    push_ef_le(&mut pcs_claims, &mut scratch, v);
-                }
-            }
-        }
-    }
-
     let mut pcs_points = Vec::new();
     for point in [zeta, zeta_next] {
         push_ef_le(&mut pcs_points, &mut scratch, point);
@@ -768,7 +729,6 @@ pub fn export_proof<A: StarkAir>(
         zeta,
         pcs_state,
         pcs_commitments: wire.pcs_commitments,
-        pcs_claims,
         pcs_points,
         stark_seed,
         pcs_seed: pcs_rec.0,

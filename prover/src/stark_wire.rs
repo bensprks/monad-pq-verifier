@@ -14,30 +14,13 @@ pub struct StarkProofWire {
     pub pcs_commitments: Vec<String>,
 }
 
-pub fn encode_stark_proof(
-    proof: &p3_uni_stark::Proof<StarkConfig>,
-    num_queries: usize,
-    num_rounds: usize,
-) -> StarkProofWire {
-    encode_aux_stark_proof(&AuxProof::from_uni_stark(proof), num_queries, num_rounds)
-}
-
-/// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
-pub fn encode_stark_proof_bytes(
-    proof: &p3_uni_stark::Proof<StarkConfig>,
-    num_queries: usize,
-    num_rounds: usize,
-) -> Vec<u8> {
-    encode_aux_stark_proof_bytes(&AuxProof::from_uni_stark(proof), num_queries, num_rounds)
-}
-
-/// Wire format of a proof with or without an aux phase. Without one it is exactly
-/// [`encode_stark_proof`]'s; with one, the aux root follows the quotient root and the aux openings
-/// at `zeta` and `zeta * g` follow the quotient openings.
-pub fn encode_aux_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> StarkProofWire {
+/// Wire format: roots (trace, quotient, then aux if any), the OOD PoW witness, the openings
+/// (trace at `zeta` [and `zeta * g`], the quotient matrix at `zeta` as chunks then randomizer,
+/// aux at `zeta` and `zeta * g`), then the PCS opening proof.
+pub fn encode_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> StarkProofWire {
     let mut encoder = ProofEncoder::recording();
     let pcs_offset = append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
-    let num_roots = 3 + usize::from(proof.commitments.aux.is_some());
+    let num_roots = 2 + usize::from(proof.commitments.aux.is_some());
     let pcs_commitments = encoder.bytes[..32 * num_roots].chunks_exact(32).map(hex_bytes).collect();
     let diagnostics = encoder.diagnostics.unwrap();
     StarkProofWire {
@@ -49,7 +32,8 @@ pub fn encode_aux_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize,
     }
 }
 
-pub fn encode_aux_stark_proof_bytes(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> Vec<u8> {
+/// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
+pub fn encode_stark_proof_bytes(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> Vec<u8> {
     let mut encoder = ProofEncoder::default();
     append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
     encoder.bytes
@@ -63,13 +47,8 @@ fn append_stark_proof(
 ) -> usize {
     let ov = &proof.opened_values;
     let c = &proof.commitments;
-    let random_commitment = c.random.as_ref().expect("ZK proof has a random commitment");
     // Flat proof: commitments (PCS order), OOD PoW witness, opened values, then the PCS opening proof.
-    let mut roots = vec![
-        ("random_commitment", random_commitment),
-        ("trace_commitment", &c.trace),
-        ("quotient_commitment", &c.quotient_chunks),
-    ];
+    let mut roots = vec![("trace_commitment", &c.trace), ("quotient_commitment", &c.quotient)];
     if let Some(aux) = &c.aux {
         roots.push(("aux_commitment", aux));
     }
@@ -83,12 +62,12 @@ fn append_stark_proof(
     encoder.section("", "ood_pow", start);
 
     let random = ov.random.as_deref().expect("ZK proof has a random opening");
-    write_opening(encoder, "opened_random", random);
     write_opening(encoder, "opened_trace_local", &ov.trace_local);
     if let Some(next) = &ov.trace_next {
         write_opening(encoder, "opened_trace_next", next);
     }
     write_opening(encoder, "opened_quotient", ov.quotient_chunks.iter().flatten());
+    write_opening(encoder, "opened_random", random);
     if c.aux.is_some() {
         write_opening(encoder, "opened_aux_local", &ov.aux_local);
         write_opening(encoder, "opened_aux_next", &ov.aux_next);

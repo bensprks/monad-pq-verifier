@@ -75,11 +75,6 @@ fn parse_args() -> Args {
         sol_out: opt_path("--sol-out"),
         out_dir: opt_path("--out-dir"),
         write_layout: argv.iter().any(|a| a == "--write-layout"),
-        bin_proofs: match get("--proof-format", "json").as_str() {
-            "json" => false,
-            "bin" => true,
-            other => panic!("--proof-format {other} (expected json or bin)"),
-        },
         air,
         command: command.join(" "),
     }

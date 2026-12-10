@@ -78,11 +78,14 @@ jobs:
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-prover \
             --log-height 8 --queries 8 --out-dir "$TMP/arity_8_2"
-          diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"
           ./prover/target/release/monad-pq-prover \
             --log-height 6 --widths 1,7,3 --points 1,2,1 --groups 3 --log-blowup 2 --queries 8 --seed 42 \
             --out-dir "$TMP/grouped_mixed"
-          diff -u test/fixtures/grouped_mixed/fixture.json "$TMP/grouped_mixed/fixture.json"
+          for name in arity_8_2 grouped_mixed; do
+            diff -u "test/fixtures/$name/fixture.json" "$TMP/$name/fixture.json"
+            cmp "test/fixtures/$name/proof.bin" "$TMP/$name/proof.bin"
+            cmp "test/fixtures/$name/claims.bin" "$TMP/$name/claims.bin"
+          done
       - name: Check the Rust library for browser WASM
         working-directory: prover
         run: cargo check --locked --lib --target wasm32-unknown-unknown

@@ -51,13 +51,13 @@ contract HidingFriVerifierTest is Test {
     }
 
     function _loadFixture(string memory path) private returns (Fixture memory f) {
-        string memory json = vm.readFile(path);
+        string memory json = vm.readFile(string.concat(path, "fixture.json"));
 
         f.verifier = new HidingFriVerifier(_config(json));
         f.transcriptState = json.readBytes32(".transcript_state");
         f.commitments = json.readBytes32Array(".commitments");
-        f.claims = json.readBytes(".claims");
-        f.proof = json.readBytes(".proof");
+        f.claims = vm.readFileBinary(string.concat(path, "claims.bin"));
+        f.proof = vm.readFileBinary(string.concat(path, "proof.bin"));
 
         uint256[] memory r;
         r = json.readUintArray(".sections.random_openings");
@@ -88,17 +88,17 @@ contract HidingFriVerifierTest is Test {
     }
 
     function test_AcceptsPlonky3Proof_Arities8And2_MultiBatch_AllPow() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
     function test_AcceptsPlonky3Proof_Arities4And2_ZeroBatchCommitPow() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
     function test_RejectsMutationInEveryProofSection() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/");
 
         // 1. Wrong transcript state
         vm.expectRevert();
@@ -174,7 +174,7 @@ contract HidingFriVerifierTest is Test {
     }
 
     function test_RejectsNonZeroPowWitnessWhenBudgetIsZero() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
         // batch_pow_bits == 0: setting batch witness to 1 must revert even though 1 < P.
         bytes memory badProof = bytes.concat(f.proof);
         badProof[f.secBatchPow[0]] = 0x01;
@@ -186,7 +186,7 @@ contract HidingFriVerifierTest is Test {
     ///         `D_p(x_q) == 0` in `_computeReducedOpenings` and must revert with `InvalidProof()`.
     function test_RejectsClaimPointEqualToQueriedLdePoint() public {
         string memory json = vm.readFile("test/fixtures/arity_4_2/fixture.json");
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
 
         // Replay the transcript of `arity_4_2` (1 batch, 2 points, 12 public cols, 0 batch/commit PoW)
         // to recover `indices[0]` and its coset evaluation point `x_0 = 3 * g_11^rev(indices[0])`.
@@ -240,7 +240,7 @@ contract HidingFriVerifierTest is Test {
     /// @notice Verifies a multi-matrix commitment grouping mixed widths (`[1, 7, 3]`) and mixed
     ///         opening counts (`[1, 2, 1]`) under a single Merkle root (`matricesPerCommitment = [3]`).
     function test_AcceptsMixedWidthGroupedCommitment() public {
-        Fixture memory f = _loadFixture("test/fixtures/grouped_mixed/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/grouped_mixed/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
 
         // Wrong commitment count (0 or 2 instead of 1) must revert with InvalidProof().

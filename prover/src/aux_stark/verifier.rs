@@ -1,4 +1,5 @@
-//! Verifier: `p3_uni_stark::verify` (no preprocessed columns) plus the aux phase.
+//! Verifier: `p3_uni_stark::verify` (no preprocessed columns) plus the aux phase, with the
+//! quotient chunks and the randomizer opened from one matrix.
 
 use p3_air::symbolic::SymbolicAirBuilder;
 use p3_air::{Air, RowWindow};
@@ -95,7 +96,6 @@ where
         num_periodic_columns: air.num_periodic_columns(),
         num_quotient_chunks: num_chunks,
         opens_main_next_row: main_next,
-        has_randomization: SC::Pcs::ZK,
         ood_pow_bits: config.ood_proof_of_work_bits(),
         num_aux_challenges: air.num_aux_challenges(),
         aux_width: air.aux_width(),
@@ -108,22 +108,13 @@ where
         .constraint_phase::<Com<SC>>(proof.commitments.aux.clone())
         .map_err(AuxVerificationError::Transcript)?;
     let zeta = t
-        .ood_phase::<Com<SC>>(
-            proof.commitments.quotient_chunks.clone(),
-            proof.commitments.random.clone(),
-            proof.ood_pow_witness,
-        )
+        .ood_phase::<Com<SC>>(proof.commitments.quotient.clone(), proof.ood_pow_witness)
         .map_err(AuxVerificationError::Transcript)?;
     let zeta_next = trace_domain.next_point(zeta).expect("two-adic next point");
 
     let quotient_domain = ext_trace_domain.create_disjoint_domain(1 << (proof.degree_bits + log_chunks));
     let chunk_domains = quotient_domain.split_domains(num_chunks);
-    // Like upstream, chunks are opened on natural domains of their randomized size.
-    let chunk_claim_domains: Vec<_> = chunk_domains
-        .iter()
-        .map(|d| pcs.natural_domain_for_degree(d.size() << is_zk))
-        .collect();
-    let claims = opening_claims::<SC>(proof, ext_trace_domain, &chunk_claim_domains, zeta, zeta_next);
+    let claims = opening_claims::<SC>(proof, ext_trace_domain, zeta, zeta_next);
     let opened = t.delegate(|ch| pcs.verify(claims, &proof.opening_proof, ch));
     t.finish();
     opened.map_err(AuxVerificationError::Pcs)?;
@@ -140,54 +131,51 @@ where
     )
 }
 
-/// PCS claims in commitment order: random, trace, quotient chunks, aux. `chunk_claim_domains`
-/// are the natural domains of the randomized chunks (`natural_domain_for_degree(size << is_zk)`).
+/// PCS claims in commitment order: trace, quotient (one matrix: chunks then randomizer), aux.
+/// Every matrix is claimed on `ext_trace_domain`: each chunk has `N` rows, randomized to `2N`
+/// under a zero-knowledge PCS, like the randomizer and the trace.
 pub fn opening_claims<SC: StarkGenericConfig>(
     proof: &AuxProof<SC>,
     ext_trace_domain: Domain<SC>,
-    chunk_claim_domains: &[Domain<SC>],
     zeta: SC::Challenge,
     zeta_next: SC::Challenge,
 ) -> Vec<ClaimsOf<SC>> {
     let ov = &proof.opened_values;
     let c = &proof.commitments;
-    let one = |domain, points: Vec<(SC::Challenge, Vec<SC::Challenge>)>| MatrixOpening {
-        domain,
+    let one = |points: Vec<(SC::Challenge, Vec<SC::Challenge>)>| MatrixOpening {
+        domain: ext_trace_domain,
         points: points
             .into_iter()
             .map(|(point, values)| PointOpening { point, values })
             .collect(),
     };
-    let mut claims = Vec::with_capacity(4);
-    if let (Some(com), Some(r)) = (&c.random, &ov.random) {
-        claims.push(CommitmentOpening {
-            commitment: com.clone(),
-            matrices: vec![one(ext_trace_domain, vec![(zeta, r.clone())])],
-        });
-    }
+    let mut claims = Vec::with_capacity(3);
     let mut trace_points = vec![(zeta, ov.trace_local.clone())];
     if let Some(next) = &ov.trace_next {
         trace_points.push((zeta_next, next.clone()));
     }
     claims.push(CommitmentOpening {
         commitment: c.trace.clone(),
-        matrices: vec![one(ext_trace_domain, trace_points)],
+        matrices: vec![one(trace_points)],
     });
+    let merged: Vec<_> = ov
+        .quotient_chunks
+        .iter()
+        .flatten()
+        .chain(ov.random.iter().flatten())
+        .copied()
+        .collect();
     claims.push(CommitmentOpening {
-        commitment: c.quotient_chunks.clone(),
-        matrices: chunk_claim_domains
-            .iter()
-            .zip(&ov.quotient_chunks)
-            .map(|(d, v)| one(*d, vec![(zeta, v.clone())]))
-            .collect(),
+        commitment: c.quotient.clone(),
+        matrices: vec![one(vec![(zeta, merged)])],
     });
     if let Some(com) = &c.aux {
         claims.push(CommitmentOpening {
             commitment: com.clone(),
-            matrices: vec![one(
-                ext_trace_domain,
-                vec![(zeta, ov.aux_local.clone()), (zeta_next, ov.aux_next.clone())],
-            )],
+            matrices: vec![one(vec![
+                (zeta, ov.aux_local.clone()),
+                (zeta_next, ov.aux_next.clone()),
+            ])],
         });
     }
     claims

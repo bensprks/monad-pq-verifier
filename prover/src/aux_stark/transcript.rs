@@ -1,9 +1,10 @@
-//! Fiat-Shamir transcript of the uni-STARK with an optional challenge (aux) phase.
+//! Fiat-Shamir transcript of the uni-STARK with an optional challenge (aux) phase and one
+//! commitment for the quotient chunks and the zero-knowledge randomizer.
 //!
-//! Without an aux phase the pattern, protocol name and instance label are exactly those of
-//! `p3_uni_stark::StarkShape` (checked by a test), so the seed and every challenge match upstream.
-//! With an aux phase two steps are inserted between the public values and `alpha`, and the
-//! protocol name changes so the two families can never share a seed:
+//! Compared with `p3_uni_stark::StarkShape`, the separate random-polynomial commitment step is
+//! gone (that polynomial is committed in the quotient matrix), two steps are inserted between the
+//! public values and `alpha` when there is an aux phase, and the protocol name and instance label
+//! differ, so no seed is shared with upstream:
 //!
 //! ```text
 //!     trace commitment
@@ -11,8 +12,7 @@
 //!     aux challenges          num_challenges extension elements      (aux only)
 //!     aux commitment          one opaque value                       (aux only)
 //!     alpha
-//!     quotient commitment
-//!     random commitment       (zero-knowledge PCS)
+//!     quotient commitment     quotient chunks || randomizer, one matrix
 //!     out-of-domain grinding  (positive difficulty)
 //!     zeta
 //!     Begin/End opening argument
@@ -33,10 +33,9 @@ use p3_challenger::{CanObserve, CanSample, CanSampleBits, GrindingChallenger};
 use p3_field::{ExtensionField, PrimeField64};
 
 const VERSION: u8 = 1;
-/// Upstream's protocol name, kept for runs without an aux phase.
-const UNI_STARK_NAME: &[u8] = b"p3-uni-stark";
-/// Protocol name of runs with an aux phase.
-pub const AUX_STARK_NAME: &[u8] = b"monad-pq-zk/uni-stark-aux";
+/// Protocol name: `p3-uni-stark` with the quotient and randomizer in one commitment and an
+/// optional aux phase.
+pub const STARK_NAME: &[u8] = b"monad-pq-zk/uni-stark-merged-quotient";
 
 const TRACE_COMMITMENT: &str = "trace_commitment";
 const PUBLIC_VALUES: &str = "public_values";
@@ -44,7 +43,6 @@ const AUX_CHALLENGES: &str = "aux_challenges";
 const AUX_COMMITMENT: &str = "aux_commitment";
 const ALPHA: &str = "alpha";
 const QUOTIENT_COMMITMENT: &str = "quotient_commitment";
-const RANDOM_COMMITMENT: &str = "random_commitment";
 const OOD_POW: &str = "ood_pow";
 const ZETA: &str = "zeta";
 const OPENING_ARGUMENT: &str = "opening_argument";
@@ -64,7 +62,6 @@ pub struct AuxStarkShape {
     pub num_periodic_columns: usize,
     pub num_quotient_chunks: usize,
     pub opens_main_next_row: bool,
-    pub has_randomization: bool,
     pub ood_pow_bits: usize,
     /// Number of aux challenges; zero means no aux phase.
     pub num_aux_challenges: usize,
@@ -119,14 +116,6 @@ impl AuxStarkShape {
             QUOTIENT_COMMITMENT,
             Length::Scalar,
         ));
-        if self.has_randomization {
-            steps.push(Interaction::opaque(
-                Hierarchy::Atomic,
-                Kind::Message,
-                RANDOM_COMMITMENT,
-                Length::Scalar,
-            ));
-        }
         if self.ood_pow_bits > 0 {
             steps.push(Interaction::algebra::<F, F>(
                 Hierarchy::Atomic,
@@ -154,12 +143,10 @@ impl AuxStarkShape {
         InteractionPattern::new(steps).expect("one matched bracket is always well formed")
     }
 
-    /// Without an aux phase: byte-identical to `p3_uni_stark::StarkShape::domain_separator`
-    /// (no preprocessed columns). With one: the aux protocol name, and the aux width and
-    /// challenge-value count appended to the instance label.
+    /// `p3_uni_stark::StarkShape::domain_separator`'s instance label (no preprocessed columns)
+    /// followed by the aux width and the challenge-value count, under [`STARK_NAME`].
     pub fn domain_separator<F: PrimeField64, EF: ExtensionField<F>>(&self) -> DomainSeparator<Alphabet<F>> {
-        let name = if self.has_aux() { AUX_STARK_NAME } else { UNI_STARK_NAME };
-        let mut separator = DomainSeparator::new(VERSION, name, self.pattern::<F, EF>());
+        let mut separator = DomainSeparator::new(VERSION, STARK_NAME, self.pattern::<F, EF>());
         for value in [
             self.log_ext_degree,
             self.log_degree,
@@ -173,10 +160,8 @@ impl AuxStarkShape {
         for flag in [self.opens_main_next_row, false] {
             separator.instance(&u64::from(flag).to_be_bytes());
         }
-        if self.has_aux() {
-            for value in [self.aux_width, self.num_challenge_values] {
-                separator.instance(&(value as u64).to_be_bytes());
-            }
+        for value in [self.aux_width, self.num_challenge_values] {
+            separator.instance(&(value as u64).to_be_bytes());
         }
         separator
     }
@@ -239,15 +224,11 @@ where
             .into_inner()
     }
 
-    pub fn ood_phase<Com: Clone>(&mut self, quotient_commitment: Com, random_commitment: Option<Com>) -> (EF, F)
+    pub fn ood_phase<Com: Clone>(&mut self, quotient_commitment: Com) -> (EF, F)
     where
         C: CanObserve<Com>,
     {
         self.state.observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
-        assert_eq!(random_commitment.is_some(), self.shape.has_randomization);
-        if let Some(com) = random_commitment {
-            self.state.observe_opaque(RANDOM_COMMITMENT, com);
-        }
         let witness = if self.shape.ood_pow_bits > 0 {
             self.state.observe_pow(OOD_POW, self.shape.ood_pow_bits)
         } else {
@@ -286,7 +267,6 @@ pub struct AuxVerifierTranscript<'a, C, F: PrimeField64, EF> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TranscriptFailure {
     AuxCommitmentPresence,
-    RandomCommitmentPresence,
     OodPowWitness,
 }
 
@@ -342,26 +322,11 @@ where
             .into_inner())
     }
 
-    pub fn ood_phase<Com: Clone>(
-        &mut self,
-        quotient_commitment: Com,
-        random_commitment: Option<Com>,
-        witness: F,
-    ) -> Result<EF, TranscriptFailure>
+    pub fn ood_phase<Com: Clone>(&mut self, quotient_commitment: Com, witness: F) -> Result<EF, TranscriptFailure>
     where
         C: CanObserve<Com>,
     {
         self.state.observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
-        match (self.shape.has_randomization, random_commitment) {
-            (true, Some(com)) => {
-                self.state.observe_opaque(RANDOM_COMMITMENT, com);
-            }
-            (false, None) => {}
-            _ => {
-                self.state.abort();
-                return Err(TranscriptFailure::RandomCommitmentPresence);
-            }
-        }
         if self.shape.ood_pow_bits > 0 {
             self.state
                 .observe_pow(OOD_POW, self.shape.ood_pow_bits, witness)

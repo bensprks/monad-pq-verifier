@@ -637,7 +637,7 @@ contract {name} is {base} {{
             hex"{fri_seed}";
     }}
 
-    /// @dev `p3-uni-stark` transcript domain-separator seed (`StarkShape::domain_separator`).
+    /// @dev Transcript domain-separator seed (`AuxStarkShape::domain_separator`).
     function _starkSeed() internal pure override returns (bytes memory) {{
         return hex"{stark_seed}";
     }}
