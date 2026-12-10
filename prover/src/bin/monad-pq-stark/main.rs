@@ -1,19 +1,22 @@
 //! Plonky3 uni-STARK (`HidingFriPcs`, KoalaBear^5, Keccak-256) exporter and constraint compiler.
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
-//! (`fib`, `mix`, `bool`) and the reference withdrawal AIR (`rescue24`).
+//! (`fib`, `mix`, `bool`), the challenge-phase test AIRs (`logup`, `bignum`) and the reference
+//! withdrawal AIR (`rescue24`).
 
 mod airs;
+mod aux_airs;
 
 use std::env;
 use std::path::PathBuf;
 
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
+use aux_airs::{BignumAir, LogupAir, bignum_trace, logup_trace};
 use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
-use monad_pq_prover::stark_gen::{Args, Randomness, run};
+use monad_pq_prover::stark_gen::{Args, Randomness, run, run_with_hook};
 
 fn parse_args() -> Args {
     let argv: Vec<String> = env::args().skip(1).collect();
@@ -38,8 +41,10 @@ fn parse_args() -> Args {
         "fib" => "FibonacciStarkVerifier",
         "mix" => "CubicMixStarkVerifier",
         "bool" => "BoolStarkVerifier",
+        "logup" => "LogupStarkVerifier",
+        "bignum" => "BignumStarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib, mix, bool or rescue24)"),
+        other => panic!("unknown --air {other} (expected fib, mix, bool, logup, bignum or rescue24)"),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
@@ -87,6 +92,14 @@ fn main() {
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
         "bool" => run(&args, &BoolAir, "BoolAir", None, |i| bool_trace(1 + i as u32, n)),
+        "logup" => run(&args, &LogupAir::new(), "LogupAir", None, |i| logup_trace(1 + i as u32, n)),
+        "bignum" => run_with_hook(
+            &args,
+            &BignumAir,
+            "BignumAir",
+            ("BignumChallengeValues", "test/stark/BignumChallengeValues.sol"),
+            |i| bignum_trace(1 + i as u32, n),
+        ),
         "rescue24" => {
             assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
             let air = Rescue24WithdrawAir::new(1, args.log_height);

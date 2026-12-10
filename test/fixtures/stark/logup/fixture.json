@@ -1,0 +1,157 @@
+{
+  "air": "LogupAir",
+  "challenges": {
+    "alpha": [
+      761440295,
+      1648878091,
+      1015153408,
+      1968536922,
+      2062652509
+    ],
+    "aux": [
+      [
+        1625062053,
+        6024933,
+        1613595789,
+        362178966,
+        229260414
+      ],
+      [
+        1987065479,
+        1423129614,
+        1994346062,
+        453483850,
+        1153184154
+      ]
+    ],
+    "challenge_values": [],
+    "zeta": [
+      1700147878,
+      1812090983,
+      1853341942,
+      1202658916,
+      1683166471
+    ]
+  },
+  "command": "monad-pq-stark --air logup --log-height 9 --proofs 2 --seed 42",
+  "config": {
+    "air_digest": "0x6819cd3f5a79d7624f9a257dffb32a467c52326056d44c09a43991df79ee1e59",
+    "aux_width": 1,
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cceb65327b726304577a1c279427d16ad640f528ecda8c131763e6673173924d8603d379a6a9cc59ae17da510000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+    "log_arities": [
+      3,
+      3,
+      2
+    ],
+    "log_blowup": 2,
+    "log_final_poly_len": 2,
+    "log_num_quotient_chunks": 3,
+    "log_trace_height": 9,
+    "max_log_arity": 3,
+    "num_aux_challenges": 2,
+    "num_challenge_values": 0,
+    "num_constraints": 3,
+    "num_periodic_columns": 2,
+    "num_public_values": 0,
+    "num_queries": 8,
+    "num_quotient_chunks": 8,
+    "ood_pow_bits": 8,
+    "opens_next_row": false,
+    "pcs_seed": "0x8cfeff73a050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f684eb08c084083f8e0a337143fe793cb431a34b43c5cd3ce2d1571c5d1af522e2e0761c1b977563c8e316360000000057ffff28e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f8fdfe07",
+    "query_pow_bits": 8,
+    "stark_seed": "0x43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f190705ed237a2b7a2f543780a448c6531f394194333e4f15ff30000000000000000000000000000000000000000000000000000000000000000019b1b5655b2ef9246752d818c6aede38ea9136156d1494123553cd4aa21deb5da255005d82d4067cee1a8a10000000000fffff70e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f000000000000000000000000e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+    "trace_width": 3
+  },
+  "contract": "LogupStarkVerifier",
+  "field_layout_count": 1880,
+  "pcs": {
+    "commitments": [
+      "0xe9b4bfa2254bcfb57f34bd2b4b384fe956544e37aa9853b913ecdd89aaee064b",
+      "0x869c1ed0628fd5c4a335032e8e42b5cb23c80284ac1c9dd642e40b10b634c4a7",
+      "0xaa174d9ddf247c6d50cd71e007fc755f69808321ef21a3c6c78ec34f478640e5"
+    ],
+    "points": "0xd810bb5b12ef47145f245342c3c4802cb560c500dab3084c7c88e44a933c9c07680da2798792ef72",
+    "proof_offset": 1260,
+    "transcript_state": "0xa47f7076794d3abf6453150747af1e64ee77c0f66c025067e55632a620131300"
+  },
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "proof_bytes": 16364,
+  "proofs": [
+    {
+      "file": "proof_0.bin",
+      "public_inputs": []
+    },
+    {
+      "file": "proof_1.bin",
+      "public_inputs": []
+    }
+  ],
+  "sections": {
+    "aux_commitment": [
+      64,
+      96
+    ],
+    "ood_pow": [
+      96,
+      100
+    ],
+    "opened_aux_local": [
+      1060,
+      1160
+    ],
+    "opened_aux_next": [
+      1160,
+      1260
+    ],
+    "opened_quotient": [
+      160,
+      960
+    ],
+    "opened_random": [
+      960,
+      1060
+    ],
+    "opened_trace_local": [
+      100,
+      160
+    ],
+    "pcs_batch_pow": [
+      1660,
+      1664
+    ],
+    "pcs_commit_phase": [
+      1664,
+      1772
+    ],
+    "pcs_final_poly": [
+      1772,
+      1852
+    ],
+    "pcs_fri_openings": [
+      10950,
+      16364
+    ],
+    "pcs_input_openings": [
+      1856,
+      10950
+    ],
+    "pcs_query_pow": [
+      1852,
+      1856
+    ],
+    "pcs_random_openings": [
+      1260,
+      1660
+    ],
+    "quotient_commitment": [
+      32,
+      64
+    ],
+    "trace_commitment": [
+      0,
+      32
+    ]
+  }
+}

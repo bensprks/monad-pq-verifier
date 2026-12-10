@@ -36,7 +36,15 @@ import monad_bench as mb  # noqa: E402
 from bench_fixtures import encode_constructor  # noqa: E402
 
 P = 0x7F000001
-STARK_FIELD_SECTIONS = ("ood_pow", "opened_random", "opened_trace_local", "opened_trace_next", "opened_quotient")
+STARK_FIELD_SECTIONS = (
+    "ood_pow",
+    "opened_trace_local",
+    "opened_trace_next",
+    "opened_quotient",
+    "opened_random",
+    "opened_aux_local",
+    "opened_aux_next",
+)
 
 
 def _word(n: int) -> bytes:
@@ -62,11 +70,37 @@ def encode_verify(selector: bytes, public_inputs: list[int], proof: bytes) -> tu
     return data, pi_off, proof_off
 
 
-def encode_verify_opening(selector: bytes, pcs: dict, proof: bytes) -> bytes:
+def pcs_claims(fx: dict, proof: bytes) -> bytes:
+    """`HidingFriVerifier` claims blob (per matrix and point: the point, then the claimed values).
+
+    The fixture carries only the two points; the values are the proof's opened sections, in PCS
+    order: trace at `zeta` [and `zeta * g`], the quotient matrix (chunks then randomizer) at `zeta`,
+    and the aux matrix at `zeta` and `zeta * g`.
+    """
+    pcs = fx["pcs"]
+    pts = bytes.fromhex(pcs["points"][2:])
+    zeta, zeta_next = pts[:20], pts[20:40]
+    sec = fx["sections"]
+
+    def values(name: str) -> bytes:
+        start, end = sec[name]
+        return proof[start:end]
+
+    out = zeta + values("opened_trace_local")
+    if "opened_trace_next" in sec:
+        out += zeta_next + values("opened_trace_next")
+    out += zeta + values("opened_quotient") + values("opened_random")
+    if "opened_aux_local" in sec:
+        out += zeta + values("opened_aux_local") + zeta_next + values("opened_aux_next")
+    return out
+
+
+def encode_verify_opening(selector: bytes, fx: dict, proof: bytes) -> bytes:
+    pcs = fx["pcs"]
     state = bytes.fromhex(pcs["transcript_state"][2:])
     coms = [bytes.fromhex(c[2:]) for c in pcs["commitments"]]
     coms_enc = _word(len(coms)) + b"".join(coms)
-    claims = _encode_bytes(bytes.fromhex(pcs["claims"][2:]))
+    claims = _encode_bytes(pcs_claims(fx, proof))
     pcs_proof = _encode_bytes(proof[pcs["proof_offset"]:])
     off_coms = 128
     off_claims = off_coms + len(coms_enc)
@@ -82,15 +116,16 @@ def _fmt(v: int | None, missing: str) -> str:
 def pcs_config(cfg: dict) -> dict:
     """`HidingFriVerifier.Config` of the PCS layout `UniStarkVerifier._pcsConfig` builds."""
     k = cfg["num_quotient_chunks"]
+    aux = cfg.get("aux_width", 0)
     keep = (
         "log_trace_height", "log_blowup", "log_final_poly_len", "num_queries", "batch_pow_bits",
         "commit_pow_bits", "query_pow_bits", "log_arities", "pcs_seed", "fri_seed",
     )
     return {
         **{key: cfg[key] for key in keep},
-        "public_widths": [5, cfg["trace_width"]] + [5] * k,
-        "num_points": [1, 2 if cfg["opens_next_row"] else 1] + [1] * k,
-        "matrices_per_commitment": [1, 1, k],
+        "public_widths": [cfg["trace_width"], 5 * (k + 1)] + ([5 * aux] if aux else []),
+        "num_points": [2 if cfg["opens_next_row"] else 1, 1] + ([2] if aux else []),
+        "matrices_per_commitment": [1, 1] + ([1] if aux else []),
     }
 
 
@@ -161,8 +196,7 @@ def bench_fixture(fx_dir: Path, args, sel_verify: bytes, sel_open: bytes, pcs_ar
         layout = stark_layout(fx)
         layout_source = "STARK sections only"
 
-    statements = [(fx["public_inputs"], bytes.fromhex(fx["proof"][2:]))]
-    statements += [(m["public_inputs"], bytes.fromhex(m["proof"][2:])) for m in fx.get("more_proofs", [])]
+    statements = [(p["public_inputs"], (fx_dir / p["file"]).read_bytes()) for p in fx["proofs"]]
     encoded = [encode_verify(sel_verify, pis, proof) for pis, proof in statements]
 
     with mb.local_monad() as node:
@@ -190,7 +224,7 @@ def bench_fixture(fx_dir: Path, args, sel_verify: bytes, sel_open: bytes, pcs_ar
         runs = [run_tx(node, addr, data, args.headroom) for data, _, _ in encoded]
 
         pcs_addr = node.deploy(pcs_initcode)["contract_address"]
-        pcs_call = encode_verify_opening(sel_open, fx["pcs"], first_proof)
+        pcs_call = encode_verify_opening(sel_open, fx, first_proof)
         if node.call_ok(addr, pcs_call):
             raise RuntimeError(f"{fx_dir.name}: STARK verifier exposes verifyOpening")
         if not node.call_ok(pcs_addr, pcs_call):

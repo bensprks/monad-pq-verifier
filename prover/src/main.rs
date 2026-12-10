@@ -242,7 +242,9 @@ fn main() {
 
     let matrices_per_commitment = cfg.groups;
 
-    let report = json!({
+    // Proof and claims are raw `proof.bin` / `claims.bin` next to a metadata-only `fixture.json`;
+    // printed to stdout they are inlined as hex instead.
+    let mut report = json!({
         "config": {
             "log_trace_height": cfg.log_height,
             "log_lde_height": log_lde_height,
@@ -262,8 +264,6 @@ fn main() {
         },
         "transcript_state": hex_bytes(&init_state),
         "commitments": commitment_hexes,
-        "claims": hex_bytes(&claims_bytes),
-        "proof": hex_bytes(&proof_bytes),
         "proof_bytes": proof_bytes.len(),
         "claims_bytes": claims_bytes.len(),
         "sections": wire.sections,
@@ -277,6 +277,9 @@ fn main() {
         fs::write(dir.join("claims.bin"), &claims_bytes).unwrap();
         fs::write(dir.join("layout.json"), serde_json::to_string(&wire.layout).unwrap()).unwrap();
     } else {
+        let obj = report.as_object_mut().unwrap();
+        obj.insert("claims".into(), json!(hex_bytes(&claims_bytes)));
+        obj.insert("proof".into(), json!(hex_bytes(&proof_bytes)));
         println!("{}", serde_json::to_string_pretty(&report).unwrap());
     }
 }

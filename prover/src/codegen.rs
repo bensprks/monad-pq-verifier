@@ -12,8 +12,11 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use crate::{EF, F};
-use p3_air::symbolic::{BaseEntry, BaseLeaf, SymbolicExpr, SymbolicExpression};
-use p3_field::{Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
+use p3_air::symbolic::{
+    BaseEntry, BaseLeaf, ConstraintLayout, ExtEntry, ExtLeaf, SymbolicExpr, SymbolicExpression,
+    SymbolicExpressionExt,
+};
+use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
 use p3_keccak::Keccak256Hash;
 use p3_symmetric::CryptographicHasher;
 
@@ -29,6 +32,14 @@ pub enum Node {
     IsLastRow,
     IsTransition,
     Const(u32),
+    /// Aux (permutation) column, an extension element, at zeta or zeta * g.
+    Aux { next: bool, col: usize },
+    /// Aux-phase challenge.
+    Challenge(usize),
+    /// Verifier-computed challenge-dependent value.
+    ChallengeValue(usize),
+    /// Extension constant, canonical coordinates.
+    ExtConst([u32; 5]),
     Add(usize, usize),
     Sub(usize, usize),
     Neg(usize),
@@ -54,17 +65,108 @@ pub struct Dag {
 
 impl Dag {
     pub fn build(constraints: &[SymbolicExpression<F>]) -> Result<Self, String> {
+        let layout = ConstraintLayout { base_indices: (0..constraints.len()).collect(), ext_indices: Vec::new() };
+        Self::build_with_ext(constraints, &[], &layout)
+    }
+
+    /// Base and extension constraints, rooted in Plonky3's global emission order (`layout`), which
+    /// is the order `VerifierConstraintFolder` folds them in.
+    pub fn build_with_ext(
+        base: &[SymbolicExpression<F>],
+        ext: &[SymbolicExpressionExt<F, EF>],
+        layout: &ConstraintLayout,
+    ) -> Result<Self, String> {
+        let total = base.len() + ext.len();
+        if layout.base_indices.len() != base.len() || layout.ext_indices.len() != ext.len() {
+            return Err("constraint layout does not match the constraint streams".into());
+        }
+        let mut order: Vec<Option<(bool, usize)>> = vec![None; total];
+        for (j, &g) in layout.base_indices.iter().enumerate() {
+            *order.get_mut(g).ok_or("constraint index out of range")? = Some((false, j));
+        }
+        for (j, &g) in layout.ext_indices.iter().enumerate() {
+            *order.get_mut(g).ok_or("constraint index out of range")? = Some((true, j));
+        }
         let mut dag = Self {
             nodes: Vec::new(),
             roots: Vec::new(),
             index: HashMap::new(),
         };
         let mut memo = HashMap::new();
-        for c in constraints {
-            let r = dag.visit(c, &mut memo)?;
+        let mut memo_ext = HashMap::new();
+        for slot in order {
+            let r = match slot.ok_or("constraint layout has a gap")? {
+                (false, j) => dag.visit(&base[j], &mut memo)?,
+                (true, j) => dag.visit_ext(&ext[j], &mut memo, &mut memo_ext)?,
+            };
             dag.roots.push(r);
         }
         Ok(dag)
+    }
+
+    fn visit_ext_arc(
+        &mut self,
+        e: &Arc<SymbolicExpressionExt<F, EF>>,
+        memo: &mut HashMap<usize, usize>,
+        memo_ext: &mut HashMap<usize, usize>,
+    ) -> Result<usize, String> {
+        let key = Arc::as_ptr(e) as usize;
+        if let Some(&i) = memo_ext.get(&key) {
+            return Ok(i);
+        }
+        let i = self.visit_ext(e, memo, memo_ext)?;
+        memo_ext.insert(key, i);
+        Ok(i)
+    }
+
+    fn visit_ext(
+        &mut self,
+        e: &SymbolicExpressionExt<F, EF>,
+        memo: &mut HashMap<usize, usize>,
+        memo_ext: &mut HashMap<usize, usize>,
+    ) -> Result<usize, String> {
+        let node = match e {
+            SymbolicExpr::Leaf(leaf) => match leaf {
+                ExtLeaf::Base(b) => return self.visit(b, memo),
+                ExtLeaf::ExtVariable(v) => match v.entry {
+                    ExtEntry::Permutation { offset } if offset <= 1 => Node::Aux { next: offset == 1, col: v.index },
+                    ExtEntry::Permutation { offset } => {
+                        return Err(format!("aux-trace row offset {offset} is not supported"));
+                    }
+                    ExtEntry::Challenge => Node::Challenge(v.index),
+                    ExtEntry::PermutationValue => Node::ChallengeValue(v.index),
+                },
+                ExtLeaf::ExtConstant(c) => {
+                    let coeffs: &[F] = c.as_basis_coefficients_slice();
+                    if coeffs[1..].iter().all(|x| *x == F::ZERO) {
+                        Node::Const(coeffs[0].as_canonical_u32())
+                    } else {
+                        Node::ExtConst(core::array::from_fn(|i| coeffs[i].as_canonical_u32()))
+                    }
+                }
+            },
+            SymbolicExpr::Add { x, y, .. } => {
+                Node::Add(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
+            }
+            SymbolicExpr::Sub { x, y, .. } => {
+                Node::Sub(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
+            }
+            SymbolicExpr::Neg { x, .. } => Node::Neg(self.visit_ext_arc(x, memo, memo_ext)?),
+            SymbolicExpr::Mul { x, y, .. } => {
+                Node::Mul(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
+            }
+        };
+        Ok(self.intern(node))
+    }
+
+    /// Largest aux column, challenge and challenge-value index the constraints read.
+    pub fn aux_reads(&self) -> (Option<usize>, Option<usize>, Option<usize>) {
+        let max = |f: &dyn Fn(&Node) -> Option<usize>| self.nodes.iter().filter_map(f).max();
+        (
+            max(&|n| if let Node::Aux { col, .. } = n { Some(*col) } else { None }),
+            max(&|n| if let Node::Challenge(i) = n { Some(*i) } else { None }),
+            max(&|n| if let Node::ChallengeValue(i) = n { Some(*i) } else { None }),
+        )
     }
 
     fn intern(&mut self, n: Node) -> usize {
@@ -160,6 +262,11 @@ impl Dag {
                 Node::IsLastRow => inp.is_last_row,
                 Node::IsTransition => inp.is_transition,
                 Node::Const(c) => EF::from(F::from_u32(c)),
+                Node::Aux { next: false, col } => inp.aux_local[col],
+                Node::Aux { next: true, col } => inp.aux_next[col],
+                Node::Challenge(i) => inp.challenges[i],
+                Node::ChallengeValue(i) => inp.challenge_values[i],
+                Node::ExtConst(c) => EF::from_basis_coefficients_fn(|i| F::from_u32(c[i])),
                 Node::Add(a, b) => v[a] + v[b],
                 Node::Sub(a, b) => v[a] - v[b],
                 Node::Neg(a) => -v[a],
@@ -179,7 +286,10 @@ impl Dag {
     }
 
     /// Canonical byte encoding of the constraint system, bound into `configHash` as `airDigest`.
-    pub fn digest(&self, width: usize, num_public: usize, periodic: &[Vec<F>]) -> [u8; 32] {
+    ///
+    /// `aux` is `[num_aux_challenges, aux_width, num_challenge_values]`; it is encoded only when
+    /// nonzero, so digests of AIRs without an aux phase are unchanged.
+    pub fn digest(&self, width: usize, num_public: usize, periodic: &[Vec<F>], aux: [usize; 3]) -> [u8; 32] {
         let mut b: Vec<u8> = b"monad-pq-verifier/air-dag/v1".to_vec();
         let u32be = |b: &mut Vec<u8>, x: usize| {
             b.extend_from_slice(&u32::try_from(x).expect("fits u32").to_be_bytes());
@@ -191,6 +301,12 @@ impl Dag {
             u32be(&mut b, col.len());
             for v in col {
                 u32be(&mut b, v.as_canonical_u32() as usize);
+            }
+        }
+        if aux != [0; 3] {
+            b.extend_from_slice(b"aux");
+            for x in aux {
+                u32be(&mut b, x);
             }
         }
         u32be(&mut b, self.nodes.len());
@@ -215,6 +331,25 @@ impl Dag {
                 Node::Const(c) => {
                     b.push(0x07);
                     u32be(&mut b, c as usize);
+                }
+                Node::Aux { next, col } => {
+                    b.push(0x08);
+                    b.push(u8::from(next));
+                    u32be(&mut b, col);
+                }
+                Node::Challenge(i) => {
+                    b.push(0x09);
+                    u32be(&mut b, i);
+                }
+                Node::ChallengeValue(i) => {
+                    b.push(0x0a);
+                    u32be(&mut b, i);
+                }
+                Node::ExtConst(c) => {
+                    b.push(0x0b);
+                    for x in c {
+                        u32be(&mut b, x as usize);
+                    }
                 }
                 Node::Add(x, y) => {
                     b.push(0x10);
@@ -253,6 +388,10 @@ pub struct EvalInputs<'a> {
     pub is_first_row: EF,
     pub is_last_row: EF,
     pub is_transition: EF,
+    pub aux_local: &'a [EF],
+    pub aux_next: &'a [EF],
+    pub challenges: &'a [EF],
+    pub challenge_values: &'a [EF],
 }
 
 /// Monomial coefficients of the interpolant of a periodic column over the two-adic subgroup of
@@ -318,6 +457,12 @@ pub struct EmitParams<'a> {
     /// (which supplies `_evalConstraints`) instead of straight-line DAG codegen. The second field is
     /// the base contract's source path relative to the repository root.
     pub base_contract: Option<(&'a str, &'a str)>,
+    /// `[num_aux_challenges, aux_width, num_challenge_values]`; all zero without an aux phase.
+    pub aux: [usize; 3],
+    /// Abstract `UniStarkVerifier` subcontract (name, path relative to the repository root) that
+    /// overrides `_challengeValues`. The generated contract inherits it and still emits the
+    /// constraints. Required when the AIR has challenge-dependent values.
+    pub hook_contract: Option<(&'a str, &'a str)>,
 }
 
 fn hex(b: &[u8]) -> String {
@@ -329,6 +474,19 @@ fn hex(b: &[u8]) -> String {
 
 fn lit(c: u32) -> String {
     format!("0x{c:08x}")
+}
+
+/// `EF5` literal: coefficient `i` in bits `[48 * i, 48 * i + 31]`.
+fn ext_lit(c: [u32; 5]) -> String {
+    let mut word = [0u8; 32];
+    for (i, &x) in c.iter().enumerate() {
+        let bit = 48 * i;
+        for k in 0..4 {
+            let byte = (bit / 8) + k; // little-endian byte index
+            word[31 - byte] = (x >> (8 * k)) as u8;
+        }
+    }
+    format!("EF5.wrap({})", crate::hex_bytes(&word))
 }
 
 struct Emitter<'a> {
@@ -347,6 +505,7 @@ impl Emitter<'_> {
         }
         match self.dag.nodes[i] {
             Node::Const(c) => lit(c),
+            Node::ExtConst(c) => ext_lit(c),
             Node::Add(a, b) => self.binop(a, b, "add"),
             Node::Sub(a, b) => self.binop(a, b, "sub"),
             Node::Mul(a, b) => self.binop(a, b, "mul"),
@@ -381,6 +540,10 @@ impl Emitter<'_> {
     }
 }
 
+/// Periodic interpolants with more coefficients are evaluated by `UniStarkVerifier._hornerPacked`
+/// over a packed constant instead of unrolled Horner steps, which would exceed the code-size limit.
+const UNROLLED_PERIODIC_COEFFS: usize = 16;
+
 /// Emits the complete generated verifier contract for one AIR and configuration.
 pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
     let arities = p
@@ -396,6 +559,15 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         let root = prefix.strip_suffix("src/").unwrap_or(prefix);
         let path = if prefix == "./" { format!("./{base}.sol") } else { format!("{root}{base_path}") };
         (base, format!("import {{{base}}} from \"{path}\";\n"), "", String::new())
+    } else if let Some((hook, hook_path)) = p.hook_contract {
+        let ip = p.import_prefix;
+        let root = ip.strip_suffix("src/").unwrap_or(ip);
+        let path = if ip == "./" { format!("./{hook}.sol") } else { format!("{root}{hook_path}") };
+        let imports = format!(
+            "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
+             import {{{hook}}} from \"{path}\";\n"
+        );
+        (hook, imports, "    using KoalaBear5 for EF5;\n\n", emit_constraints(dag, p))
     } else {
         let ip = p.import_prefix;
         let imports = format!(
@@ -403,6 +575,26 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
              import {{UniStarkVerifier}} from \"{ip}stark/UniStarkVerifier.sol\";\n"
         );
         ("UniStarkVerifier", imports, "    using KoalaBear5 for EF5;\n\n", emit_constraints(dag, p))
+    };
+    assert!(
+        p.aux[2] == 0 || p.hook_contract.is_some() || p.base_contract.is_some(),
+        "challenge-dependent values need a hook contract overriding _challengeValues"
+    );
+    let [num_challenges, aux_width, num_values] = p.aux;
+    let (aux_doc, aux_fn) = if p.aux == [0; 3] {
+        (String::new(), String::new())
+    } else {
+        (
+            format!(
+                "\n///         Challenge phase: {num_challenges} extension challenge(s), {aux_width} aux \
+                 extension column(s), {num_values} challenge-dependent value(s)."
+            ),
+            format!(
+                "\n    function _auxParams() internal pure override returns (AuxParams memory) {{\n        \
+                 return AuxParams({{numChallenges: {num_challenges}, width: {aux_width}, numChallengeValues: {num_values}}});\n    \
+                 }}\n"
+            ),
+        )
     };
 
     format!(
@@ -415,7 +607,7 @@ pragma solidity ^0.8.30;
 /// @title {name}
 /// @notice Uni-STARK verifier pinned to the AIR `{air}` ({width} columns, {npv} public values,
 ///         {ncons} constraints, {nq} quotient chunks) on 2^{logn} rows, with HidingFriPcs at
-///         rate 2^-{blowup}, {queries} queries, PoW bits batch/commit/query/ood = {bpow}/{cpow}/{qpow}/{opow}.
+///         rate 2^-{blowup}, {queries} queries, PoW bits batch/commit/query/ood = {bpow}/{cpow}/{qpow}/{opow}.{aux_doc}
 contract {name} is {base} {{
 {using}    constructor() {base}(_starkParams(), _friParams()) {{}}
 
@@ -445,11 +637,11 @@ contract {name} is {base} {{
             hex"{fri_seed}";
     }}
 
-    /// @dev `p3-uni-stark` transcript domain-separator seed (`StarkShape::domain_separator`).
+    /// @dev Transcript domain-separator seed (`AuxStarkShape::domain_separator`).
     function _starkSeed() internal pure override returns (bytes memory) {{
         return hex"{stark_seed}";
     }}
-{constraints}}}
+{aux_fn}{constraints}}}
 "#,
         air = p.air_name,
         rev = p.plonky3_rev,
@@ -531,7 +723,20 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             Node::IsFirstRow => local[i] = Some("io.isFirstRow".into()),
             Node::IsLastRow => local[i] = Some("io.isLastRow".into()),
             Node::IsTransition => local[i] = Some("io.isTransition".into()),
-            Node::Const(_) => {}
+            Node::Aux { next, col } => {
+                let (name, arr) = if next { (format!("an{col}"), "auxNext") } else { (format!("a{col}"), "auxLocal") };
+                let _ = writeln!(prologue, "        EF5 {name} = io.{arr}[{col}];");
+                local[i] = Some(name);
+            }
+            Node::Challenge(idx) => {
+                let _ = writeln!(prologue, "        EF5 ch{idx} = io.challenges[{idx}];");
+                local[i] = Some(format!("ch{idx}"));
+            }
+            Node::ChallengeValue(idx) => {
+                let _ = writeln!(prologue, "        EF5 cv{idx} = io.challengeValues[{idx}];");
+                local[i] = Some(format!("cv{idx}"));
+            }
+            Node::Const(_) | Node::ExtConst(_) => {}
             _ => {
                 let d = 1 + node.children().iter().map(|&c| depth[c]).max().unwrap_or(0);
                 if refs[i] > 1 || d > MAX_INLINE_DEPTH {
@@ -551,7 +756,18 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
     };
     // Leaves are named before any expression is rendered.
     for (i, node) in dag.nodes.iter().enumerate() {
-        if matches!(node, Node::Main { .. } | Node::Public(_) | Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition) {
+        if matches!(
+            node,
+            Node::Main { .. }
+                | Node::Public(_)
+                | Node::Periodic(_)
+                | Node::IsFirstRow
+                | Node::IsLastRow
+                | Node::IsTransition
+                | Node::Aux { .. }
+                | Node::Challenge(_)
+                | Node::ChallengeValue(_)
+        ) {
             em.local[i] = local[i].clone();
         }
     }
@@ -579,6 +795,15 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             col.len()
         );
         let y = format!("io.zetaPow2[{}]", p.log_trace_height - log_period);
+        if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
+            let packed: Vec<u8> = coeffs.iter().rev().flat_map(|c| c.as_canonical_u32().to_be_bytes()).collect();
+            let _ = writeln!(
+                periodic_code,
+                "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
+                hex(&packed)
+            );
+            continue;
+        }
         let mut it = coeffs.iter().rev();
         let first = it.next().expect("non-empty periodic column").as_canonical_u32();
         let _ = writeln!(periodic_code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
@@ -646,7 +871,7 @@ mod tests {
                 log_num_quotient_chunks: 1,
                 opens_next_row: dag.reads_next_row(),
                 ood_pow_bits: 0,
-                air_digest: dag.digest(width, npv, periodic),
+                air_digest: dag.digest(width, npv, periodic, [0; 3]),
                 log_blowup: 2,
                 log_final_poly_len: 2,
                 num_queries: 4,
@@ -660,6 +885,8 @@ mod tests {
                 periodic,
                 plonky3_rev: "test",
                 base_contract: None,
+                aux: [0; 3],
+                hook_contract: None,
             },
         )
     }
@@ -708,6 +935,10 @@ mod tests {
                 is_first_row: EF::ZERO,
                 is_last_row: EF::ZERO,
                 is_transition: EF::ONE,
+                aux_local: &[],
+                aux_next: &[],
+                challenges: &[],
+                challenge_values: &[],
             },
             alpha,
         );
@@ -759,10 +990,10 @@ mod tests {
         let c1 = l0 + k(1);
         let d_ab = Dag::build(&[c0.clone(), c1.clone()]).unwrap();
         let d_ba = Dag::build(&[c1, c0]).unwrap();
-        assert_ne!(d_ab.digest(1, 0, &[]), d_ba.digest(1, 0, &[]));
+        assert_ne!(d_ab.digest(1, 0, &[], [0; 3]), d_ba.digest(1, 0, &[], [0; 3]));
         assert_ne!(
-            d_ab.digest(1, 0, &[vec![F::ONE]]),
-            d_ab.digest(1, 0, &[vec![F::from_u32(2)]])
+            d_ab.digest(1, 0, &[vec![F::ONE]], [0; 3]),
+            d_ab.digest(1, 0, &[vec![F::from_u32(2)]], [0; 3])
         );
     }
 }

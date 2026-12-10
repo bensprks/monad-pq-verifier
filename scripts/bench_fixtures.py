@@ -74,15 +74,15 @@ def _encode_bytes(data: bytes) -> bytes:
     return _word(len(data)) + data + (b"\x00" * pad)
 
 
-def encode_verify_opening(selector: bytes, fx: dict) -> bytes:
+def encode_verify_opening(selector: bytes, fx: dict, claims_raw: bytes, proof_raw: bytes) -> bytes:
     """ABI-encodes verifyOpening(bytes32,bytes32[],bytes,bytes) in Python (no argv size limit)."""
     state = bytes.fromhex(fx["transcript_state"][2:])
     assert len(state) == 32
     coms_raw = [bytes.fromhex(c[2:]) for c in fx["commitments"]]
     assert all(len(c) == 32 for c in coms_raw)
     coms = _word(len(coms_raw)) + b"".join(coms_raw)
-    claims = _encode_bytes(bytes.fromhex(fx["claims"][2:]))
-    proof = _encode_bytes(bytes.fromhex(fx["proof"][2:]))
+    claims = _encode_bytes(claims_raw)
+    proof = _encode_bytes(proof_raw)
     off_coms = 128
     off_claims = off_coms + len(coms)
     off_proof = off_claims + len(claims)
@@ -128,7 +128,9 @@ def main() -> None:
             if key not in fx:
                 fx[key] = "0x" + (fp.parent / f"{key}.bin").read_bytes().hex()
         initcode = bytecode + encode_constructor(artifact, fx["config"])
-        calldata = encode_verify_opening(selector, fx)
+        claims = (fp.parent / "claims.bin").read_bytes()
+        proof = (fp.parent / "proof.bin").read_bytes()
+        calldata = encode_verify_opening(selector, fx, claims, proof)
         rep = mb.measure(initcode, [calldata], mutations=0)
         rt = rep["deployment"]["runtime_bytes"]
         exec_str = fmt_exec_gas(rep["execution_gas_max"])

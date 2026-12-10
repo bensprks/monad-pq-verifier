@@ -29,15 +29,15 @@ contract HidingFriVerifierDiffTest is Test {
     Pair[3] private fx;
 
     function setUp() public {
-        _load(0, "test/fixtures/arity_8_2/fixture.json");
-        _load(1, "test/fixtures/arity_4_2/fixture.json");
+        _load(0, "test/fixtures/arity_8_2/");
+        _load(1, "test/fixtures/arity_4_2/");
         // Three matrices opened at {zeta, zeta', zeta}, {zeta * g, zeta'} and {zeta}: shared, distinct and repeated
         // points, against the reference's one-term-per-(matrix, point) reduced opening.
-        _load(2, "test/fixtures/mixed_points/fixture.json");
+        _load(2, "test/fixtures/mixed_points/");
     }
 
     function _load(uint256 k, string memory path) private {
-        string memory json = vm.readFile(path);
+        string memory json = vm.readFile(string.concat(path, "fixture.json"));
         fx[k].opt = new HidingFriVerifier(
             HidingFriCore.Config({
                 logTraceHeight: json.readUint(".config.log_trace_height"),
@@ -73,18 +73,8 @@ contract HidingFriVerifierDiffTest is Test {
         );
         fx[k].ts = json.readBytes32(".transcript_state");
         fx[k].com = json.readBytes32Array(".commitments");
-        fx[k].claims = _fixtureBytes(json, path, "claims");
-        fx[k].proof = _fixtureBytes(json, path, "proof");
-    }
-
-    /// @dev `key` (`claims` or `proof`) from the fixture JSON, or from `<key>.bin` next to it for raw-binary fixtures.
-    function _fixtureBytes(string memory json, string memory path, string memory key)
-        private
-        view
-        returns (bytes memory)
-    {
-        if (vm.keyExistsJson(json, string.concat(".", key))) return json.readBytes(string.concat(".", key));
-        return vm.readFileBinary(vm.replace(path, "fixture.json", string.concat(key, ".bin")));
+        fx[k].claims = vm.readFileBinary(string.concat(path, "claims.bin"));
+        fx[k].proof = vm.readFileBinary(string.concat(path, "proof.bin"));
     }
 
     function _decide(Pair memory p, bytes32 ts, bytes32[] memory com, bytes memory claims, bytes memory proof)
