@@ -42,7 +42,7 @@ const MAX_GROUP: usize = 255;
 pub const HEADER_BYTES: usize = 1 + 2 * 8;
 
 /// Leaf counts of the AIR a program is encoded for; they fix the register layout.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Shape {
     pub width: usize,
     pub opens_next: bool,
@@ -822,6 +822,176 @@ pub fn run(prog: &Program, inp: &EvalInputs<'_>, alpha: EF) -> EF {
     }
 }
 
+/// Why [`validate`] rejected a program; `pc` is the byte offset of the offending instruction.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProgramError {
+    /// Too short, wrong version, a next-row width other than 0 or the trace width, fewer registers
+    /// than leaves, or leaf counts other than the expected shape's.
+    Header(&'static str),
+    /// An instruction runs past the end of the program, or there is no `END`.
+    Truncated {
+        pc: usize,
+    },
+    UnknownOpcode {
+        pc: usize,
+        op: u8,
+    },
+    /// A register at or above the register count. `0xffff` is valid only as a fold destination or
+    /// an absent multiplier.
+    RegisterOutOfRange {
+        pc: usize,
+        reg: usize,
+    },
+    /// A register read before any instruction wrote it (`run` does not zero its registers).
+    ReadBeforeWrite {
+        pc: usize,
+        reg: usize,
+    },
+    NonCanonicalConstant {
+        pc: usize,
+        value: u32,
+    },
+    /// Bytes after `END`.
+    TrailingBytes {
+        pc: usize,
+    },
+}
+
+/// Checks bytecode for what `ConstraintProgram.run` takes on trust, independently of [`encode`]:
+/// every register below the register count, every register written before it is read, every
+/// constant canonical, and every instruction inside the program, which ends with exactly one
+/// `END`. With `expected`, the header's leaf counts must also be that shape's. Returns the shape
+/// the header declares.
+pub fn validate(code: &[u8], expected: Option<&Shape>) -> Result<Shape, ProgramError> {
+    use ProgramError::*;
+    if code.len() <= HEADER_BYTES {
+        return Err(Header("shorter than a header and END"));
+    }
+    if code[0] != VERSION {
+        return Err(Header("unknown version"));
+    }
+    let count = |k: usize| read_u16(code, 1 + 2 * k);
+    let shape = Shape {
+        width: count(0),
+        opens_next: count(1) != 0,
+        num_public: count(2),
+        num_periodic: count(3),
+        aux_width: count(4),
+        num_challenges: count(5),
+        num_challenge_values: count(6),
+    };
+    if count(1) != 0 && count(1) != shape.width {
+        return Err(Header("next-row width neither 0 nor the trace width"));
+    }
+    let num_slots = count(7);
+    if num_slots < shape.num_leaves() {
+        return Err(Header("fewer registers than leaves"));
+    }
+    if expected.is_some_and(|e| *e != shape) {
+        return Err(Header("leaf counts differ from the expected shape"));
+    }
+    let mut written = vec![false; num_slots];
+    written[..shape.num_leaves()].fill(true);
+    let mut pc = HEADER_BYTES;
+    loop {
+        let op = *code.get(pc).ok_or(Truncated { pc })?;
+        if op == END {
+            return if pc + 1 == code.len() {
+                Ok(shape)
+            } else {
+                Err(TrailingBytes { pc: pc + 1 })
+            };
+        }
+        let len = match op {
+            MUL | MUL_BASE => 7,
+            MOV => 5,
+            EXT_CONST => 23,
+            LIN if pc + 15 <= code.len() => {
+                let n = |k: usize| usize::from(code[pc + 5 + k]);
+                15 + 2 * (n(0) + n(1)) + 6 * n(2) + 4 * (n(3) + n(4)) + 8 * n(5)
+            }
+            LIN => return Err(Truncated { pc }),
+            _ => return Err(UnknownOpcode { pc, op }),
+        };
+        if pc + len > code.len() {
+            return Err(Truncated { pc });
+        }
+        let u16_at = |at: usize| read_u16(code, at);
+        let mut reads = Vec::new();
+        let mut consts = Vec::new();
+        match op {
+            MUL | MUL_BASE => reads.extend([u16_at(pc + 3), u16_at(pc + 5)]),
+            MOV => reads.push(u16_at(pc + 3)),
+            EXT_CONST => consts.extend((0..5).map(|k| read_u32(code, pc + 3 + 4 * k))),
+            _ => {
+                let n = |k: usize| usize::from(code[pc + 5 + k]);
+                let mult = u16_at(pc + 3);
+                if mult != NO_MULT {
+                    reads.push(mult);
+                }
+                consts.push(read_u32(code, pc + 11));
+                let mut at = pc + 15;
+                for _ in 0..n(0) + n(1) {
+                    reads.push(u16_at(at));
+                    at += 2;
+                }
+                for _ in 0..n(2) {
+                    consts.push(read_u32(code, at));
+                    reads.push(u16_at(at + 4));
+                    at += 6;
+                }
+                for _ in 0..n(3) + n(4) {
+                    reads.extend([u16_at(at), u16_at(at + 2)]);
+                    at += 4;
+                }
+                for _ in 0..n(5) {
+                    consts.push(read_u32(code, at));
+                    reads.extend([u16_at(at + 4), u16_at(at + 6)]);
+                    at += 8;
+                }
+            }
+        }
+        if let Some(&value) = consts.iter().find(|&&c| c >= F::ORDER_U32) {
+            return Err(NonCanonicalConstant { pc, value });
+        }
+        for reg in reads {
+            match written.get(reg) {
+                None => return Err(RegisterOutOfRange { pc, reg }),
+                Some(false) => return Err(ReadBeforeWrite { pc, reg }),
+                Some(true) => {}
+            }
+        }
+        let dst = u16_at(pc + 1);
+        if dst != FOLD {
+            *written
+                .get_mut(dst)
+                .ok_or(RegisterOutOfRange { pc, reg: dst })? = true;
+        }
+        pc += len;
+    }
+}
+
+/// The `ConstraintProgram` bytecode constants (`bytes internal constant PROGRAM = hex"..."`) in a
+/// generated verifier's source, for checking shipped verifiers with [`validate`].
+pub fn programs_in_solidity(src: &str) -> Result<Vec<Vec<u8>>, String> {
+    let mut out = Vec::new();
+    for (i, _) in src.match_indices("constant PROGRAM") {
+        let rest = &src[i..];
+        let start = rest.find("hex\"").ok_or("PROGRAM without a hex literal")? + 4;
+        let len = rest[start..].find('"').ok_or("unterminated hex literal")?;
+        let hex = &rest[start..start + len];
+        if !hex.len().is_multiple_of(2) {
+            return Err("odd-length hex literal".into());
+        }
+        let bytes = (0..hex.len())
+            .step_by(2)
+            .map(|j| u8::from_str_radix(&hex[j..j + 2], 16).map_err(|e| e.to_string()))
+            .collect::<Result<Vec<u8>, String>>()?;
+        out.push(bytes);
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -913,6 +1083,7 @@ mod tests {
         };
         let alpha = rand_ef(rng);
         assert_eq!(run(&prog, &inp, alpha), dag.fold(&inp, alpha));
+        assert_eq!(validate(&prog.code, Some(&SHAPE)), Ok(SHAPE));
         prog
     }
 
@@ -979,5 +1150,110 @@ mod tests {
             &[plus.clone() + minus.clone() + scaled.clone(), plus * minus],
             &mut rng,
         );
+    }
+
+    /// Every `ConstraintProgram` this repository ships passes [`validate`].
+    #[test]
+    fn shipped_programs_are_valid() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../test/stark/generated");
+        let mut n = 0;
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "sol") {
+                let src = std::fs::read_to_string(&path).unwrap();
+                for code in programs_in_solidity(&src).unwrap() {
+                    validate(&code, None).unwrap_or_else(|e| panic!("{}: {e:?}", path.display()));
+                    n += 1;
+                }
+            }
+        }
+        assert!(n >= 2, "found {n} programs");
+    }
+
+    #[test]
+    fn validate_rejects_malformed_programs() {
+        use ProgramError::*;
+        // Width 1, no next row, no other leaves: registers 0..=3 are leaves, 4 and 5 temporaries.
+        let shape = Shape {
+            width: 1,
+            opens_next: false,
+            num_public: 0,
+            num_periodic: 0,
+            aux_width: 0,
+            num_challenges: 0,
+            num_challenge_values: 0,
+        };
+        let header = |slots: u16| {
+            let mut h = vec![VERSION];
+            for c in [1u16, 0, 0, 0, 0, 0, 0, slots] {
+                h.extend(c.to_be_bytes());
+            }
+            h
+        };
+        // r4 = r0 * r3; fold 5 + r4 - 2 * r3 (times r4); fold (1, 2, 3, 4, 5); end.
+        let mul = vec![MUL, 0, 4, 0, 0, 0, 3];
+        let mut lin = vec![LIN, 0xff, 0xff, 0, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 5, 0, 4];
+        lin.extend(2u32.to_be_bytes());
+        lin.extend([0, 3]);
+        let mut ext = vec![EXT_CONST, 0xff, 0xff];
+        for c in 1u32..=5 {
+            ext.extend(c.to_be_bytes());
+        }
+        let program = |h: Vec<u8>, body: &[&[u8]]| [h, body.concat(), vec![END]].concat();
+        let good = program(header(6), &[&mul, &lin, &ext]);
+        assert_eq!(validate(&good, Some(&shape)), Ok(shape));
+
+        let at = |f: &dyn Fn(&mut Vec<u8>)| {
+            let mut p = good.clone();
+            f(&mut p);
+            validate(&p, None).expect_err("mutant accepted")
+        };
+        let (m, l, e) = (HEADER_BYTES, HEADER_BYTES + 7, HEADER_BYTES + 7 + lin.len());
+        // Register out of range: an operand, the multiplier, a LIN term, a destination.
+        assert_eq!(at(&|p| p[m + 6] = 6), RegisterOutOfRange { pc: m, reg: 6 });
+        assert_eq!(at(&|p| p[l + 4] = 9), RegisterOutOfRange { pc: l, reg: 9 });
+        assert_eq!(at(&|p| p[l + 16] = 7), RegisterOutOfRange { pc: l, reg: 7 });
+        assert_eq!(at(&|p| p[m + 2] = 6), RegisterOutOfRange { pc: m, reg: 6 });
+        // Read before write: the temporary r5 is never written.
+        assert_eq!(at(&|p| p[l + 16] = 5), ReadBeforeWrite { pc: l, reg: 5 });
+        // Non-canonical constants: LIN's constant, a scaled term's, an extension constant's.
+        let p_be = F::ORDER_U32.to_be_bytes();
+        assert_eq!(
+            at(&|p| p[l + 11..l + 15].copy_from_slice(&p_be)),
+            NonCanonicalConstant {
+                pc: l,
+                value: F::ORDER_U32
+            }
+        );
+        assert_eq!(
+            at(&|p| p[l + 17..l + 21].copy_from_slice(&p_be)),
+            NonCanonicalConstant {
+                pc: l,
+                value: F::ORDER_U32
+            }
+        );
+        assert_eq!(
+            at(&|p| p[e + 19..e + 23].copy_from_slice(&p_be)),
+            NonCanonicalConstant {
+                pc: e,
+                value: F::ORDER_U32
+            }
+        );
+        // No END, an instruction past the end, trailing bytes, an unknown opcode.
+        assert_eq!(
+            at(&|p| {
+                p.pop();
+            }),
+            Truncated { pc: e + 23 }
+        );
+        assert_eq!(at(&|p| p.truncate(e + 10)), Truncated { pc: e });
+        assert_eq!(at(&|p| p.push(0)), TrailingBytes { pc: e + 24 });
+        assert_eq!(at(&|p| p[e] = 0x06), UnknownOpcode { pc: e, op: 0x06 });
+        // Header: version, next width, register count, shape.
+        assert!(matches!(at(&|p| p[0] = 1), Header(_)));
+        assert!(matches!(at(&|p| p[4] = 2), Header(_)));
+        assert!(matches!(at(&|p| p[16] = 3), Header(_)));
+        let wider = Shape { width: 2, ..shape };
+        assert!(matches!(validate(&good, Some(&wider)), Err(Header(_))));
     }
 }

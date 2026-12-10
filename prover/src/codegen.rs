@@ -773,6 +773,9 @@ fn program_shape(p: &EmitParams<'_>) -> program::Shape {
 /// rest of the DAG is interpreted by `ConstraintProgram`.
 fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
     let prog = program::encode(dag, &program_shape(p));
+    if let Err(e) = program::validate(&prog.code, Some(&prog.shape)) {
+        panic!("the encoder produced an invalid program: {e:?}");
+    }
     let used = periodic_used(dag, p.periodic.len());
     let (per, periodic_fn) = periodic::emit(p.periodic, &used, p.log_trace_height);
     let st = prog.stats;
