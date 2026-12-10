@@ -16,6 +16,7 @@ pub use crate::codegen::{
 pub use crate::sponge::ByteSponge;
 pub use crate::stark_wire::StarkConfig;
 use crate::stark_wire::encode_stark_proof;
+use crate::stream::{StreamConfig, Streaming, stream_config, to_stock_proof};
 use crate::{
     ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, RANDOM_CODEWORDS,
     SeedRecorder, build_pcs, commitment_root, hex_bytes, push_ef_le,
@@ -74,6 +75,11 @@ pub struct Args {
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
     pub command: String,
+    /// `Some(Streaming::default())` (recommended) proves with the streaming PCS
+    /// ([`crate::stream`]), which keeps coefficients instead of LDEs: a DKIM-sized proof needs about
+    /// 0.3 GiB instead of 4–8 GiB, which is what lets it run in a browser. `None` uses the stock
+    /// `HidingFriPcs` prover, which holds every LDE. Both produce the same proof bytes.
+    pub streaming: Option<Streaming>,
 }
 
 /// What [`run`] needs from an AIR: an [`AuxAir`] (an empty `impl` for AIRs without an aux phase)
@@ -83,6 +89,7 @@ pub trait StarkAir:
     AuxAir<F, EF>
     + Air<SymbolicAirBuilder<F, EF>>
     + for<'a> Air<ProverConstraintFolderWithLookups<'a, StarkConfig>>
+    + for<'a> Air<ProverConstraintFolderWithLookups<'a, StreamConfig>>
     + for<'a> Air<VerifierConstraintFolderWithLookups<'a, StarkConfig>>
 {
 }
@@ -91,6 +98,7 @@ impl<A> StarkAir for A where
     A: AuxAir<F, EF>
         + Air<SymbolicAirBuilder<F, EF>>
         + for<'a> Air<ProverConstraintFolderWithLookups<'a, StarkConfig>>
+        + for<'a> Air<ProverConstraintFolderWithLookups<'a, StreamConfig>>
         + for<'a> Air<VerifierConstraintFolderWithLookups<'a, StarkConfig>>
 {
 }
@@ -381,12 +389,23 @@ fn run_with_parents<A: StarkAir>(
     let mut exported = Vec::new();
     for i in 0..args.num_proofs {
         let mut rng = fresh_rng(args.randomness, i);
+        // The streaming PCS draws the same seeds from the same generator, so with a fixture seed
+        // it proves the same proof; the stock config still verifies and exports it.
+        let stream = args.streaming.map(|streaming| {
+            let mut rng = fresh_rng(args.randomness, i);
+            stream_config(&mut rng, &args.fri, streaming, args.ood_pow_bits)
+        });
         let (pcs, fri_params) = build_pcs(&mut rng, &args.fri);
         let config = StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
             .with_ood_proof_of_work_bits(args.ood_pow_bits);
         let (trace, pis) = gen_trace(i);
         assert_eq!(trace.height(), n);
-        let proof = crate::aux_stark::prove(&config, air, trace, &pis).expect("prove");
+        let proof = match &stream {
+            None => crate::aux_stark::prove(&config, air, trace, &pis).expect("prove"),
+            Some(stream) => {
+                to_stock_proof(crate::aux_stark::prove(stream, air, trace, &pis).expect("prove"))
+            }
+        };
         crate::aux_stark::verify(&config, air, &proof, &pis)
             .expect("the verifier must accept an honest proof");
         let e = export_proof(args, air, &pinned, &config, &fri_params, &proof, &pis);

@@ -92,7 +92,9 @@ jobs:
           done
       - name: Check the Rust library for browser WASM
         working-directory: prover
-        run: cargo check --locked --lib --target wasm32-unknown-unknown
+        run: |
+          cargo check --locked --lib --target wasm32-unknown-unknown
+          cargo check --locked --lib --target wasm32-unknown-unknown --features parallel
       - name: Verify uni-STARK fixtures and generated verifiers are reproducible
         run: |
           TMP=$(mktemp -d)
@@ -109,6 +111,11 @@ jobs:
               --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
             diff -ru "${dir%/}" "$TMP/$name"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
+            # The stock (--no-stream) prover must reproduce the same fixture byte for byte.
+            # shellcheck disable=SC2086
+            ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } --no-stream \
+              --out-dir "$TMP/stock-$name" --sol-out "$TMP/stock-sol/$contract.sol"
+            diff -ru "${dir%/}" "$TMP/stock-$name"
           done
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
         run: |
@@ -126,3 +133,23 @@ jobs:
           TMP=$(mktemp -d)
           (cd prover && cargo run --locked --release --example rescue24_withdraw) > "$TMP/proof.json"
           bash scripts/smoke_consumer.sh "$TMP/proof.json"
+
+  browser-prover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain from prover/rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.96.0"
+          components: rust-src
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            prover
+            prover/web
+      - name: Install wasm-bindgen-cli (the version prover/web pins)
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+      - name: Prove in headless Chrome (wasm32, Web Workers, SIMD); proofs must equal native proofs
+        run: python3 -I scripts/browser_bench.py --jobs smoke --threads 4 --check-native
