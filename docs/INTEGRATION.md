@@ -156,6 +156,7 @@ The library builds for `wasm32-unknown-unknown`. A browser integrator supplies f
 2. **Verifier:** Call `monad_pq_prover::stark_gen::run(&args, &air, "MyAir", base_contract, gen_trace)` with `Randomness::DeterministicFixture(seed)` for public fixtures or `Randomness::FreshOs` for sensitive witnesses (`base_contract = None` for DAG codegen, or `Some(("MyBase", "src/MyBase.sol"))` with `Rescue24AirEval` for `k = 1` Rescue-24 AIRs). `stark_gen::proven_security` reports exact `p3-security` Johnson-regime bits; cross-check custom evaluators against `codegen::{Dag, EvalInputs, eval_periodic, periodic_coefficients}` and `sponge::ByteSponge`.
 3. **Public inputs:** Encode canonically with `PublicInputs` (`writeDigest`, `reduce`, `writeLimbs`, `writeAddress`) and `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`).
 4. **Proving:** Build the PCS with `monad_pq_prover::build_pcs`, prove with `monad_pq_prover::aux_stark::prove`, and pack raw calldata via `monad_pq_prover::stark_wire::encode_stark_proof_bytes` (native and `wasm32-unknown-unknown`). `p3_uni_stark::prove` proofs are not accepted: the transcript and commitment layout differ.
+   For browsers and other memory-limited provers, build the config with `monad_pq_prover::stream::stream_config` instead of `build_pcs`. It draws the same seeds from the same RNG and produces the same proof byte for byte, but it keeps polynomial coefficients rather than low-degree extensions. Convert the result with `stream::to_stock_proof` before encoding or verifying it. `monad-pq-stark --stream` uses it, and `scripts/browser_bench.py` measures proving time and peak WebAssembly memory in headless Chromium.
 5. **Challenge phase (optional):** For arguments that need verifier randomness after the main trace (LogUp lookups, polynomial identities at a random point), implement `stark_gen::AuxAir` (`num_aux_challenges`, `aux_width`, `generate_aux_trace`, optional `challenge_values` and `aux_soundness_bits`) and read the aux columns, challenges and challenge-dependent values in `eval` through `p3_air::PermutationAirBuilder` (`permutation`, `permutation_randomness`, `permutation_values`). AIRs without one add an empty `impl AuxAir<F, EF> for MyAir {}`. Prove and encode as in step 4. Values the verifier derives from public inputs and challenges (e.g. a registered modulus at a challenge) come from an abstract `UniStarkVerifier` subcontract overriding `_challengeValues`; generate a verifier inheriting it with `stark_gen::run_with_hook`. The `logup` and `bignum` AIRs of `monad-pq-stark` are worked examples.
 
 ## Run the tests
@@ -209,9 +210,11 @@ src/
 examples/rescue24-withdraw/               # Reference application statement: verifier, encoder, profile
 test/                                     # Fuzz and differential tests, Halmos proofs, Plonky3 fixtures
 prover/                                   # Rust CLI that generates Plonky3 proofs, fixtures & STARK verifiers
+prover/web/                               # wasm32 build of the prover and the browser benchmark page
 scripts/monad_bench.py                    # Gas, gas-spread and mutation benchmarks on local Monad
 scripts/bench_fixtures.py                 # One-proof gas smoke benchmark for each PCS test fixture
 scripts/bench_stark.py                    # Gas, spread and mutation benchmarks for generated uni-STARK verifiers
+scripts/browser_bench.py                  # Proving time & peak wasm memory in headless Chromium
 scripts/check_repo.py                     # Repository checks run in CI
 docs/                                     # Research, design rationale and this guide
 ```
