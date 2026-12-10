@@ -238,6 +238,11 @@ def bench_set(node: mb.Node, ps: dict, rng: random.Random) -> dict:
     verifier = node.deploy(initcode(verifier_art, packed(ps)))["contract_address"]
     key_call = selector(verifier_art, "publicKeyOf(bytes32,bytes32)") + seed + root
     key = hx(node.rpc("eth_call", {"to": verifier, "data": "0x" + key_call.hex()}, "latest"))
+    if key != hx(pk["commitment"]):
+        raise RuntimeError("Rust public key commitment differs from TargetSumXmssVerifier.publicKeyOf")
+    for sig in ps["signatures"]:
+        if encoded(sig) != hx(sig["encoded_signature"]):
+            raise RuntimeError(f"Rust encoded signature differs at leaf {sig['leaf_index']}")
     direct = encoded_call(verifier_art, "verify(bytes32,bytes32,bytes)", key)
     for sig in ps["signatures"]:
         if not node.call_ok(verifier, direct(sig)):

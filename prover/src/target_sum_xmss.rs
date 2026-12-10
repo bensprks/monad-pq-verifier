@@ -55,6 +55,24 @@ impl Params {
     pub const W16_V32_H10: Params = Params::new(4, 32, 272, 10);
     /// `w = 16`, 32 chains, `T = 272`, `2^14` leaves.
     pub const W16_V32_H14: Params = Params::new(4, 32, 272, 14);
+    /// `TargetSumXmss.sol` constant names, in `NAMED` order.
+    pub const NAMES: [&'static str; 6] = [
+        "W16_H10",
+        "W16_H14",
+        "W16_V40_H10",
+        "W16_V40_H14",
+        "W16_V32_H10",
+        "W16_V32_H14",
+    ];
+
+    /// The named set called `name` (e.g. `"W16_V32_H14"`).
+    pub fn by_name(name: &str) -> Option<Params> {
+        Params::NAMES
+            .iter()
+            .position(|n| *n == name)
+            .map(|i| Params::NAMED[i])
+    }
+
     /// Every named set, in `TargetSumXmss.sol` order.
     pub const NAMED: [Params; 6] = [
         Params::W16_H10,
@@ -189,6 +207,34 @@ fn node(seed: &Hash, level: u32, index: u32, left: &Hash, right: &Hash) -> Hash 
 pub struct PublicKey {
     pub seed: Hash,
     pub root: Hash,
+}
+
+impl PublicKey {
+    /// The 32-byte `IHashSigVerifier` public key `keccak256(seed || root)`.
+    pub fn commitment(&self) -> Hash {
+        keccak(&[&self.seed, &self.root])
+    }
+}
+
+/// The `IHashSigVerifier` signature `seed || root || leafIndex (32-byte big-endian) || sig`.
+pub fn encode_signature(pk: &PublicKey, ep: u32, sig: &[u8]) -> Vec<u8> {
+    let mut leaf = [0u8; 32];
+    leaf[28..].copy_from_slice(&ep.to_be_bytes());
+    [&pk.seed[..], &pk.root[..], &leaf[..], sig].concat()
+}
+
+/// Verifies an `IHashSigVerifier` signature against the public key `commitment`, returning the
+/// signed leaf index (`TargetSumXmss.verifyEncoded`).
+pub fn verify_encoded(p: &Params, commitment: &Hash, msg: &Hash, encoded: &[u8]) -> Option<u64> {
+    if encoded.len() < 96 || encoded[64..88].iter().any(|&b| b != 0) {
+        return None;
+    }
+    let pk = PublicKey {
+        seed: encoded[..32].try_into().unwrap(),
+        root: encoded[32..64].try_into().unwrap(),
+    };
+    let ep = u64::from_be_bytes(encoded[88..96].try_into().unwrap());
+    (pk.commitment() == *commitment && verify(p, &pk, ep, msg, &encoded[96..])).then_some(ep)
 }
 
 pub struct SecretKey {
@@ -435,6 +481,29 @@ mod tests {
 
     /// Known answers shared with `test/sig/TargetSumXmss.t.sol`: public parameter, root,
     /// grinding counter and `keccak256(signature)` for master `test_master(1)`.
+    #[test]
+    fn encoded_form() {
+        let p = Params::new(4, 32, 272, 2);
+        let (pk, sk) = SecretKey::generate(p, &test_master(3));
+        let key = pk.commitment();
+        for ep in 0..4u32 {
+            let msg = test_message(ep);
+            let enc = encode_signature(&pk, ep, &sk.sign(ep, &msg).unwrap().bytes);
+            assert_eq!(enc.len(), 32 * (4 + 32 + 2));
+            assert_eq!(verify_encoded(&p, &key, &msg, &enc), Some(ep.into()));
+            assert_eq!(verify_encoded(&p, &pk.root, &msg, &enc), None);
+            assert_eq!(verify_encoded(&p, &key, &test_message(ep + 1), &enc), None);
+            for i in [0, 40, 70, 95, 96, enc.len() - 1] {
+                let mut m = enc.clone();
+                m[i] ^= 1;
+                assert_eq!(verify_encoded(&p, &key, &msg, &m), None, "byte {i}");
+            }
+            assert_eq!(verify_encoded(&p, &key, &msg, &enc[..enc.len() - 1]), None);
+        }
+        assert_eq!(Params::by_name("W16_V32_H14"), Some(Params::W16_V32_H14));
+        assert_eq!(Params::by_name("W16_V32"), None);
+    }
+
     #[test]
     fn known_answers() {
         assert_eq!(kat(Params::new(4, 64, 480, 2), 3), KAT_W16_H2);
