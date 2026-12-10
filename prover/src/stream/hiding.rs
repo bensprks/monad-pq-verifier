@@ -194,25 +194,33 @@ impl StreamHidingFriPcs {
         quotient_flat: RowMajorMatrix<F>,
         num_chunks: usize,
     ) -> Result<(Cap, StreamHidingData), HidingFriProverError> {
-        let evals = quotient_domain.split_evals(num_chunks, quotient_flat);
-        let domains = quotient_domain.split_domains(num_chunks);
-        let chunks = self.quotient_coefficients(domains, evals, num_chunks)?;
-
-        self.check_hiding_budget(ext_trace_domain.size() / 2, DIM, 1)?;
-        let random = DenseMatrix::rand(
-            &mut *self.rng.lock().unwrap(),
-            ext_trace_domain.size(),
-            self.num_random_codewords + DIM,
-        );
-        let random = coset_coefficients(&self.inner.dft, random, ext_trace_domain.shift());
-        let rows = random.height();
+        let rows = ext_trace_domain.size();
         let log_height = log2_strict_usize(rows) + self.inner.fri.log_blowup;
-        self.inner.mmcs.skip_salts(1 << log_height);
+        // The salt keystream is the tree's own generator, apart from the one the masks and the
+        // randomizer draw from, so it advances on one thread while the others interpolate.
+        let (coeffs, ()) = join(
+            || {
+                let evals = quotient_domain.split_evals(num_chunks, quotient_flat);
+                let domains = quotient_domain.split_domains(num_chunks);
+                let chunks = self.quotient_coefficients(domains, evals, num_chunks)?;
+                self.check_hiding_budget(ext_trace_domain.size() / 2, DIM, 1)?;
+                let random = DenseMatrix::rand(
+                    &mut *self.rng.lock().unwrap(),
+                    ext_trace_domain.size(),
+                    self.num_random_codewords + DIM,
+                );
+                let random = coset_coefficients(&self.inner.dft, random, ext_trace_domain.shift());
+                Ok::<_, HidingFriProverError>((chunks, random))
+            },
+            || self.inner.mmcs.skip_salts(1 << log_height),
+        );
+        let (chunks, random) = coeffs?;
 
         assert!(
-            chunks
-                .iter()
-                .all(|c| c.height() == rows && c.width() >= DIM)
+            random.height() == rows
+                && chunks
+                    .iter()
+                    .all(|c| c.height() == rows && c.width() >= DIM)
         );
         let random_width = random.width();
         let width = num_chunks * DIM + random_width;

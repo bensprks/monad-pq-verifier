@@ -93,29 +93,27 @@ impl AuxAir<F, EF> for SyntheticAir {
 
 impl<AB: PermutationAirBuilder<F = F>> Air<AB> for SyntheticAir {
     fn eval(&self, builder: &mut AB) {
+        // No allocation per row: threaded wasm takes a global lock for every allocation.
         let main = builder.main();
-        let local: Vec<AB::Expr> = main.current_slice().iter().map(|&v| v.into()).collect();
-        let next: Vec<AB::Expr> = main.next_slice().iter().map(|&v| v.into()).collect();
+        let (local, next) = (main.current_slice(), main.next_slice());
         let w = self.width;
         for j in 0..w {
-            let step = local[j].exp_u64(self.degree) + local[(j + 1) % w].clone();
-            builder
-                .when_transition()
-                .assert_zero(next[j].clone() - step);
+            let step = local[j].into().exp_u64(self.degree) + local[(j + 1) % w];
+            builder.when_transition().assert_zero(next[j].into() - step);
         }
         if self.aux_width == 0 {
             return;
         }
         let gamma: AB::ExprEF = builder.permutation_randomness()[0].into();
         let perm = builder.permutation();
-        let cur: Vec<AB::ExprEF> = perm.current_slice().iter().map(|&v| v.into()).collect();
-        let nxt: Vec<AB::ExprEF> = perm.next_slice().iter().map(|&v| v.into()).collect();
+        let (cur, nxt) = (perm.current_slice(), perm.next_slice());
         for k in 0..self.aux_width {
-            builder.when_first_row().assert_zero_ext(cur[k].clone());
-            let x: AB::ExprEF = local[k % w].clone().into();
+            let (c, n): (AB::ExprEF, AB::ExprEF) = (cur[k].into(), nxt[k].into());
+            builder.when_first_row().assert_zero_ext(c.clone());
+            let x: AB::ExprEF = local[k % w].into().into();
             builder
                 .when_transition()
-                .assert_zero_ext(nxt[k].clone() - cur[k].clone() - gamma.clone() + x);
+                .assert_zero_ext(n - c - gamma.clone() + x);
         }
     }
 }

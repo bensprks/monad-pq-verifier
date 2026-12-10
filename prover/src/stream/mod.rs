@@ -205,7 +205,8 @@ pub(crate) fn coset_eval(
     }
     let evals = dft.coset_dft_batch(mat, shift);
     if bitrev {
-        evals.bit_reverse_rows().to_row_major_matrix()
+        // The DFT computes in bit-reversed order, so this takes its buffer without a copy.
+        evals.bit_reverse_rows()
     } else {
         evals.to_row_major_matrix()
     }

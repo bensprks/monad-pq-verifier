@@ -153,12 +153,16 @@ impl StreamMmcs {
         let b = 1usize << log_block;
         let blocks = 1usize << (log_height - log_block);
 
-        // The stock tree draws each matrix's salts in row order, matrix after matrix. Walk the
-        // keystream the same way, noting where each block starts.
-        let (seed, salt_pos) = {
-            let mut rng = self.rng.lock().unwrap();
-            let seed = rng.get_seed();
-            let pos: Vec<Vec<u128>> = polys
+        // The stock tree draws each matrix's salts in row order, matrix after matrix. With one
+        // matrix that is block order, so each block's salts are drawn as the block is built. With
+        // several, walk the keystream first to find where each block's salts start, and
+        // regenerate them from there.
+        let mut guard = self.rng.lock().unwrap();
+        let rng: &mut ChaCha12Rng = &mut guard;
+        let seed = rng.get_seed();
+        let walked = polys.len() > 1;
+        let mut salt_pos: Vec<Vec<u128>> = if walked {
+            polys
                 .iter()
                 .map(|_| {
                     (0..blocks)
@@ -169,8 +173,9 @@ impl StreamMmcs {
                         })
                         .collect()
                 })
-                .collect();
-            (seed, pos)
+                .collect()
+        } else {
+            vec![Vec::with_capacity(blocks)]
         };
 
         let mut levels: Vec<Vec<Digest>> = (keep..=log_height)
@@ -179,15 +184,32 @@ impl StreamMmcs {
         for t in 0..blocks {
             let start = t << log_block;
             let shift = leaf_point(log_height, start);
-            let leaves = polys
-                .iter()
-                .zip(&salt_pos)
-                .map(|(p, pos)| {
-                    Self::salted(
-                        coset_eval(&self.dft, p, shift, log_block, true),
-                        &Self::salts(seed, pos[t], b),
-                    )
-                })
+            // Salts are drawn on one thread; draw them while the other threads run the DFTs.
+            let (evals, salts) = join(
+                || {
+                    polys
+                        .iter()
+                        .map(|p| coset_eval(&self.dft, p, shift, log_block, true))
+                        .collect::<Vec<_>>()
+                },
+                || {
+                    if walked {
+                        salt_pos
+                            .iter()
+                            .map(|pos| Self::salts(seed, pos[t], b))
+                            .collect::<Vec<_>>()
+                    } else {
+                        salt_pos[0].push(rng.get_word_pos());
+                        vec![RowMajorMatrix::rand(&mut *rng, b, SALT_ELEMS)]
+                    }
+                },
+            );
+            // A leaf hashes its row of every matrix of its height in order, so `[rows, salts]`
+            // per matrix hashes as the stock `[row | salt]` without copying them side by side.
+            let leaves = evals
+                .into_iter()
+                .zip(salts)
+                .flat_map(|(e, s)| [e, s])
                 .collect();
             let tree = self.tree(leaves);
             for l in keep..=log_block {
