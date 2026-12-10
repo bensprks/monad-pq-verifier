@@ -331,6 +331,57 @@ fn parser_from_address_charset() {
     }
 }
 
+/// The AIR side of [`parser_from_address_charset`]: one address byte, in the bare and the angle form,
+/// replaced by a byte of each class the address rejects (class bits consistent with the byte). The
+/// trace must fail a constraint that the same replacement by an allowed letter does not fail: the
+/// parser's transition, beyond the byte lane's SHA-256 and commitment bindings both break.
+#[test]
+fn rejects_from_address_class_mutations() {
+    let rejected: [(&str, u8); 14] = [
+        ("colon", b':'),
+        ("open paren", b'('),
+        ("close paren", b')'),
+        ("open bracket", b'['),
+        ("close bracket", b']'),
+        ("quote", b'"'),
+        ("comma", b','),
+        ("semicolon", b';'),
+        ("backslash", b'\\'),
+        ("space", b' '),
+        ("less than", b'<'),
+        ("greater than", b'>'),
+        ("non-ASCII", 0xe9),
+        ("control", 0x01),
+    ];
+    for (k, state) in [(0, State::AngleLocal), (1, State::BareLocal)] {
+        let (_, main, pv) = honest(k);
+        let in_local = |r: &[F]| r[STATE + state as usize] == F::ONE;
+        let rows = rows_where(&main, in_local);
+        let r = rows[1];
+        assert!(rows.contains(&(r + 1)), "{state:?}: mid-address row");
+        let with_byte = |b: u8| {
+            let mut m = main.clone();
+            m.values[r * WIDTH + BYTE] = F::from_u8(b);
+            for c in 0..parser::NUM_CLASS_BITS {
+                m.values[r * WIDTH + IND + c] = F::from_u32((parser::class_bits(b) >> c) & 1);
+            }
+            failures(&m, &pv, usize::MAX)
+                .into_iter()
+                .map(|(_, label)| label)
+                .collect::<std::collections::BTreeSet<_>>()
+        };
+        let control = with_byte(b'x');
+        assert!(!control.is_empty(), "{state:?}: control accepted");
+        for (name, b) in rejected {
+            let bad = with_byte(b);
+            assert!(
+                bad.difference(&control).next().is_some(),
+                "{state:?}: {name} fails only what an allowed byte fails"
+            );
+        }
+    }
+}
+
 /// RFC 6376 section 3.2 FWS around `=` (single spaces after relaxed canonicalization): `d =`, `s =`,
 /// `c =` are read as their tags, `l =` is rejected like `l=`, and spaces in a read value are skipped.
 #[test]
