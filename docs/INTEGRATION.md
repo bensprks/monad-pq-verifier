@@ -31,6 +31,7 @@ import {HidingFriCore} from "monad-pq-zk/pcs/HidingFriCore.sol";
 import {HidingFriVerifier} from "monad-pq-zk/pcs/HidingFriVerifier.sol";
 import {UniStarkVerifier} from "monad-pq-zk/stark/UniStarkVerifier.sol";
 import {Rescue24HintedSwar} from "monad-pq-zk/hash/Rescue24HintedSwar.sol";
+import {Rescue24AirEval} from "monad-pq-zk/hash/Rescue24AirEval.sol";
 import {PublicInputs} from "monad-pq-zk/stark/PublicInputs.sol";
 ```
 
@@ -82,11 +83,11 @@ Generated STARK verifiers inherit `UniStarkVerifier` (which builds on `HidingFri
 
 ### Rescue-24 hash library
 
-`Rescue24HintedSwar` verifies Athena `RESCUE(p, 24, 8)` compressions on chain for application state such as note commitments and Merkle trees. The application picks the domain tag in the capacity lane. `Rescue24HintedSwar.compress24` takes one exact 768-byte hint frame. `compressBatch` takes independent compressions and their concatenated frames in matching order, and loads the tables once. For dependent tree steps using `compressAt`, the caller checks every offset against the bounds of the hint region. Each frame has eight rounds of 24 canonical big-endian lanes.
+`Rescue24HintedSwar` verifies Athena `RESCUE(p, 24, 8)` compressions on chain for application state such as note commitments and Merkle trees. The application picks the domain tag in the capacity lane. `Rescue24HintedSwar.compress24` takes one exact 768-byte hint frame. `compressBatch` takes independent compressions and their concatenated frames in matching order, and loads the tables once. For dependent tree steps using `compressAt` or the scratch-buffer overload `compressAtInto`, the caller checks every offset against the bounds of the hint region. Each frame has eight rounds of 24 canonical big-endian lanes.
 
 ### Public inputs
 
-`PublicInputs` writes canonical `uint32[]` statement inputs: digests as eight big-endian lanes (`writeDigest`), bounded integers as limbs of up to 30 bits (`writeLimbs`), and EVM addresses as six 27-bit limbs (`writeAddress`). The application contract should build the statement from its own state and calldata rather than accept one from the caller. `UniStarkVerifier` absorbs every public input into the Fiat–Shamir transcript, so a public value is bound to the proof even if no constraint reads it. Anything outside the public inputs is not bound: a relayer can change it. To bind extra transaction fields, such as a relayer fee, a ciphertext or the chain and contract, add one public digest input computed on chain over those fields.
+`PublicInputs` writes canonical `uint32[]` statement inputs: digests as eight big-endian lanes (`writeDigest`, plus `reduce` to map an arbitrary `bytes32` word into canonical lanes mod `p`), bounded integers as limbs of up to 30 bits (`writeLimbs`), and EVM addresses as six 27-bit limbs (`writeAddress`). The application contract should build the statement from its own state and calldata rather than accept one from the caller. `UniStarkVerifier` absorbs every public input into the Fiat–Shamir transcript, so a public value is bound to the proof even if no constraint reads it. Anything outside the public inputs is not bound: a relayer can change it. To bind extra transaction fields, such as a relayer fee, a ciphertext or the chain and contract, add one public digest input computed on chain over those fields.
 
 [`examples/rescue24-withdraw`](../examples/rescue24-withdraw) shows a full statement end to end: circuit, generated verifier, encoder, Rust prover and the concerns a privacy pool must handle.
 
@@ -145,9 +146,16 @@ Pin the Rust dependency to the same tag as the Solidity package. Release CI uses
 monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.1.0" }
 ```
 
-`monad_pq_prover::rescue24` provides `compress`, `compress_with_hints`, `encode_digest` and `decode_digest` with the same digest and hint encodings as Solidity. `monad_pq_prover::encoding` matches `PublicInputs`. An application implements its circuit as a Plonky3 `Air`, proves it with the library's `HidingFriPcs` configuration, and generates its verifier with `monad-pq-stark`. The reference example lives in `monad_pq_prover::examples::rescue24_withdraw`.
+`monad_pq_prover::rescue24` provides `compress`, `compress_with_hints`, `encode_digest`, `decode_digest`, and the AIR-building constants and helpers (`T`, `D`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`). `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`) matches `PublicInputs`. The reference example lives in `monad_pq_prover::examples::rescue24_withdraw`.
 
 The library builds for `wasm32-unknown-unknown`. A browser integrator supplies fresh secret entropy through its host, such as Web Crypto in the proving worker.
+
+### Build your own AIR
+
+1. **Circuit:** Implement Plonky3 `BaseAir<F>` and `Air<AB>`, reusing `monad_pq_prover::rescue24::{T, ROUNDS, Consts, consts, states, sponge_input}` for Rescue-24 AIRs.
+2. **Verifier:** Call `monad_pq_prover::stark_gen::run(&args, &air, "MyAir", base_contract, gen_trace)` (`base_contract = None` for DAG codegen, or `Some(("MyBase", "src/MyBase.sol"))` with `Rescue24AirEval` for `k = 1` Rescue-24 AIRs). Cross-check custom evaluators against `codegen::{Dag, EvalInputs, eval_periodic, periodic_coefficients}` and `sponge::ByteSponge`.
+3. **Public inputs:** Encode canonically with `PublicInputs` (`writeDigest`, `reduce`, `writeLimbs`, `writeAddress`) and `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`).
+4. **Proving:** Build the PCS with `monad_pq_prover::build_pcs`, prove with `p3_uni_stark::prove`, and pack raw calldata via `monad_pq_prover::stark_wire::encode_stark_proof_bytes` (native and `wasm32-unknown-unknown`).
 
 ## Run the tests
 
@@ -192,6 +200,7 @@ src/
 ├── stark/UniStarkVerifier.sol            # Uni-STARK verifier base (implements IStarkVerifier)
 ├── stark/PublicInputs.sol                # Canonical statement-input encodings (digests, limbs, addresses)
 ├── hash/Rescue24HintedSwar.sol           # Athena RESCUE(p, 24, 8) true capacity-8 hinted SWAR sponge
+├── hash/Rescue24AirEval.sol              # Reusable packed-constant k=1 Rescue-24 AIR round evaluator
 ├── crypto/KeccakSponge.sol               # Fiat–Shamir transcript matching Plonky3's Keccak challenger
 ├── crypto/PrunedMerkle.sol               # Binary Keccak-256 Merkle multiproof checks
 ├── fields/KoalaBear5.sol                 # KoalaBear / KoalaBear⁵ arithmetic and canonical-encoding checks

@@ -29,13 +29,35 @@ library PublicInputs {
         }
     }
 
+    /// @notice Reduces each big-endian 32-bit lane of `word` modulo `KoalaBear5.P`, returning a
+    ///         canonical word accepted by `writeDigest`.
+    function reduce(bytes32 word) internal pure returns (bytes32 out) {
+        uint256 w = uint256(word);
+        uint256 p = KoalaBear5.P;
+        uint256 res;
+        assembly ("memory-safe") {
+            res := shl(224, mod(shr(224, w), p))
+            res := or(res, shl(192, mod(and(shr(192, w), 0xffffffff), p)))
+            res := or(res, shl(160, mod(and(shr(160, w), 0xffffffff), p)))
+            res := or(res, shl(128, mod(and(shr(128, w), 0xffffffff), p)))
+            res := or(res, shl(96, mod(and(shr(96, w), 0xffffffff), p)))
+            res := or(res, shl(64, mod(and(shr(64, w), 0xffffffff), p)))
+            res := or(res, shl(32, mod(and(shr(32, w), 0xffffffff), p)))
+            res := or(res, mod(and(w, 0xffffffff), p))
+        }
+        out = bytes32(res);
+    }
+
     /// @notice Writes `value` as `numLimbs` least-significant-first limbs of `limbBits <= 30` bits.
-    ///         Reverts unless `value < 2^(limbBits * numLimbs)`.
+    ///         Reverts unless `numLimbs >= 1`, `limbBits * numLimbs <= 255`, and `value < 2^(limbBits * numLimbs)`.
     function writeLimbs(uint32[] memory inputs, uint256 offset, uint256 value, uint256 limbBits, uint256 numLimbs)
         internal
         pure
     {
-        if (limbBits == 0 || limbBits > 30 || limbBits * numLimbs >= 256 || value >> (limbBits * numLimbs) != 0) {
+        if (
+            limbBits == 0 || limbBits > 30 || numLimbs == 0 || numLimbs > 255 / limbBits
+                || value >> (limbBits * numLimbs) != 0
+        ) {
             revert ValueOutOfRange();
         }
         uint256 mask = (1 << limbBits) - 1;

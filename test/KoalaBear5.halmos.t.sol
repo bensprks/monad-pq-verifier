@@ -160,4 +160,53 @@ contract KoalaBear5SymbolicTest is Test {
         assert((c6 & M48) == uint256(b2) + P - t2 && (c6 >> 192) < 5 * P && (c6 & M48) >= 1);
         assert((c7 & M48) == uint256(b3) + P - t3 && (c7 >> 192) < 4 * P && (c7 & M48) >= 1);
     }
+
+    /// @notice Proves `subBase` and `mulBase` match modular arithmetic with canonical outputs.
+    function check_subBase_mulBase_exact(uint32 a0, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 s) public pure {
+        vm.assume(a0 < P && a1 < P && a2 < P && a3 < P && a4 < P && s < P);
+        EF5 a = KoalaBear5.pack(a0, a1, a2, a3, a4);
+        EF5 d = KoalaBear5.subBase(a, s);
+        assert(KoalaBear5.isCanonical(d));
+        (uint256 d0, uint256 d1, uint256 d2, uint256 d3, uint256 d4) = KoalaBear5.unpack(d);
+        assert(d0 == addmod(a0, P - s, P) && d1 == a1 && d2 == a2 && d3 == a3 && d4 == a4);
+        assert(EF5.unwrap(KoalaBear5.mulBase(a, 1)) == EF5.unwrap(a));
+        EF5 m = KoalaBear5.mulBase(KoalaBear5.pack(a0, a0, a0, a0, a0), s);
+        assert(KoalaBear5.isCanonical(m));
+        uint256 exp = mulmod(a0, s, P);
+        (uint256 m0, uint256 m1, uint256 m2, uint256 m3, uint256 m4) = KoalaBear5.unpack(m);
+        assert(m0 == exp && m1 == exp && m2 == exp && m3 == exp && m4 == exp);
+    }
+
+    /// @notice Proves `KoalaBear5.mul` `BIAS = P << 40` avoids underflow and uint256 overflow.
+    function check_mul_biasNoUnderflow_exact(
+        uint32 a0,
+        uint32 a1,
+        uint32 a2,
+        uint32 a3,
+        uint32 a4,
+        uint32 b0,
+        uint32 b1,
+        uint32 b2,
+        uint32 b3,
+        uint32 b4
+    ) public pure {
+        vm.assume(a0 < P && a1 < P && a2 < P && a3 < P && a4 < P && b0 < P && b1 < P && b2 < P && b3 < P && b4 < P);
+        uint256 bias = 0x7f0000010000000000;
+        assert(bias % P == 0);
+        uint256 c0 = uint256(a0) * b0;
+        uint256 c1 = uint256(a0) * b1 + uint256(a1) * b0;
+        uint256 c2 = uint256(a0) * b2 + uint256(a1) * b1 + uint256(a2) * b0;
+        uint256 c3 = uint256(a0) * b3 + uint256(a1) * b2 + uint256(a2) * b1 + uint256(a3) * b0;
+        uint256 c4 = uint256(a0) * b4 + uint256(a1) * b3 + uint256(a2) * b2 + uint256(a3) * b1 + uint256(a4) * b0;
+        uint256 c5 = uint256(a1) * b4 + uint256(a2) * b3 + uint256(a3) * b2 + uint256(a4) * b1;
+        uint256 c6 = uint256(a2) * b4 + uint256(a3) * b3 + uint256(a4) * b2;
+        uint256 c7 = uint256(a3) * b4 + uint256(a4) * b3;
+        uint256 c8 = uint256(a4) * b4;
+        assert(c5 < bias && c6 < bias && c7 < bias && c8 < bias);
+        uint256 lim = type(uint128).max;
+        assert(
+            c0 + c5 + (bias - c8) < lim && c1 + c6 < lim && c2 + c7 + c8 + (bias - c5) < lim
+                && c3 + c8 + (bias - c6) < lim && c4 + (bias - c7) < lim
+        );
+    }
 }

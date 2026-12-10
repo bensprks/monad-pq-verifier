@@ -19,10 +19,12 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde_json::{Map, Value, json};
 
+pub mod codegen;
 pub mod encoding;
 pub mod examples;
 pub mod rescue24;
-#[doc(hidden)]
+pub mod sponge;
+pub mod stark_gen;
 pub mod stark_wire;
 
 pub type F = KoalaBear;

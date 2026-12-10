@@ -16,62 +16,75 @@ pub(crate) mod rescue24_consts {
     include!("rescue24_consts.rs");
 }
 
-use rescue24_consts::{RESCUE_BETA, RESCUE_MDS, RESCUE_MDS_INV, RESCUE_RC, RESCUE_ROUNDS, RESCUE_T};
+pub use rescue24_consts::{RESCUE_BETA, RESCUE_ROUNDS, RESCUE_TEST_VECTOR};
+use rescue24_consts::{RESCUE_MDS, RESCUE_MDS_INV, RESCUE_RC, RESCUE_T};
 
-pub(crate) const T: usize = RESCUE_T;
+/// State width of Athena `RESCUE(p, 24, 8)`.
+pub const T: usize = RESCUE_T;
 /// Number of field elements in a digest.
 pub const D: usize = 8;
-pub(crate) const P_U32: u32 = 0x7f00_0001;
+/// Number of full Rescue-Prime rounds.
+pub const ROUNDS: usize = RESCUE_ROUNDS;
+/// Inverse S-box exponent `alpha^-1 mod (p - 1)` for `alpha = 3` on KoalaBear.
+pub const BETA: u64 = RESCUE_BETA;
+/// KoalaBear prime modulus `p = 2^31 - 2^24 + 1`.
+pub const P_U32: u32 = 0x7f00_0001;
 /// Exact byte length of the calldata hints for one compression.
-pub const HINT_BYTES: usize = RESCUE_ROUNDS * T * 4;
+pub const HINT_BYTES: usize = ROUNDS * T * 4;
 
 /// A Rescue-24 digest in lane order, with each element represented by the pinned KoalaBear type.
 pub type Digest = [F; D];
-pub(crate) struct Consts {
-    pub(crate) m: [[F; T]; T],
-    pub(crate) mi: [[F; T]; T],
-    pub(crate) rc: [[F; T]; 2 * RESCUE_ROUNDS],
+
+/// Precomputed Athena `RESCUE(p, 24, 8)` field constants (`M`, `M^-1`, round constants, and `d[r]`).
+pub struct Consts {
+    pub m: [[F; T]; T],
+    pub mi: [[F; T]; T],
+    pub rc: [[F; T]; 2 * ROUNDS],
     /// `d[r] = M^-1 * rc[2r + 1]`.
-    pub(crate) d: [[F; T]; RESCUE_ROUNDS],
+    pub d: [[F; T]; ROUNDS],
 }
 
-pub(crate) fn matvec(m: &[[F; T]; T], x: &[F; T]) -> [F; T] {
+/// Matrix-vector product over `F_p` for the `T x T` Rescue-24 MDS matrix.
+pub fn matvec(m: &[[F; T]; T], x: &[F; T]) -> [F; T] {
     core::array::from_fn(|a| (0..T).fold(F::ZERO, |acc, b| acc + m[a][b] * x[b]))
 }
 
-pub(crate) fn consts() -> &'static Consts {
+/// Returns the cached Athena `RESCUE(p, 24, 8)` field constants.
+pub fn consts() -> &'static Consts {
     static CONSTS: OnceLock<Consts> = OnceLock::new();
     CONSTS.get_or_init(|| {
         let f = F::from_u32;
         let m: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
         let mi: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS_INV[a][b])));
-        let rc: [[F; T]; 2 * RESCUE_ROUNDS] =
+        let rc: [[F; T]; 2 * ROUNDS] =
             core::array::from_fn(|r| core::array::from_fn(|a| f(RESCUE_RC[r][a])));
         let d = core::array::from_fn(|r| matvec(&mi, &rc[2 * r + 1]));
         Consts { m, mi, rc, d }
     })
 }
 
-pub(crate) fn round(c: &Consts, state: [F; T], r: usize) -> ([F; T], [F; T]) {
+/// Evaluates one Rescue-24 round `r`, returning `(next_state, inverse_sbox_output)`.
+pub fn round(c: &Consts, state: [F; T], r: usize) -> ([F; T], [F; T]) {
     let cubed = state.map(|value| value.cube());
     let mid = matvec(&c.m, &cubed);
-    let inv = core::array::from_fn(|a| (mid[a] + c.rc[2 * r][a]).exp_u64(RESCUE_BETA));
+    let inv = core::array::from_fn(|a| (mid[a] + c.rc[2 * r][a]).exp_u64(BETA));
     let next = matvec(&c.m, &inv);
     (core::array::from_fn(|a| next[a] + c.rc[2 * r + 1][a]), inv)
 }
 
 /// The 9 states of one permutation (input, then after each round).
-pub(crate) fn rescue24_states(c: &Consts, input: [F; T]) -> Vec<[F; T]> {
+pub fn states(c: &Consts, input: [F; T]) -> Vec<[F; T]> {
     let mut state = input;
     let mut out = vec![state];
-    for r in 0..RESCUE_ROUNDS {
+    for r in 0..ROUNDS {
         (state, _) = round(c, state, r);
         out.push(state);
     }
     out
 }
 
-pub(crate) fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; T] {
+/// Builds the 24-lane true capacity-8 sponge input `a[0..8] || b[0..8] || [domain_tag, 0..0]`.
+pub fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; T] {
     core::array::from_fn(|i| {
         if i < D {
             a[i]
@@ -86,7 +99,7 @@ pub(crate) fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; T] {
 }
 
 pub(crate) fn compress24(c: &Consts, a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; D] {
-    let out = rescue24_states(c, sponge_input(a, b, domain_tag)).pop().unwrap();
+    let out = states(c, sponge_input(a, b, domain_tag)).pop().unwrap();
     core::array::from_fn(|i| out[i])
 }
 
@@ -140,7 +153,6 @@ pub fn compress_with_hints(left: &Digest, right: &Digest, domain_tag: u32) -> (D
 mod tests {
     use super::*;
     use p3_keccak::Keccak256Hash;
-    use rescue24_consts::RESCUE_TEST_VECTOR;
 
     #[test]
     fn digest_and_hints_match_solidity_vector() {
@@ -178,7 +190,7 @@ mod tests {
     #[test]
     fn athena_t24_test_vector_and_mds_inverse() {
         let c = consts();
-        let out = rescue24_states(c, core::array::from_fn(F::from_usize))
+        let out = states(c, core::array::from_fn(F::from_usize))
             .pop()
             .unwrap();
         for a in 0..T {

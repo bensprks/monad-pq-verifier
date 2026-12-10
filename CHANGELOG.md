@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Separate core primitives from application code. The Rescue-24 withdrawal verifier, its encoder and profile move from `src/stark/` and `profiles/` to `examples/rescue24-withdraw/`, unchanged (same AIR digest, `configHash` and gas).
-- Add `PublicInputs` (`src/stark/`) for canonical digest, limb and address encodings, and `monad_pq_prover::encoding`.
-- Rust: `rescue24::compress` and `compress_with_hints` take an application-chosen `u32` domain tag. The withdrawal witness, prover and `Domain` move to `monad_pq_prover::examples::rescue24_withdraw`.
+- Separate core primitives from `examples/rescue24-withdraw/` (same AIR digest, `configHash`, gas); extract `Rescue24AirEval` (`src/hash/`), remove app `DOMAIN_*` constants from `Rescue24HintedSwar`, add `compressAtInto` scratch reuse, and add `PublicInputs` (`writeDigest`, `reduce`, `writeLimbs`, `writeAddress`).
+- Rust library API: expose `stark_gen` (`Args`, `run`, `export_proof`, `closed_form_quotient`, `PLONKY3_REV`), `codegen`, `sponge`, `stark_wire::encode_stark_proof_bytes`, `encoding` (`encode_address`, `encode_limbs`, `reduce_word`), and `rescue24` AIR helpers/constants (`T`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`), keeping `wasm32-unknown-unknown` support.
+- Rust: `rescue24::compress`/`compress_with_hints` take an application `u32` domain tag; withdrawal witness/prover/`Domain` move to `monad_pq_prover::examples::rescue24_withdraw`.
+- Halmos: add symbolic proofs for Rescue-24 SWAR hint canonicality, `PublicInputs.reduce`, 2x30-bit limb injectivity, `KoalaBear5.subBase`/`mulBase`, and `KoalaBear5.mul` `BIAS` non-underflow.
 
 ## v0.1.0
 

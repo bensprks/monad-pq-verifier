@@ -26,8 +26,10 @@
 use std::borrow::Cow;
 
 use crate::encoding::{ADDRESS_LIMBS, encode_address};
-use crate::rescue24::rescue24_consts::RESCUE_ROUNDS;
-use crate::rescue24::{Consts, D, Digest, HINT_BYTES, T, compress24, consts, pack_digest_lanes, rescue24_states, sponge_input};
+use crate::rescue24::{
+    Consts, D, Digest, HINT_BYTES, RESCUE_ROUNDS, T, compress24, consts, pack_digest_lanes,
+    sponge_input, states,
+};
 use crate::{Challenger, F, FriConfig, build_pcs, stark_wire};
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
 use p3_field::{PrimeCharacteristicRing, PrimeField32};
@@ -538,7 +540,7 @@ pub fn withdrawal_trace(
     let amounts = [witness.value, change, witness.withdraw_amount];
     let mut accumulators = [F::ZERO; 3];
     for slot in 0..slots {
-        let st = rescue24_states(c, ins[slot]);
+        let st = states(c, ins[slot]);
         for j in 0..r {
             let row_idx = slot * r + j;
             let row = &mut values[row_idx * width..(row_idx + 1) * width];

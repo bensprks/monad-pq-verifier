@@ -2,6 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
+import {KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {PublicInputs} from "../../src/stark/PublicInputs.sol";
 
 contract PublicInputsTest is Test {
@@ -19,6 +20,11 @@ contract PublicInputsTest is Test {
     {
         inputs = new uint32[](numLimbs + 1);
         PublicInputs.writeLimbs(inputs, 1, value, limbBits, numLimbs);
+    }
+
+    function writeLimbsRaw(uint256 value, uint256 limbBits, uint256 numLimbs) external pure {
+        uint32[] memory inputs = new uint32[](1);
+        PublicInputs.writeLimbs(inputs, 0, value, limbBits, numLimbs);
     }
 
     function testFuzz_DigestLanesRoundTrip(uint32[8] memory lanes) public view {
@@ -67,7 +73,36 @@ contract PublicInputsTest is Test {
         this.writeLimbsExt(1, 0, 1);
         vm.expectRevert(PublicInputs.ValueOutOfRange.selector);
         this.writeLimbsExt(0, 16, 16);
+        vm.expectRevert(PublicInputs.ValueOutOfRange.selector);
+        this.writeLimbsRaw(0, 30, 0);
+        vm.expectRevert(PublicInputs.ValueOutOfRange.selector);
+        this.writeLimbsRaw(0, 30, type(uint256).max);
         assertEq(this.writeLimbsExt((1 << 60) - 1, 30, 2)[2], (1 << 30) - 1);
+    }
+
+    function testFuzz_ReduceMatchesLaneModAndIdempotent(bytes32 word) public view {
+        bytes32 reduced = PublicInputs.reduce(word);
+        assertTrue(KoalaBear5.isCanonicalWord(uint256(reduced)));
+        assertEq(PublicInputs.reduce(reduced), reduced);
+        uint32[] memory inputs = this.writeDigestExt(reduced);
+        for (uint256 i = 0; i < 8; ++i) {
+            uint256 lane = (uint256(word) >> (224 - 32 * i)) & 0xffffffff;
+            assertEq(inputs[1 + i], lane % P);
+        }
+    }
+
+    function test_ReduceBoundaries() public pure {
+        assertEq(PublicInputs.reduce(bytes32(0)), bytes32(0));
+        uint256 allP = 0x7f0000017f0000017f0000017f0000017f0000017f0000017f0000017f000001;
+        assertEq(PublicInputs.reduce(bytes32(allP)), bytes32(0));
+        uint256 allPMinus1 = 0x7f0000007f0000007f0000007f0000007f0000007f0000007f0000007f000000;
+        assertEq(PublicInputs.reduce(bytes32(allPMinus1)), bytes32(allPMinus1));
+        uint256 expectedMax;
+        uint256 rem = type(uint32).max % P;
+        for (uint256 i = 0; i < 8; ++i) {
+            expectedMax = (expectedMax << 32) | rem;
+        }
+        assertEq(PublicInputs.reduce(bytes32(type(uint256).max)), bytes32(expectedMax));
     }
 
     function testFuzz_AddressLimbsRecompose(address account) public pure {

@@ -29,7 +29,8 @@ The classical soundness figures use proven Johnson-regime bounds. See the [secur
 | `HidingFriVerifier` (`IPcsVerifier`) | Standalone Plonky3 `HidingFriPcs` opening verifier (`33.2 KB`). |
 | `UniStarkVerifier` (`IStarkVerifier`) | Base verifier for any Plonky3 `p3-uni-stark` circuit, with Rust generator in `prover/`. |
 | `Rescue24HintedSwar` | On-chain verifier for Athena `RESCUE(p, 24, 8)` true capacity-8 sponge (`~122k` gas/compression with calldata hints + 3-lane SWAR MDS). |
-| `PublicInputs` | Canonical encodings for statement inputs: digests, bounded integers, addresses. |
+| `Rescue24AirEval` | Reusable packed-constant `k = 1` Rescue-24 round evaluator for custom `UniStarkVerifier` circuits. |
+| `PublicInputs` | Canonical encodings for statement inputs: digests (`writeDigest`, `reduce`), bounded integers, addresses. |
 
 [`examples/rescue24-withdraw`](examples/rescue24-withdraw) is a complete privacy-pool withdrawal statement built from these primitives: circuit, generated verifier, encoder and Rust prover. It is a reference and benchmark, not a deployable protocol.
 
@@ -41,7 +42,7 @@ Applications such as privacy pools `forge install` this library and own their st
 forge install bensprks/monad-pq-zk@v0.1.0
 ```
 
-The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust consumers, `monad_pq_prover` exposes the `HidingFriPcs` prover configuration, the Rescue-24 hash with on-chain hints, and public-input encodings.
+The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust consumers, `monad_pq_prover` exposes the `HidingFriPcs` prover configuration, the Rescue-24 hash and AIR helpers, public-input encodings, raw proof serialization (`stark_wire`), and the Solidity verifier generator (`stark_gen`).
 
 ## Documentation
 
