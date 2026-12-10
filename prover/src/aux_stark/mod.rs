@@ -93,7 +93,8 @@ pub trait AuxAir<F: Field, EF: ExtensionField<F>>: BaseAir<F> {
 
     /// Proven soundness, in bits, of the AIR's challenge-dependent argument (the probability over
     /// the aux challenges that a main trace violating the intended relation still admits an aux
-    /// trace satisfying the constraints) at `2^log_trace_height` rows. Required with an aux phase.
+    /// trace satisfying the constraints) at `2^log_trace_height` rows, for one fixed main trace.
+    /// `stark_gen::proven_bits` charges it over the list-decoding list. Required with an aux phase.
     fn aux_soundness_bits(&self, _log_trace_height: usize) -> Option<f64> {
         None
     }

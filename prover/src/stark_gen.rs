@@ -32,7 +32,11 @@ use p3_fri::{FriParameters, FriShape, PcsShape, fold_schedule};
 use p3_keccak::Keccak256Hash;
 use p3_matrix::Matrix;
 use p3_matrix::dense::RowMajorMatrix;
+use p3_security::fri::FriRegime;
 use p3_security::grinding::GrindingSites;
+use p3_security::proximity::list_size_ldr_m;
+use p3_security::stark::proven_security_report;
+use p3_security::{InstanceShape, Regime, RegimeReport, SecurityReport, StarkAirParams};
 use p3_uni_stark::{
     AirConstraints, OpeningShape, ProvenSecurity, StarkGenericConfig, StarkSecurityParams,
     recompose_quotient_from_chunks,
@@ -115,6 +119,16 @@ pub fn proven_security<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     fri: &FriConfig,
     ood_pow_bits: usize,
 ) -> ProvenSecurity {
+    let stark = security_params(air, log_height, fri, ood_pow_bits);
+    ProvenSecurity::compute_from_proof(log_height + 1, &stark)
+}
+
+fn security_params<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
+    air: &A,
+    log_height: usize,
+    fri: &FriConfig,
+    ood_pow_bits: usize,
+) -> StarkSecurityParams {
     let params = FriParameters {
         log_blowup: fri.log_blowup,
         log_final_poly_len: fri.log_final_poly_len,
@@ -146,26 +160,66 @@ pub fn proven_security<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
         let d = <EF as BasedVectorSpace<F>>::DIMENSION;
         stark.num_batched_functions += 2 * (d * air.aux_width() + RANDOM_CODEWORDS);
     }
-    ProvenSecurity::compute_from_proof(log_height + 1, &stark)
+    stark
+}
+
+/// The per-regime breakdown behind [`ProvenSecurity::compute_from_proof`] for `stark` at
+/// `2^degree_bits` rows.
+fn security_report(stark: &StarkSecurityParams, degree_bits: usize) -> SecurityReport {
+    let regime = FriRegime {
+        log_blowup: stark.fri_log_blowup,
+        num_queries: stark.fri_num_queries,
+        log_final_poly_len: stark.fri_log_final_poly_len,
+        max_log_arity: stark.fri_max_log_arity,
+        commit_pow_bits: stark.fri_commit_proof_of_work_bits,
+        query_pow_bits: stark.fri_query_proof_of_work_bits,
+    };
+    let air = StarkAirParams {
+        num_constraints: stark.num_constraints,
+        max_constraint_degree: stark.air_max_constraint_degree,
+        num_quotient_chunks: stark.num_quotient_chunks,
+        max_combo: stark.max_combo,
+    };
+    let shape = InstanceShape {
+        log_trace_length: degree_bits,
+        modulus_bits: stark.num_modulus_bits,
+        collision_resistance: stark.collision_resistance,
+        num_batched_functions: stark.num_batched_functions,
+    };
+    proven_security_report(&regime, &air, &shape, &[], &stark.grinding)
 }
 
 /// Proven round-by-round soundness in bits: the STARK rounds ([`proven_security`]) and, with an
-/// aux phase, the AIR's challenge-dependent argument ([`AuxAir::aux_soundness_bits`]). Round-by-round
-/// soundness is the worst round's, so this is the minimum of the two.
+/// aux phase, the AIR's challenge-dependent argument ([`AuxAir::aux_soundness_bits`]).
+///
+/// The aux challenges are drawn after the main trace is committed. In the list-decoding regime
+/// that commitment pins only a list of `L` candidate codewords, so the argument's error is charged
+/// over all of them (`L·ε`, as `p3_security::air::composition_error` charges the ALI challenge);
+/// in the unique-decoding regime `L = 1`. Round-by-round soundness is the worst round's, so each
+/// regime gives `min(stark, aux − log2 L)`, and either regime is a valid bound, so the result is
+/// the larger of the two.
 pub fn proven_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     air: &A,
     log_height: usize,
     fri: &FriConfig,
     ood_pow_bits: usize,
 ) -> usize {
-    let stark = proven_security(air, log_height, fri, ood_pow_bits).security_bits();
+    let stark = security_params(air, log_height, fri, ood_pow_bits);
     if air.num_aux_challenges() == 0 {
-        return stark;
+        return ProvenSecurity::compute_from_proof(log_height + 1, &stark).security_bits();
     }
     let aux = air
         .aux_soundness_bits(log_height)
         .expect("an AIR with an aux phase must state the proven soundness of its argument");
-    stark.min(aux.floor() as usize)
+    let report = security_report(&stark, log_height + 1);
+    let bits = |r: &RegimeReport| {
+        let list_bits = match r.regime {
+            Regime::ListDecoding { m } => list_size_ldr_m(stark.fri_log_blowup, m).log2(),
+            _ => 0.0,
+        };
+        r.security_bits().min(aux - list_bits).max(0.0) as usize
+    };
+    report.ldr.as_ref().map_or(0, bits).max(bits(&report.udr))
 }
 
 fn fresh_rng(randomness: Randomness, proof_idx: usize) -> StdRng {
@@ -879,5 +933,132 @@ pub fn export_proof<A: StarkAir>(
         pcs_seed: pcs_rec.0,
         fri_seed: fri_rec.0,
         log_arities,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use p3_air::{Air, BaseAir, PermutationAirBuilder};
+
+    use super::{proven_bits, proven_security, security_params, security_report};
+    use crate::aux_stark::AuxAir;
+    use crate::synthetic::SyntheticAir;
+    use crate::{EF, F, FriConfig};
+
+    /// A [`SyntheticAir`] with an aux phase whose argument is stated to have `bits` of soundness.
+    struct Stated {
+        air: SyntheticAir,
+        bits: f64,
+    }
+
+    impl BaseAir<F> for Stated {
+        fn width(&self) -> usize {
+            BaseAir::<F>::width(&self.air)
+        }
+        fn main_next_row_columns(&self) -> Vec<usize> {
+            BaseAir::<F>::main_next_row_columns(&self.air)
+        }
+    }
+
+    impl AuxAir<F, EF> for Stated {
+        fn num_aux_challenges(&self) -> usize {
+            AuxAir::<F, EF>::num_aux_challenges(&self.air)
+        }
+        fn aux_width(&self) -> usize {
+            AuxAir::<F, EF>::aux_width(&self.air)
+        }
+        fn aux_soundness_bits(&self, _: usize) -> Option<f64> {
+            Some(self.bits)
+        }
+    }
+
+    impl<AB: PermutationAirBuilder<F = F>> Air<AB> for Stated
+    where
+        SyntheticAir: Air<AB>,
+    {
+        fn eval(&self, builder: &mut AB) {
+            self.air.eval(builder);
+        }
+    }
+
+    const LOG_HEIGHT: usize = 10;
+    const FRI: FriConfig = FriConfig {
+        log_blowup: 6,
+        log_final_poly_len: 0,
+        max_log_arity: 3,
+        num_queries: 24,
+        batch_pow_bits: 0,
+        commit_pow_bits: 0,
+        query_pow_bits: 16,
+    };
+
+    fn stated(bits: f64) -> Stated {
+        Stated {
+            air: SyntheticAir {
+                width: 4,
+                aux_width: 1,
+                degree: 3,
+            },
+            bits,
+        }
+    }
+
+    fn bits(air: &Stated) -> usize {
+        proven_bits::<Stated>(air, LOG_HEIGHT, &FRI, 0)
+    }
+
+    /// In the list-decoding regime the aux challenges are drawn against every codeword in the
+    /// main trace's decoding list, so an argument exactly as strong as the STARK rounds pays the
+    /// list size and lowers the total.
+    #[test]
+    fn aux_argument_pays_the_list_size() {
+        let stark = proven_security::<Stated>(&stated(0.0), LOG_HEIGHT, &FRI, 0);
+        assert!(
+            stark.list_decoding_bits > stark.unique_decoding_bits,
+            "the configuration must be won by list decoding: {stark:?}"
+        );
+        let total = stark.security_bits();
+        let at_par = bits(&stated(total as f64));
+        assert!(at_par < total, "{at_par} >= {total}");
+        assert!(at_par >= stark.unique_decoding_bits);
+    }
+
+    /// A strong argument leaves the STARK rounds binding, and a weak one binds at its own value.
+    #[test]
+    fn aux_argument_bounds() {
+        let stark = proven_security::<Stated>(&stated(0.0), LOG_HEIGHT, &FRI, 0).security_bits();
+        assert_eq!(bits(&stated(1000.0)), stark);
+        assert_eq!(bits(&stated(20.0)), 20);
+    }
+
+    /// The per-regime report `proven_bits` reads reproduces `p3-uni-stark`'s own numbers.
+    #[test]
+    fn report_matches_proven_security() {
+        for fri in [
+            FRI,
+            FriConfig {
+                log_blowup: 2,
+                num_queries: 60,
+                ..FRI
+            },
+        ] {
+            for log_height in [4, LOG_HEIGHT, 16] {
+                let air = stated(0.0);
+                let stark = security_params(&air, log_height, &fri, 0);
+                let report = security_report(&stark, log_height + 1);
+                let expected = proven_security(&air, log_height, &fri, 0);
+                assert_eq!(
+                    report.udr.security_bits() as usize,
+                    expected.unique_decoding_bits
+                );
+                assert_eq!(
+                    report
+                        .ldr
+                        .as_ref()
+                        .map_or(0, |r| r.security_bits() as usize),
+                    expected.list_decoding_bits
+                );
+            }
+        }
     }
 }
