@@ -20,6 +20,7 @@ use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing, PrimeField32, T
 use p3_keccak::Keccak256Hash;
 use p3_symmetric::CryptographicHasher;
 
+pub mod periodic;
 pub mod program;
 
 /// Expressions nested deeper than this are bound to a local to keep EVM stack use bounded.
@@ -30,8 +31,9 @@ const MAX_INLINE_DEPTH: usize = 4;
 /// inline (inlined at every use, they push the runtime past the 128 KiB code-size limit).
 const MAX_STACK_LOCALS: usize = 256;
 /// Start of the large-mode scratch area, past the few small arrays the verifier allocates before
-/// the fold; `_scratch` reverts if the free memory pointer is already beyond it.
-const SCRATCH_BASE: usize = 0x4000;
+/// the fold and the memory solc's via-IR stack-to-memory mover reserves (which moves with the
+/// contract's stack pressure); `_scratch` reverts if the free memory pointer is already beyond it.
+const SCRATCH_BASE: usize = 0x5000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Node {
@@ -667,10 +669,6 @@ impl Emitter<'_> {
     }
 }
 
-/// Periodic interpolants with more coefficients are evaluated by `UniStarkVerifier._hornerPacked`
-/// over a packed constant instead of unrolled Horner steps, which would exceed the code-size limit.
-const UNROLLED_PERIODIC_COEFFS: usize = 16;
-
 /// Base contract, imports, `using` directive and constraint code; large folds add the out-of-line
 /// field operations.
 fn with_fold_ops(
@@ -702,8 +700,13 @@ fn constraints_for<'b>(
     dag: &Dag,
     p: &EmitParams<'_>,
 ) -> (&'b str, String, &'static str, String) {
+    let ip = p.import_prefix;
+    let imports = if periodic::uses_library(p.periodic, &periodic_used(dag, p.periodic.len())) {
+        format!("{imports}import {{BasePolyEval}} from \"{ip}stark/BasePolyEval.sol\";\n")
+    } else {
+        imports
+    };
     if p.program {
-        let ip = p.import_prefix;
         (
             base,
             format!(
@@ -717,49 +720,56 @@ fn constraints_for<'b>(
     }
 }
 
-/// Emits `_evalConstraints` as a [`program`] run: the periodic columns are evaluated up front, the
-/// rest of the DAG is interpreted by `ConstraintProgram`.
-fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
-    let prog = program::encode(dag);
-    let mut used = vec![false; p.periodic.len()];
+/// Which periodic columns the constraints read.
+fn periodic_used(dag: &Dag, num_periodic: usize) -> Vec<bool> {
+    let mut used = vec![false; num_periodic];
     for n in &dag.nodes {
         if let Node::Periodic(i) = *n {
             used[i] = true;
         }
     }
-    let mut per = String::new();
-    if !p.periodic.is_empty() {
-        let _ = writeln!(
-            per,
-            "        EF5[] memory per = new EF5[]({});",
-            p.periodic.len()
-        );
-    } else {
-        let _ = writeln!(per, "        EF5[] memory per;");
+    used
+}
+
+/// The register layout of the constraint program for `p`.
+fn program_shape(p: &EmitParams<'_>) -> program::Shape {
+    let [num_challenges, aux_width, num_challenge_values] = p.aux;
+    program::Shape {
+        width: p.trace_width,
+        opens_next: p.opens_next_row,
+        num_public: p.num_public_values,
+        num_periodic: p.periodic.len(),
+        aux_width,
+        num_challenges,
+        num_challenge_values,
     }
-    for (idx, col) in p.periodic.iter().enumerate() {
-        if !used[idx] {
-            continue;
-        }
-        let _ = writeln!(per, "        {{");
-        for line in periodic_eval(idx, col, p.log_trace_height).lines() {
-            let _ = writeln!(per, "    {line}");
-        }
-        let _ = writeln!(per, "            per[{idx}] = per{idx};");
-        let _ = writeln!(per, "        }}");
-    }
+}
+
+/// Emits `_evalConstraints` as a [`program`] run: the periodic columns are evaluated up front, the
+/// rest of the DAG is interpreted by `ConstraintProgram`.
+fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
+    let prog = program::encode(dag, &program_shape(p));
+    let used = periodic_used(dag, p.periodic.len());
+    let (per, periodic_fn) = periodic::emit(p.periodic, &used, p.log_trace_height);
+    let st = prog.stats;
     format!(
         r#"
-    /// @dev The AIR's constraints as `ConstraintProgram` bytecode: {ops} loads and field operations
-    ///      over {slots} registers, folded with alpha in Plonky3 evaluation order.
+    /// @dev The AIR's constraints as `ConstraintProgram` bytecode, folded with alpha in Plonky3 evaluation
+    ///      order: {mul} extension and {mulb} base-scalar products, {lin} linear combinations over {terms}
+    ///      terms, {ext} extension constants and {mov} moves, in {slots} registers.
     bytes internal constant PROGRAM =
         hex"{code}";
 
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5) {{
-{per}        return ConstraintProgram.run(PROGRAM, {slots}, io, per);
+{per}        return ConstraintProgram.run(PROGRAM, io, per);
     }}
-"#,
-        ops = prog.num_ops,
+{periodic_fn}"#,
+        mul = st.mul,
+        mulb = st.mul_base,
+        lin = st.lin,
+        terms = st.unit_terms + st.scaled_terms,
+        ext = st.ext_const,
+        mov = st.mov,
         slots = prog.num_slots,
         code = hex(&prog.code),
     )
@@ -903,57 +913,6 @@ contract {name} is {base} {{
     )
 }
 
-/// Defines `EF5 per{idx}`, periodic column `idx` at `zeta^(N / period)`: Horner over its
-/// interpolant's coefficients.
-fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize) -> String {
-    let mut code = String::new();
-    // Zero high-order coefficients contribute nothing to Horner's rule.
-    let mut coeffs = periodic_coefficients(col);
-    while coeffs.len() > 1 && coeffs.last() == Some(&F::ZERO) {
-        coeffs.pop();
-    }
-    let log_period = col.len().trailing_zeros() as usize;
-    let _ = writeln!(
-        code,
-        "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
-        col.len(),
-        col.len()
-    );
-    let y = format!("io.zetaPow2[{}]", log_trace_height - log_period);
-    if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
-        let packed: Vec<u8> = coeffs
-            .iter()
-            .rev()
-            .flat_map(|c| c.as_canonical_u32().to_be_bytes())
-            .collect();
-        let _ = writeln!(
-            code,
-            "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
-            hex(&packed)
-        );
-    } else {
-        let mut it = coeffs.iter().rev();
-        let first = it
-            .next()
-            .expect("non-empty periodic column")
-            .as_canonical_u32();
-        let _ = writeln!(code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
-        if coeffs.len() > 1 {
-            let _ = writeln!(code, "        {{");
-            let _ = writeln!(code, "            EF5 y = {y};");
-            for c in it {
-                let _ = writeln!(
-                    code,
-                    "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
-                    lit(c.as_canonical_u32())
-                );
-            }
-            let _ = writeln!(code, "        }}");
-        }
-    }
-    code
-}
-
 /// Emits `_evalConstraints`, and whether it uses the large mode (see [`MAX_STACK_LOCALS`]).
 fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     let n = dag.nodes.len();
@@ -973,7 +932,6 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     let mut depth = vec![0usize; n];
     let mut prologue = String::new();
     let mut shared = String::new();
-    let mut periodic_used = vec![false; p.periodic.len()];
     // Leaves read once up front: (node, Solidity type, initializer).
     let mut leaves: Vec<(usize, &str, String)> = Vec::new();
     for (i, node) in dag.nodes.iter().enumerate() {
@@ -1004,7 +962,7 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
                 local[i] = Some(format!("pv{idx}"));
             }
             Node::Periodic(idx) => {
-                periodic_used[idx] = true;
+                leaves.push((i, "EF5", format!("per[{idx}]")));
                 local[i] = Some(format!("per{idx}"));
             }
             Node::IsFirstRow => local[i] = Some("io.isFirstRow".into()),
@@ -1085,17 +1043,9 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
             rhs,
         ));
     }
-    let mut periodic_at: Vec<Option<String>> = vec![None; p.periodic.len()];
     for (i, node) in dag.nodes.iter().enumerate() {
-        match *node {
-            Node::Periodic(idx) if in_memory => {
-                let at = periodic_at[idx].get_or_insert_with(&mut slot);
-                em.local[i] = Some(format!("EF5.wrap(_ld({at}))"));
-            }
-            Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition => {
-                em.local[i] = local[i].clone()
-            }
-            _ => {}
+        if let Node::IsFirstRow | Node::IsLastRow | Node::IsTransition = *node {
+            em.local[i] = local[i].clone()
         }
     }
     for (i, loc) in local.iter().enumerate() {
@@ -1112,25 +1062,12 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
         em.local[i] = Some(bind(&mut shared, at, &format!("t{i}"), ty, &rhs));
     }
 
-    let mut periodic_code = String::new();
-    for (idx, col) in p.periodic.iter().enumerate() {
-        if !periodic_used[idx] {
-            continue;
-        }
-        let mut code = periodic_eval(idx, col, p.log_trace_height);
-        match &periodic_at[idx] {
-            // Scoped so that only the scratch word outlives the evaluation.
-            Some(at) => {
-                let _ = writeln!(code, "        _st({at}, EF5.unwrap(per{idx}));");
-                let _ = writeln!(periodic_code, "        {{");
-                for line in code.lines() {
-                    let _ = writeln!(periodic_code, "    {line}");
-                }
-                let _ = writeln!(periodic_code, "        }}");
-            }
-            None => periodic_code.push_str(&code),
-        }
-    }
+    let used = periodic_used(dag, p.periodic.len());
+    let (periodic_code, periodic_fn) = if used.contains(&true) {
+        periodic::emit(p.periodic, &used, p.log_trace_height)
+    } else {
+        (String::new(), String::new())
+    };
 
     let mut fold = String::new();
     for (j, &r) in dag.roots.iter().enumerate() {
@@ -1143,9 +1080,9 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     }
     // In memory mode the scratch area is allocated before anything is stored in it.
     em.body = if in_memory {
-        format!("        _scratch();\n{prologue}{periodic_code}{shared}")
+        format!("        _scratch();\n{periodic_code}{prologue}{shared}")
     } else {
-        format!("{prologue}{periodic_code}{shared}")
+        format!("{periodic_code}{prologue}{shared}")
     };
 
     let alpha_bind = if dag.roots.len() > 1 {
@@ -1154,8 +1091,12 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
         ""
     };
 
-    // Large folds have expressions wider than forge fmt's line limit; leave them as generated.
-    let (fmt_off, fmt_on) = if in_memory {
+    // Large folds, and small ones with long expressions, run past forge fmt's line limit; leave
+    // them as generated so the CI diff and `forge fmt --check` agree.
+    let long_lines = format!("{}{alpha_bind}{fold}", em.body)
+        .lines()
+        .any(|l| l.len() > 120);
+    let (fmt_off, fmt_on) = if in_memory || long_lines {
         (
             "    // forgefmt: disable-start\n",
             "    // forgefmt: disable-end\n",
@@ -1184,7 +1125,7 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
 {fmt_off}    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
 {body}{alpha_bind}{fold}    }}
-{fmt_on}{helpers}"#,
+{fmt_on}{periodic_fn}{helpers}"#,
         body = em.body,
     );
     (code, in_memory)

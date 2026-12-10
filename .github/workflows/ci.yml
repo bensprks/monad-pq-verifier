@@ -117,6 +117,21 @@ jobs:
               --out-dir "$TMP/stock-$name" --sol-out "$TMP/stock-sol/$contract.sol"
             diff -ru "${dir%/}" "$TMP/stock-$name"
           done
+      - name: Verify the constraint-program verifiers are reproducible
+        run: |
+          TMP=$(mktemp -d)
+          # Same AIRs and proofs as the sha256 and bignum fixtures, constraints emitted as ConstraintProgram bytecode.
+          ./prover/target/release/monad-pq-stark --air sha256 --blocks 2 --log-height 9 --seed 42 --program \
+            --contract-name Sha256BlocksProgramStarkVerifier \
+            --out-dir "$TMP/sha256" --sol-out "$TMP/Sha256BlocksProgramStarkVerifier.sol"
+          ./prover/target/release/monad-pq-stark --air bignum --log-height 6 --proofs 2 --seed 42 --program \
+            --contract-name BignumProgramStarkVerifier \
+            --out-dir "$TMP/bignum" --sol-out "$TMP/BignumProgramStarkVerifier.sol"
+          for name in sha256 bignum; do
+            for proof in test/fixtures/stark/$name/proof_*.bin; do cmp "$proof" "$TMP/$name/$(basename "$proof")"; done
+          done
+          diff -u test/stark/generated/Sha256BlocksProgramStarkVerifier.sol "$TMP/Sha256BlocksProgramStarkVerifier.sol"
+          diff -u test/stark/generated/BignumProgramStarkVerifier.sol "$TMP/BignumProgramStarkVerifier.sol"
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
         run: |
           TMP=$(mktemp -d)
