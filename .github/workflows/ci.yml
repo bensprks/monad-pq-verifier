@@ -83,6 +83,13 @@ jobs:
             --log-height 6 --widths 1,7,3 --points 1,2,1 --groups 3 --log-blowup 2 --queries 8 --seed 42 \
             --out-dir "$TMP/grouped_mixed"
           diff -u test/fixtures/grouped_mixed/fixture.json "$TMP/grouped_mixed/fixture.json"
+          ./prover/target/release/monad-pq-prover \
+            --log-height 6 --widths 2,3,1 --point-sets 0:2:0,1:2,0 --log-blowup 2 --queries 8 --seed 7 \
+            --out-dir "$TMP/mixed_points"
+          cmp test/fixtures/mixed_points/proof.bin "$TMP/mixed_points/proof.bin"
+          cmp test/fixtures/mixed_points/claims.bin "$TMP/mixed_points/claims.bin"
+          python3 -I -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); [b.pop(k) for k in ("claims","proof")]; sys.exit(a != b)' \
+            test/fixtures/mixed_points/fixture.json "$TMP/mixed_points/fixture.json"
       - name: Check the Rust library for browser WASM
         working-directory: prover
         run: cargo check --locked --lib --target wasm32-unknown-unknown
