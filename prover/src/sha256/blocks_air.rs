@@ -1,6 +1,12 @@
-//! Standalone test AIR for the SHA-256 chip: hashes `k` padded message blocks from the IV and
-//! exposes the digest as 16 public 16-bit limbs (word `H0` high limb first, i.e. the digest's bytes
-//! in order, two at a time). Blocks after the `k`-th are inactive and leave the digest unchanged.
+//! Standalone test AIR for the SHA-256 chip. It compresses the active blocks (at least the first;
+//! once inactive, a block's successors are too, and inactive blocks leave the chaining value
+//! unchanged) from the IV, and exposes the final chaining value as 16 public 16-bit limbs (word
+//! `H0` high limb first, i.e. the digest's bytes in order, two at a time).
+//!
+//! The blocks are witness data: the AIR does not check their padding, the length field or the
+//! number of active blocks, so the public value is `SHA-256(m)` only for a host that enforces those
+//! (`docs/SHA256.md`, host obligations). The exporter's `--blocks k` pads a demo message to `k`
+//! blocks.
 
 use std::borrow::Cow;
 
