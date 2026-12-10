@@ -112,11 +112,11 @@ jobs:
               --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
             diff -ru "${dir%/}" "$TMP/$name"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
-            # The streaming prover must reproduce the same fixture byte for byte.
+            # The stock (--no-stream) prover must reproduce the same fixture byte for byte.
             # shellcheck disable=SC2086
-            ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } --stream \
-              --out-dir "$TMP/stream-$name" --sol-out "$TMP/stream-sol/$contract.sol"
-            diff -ru "${dir%/}" "$TMP/stream-$name"
+            ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } --no-stream \
+              --out-dir "$TMP/stock-$name" --sol-out "$TMP/stock-sol/$contract.sol"
+            diff -ru "${dir%/}" "$TMP/stock-$name"
           done
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
         run: |

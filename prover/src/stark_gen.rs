@@ -75,7 +75,10 @@ pub struct Args {
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
     pub command: String,
-    /// Prove with the streaming PCS ([`crate::stream`]): the same proofs in less memory.
+    /// `Some(Streaming::default())` (recommended) proves with the streaming PCS
+    /// ([`crate::stream`]), which keeps coefficients instead of LDEs: a DKIM-sized proof needs about
+    /// 0.3 GiB instead of 4–8 GiB, which is what lets it run in a browser. `None` uses the stock
+    /// `HidingFriPcs` prover, which holds every LDE. Both produce the same proof bytes.
     pub streaming: Option<Streaming>,
 }
 

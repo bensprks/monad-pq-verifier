@@ -4,8 +4,9 @@
 //! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`) and the
 //! reference withdrawal AIR (`rescue24`).
 //!
-//! `--stream` proves with the streaming PCS (`monad_pq_prover::stream`): the same proofs and
-//! fixtures, in less memory.
+//! Proving uses the streaming PCS (`monad_pq_prover::stream`) by default. `--no-stream` selects the
+//! stock `HidingFriPcs` prover, which holds every LDE in memory. Both produce the same proofs and
+//! fixtures.
 
 mod airs;
 mod aux_airs;
@@ -64,7 +65,7 @@ fn parse_args() -> Args {
     while let Some(a) = it.next() {
         if a == "--out-dir" || a == "--sol-out" {
             it.next();
-        } else if a != "--write-layout" && a != "--stream" {
+        } else if a != "--write-layout" && a != "--no-stream" {
             command.push(a.clone());
         }
     }
@@ -89,10 +90,7 @@ fn parse_args() -> Args {
         write_layout: argv.iter().any(|a| a == "--write-layout"),
         air,
         command: command.join(" "),
-        streaming: argv
-            .iter()
-            .any(|a| a == "--stream")
-            .then(Streaming::default),
+        streaming: (!argv.iter().any(|a| a == "--no-stream")).then(Streaming::default),
     }
 }
 
