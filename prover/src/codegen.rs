@@ -20,6 +20,8 @@ use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing, PrimeField32, T
 use p3_keccak::Keccak256Hash;
 use p3_symmetric::CryptographicHasher;
 
+pub mod program;
+
 /// Expressions nested deeper than this are bound to a local to keep EVM stack use bounded.
 const MAX_INLINE_DEPTH: usize = 4;
 /// Past this many named values the fold is emitted in "large" mode: values live at fixed scratch
@@ -471,10 +473,31 @@ pub fn eval_periodic(coeffs: &[F], y: EF) -> EF {
 }
 
 /// Operand class: base-field values stay `uint256` (`< P`), the rest are `EF5`.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     Base,
     Ext,
+}
+
+/// Public values and constants are base-field values, and so is any sum, difference, negation
+/// or product of base-field values; everything else is an extension value.
+fn node_kinds(dag: &Dag) -> Vec<Kind> {
+    let mut kind = vec![Kind::Ext; dag.nodes.len()];
+    for (i, node) in dag.nodes.iter().enumerate() {
+        kind[i] = match *node {
+            Node::Public(_) | Node::Const(_) => Kind::Base,
+            Node::Add(a, b) | Node::Sub(a, b) | Node::Mul(a, b) => {
+                if kind[a] == Kind::Base && kind[b] == Kind::Base {
+                    Kind::Base
+                } else {
+                    Kind::Ext
+                }
+            }
+            Node::Neg(a) => kind[a],
+            _ => Kind::Ext,
+        };
+    }
+    kind
 }
 
 pub struct EmitParams<'a> {
@@ -510,6 +533,9 @@ pub struct EmitParams<'a> {
     /// overrides `_challengeValues`. The generated contract inherits it and still emits the
     /// constraints. Required when the AIR has challenge-dependent values.
     pub hook_contract: Option<(&'a str, &'a str)>,
+    /// Emit the constraints as `ConstraintProgram` bytecode instead of straight-line Solidity, for
+    /// folds too large for the code-size limit (see [`program`]).
+    pub program: bool,
 }
 
 fn hex(b: &[u8]) -> String {
@@ -669,6 +695,76 @@ fn with_fold_ops(
     }
 }
 
+/// [`with_fold_ops`] over the straight-line constraints, or the program-mode constraints.
+fn constraints_for<'b>(
+    base: &'b str,
+    imports: String,
+    dag: &Dag,
+    p: &EmitParams<'_>,
+) -> (&'b str, String, &'static str, String) {
+    if p.program {
+        let ip = p.import_prefix;
+        (
+            base,
+            format!(
+                "{imports}import {{ConstraintProgram}} from \"{ip}stark/ConstraintProgram.sol\";\n"
+            ),
+            "    using KoalaBear5 for EF5;\n\n",
+            emit_program(dag, p),
+        )
+    } else {
+        with_fold_ops(base, imports, emit_constraints(dag, p))
+    }
+}
+
+/// Emits `_evalConstraints` as a [`program`] run: the periodic columns are evaluated up front, the
+/// rest of the DAG is interpreted by `ConstraintProgram`.
+fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
+    let prog = program::encode(dag);
+    let mut used = vec![false; p.periodic.len()];
+    for n in &dag.nodes {
+        if let Node::Periodic(i) = *n {
+            used[i] = true;
+        }
+    }
+    let mut per = String::new();
+    if !p.periodic.is_empty() {
+        let _ = writeln!(
+            per,
+            "        EF5[] memory per = new EF5[]({});",
+            p.periodic.len()
+        );
+    } else {
+        let _ = writeln!(per, "        EF5[] memory per;");
+    }
+    for (idx, col) in p.periodic.iter().enumerate() {
+        if !used[idx] {
+            continue;
+        }
+        let _ = writeln!(per, "        {{");
+        for line in periodic_eval(idx, col, p.log_trace_height).lines() {
+            let _ = writeln!(per, "    {line}");
+        }
+        let _ = writeln!(per, "            per[{idx}] = per{idx};");
+        let _ = writeln!(per, "        }}");
+    }
+    format!(
+        r#"
+    /// @dev The AIR's constraints as `ConstraintProgram` bytecode: {ops} loads and field operations
+    ///      over {slots} registers, folded with alpha in Plonky3 evaluation order.
+    bytes internal constant PROGRAM =
+        hex"{code}";
+
+    function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5) {{
+{per}        return ConstraintProgram.run(PROGRAM, {slots}, io, per);
+    }}
+"#,
+        ops = prog.num_ops,
+        slots = prog.num_slots,
+        code = hex(&prog.code),
+    )
+}
+
 /// Emits the complete generated verifier contract for one AIR and configuration.
 pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
     let arities = p
@@ -705,14 +801,14 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{{hook}}} from \"{path}\";\n"
         );
-        with_fold_ops(hook, imports, emit_constraints(dag, p))
+        constraints_for(hook, imports, dag, p)
     } else {
         let ip = p.import_prefix;
         let imports = format!(
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{UniStarkVerifier}} from \"{ip}stark/UniStarkVerifier.sol\";\n"
         );
-        with_fold_ops("UniStarkVerifier", imports, emit_constraints(dag, p))
+        constraints_for("UniStarkVerifier", imports, dag, p)
     };
     assert!(
         p.aux[2] == 0 || p.hook_contract.is_some() || p.base_contract.is_some(),
@@ -807,24 +903,63 @@ contract {name} is {base} {{
     )
 }
 
+/// Defines `EF5 per{idx}`, periodic column `idx` at `zeta^(N / period)`: Horner over its
+/// interpolant's coefficients.
+fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize) -> String {
+    let mut code = String::new();
+    // Zero high-order coefficients contribute nothing to Horner's rule.
+    let mut coeffs = periodic_coefficients(col);
+    while coeffs.len() > 1 && coeffs.last() == Some(&F::ZERO) {
+        coeffs.pop();
+    }
+    let log_period = col.len().trailing_zeros() as usize;
+    let _ = writeln!(
+        code,
+        "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
+        col.len(),
+        col.len()
+    );
+    let y = format!("io.zetaPow2[{}]", log_trace_height - log_period);
+    if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
+        let packed: Vec<u8> = coeffs
+            .iter()
+            .rev()
+            .flat_map(|c| c.as_canonical_u32().to_be_bytes())
+            .collect();
+        let _ = writeln!(
+            code,
+            "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
+            hex(&packed)
+        );
+    } else {
+        let mut it = coeffs.iter().rev();
+        let first = it
+            .next()
+            .expect("non-empty periodic column")
+            .as_canonical_u32();
+        let _ = writeln!(code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
+        if coeffs.len() > 1 {
+            let _ = writeln!(code, "        {{");
+            let _ = writeln!(code, "            EF5 y = {y};");
+            for c in it {
+                let _ = writeln!(
+                    code,
+                    "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
+                    lit(c.as_canonical_u32())
+                );
+            }
+            let _ = writeln!(code, "        }}");
+        }
+    }
+    code
+}
+
 /// Emits `_evalConstraints`, and whether it uses the large mode (see [`MAX_STACK_LOCALS`]).
 fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     let n = dag.nodes.len();
-    let mut kind = vec![Kind::Ext; n];
+    let kind = node_kinds(dag);
     let mut refs = vec![0usize; n];
-    for (i, node) in dag.nodes.iter().enumerate() {
-        kind[i] = match *node {
-            Node::Public(_) | Node::Const(_) => Kind::Base,
-            Node::Add(a, b) | Node::Sub(a, b) | Node::Mul(a, b) => {
-                if kind[a] == Kind::Base && kind[b] == Kind::Base {
-                    Kind::Base
-                } else {
-                    Kind::Ext
-                }
-            }
-            Node::Neg(a) => kind[a],
-            _ => Kind::Ext,
-        };
+    for node in &dag.nodes {
         for c in node.children() {
             refs[c] += 1;
         }
@@ -982,51 +1117,7 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
         if !periodic_used[idx] {
             continue;
         }
-        let mut code = String::new();
-        // Zero high-order coefficients contribute nothing to Horner's rule.
-        let mut coeffs = periodic_coefficients(col);
-        while coeffs.len() > 1 && coeffs.last() == Some(&F::ZERO) {
-            coeffs.pop();
-        }
-        let log_period = col.len().trailing_zeros() as usize;
-        let _ = writeln!(
-            code,
-            "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
-            col.len(),
-            col.len()
-        );
-        let y = format!("io.zetaPow2[{}]", p.log_trace_height - log_period);
-        if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
-            let packed: Vec<u8> = coeffs
-                .iter()
-                .rev()
-                .flat_map(|c| c.as_canonical_u32().to_be_bytes())
-                .collect();
-            let _ = writeln!(
-                code,
-                "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
-                hex(&packed)
-            );
-        } else {
-            let mut it = coeffs.iter().rev();
-            let first = it
-                .next()
-                .expect("non-empty periodic column")
-                .as_canonical_u32();
-            let _ = writeln!(code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
-            if coeffs.len() > 1 {
-                let _ = writeln!(code, "        {{");
-                let _ = writeln!(code, "            EF5 y = {y};");
-                for c in it {
-                    let _ = writeln!(
-                        code,
-                        "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
-                        lit(c.as_canonical_u32())
-                    );
-                }
-                let _ = writeln!(code, "        }}");
-            }
-        }
+        let mut code = periodic_eval(idx, col, p.log_trace_height);
         match &periodic_at[idx] {
             // Scoped so that only the scratch word outlives the evaluation.
             Some(at) => {
@@ -1142,6 +1233,7 @@ mod tests {
                 base_contract: None,
                 aux: [0; 3],
                 hook_contract: None,
+                program: false,
             },
         )
     }

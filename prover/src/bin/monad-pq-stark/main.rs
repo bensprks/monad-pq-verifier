@@ -88,6 +88,7 @@ fn parse_args() -> Args {
         sol_out: opt_path("--sol-out"),
         out_dir: opt_path("--out-dir"),
         write_layout: argv.iter().any(|a| a == "--write-layout"),
+        program: argv.iter().any(|a| a == "--program"),
         air,
         command: command.join(" "),
         streaming: (!argv.iter().any(|a| a == "--no-stream")).then(Streaming::default),
