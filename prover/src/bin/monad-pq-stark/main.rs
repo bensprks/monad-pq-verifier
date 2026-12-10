@@ -3,6 +3,10 @@
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
 //! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`, `rsa2048`) and the
 //! reference statements (`rescue24` withdrawal, `dkim` email).
+//!
+//! Proving uses the streaming PCS (`monad_pq_prover::stream`) by default. `--no-stream` selects the
+//! stock `HidingFriPcs` prover, which holds every LDE in memory. Both produce the same proofs and
+//! fixtures.
 
 mod airs;
 mod aux_airs;
@@ -20,6 +24,7 @@ use monad_pq_prover::examples::rescue24_withdraw::{
 use monad_pq_prover::rsa2048::{self, air::Rsa2048Air};
 use monad_pq_prover::sha256::blocks_air::{Sha256BlocksAir, demo_blocks, sha256_blocks_trace};
 use monad_pq_prover::stark_gen::{Args, Randomness, run, run_with_hook};
+use monad_pq_prover::stream::Streaming;
 
 fn parse_args() -> Args {
     let argv: Vec<String> = env::args().skip(1).collect();
@@ -64,7 +69,7 @@ fn parse_args() -> Args {
     while let Some(a) = it.next() {
         if a == "--out-dir" || a == "--sol-out" {
             it.next();
-        } else if a != "--write-layout" {
+        } else if a != "--write-layout" && a != "--no-stream" {
             command.push(a.clone());
         }
     }
@@ -90,6 +95,7 @@ fn parse_args() -> Args {
         program: argv.iter().any(|a| a == "--program"),
         air,
         command: command.join(" "),
+        streaming: (!argv.iter().any(|a| a == "--no-stream")).then(Streaming::default),
     }
 }
 

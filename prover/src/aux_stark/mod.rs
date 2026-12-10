@@ -36,7 +36,7 @@ mod tests;
 pub mod transcript;
 mod verifier;
 
-pub use prover::{prove, quotient_values};
+pub use prover::{MergedQuotientPcs, merged_quotient_lde, prove, quotient_values};
 pub use transcript::AuxStarkShape;
 pub use verifier::{AuxVerificationError, check_constraints, opening_claims, verify};
 

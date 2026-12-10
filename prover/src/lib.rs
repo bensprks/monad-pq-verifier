@@ -30,6 +30,8 @@ pub mod sha256;
 pub mod sponge;
 pub mod stark_gen;
 pub mod stark_wire;
+pub mod stream;
+pub mod synthetic;
 pub mod target_sum_xmss;
 
 pub type F = KoalaBear;
