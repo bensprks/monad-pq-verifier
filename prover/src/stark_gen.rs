@@ -8,7 +8,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-pub use crate::aux_stark::AuxAir;
+pub use crate::aux_stark::{AuxAir, NonCanonicalPublicInput};
 use crate::aux_stark::{AuxProof, AuxStarkShape, aux_layout, ext_columns};
 pub use crate::codegen::{
     Dag, EmitParams, EvalInputs, Node, emit_contract, eval_periodic, periodic_coefficients,
@@ -847,6 +847,7 @@ pub fn export_proof<A: StarkAir>(
         Vec::new()
     } else {
         air.challenge_values(pis, &aux_challenges)
+            .expect("public inputs rejected by the AIR's challenge_values")
     };
     assert_eq!(challenge_values.len(), num_values);
     let aux_local = ext_columns::<F, EF>(&ov.aux_local);

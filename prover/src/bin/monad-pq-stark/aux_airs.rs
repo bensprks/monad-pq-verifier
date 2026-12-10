@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use monad_pq_prover::stark_gen::{AuxAir, CHALLENGE_BITS};
+use monad_pq_prover::stark_gen::{AuxAir, CHALLENGE_BITS, NonCanonicalPublicInput};
 use monad_pq_prover::{EF, F};
 use p3_air::{Air, BaseAir, ExtensionBuilder, PermutationAirBuilder, WindowAccess};
 use p3_field::{Field, PrimeCharacteristicRing};
@@ -215,13 +215,17 @@ impl AuxAir<F, EF> for BignumAir {
         RowMajorMatrix::new(values, 4)
     }
 
-    fn challenge_values(&self, public_values: &[F], ch: &[EF]) -> Vec<EF> {
-        vec![
+    fn challenge_values(
+        &self,
+        public_values: &[F],
+        ch: &[EF],
+    ) -> Result<Vec<EF>, NonCanonicalPublicInput> {
+        Ok(vec![
             public_values
                 .iter()
                 .rev()
                 .fold(EF::ZERO, |acc, &n| acc * ch[0] + n),
-        ]
+        ])
     }
 
     fn aux_soundness_bits(&self, log_n: usize) -> Option<f64> {

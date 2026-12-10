@@ -114,7 +114,9 @@ where
             (air.aux_width(), degree),
             "aux trace shape"
         );
-        let values = air.challenge_values(public_values, &challenges);
+        let values = air
+            .challenge_values(public_values, &challenges)
+            .expect("public inputs rejected by the AIR's challenge_values");
         assert_eq!(values.len(), air.num_challenge_values());
         let (com, data) = pcs
             .commit([(ext_trace_domain, aux.flatten_to_base())])

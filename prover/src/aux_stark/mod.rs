@@ -52,6 +52,11 @@ type PcsProof<SC> = <<SC as StarkGenericConfig>::Pcs as Pcs<
     <SC as StarkGenericConfig>::Challenger,
 >>::Proof;
 
+/// Public inputs outside the encoding an AIR's verifier accepts (on chain, the hook's
+/// `NonCanonicalPublicInput()` revert).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NonCanonicalPublicInput;
+
 /// An AIR with an optional challenge phase. Every method has a no-aux default, so an existing AIR
 /// opts in with an empty `impl`.
 ///
@@ -86,9 +91,15 @@ pub trait AuxAir<F: Field, EF: ExtensionField<F>>: BaseAir<F> {
     }
 
     /// Values the verifier derives from public inputs and the aux challenges. On chain this is
-    /// `UniStarkVerifier._challengeValues`, which the application overrides to match.
-    fn challenge_values(&self, _public_values: &[F], _challenges: &[EF]) -> Vec<EF> {
-        Vec::new()
+    /// `UniStarkVerifier._challengeValues`, which the application overrides to match: it must reject
+    /// exactly the public inputs the on-chain hook rejects, or the Rust verifier accepts statements
+    /// the contract does not.
+    fn challenge_values(
+        &self,
+        _public_values: &[F],
+        _challenges: &[EF],
+    ) -> Result<Vec<EF>, NonCanonicalPublicInput> {
+        Ok(Vec::new())
     }
 
     /// Proven soundness, in bits, of the AIR's challenge-dependent argument (the probability over

@@ -36,6 +36,7 @@ pub enum AuxVerificationError<E> {
     Pcs(E),
     OodPointInDomain,
     OodEvaluationMismatch,
+    NonCanonicalPublicInput,
 }
 
 /// Verifies `proof` for `air` and `public_values`.
@@ -221,6 +222,7 @@ where
         Vec::new()
     } else {
         air.challenge_values(public_values, challenges)
+            .map_err(|_| AuxVerificationError::NonCanonicalPublicInput)?
     };
     if challenge_values.len() != air.num_challenge_values() {
         return Err(AuxVerificationError::Shape("challenge values"));

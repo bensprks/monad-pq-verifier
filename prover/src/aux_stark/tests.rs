@@ -8,7 +8,7 @@ use p3_uni_stark::StarkShape;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 
-use super::{AuxAir, AuxStarkShape, AuxVerificationError, prove, verify};
+use super::{AuxAir, AuxStarkShape, AuxVerificationError, NonCanonicalPublicInput, prove, verify};
 use crate::stark_wire::StarkConfig;
 use crate::{Challenger, EF, F, FriConfig, SeedRecorder, build_pcs};
 
@@ -142,7 +142,17 @@ fn transcript_seed_is_distinct_from_upstream() {
 /// `prod_i (gamma - x_i)` for a public multiset `x`: a permutation check whose right-hand side is a
 /// challenge-dependent value.
 struct PublicMultiset {
-    wrong_value: bool,
+    hook: Hook,
+}
+
+/// What the verifier-side `challenge_values` does.
+#[derive(Clone, Copy, PartialEq)]
+enum Hook {
+    Honest,
+    /// Returns a wrong value.
+    WrongValue,
+    /// Rejects the public inputs.
+    Rejects,
 }
 
 const MULTISET_ROWS: usize = 64;
@@ -187,9 +197,16 @@ impl AuxAir<F, EF> for PublicMultiset {
             .collect();
         RowMajorMatrix::new(col, 1)
     }
-    fn challenge_values(&self, pis: &[F], ch: &[EF]) -> Vec<EF> {
+    fn challenge_values(&self, pis: &[F], ch: &[EF]) -> Result<Vec<EF>, NonCanonicalPublicInput> {
+        if self.hook == Hook::Rejects {
+            return Err(NonCanonicalPublicInput);
+        }
         let v: EF = pis.iter().map(|&x| ch[0] - x).product();
-        vec![if self.wrong_value { v + EF::ONE } else { v }]
+        Ok(vec![if self.hook == Hook::WrongValue {
+            v + EF::ONE
+        } else {
+            v
+        }])
     }
 }
 
@@ -218,7 +235,7 @@ fn multiset(order: impl Fn(usize) -> usize) -> (RowMajorMatrix<F>, Vec<F>) {
 
 #[test]
 fn aux_phase_proves_and_binds_challenge_values() {
-    let air = PublicMultiset { wrong_value: false };
+    let air = PublicMultiset { hook: Hook::Honest };
     let (trace, pis) = multiset(|i| (i * 5) % MULTISET_ROWS);
     let proof = prove(&config(1), &air, trace, &pis).unwrap();
     assert!(proof.commitments.aux.is_some());
@@ -228,13 +245,29 @@ fn aux_phase_proves_and_binds_challenge_values() {
     // The verifier recomputes the challenge-dependent value; a different one is rejected.
     let res = verify(
         &config(0),
-        &PublicMultiset { wrong_value: true },
+        &PublicMultiset {
+            hook: Hook::WrongValue,
+        },
         &proof,
         &pis,
     );
     assert!(matches!(
         res,
         Err(AuxVerificationError::OodEvaluationMismatch)
+    ));
+
+    // Public inputs the hook rejects are rejected, whatever the proof.
+    let res = verify(
+        &config(0),
+        &PublicMultiset {
+            hook: Hook::Rejects,
+        },
+        &proof,
+        &pis,
+    );
+    assert!(matches!(
+        res,
+        Err(AuxVerificationError::NonCanonicalPublicInput)
     ));
 
     // A tampered aux opening fails the PCS or the constraint identity.
@@ -257,7 +290,7 @@ fn aux_phase_proves_and_binds_challenge_values() {
 /// A main trace that is not a permutation of the public multiset admits no accepting aux trace.
 #[test]
 fn aux_phase_rejects_a_false_statement() {
-    let air = PublicMultiset { wrong_value: false };
+    let air = PublicMultiset { hook: Hook::Honest };
     let (trace, pis) = multiset(|i| if i == 3 { 4 } else { i });
     let proof = prove(&config(2), &air, trace, &pis).unwrap();
     assert!(verify(&config(0), &air, &proof, &pis).is_err());

@@ -18,7 +18,7 @@ use p3_matrix::dense::RowMajorMatrix;
 
 use super::arith::{self, LIMB_BITS, LIMBS, MODULUS_BYTES};
 use super::chip::{self, SIGNS};
-use crate::aux_stark::AuxAir;
+use crate::aux_stark::{AuxAir, NonCanonicalPublicInput};
 use crate::stark_gen::CHALLENGE_BITS;
 use crate::{EF, F};
 
@@ -99,15 +99,27 @@ fn horner(limbs: impl DoubleEndedIterator<Item = F>, gamma: EF) -> EF {
     limbs.rev().fold(EF::ZERO, |acc, v| acc * gamma + v)
 }
 
-/// `N(gamma)` and `EM(gamma)` from the public inputs (the verifier's hook computes the same).
-pub fn challenge_values(pv: &[F], gamma: EF) -> Vec<EF> {
+/// `N(gamma)` and `EM(gamma)` from the public inputs, rejecting what the verifier's hook
+/// (`Rsa2048ChallengeValues`) rejects: modulus limbs of `2^11` or more (the no-wraparound bound of
+/// `arith` assumes them below), a top limb other than 2 or 3 (a 2048-bit modulus), an even modulus,
+/// and digest limbs of `2^16` or more.
+pub fn challenge_values(pv: &[F], gamma: EF) -> Result<Vec<EF>, NonCanonicalPublicInput> {
+    let limb = |i: usize| pv[i].as_canonical_u32();
+    if pv.len() != NUM_PUBLIC
+        || (0..LIMBS).any(|i| limb(i) >= 1 << LIMB_BITS)
+        || !(2..=3).contains(&limb(LIMBS - 1))
+        || limb(0) & 1 == 0
+        || (OFF_DIGEST..NUM_PUBLIC).any(|i| limb(i) >= 1 << 16)
+    {
+        return Err(NonCanonicalPublicInput);
+    }
     let n = horner(pv[..LIMBS].iter().copied(), gamma);
     let digest: Vec<u8> = pv[OFF_DIGEST..NUM_PUBLIC]
         .iter()
         .flat_map(|v| (v.as_canonical_u32() as u16).to_be_bytes())
         .collect();
     let em = arith::limbs_of_be(&arith::encoded_message(&digest.try_into().unwrap()));
-    vec![n, horner(em.into_iter().map(F::from_u32), gamma)]
+    Ok(vec![n, horner(em.into_iter().map(F::from_u32), gamma)])
 }
 
 impl BaseAir<F> for Rsa2048Air {
@@ -151,14 +163,16 @@ impl AuxAir<F, EF> for Rsa2048Air {
         public_values: &[F],
         challenges: &[EF],
     ) -> RowMajorMatrix<EF> {
-        aux_trace(
-            main,
-            &self.challenge_values(public_values, challenges),
-            challenges[0],
-        )
+        let values = challenge_values(public_values, challenges[0])
+            .expect("public inputs rejected by challenge_values");
+        aux_trace(main, &values, challenges[0])
     }
 
-    fn challenge_values(&self, public_values: &[F], challenges: &[EF]) -> Vec<EF> {
+    fn challenge_values(
+        &self,
+        public_values: &[F],
+        challenges: &[EF],
+    ) -> Result<Vec<EF>, NonCanonicalPublicInput> {
         challenge_values(public_values, challenges[0])
     }
 
