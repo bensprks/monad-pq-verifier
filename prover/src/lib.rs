@@ -28,7 +28,6 @@ pub mod sha256;
 pub mod sponge;
 pub mod stark_gen;
 pub mod stark_wire;
-pub mod target_sum_xmss;
 
 pub type F = KoalaBear;
 pub type EF = QuinticTrinomialExtensionField<F>;

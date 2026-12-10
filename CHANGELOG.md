@@ -2,7 +2,7 @@
 
 ## Unreleased (v0.2.0)
 
-v0.2.0 adds DKIM email verification primitives (SHA-256, RSA-2048, header parsing), a STARK challenge phase, cheaper openings, and a hash-based signature verifier. Entries land with each change below.
+v0.2.0 adds DKIM email verification primitives (SHA-256, RSA-2048, header parsing), a STARK challenge phase and cheaper openings. Entries land with each change below.
 
 - Separate core primitives from `examples/rescue24-withdraw/` (same AIR digest, `configHash`, gas); extract `Rescue24AirEval` (`src/hash/`), remove app `DOMAIN_*` constants from `Rescue24HintedSwar`, add `compressAtInto` scratch reuse, and add `PublicInputs` (`writeDigest`, `reduce`, `writeLimbs`, `writeAddress`).
 - Rust library API: expose `stark_gen` (`Args`, `Randomness`, `run`, `export_proof`, `proven_security`, `closed_form_quotient`, `PLONKY3_REV`), `codegen`, `sponge`, `stark_wire::encode_stark_proof_bytes`, `encoding` (`encode_address`, `encode_limbs`, `reduce_word`), and `rescue24` AIR helpers/constants (`DomainTag`, `T`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`), keeping `wasm32-unknown-unknown` support.
