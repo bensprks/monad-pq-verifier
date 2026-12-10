@@ -11,7 +11,7 @@ import {HidingFriVerifierRef} from "./reference/HidingFriVerifierRef.sol";
 
 /// @title HidingFriVerifierDiffTest
 /// @notice Differential fuzz test: the optimized verifier and the pre-optimization reference
-///         (`test/reference/`) must make the same accept/reject decision on both Plonky3 fixtures and on
+///         (`test/reference/`) must make the same accept/reject decision on the Plonky3 fixtures and on
 ///         random byte flips, little-endian `x + p` re-encodings and field-element replacements anywhere in
 ///         the proof, claims, commitments and transcript state.
 contract HidingFriVerifierDiffTest is Test {
@@ -26,11 +26,14 @@ contract HidingFriVerifierDiffTest is Test {
         bytes proof;
     }
 
-    Pair[2] private fx;
+    Pair[3] private fx;
 
     function setUp() public {
         _load(0, "test/fixtures/arity_8_2/");
         _load(1, "test/fixtures/arity_4_2/");
+        // Three matrices opened at {zeta, zeta', zeta}, {zeta * g, zeta'} and {zeta}: shared, distinct and repeated
+        // points, against the reference's one-term-per-(matrix, point) reduced opening.
+        _load(2, "test/fixtures/mixed_points/");
     }
 
     function _load(uint256 k, string memory path) private {
@@ -102,16 +105,16 @@ contract HidingFriVerifierDiffTest is Test {
         }
     }
 
-    function test_BothAcceptFixtures() public view {
-        for (uint256 k = 0; k < 2; ++k) {
+    function test_AllAcceptFixtures() public view {
+        for (uint256 k = 0; k < 3; ++k) {
             Pair memory p = fx[k];
             assertTrue(_decide(p, p.ts, p.com, p.claims, p.proof));
         }
     }
 
     /// forge-config: default.fuzz.runs = 256
-    function testFuzz_AgreeOnByteFlip(bool second, uint8 target, uint256 pos, uint8 mask) public view {
-        Pair memory p = fx[second ? 1 : 0];
+    function testFuzz_AgreeOnByteFlip(uint8 which, uint8 target, uint256 pos, uint8 mask) public view {
+        Pair memory p = fx[which % 3];
         mask = mask == 0 ? 1 : mask;
         target %= 4;
         bytes32 ts = p.ts;
@@ -138,8 +141,8 @@ contract HidingFriVerifierDiffTest is Test {
     /// @notice `x + p` re-encoding (when it fits in 32 bits) and arbitrary 4-byte replacements at any
     ///         offset of the proof or claims; the decision must match (the replacement may be a no-op).
     /// forge-config: default.fuzz.runs = 256
-    function testFuzz_AgreeOnFieldRewrite(bool second, bool inClaims, uint256 pos, uint32 v, bool addP) public view {
-        Pair memory p = fx[second ? 1 : 0];
+    function testFuzz_AgreeOnFieldRewrite(uint8 which, bool inClaims, uint256 pos, uint32 v, bool addP) public view {
+        Pair memory p = fx[which % 3];
         bytes memory buf = inClaims ? p.claims : p.proof;
         pos %= buf.length - 3;
         uint32 newV = v;
@@ -154,8 +157,8 @@ contract HidingFriVerifierDiffTest is Test {
 
     /// @notice Truncations and extensions of the proof by up to 64 bytes.
     /// forge-config: default.fuzz.runs = 128
-    function testFuzz_AgreeOnLengthChange(bool second, uint256 cut, bool extend) public view {
-        Pair memory p = fx[second ? 1 : 0];
+    function testFuzz_AgreeOnLengthChange(uint8 which, uint256 cut, bool extend) public view {
+        Pair memory p = fx[which % 3];
         cut = bound(cut, 1, 64);
         bytes memory proof;
         if (extend) {

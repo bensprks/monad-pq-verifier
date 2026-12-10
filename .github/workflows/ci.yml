@@ -81,7 +81,10 @@ jobs:
           ./prover/target/release/monad-pq-prover \
             --log-height 6 --widths 1,7,3 --points 1,2,1 --groups 3 --log-blowup 2 --queries 8 --seed 42 \
             --out-dir "$TMP/grouped_mixed"
-          for name in arity_8_2 grouped_mixed; do
+          ./prover/target/release/monad-pq-prover \
+            --log-height 6 --widths 2,3,1 --point-sets 0:2:0,1:2,0 --log-blowup 2 --queries 8 --seed 7 \
+            --out-dir "$TMP/mixed_points"
+          for name in arity_8_2 grouped_mixed mixed_points; do
             diff -u "test/fixtures/$name/fixture.json" "$TMP/$name/fixture.json"
             cmp "test/fixtures/$name/proof.bin" "$TMP/$name/proof.bin"
             cmp "test/fixtures/$name/claims.bin" "$TMP/$name/claims.bin"
@@ -133,3 +136,11 @@ jobs:
           TMP=$(mktemp -d)
           (cd prover && cargo run --locked --release --example rescue24_withdraw) > "$TMP/proof.json"
           bash scripts/smoke_consumer.sh "$TMP/proof.json"
+      - name: Verify Rust target-sum XMSS signatures and measure their gas on Monad
+        run: |
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-sig --production > "$TMP/production.json"
+          ./prover/target/release/monad-pq-sig --sweep 10 > "$TMP/sweep10.json"
+          ./prover/target/release/monad-pq-sig --sweep 14 > "$TMP/sweep14.json"
+          forge build test/sig/TargetSumXmssBench.sol
+          python3 -I scripts/bench_sig.py "$TMP/production.json" "$TMP/sweep10.json" "$TMP/sweep14.json"

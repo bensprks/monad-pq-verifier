@@ -1,0 +1,73 @@
+{
+  "claims_bytes": 380,
+  "commitments": [
+    "0x37a546a7fd4f6e62b1ae4bb7ea9c1ca7409f025518f015c61876bfea4d3e334f",
+    "0x514b612793daf36aeb096d14196f1a5416610173b7e7b2eb12cc8820761efb32",
+    "0xf7c01b3a2435d79061958c25474819014b98cf90795a9f508e7c3dc13c0e44a0"
+  ],
+  "config": {
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xd4feff2ba050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007540940a170b47682d263f52715ffd0e3d863e413d41b94249fd8d3651027e2d9084626f5721f028de159e2100000000a0ffff5fe0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+    "log_arities": [
+      3,
+      2
+    ],
+    "log_blowup": 2,
+    "log_final_poly_len": 2,
+    "log_lde_height": 9,
+    "log_trace_height": 6,
+    "matrices_per_commitment": [
+      1,
+      1,
+      1
+    ],
+    "max_log_arity": 3,
+    "num_points": [
+      3,
+      2,
+      1
+    ],
+    "num_queries": 8,
+    "pcs_seed": "0x8cfeff73a050985f7366190cf0e01d0f6917ff16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000084cb717aa6427958806b257e1d1cf86282ebc07df208df0c5b950223da243725f44bda0b07157a78ba4d35450000000057ffff28e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+    "public_widths": [
+      2,
+      3,
+      1
+    ],
+    "query_pow_bits": 8
+  },
+  "proof_bytes": 8898,
+  "proof_layout_count": 942,
+  "sections": {
+    "batch_pow": [
+      600,
+      604
+    ],
+    "commit_phase": [
+      604,
+      676
+    ],
+    "final_poly": [
+      676,
+      756
+    ],
+    "fri_openings": [
+      6142,
+      8898
+    ],
+    "input_openings": [
+      760,
+      6142
+    ],
+    "query_pow": [
+      756,
+      760
+    ],
+    "random_openings": [
+      0,
+      600
+    ]
+  },
+  "transcript_state": "0x6d49d624a13a4b2aa4735ea9c888bd10246ff1e92e2c13fcc908bac048896d6c"
+}
