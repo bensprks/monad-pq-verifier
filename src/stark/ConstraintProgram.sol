@@ -36,6 +36,8 @@ import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 ///      written; the interpreter does not re-check either. Constants and calldata openings are canonical
 ///      (`UniStarkVerifier` range-checks the openings before folding).
 library ConstraintProgram {
+    using KoalaBear5 for EF5;
+
     uint256 private constant P = 0x7f000001;
     uint256 private constant R_INV = 0x3f010000;
     uint256 private constant ADJ48 = 0x000080ffffff_000080ffffff_000080ffffff_000080ffffff_000080ffffff;
@@ -273,6 +275,38 @@ library ConstraintProgram {
                     revert(0x1c, 0x04)
                 }
             }
+        }
+    }
+
+    /// @notice Sets `per[idx]` for one-hot periodic columns to their Lagrange basis polynomial
+    ///         `L_r(y) = (y^M - 1) w^r / (M (y - w^r))` at `y = zeta^(N / M)`, with `w` of order `M` and
+    ///         `y^M = zeta^N`, using one extension inversion for all of them.
+    /// @dev `spec` holds 11-byte big-endian entries `(idx u16, log(N / M) u8, w^r u32, w^r / M u32)`,
+    ///      canonical and in range by construction (generated code). No denominator vanishes:
+    ///      `y = w^r` implies `zeta^N = 1`, which `UniStarkVerifier` rejects before folding.
+    function oneHots(bytes memory spec, EF5[] memory zetaPow2, uint256 logN, EF5[] memory per) internal pure {
+        uint256 k = spec.length / 11;
+        EF5[] memory pre = new EF5[](k);
+        EF5[] memory den = new EF5[](k);
+        EF5 acc = KoalaBear5.ONE;
+        for (uint256 i = 0; i < k; ++i) {
+            uint256 w = _entry(spec, i);
+            den[i] = zetaPow2[(w >> 64) & 0xff].subBase((w >> 32) & M32);
+            pre[i] = acc;
+            acc = acc.mul(den[i]);
+        }
+        EF5 inv = acc.inv().mul(zetaPow2[logN].subBase(1));
+        for (uint256 i = k; i > 0; --i) {
+            uint256 w = _entry(spec, i - 1);
+            per[w >> 72] = inv.mul(pre[i - 1]).mulBase(w & M32);
+            inv = inv.mul(den[i - 1]);
+        }
+    }
+
+    /// @dev Entry `i` of a one-hot spec as an 88-bit word.
+    function _entry(bytes memory spec, uint256 i) private pure returns (uint256 w) {
+        assembly ("memory-safe") {
+            w := shr(168, mload(add(add(spec, 32), mul(i, 11))))
         }
     }
 }

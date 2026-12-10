@@ -59,35 +59,26 @@ contract Sha256BlocksProgramStarkVerifier is UniStarkVerifier {
         EF5[] memory per = new EF5[](7);
         {
             // Periodic column 0 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per0 = EF5.wrap(0x5f400001);
-            {
-                EF5 y = io.zetaPow2[7];
-                per0 = per0.mul(y).add(EF5.wrap(0x5f400001));
-                per0 = per0.mul(y).add(EF5.wrap(0x5f400001));
-                per0 = per0.mul(y).add(EF5.wrap(0x5f400001));
-            }
+            EF5 per0 = _hornerPacked(
+                hex"5f4000015f4000015f4000015f400001",
+                io.zetaPow2[7]
+            );
             per[0] = per0;
         }
         {
             // Periodic column 1 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per1 = EF5.wrap(0x5f004001);
-            {
-                EF5 y = io.zetaPow2[7];
-                per1 = per1.mul(y).add(EF5.wrap(0x1fc00000));
-                per1 = per1.mul(y).add(EF5.wrap(0x1fffc000));
-                per1 = per1.mul(y).add(EF5.wrap(0x5f400001));
-            }
+            EF5 per1 = _hornerPacked(
+                hex"5f0040011fc000001fffc0005f400001",
+                io.zetaPow2[7]
+            );
             per[1] = per1;
         }
         {
             // Periodic column 2 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per2 = EF5.wrap(0x1fc00000);
-            {
-                EF5 y = io.zetaPow2[7];
-                per2 = per2.mul(y).add(EF5.wrap(0x5f400001));
-                per2 = per2.mul(y).add(EF5.wrap(0x1fc00000));
-                per2 = per2.mul(y).add(EF5.wrap(0x5f400001));
-            }
+            EF5 per2 = _hornerPacked(
+                hex"1fc000005f4000011fc000005f400001",
+                io.zetaPow2[7]
+            );
             per[2] = per2;
         }
         {

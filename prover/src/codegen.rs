@@ -737,17 +737,24 @@ fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
     } else {
         let _ = writeln!(per, "        EF5[] memory per;");
     }
+    let mut one_hots: Vec<(usize, usize, usize)> = Vec::new();
     for (idx, col) in p.periodic.iter().enumerate() {
         if !used[idx] {
             continue;
         }
+        if let Some(r) = one_hot_row(col) {
+            one_hots.push((idx, col.len(), r));
+            continue;
+        }
         let _ = writeln!(per, "        {{");
-        for line in periodic_eval(idx, col, p.log_trace_height).lines() {
+        // Looped Horner keeps the runtime small; unrolled `EF5.mul`s are inlined one by one.
+        for line in periodic_eval(idx, col, p.log_trace_height, 1).lines() {
             let _ = writeln!(per, "    {line}");
         }
         let _ = writeln!(per, "            per[{idx}] = per{idx};");
         let _ = writeln!(per, "        }}");
     }
+    per.push_str(&one_hot_eval(&one_hots, p.log_trace_height));
     format!(
         r#"
     /// @dev The AIR's constraints as `ConstraintProgram` bytecode: {ops} loads and field operations
@@ -903,9 +910,52 @@ contract {name} is {base} {{
     )
 }
 
+/// Smallest period at which a one-hot column is evaluated by its Lagrange basis polynomial rather
+/// than by Horner over its (dense) interpolant.
+const ONE_HOT_MIN_PERIOD: usize = 16;
+
+/// The row of a one-hot periodic column (a single 1, zeros elsewhere) of period at least
+/// [`ONE_HOT_MIN_PERIOD`].
+fn one_hot_row(col: &[F]) -> Option<usize> {
+    if col.len() < ONE_HOT_MIN_PERIOD {
+        return None;
+    }
+    let mut nonzero = col.iter().enumerate().filter(|(_, v)| **v != F::ZERO);
+    match (nonzero.next(), nonzero.next()) {
+        (Some((r, &v)), None) if v == F::ONE => Some(r),
+        _ => None,
+    }
+}
+
+/// Sets `per[idx]` for one-hot columns `(idx, period M, row r)` to the Lagrange basis polynomial
+/// `L_r(y) = (y^M - 1) w^r / (M (y - w^r))` at `y = zeta^(N / M)`, `w` the generator of order `M`
+/// (`y^M = zeta^N`), with one extension inversion for all of them (Montgomery's batch trick). No
+/// denominator vanishes: `y = w^r` would put `zeta^N = 1`, which the verifier rejects earlier.
+fn one_hot_eval(cols: &[(usize, usize, usize)], log_trace_height: usize) -> String {
+    if cols.is_empty() {
+        return String::new();
+    }
+    let mut spec = Vec::with_capacity(11 * cols.len());
+    for &(idx, m, r) in cols {
+        let log_m = m.trailing_zeros() as usize;
+        let w_r = F::two_adic_generator(log_m).exp_u64(r as u64);
+        let scale = w_r * F::from_u32(m as u32).inverse();
+        spec.extend_from_slice(&u16::try_from(idx).expect("periodic index").to_be_bytes());
+        spec.push(u8::try_from(log_trace_height - log_m).expect("log ratio"));
+        spec.extend_from_slice(&w_r.as_canonical_u32().to_be_bytes());
+        spec.extend_from_slice(&scale.as_canonical_u32().to_be_bytes());
+    }
+    format!(
+        "        // {} one-hot periodic column(s): Lagrange basis at zeta^(N / period), one batched inversion.\n        \
+         ConstraintProgram.oneHots(\n            hex\"{}\",\n            io.zetaPow2,\n            {log_trace_height},\n            per\n        );\n",
+        cols.len(),
+        hex(&spec)
+    )
+}
+
 /// Defines `EF5 per{idx}`, periodic column `idx` at `zeta^(N / period)`: Horner over its
 /// interpolant's coefficients.
-fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize) -> String {
+fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize, unroll_max: usize) -> String {
     let mut code = String::new();
     // Zero high-order coefficients contribute nothing to Horner's rule.
     let mut coeffs = periodic_coefficients(col);
@@ -920,7 +970,7 @@ fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize) -> String {
         col.len()
     );
     let y = format!("io.zetaPow2[{}]", log_trace_height - log_period);
-    if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
+    if coeffs.len() > unroll_max {
         let packed: Vec<u8> = coeffs
             .iter()
             .rev()
@@ -1117,7 +1167,7 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
         if !periodic_used[idx] {
             continue;
         }
-        let mut code = periodic_eval(idx, col, p.log_trace_height);
+        let mut code = periodic_eval(idx, col, p.log_trace_height, UNROLLED_PERIODIC_COEFFS);
         match &periodic_at[idx] {
             // Scoped so that only the scratch word outlives the evaluation.
             Some(at) => {

@@ -2,7 +2,7 @@
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
 //! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`) and the
-//! reference withdrawal AIR (`rescue24`).
+//! reference statements (`rescue24` withdrawal, `dkim` email).
 
 mod airs;
 mod aux_airs;
@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
 use aux_airs::{BignumAir, LogupAir, bignum_trace, logup_trace};
 use monad_pq_prover::FriConfig;
+use monad_pq_prover::examples::dkim_email::{self, DkimAir, fixtures};
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
@@ -50,8 +51,9 @@ fn parse_args() -> Args {
         "bignum" => "BignumStarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
         "sha256" => "Sha256BlocksStarkVerifier",
+        "dkim" => "DkimEmailVerifier",
         other => panic!(
-            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum or rescue24)"
+            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum, rescue24 or dkim)"
         ),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
@@ -143,6 +145,26 @@ fn main() {
                     "examples/rescue24-withdraw/src/Rescue24WithdrawVerifier.sol",
                 )),
                 |i| rescue24_withdraw_trace(&air, i),
+            );
+        }
+        "dkim" => {
+            assert_eq!(
+                args.log_height,
+                dkim_email::layout::LOG_HEIGHT,
+                "--air dkim requires --log-height 14"
+            );
+            run_with_hook(
+                &args,
+                &DkimAir::new(),
+                "DkimAir",
+                (
+                    "DkimChallengeValues",
+                    "examples/dkim-email/src/DkimChallengeValues.sol",
+                ),
+                |i| {
+                    let (_, bytes) = fixtures::FIXTURES[i % fixtures::FIXTURES.len()];
+                    dkim_email::main_trace(&fixtures::fixture(bytes).input).expect("fixture")
+                },
             );
         }
         _ => unreachable!(),
