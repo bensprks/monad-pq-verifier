@@ -13,7 +13,9 @@ use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
-use monad_pq_prover::sha256::blocks_air::{Sha256BlocksAir, demo_blocks, sha256_blocks_trace};
+use monad_pq_prover::sha256::blocks_air::{
+    PUBLIC_VALUE_BITS, Sha256BlocksAir, demo_blocks, sha256_blocks_trace,
+};
 use monad_pq_prover::stark_gen::{Args, Randomness, run};
 
 fn parse_args() -> Args {
@@ -43,6 +45,7 @@ fn parse_args() -> Args {
         "sha256" => "Sha256BlocksStarkVerifier",
         other => panic!("unknown --air {other} (expected fib, mix, bool, sha256 or rescue24)"),
     };
+    let public_value_bits = (air == "sha256").then_some(PUBLIC_VALUE_BITS);
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
     let mut it = argv.iter();
@@ -75,6 +78,7 @@ fn parse_args() -> Args {
         proof_bin: argv.iter().any(|a| a == "--proof-bin"),
         air,
         command: command.join(" "),
+        public_value_bits,
     }
 }
 

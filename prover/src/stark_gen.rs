@@ -75,6 +75,9 @@ pub struct Args {
     /// embedding them in `fixture.json` as hex.
     pub proof_bin: bool,
     pub command: String,
+    /// Bits every public value must fit in, checked by the generated verifier
+    /// ([`EmitParams::public_value_bits`]); `None` accepts any value `< P`.
+    pub public_value_bits: Option<u32>,
 }
 
 /// Computes proven classical soundness (`p3-security`, Johnson list-decoding regime) for `air`.
@@ -310,6 +313,7 @@ pub fn run<A>(
             periodic: &pinned.periodic,
             plonky3_rev: PLONKY3_REV,
             base_contract,
+            public_value_bits: args.public_value_bits,
         },
     );
 

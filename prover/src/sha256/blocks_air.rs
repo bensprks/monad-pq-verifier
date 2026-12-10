@@ -15,6 +15,11 @@ use crate::F;
 /// Number of public values: the digest as 16 limbs.
 pub const NUM_PUBLIC: usize = 16;
 
+/// Width of each public limb. The chip pins the digest's final words only modulo `2^32` (their
+/// limbs are added, never decomposed), so a verifier must reject public limbs `>= 2^16`. The
+/// exported verifier does ([`crate::codegen::EmitParams::public_value_bits`]).
+pub const PUBLIC_VALUE_BITS: u32 = 16;
+
 /// `H_in` FIFO column of digest word `k`.
 fn digest_col(k: usize) -> usize {
     if k < 4 {
@@ -175,6 +180,31 @@ mod tests {
         let blocks = demo_blocks(4, 7);
         let (trace, pis) = sha256_blocks_trace(10, &blocks);
         check_constraints(&air, &trace, &pis);
+    }
+
+    /// The chip adds the final words into the `H_in` FIFO without decomposing them, so a prover
+    /// may take one more carry and publish `H0` as `(hi + 1, lo - 2^16)`: the same word mod `2^32`
+    /// in non-canonical limbs. The AIR accepts it; the exported verifier rejects any public limb
+    /// `>= 2^PUBLIC_VALUE_BITS` (`test/stark/Sha256PublicValues.t.sol`).
+    #[test]
+    fn air_admits_a_non_canonical_digest_limb() {
+        let air = Sha256BlocksAir::new();
+        let (trace, mut pis) = sha256_blocks_trace(8, &pad(b"abc"));
+        let mut values = trace.values.clone();
+        // R2 of round 63 pushes H0 onto the back of the P FIFO; R3 (the last row) holds it.
+        let (r2, r3) = (254 * WIDTH, 255 * WIDTH);
+        values[r2 + chip::CARRY] += F::ONE;
+        values[r3 + HP + 6] -= F::from_u32(1 << 16);
+        values[r3 + HP + 7] += F::ONE;
+        pis[0] += F::ONE;
+        pis[1] -= F::from_u32(1 << 16);
+        check_constraints(&air, &RowMajorMatrix::new(values, WIDTH), &pis);
+        let h0: Vec<u32> = pis[..2].iter().map(|v| v.as_canonical_u32()).collect();
+        assert_eq!(h0, [47737, 2130646720]);
+        // Read as small signed integers, the limbs still encode SHA-256("abc")'s first word.
+        let lo = i64::from(h0[1]) - i64::from(F::ORDER_U32);
+        assert_eq!(i64::from(h0[0]) * (1 << 16) + lo, 0xba78_16bf);
+        assert!(h0[1] >> PUBLIC_VALUE_BITS != 0);
     }
 
     #[test]
