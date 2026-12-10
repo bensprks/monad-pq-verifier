@@ -9,7 +9,7 @@ pub mod fixtures;
 pub mod layout;
 pub mod parser;
 pub mod public;
-pub mod rsa;
+pub use crate::rsa2048::arith as rsa;
 #[cfg(test)]
 mod tests;
 pub mod trace;

@@ -1,4 +1,3 @@
-use p3_air::{Air, AirBuilder, BaseAir, ExtensionBuilder, PermutationAirBuilder, RowWindow};
 use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, PrimeField32};
 use p3_matrix::Matrix;
 use p3_matrix::dense::RowMajorMatrix;
@@ -8,113 +7,10 @@ use super::layout::*;
 use super::parser::State;
 use super::trace::main_trace_with;
 use super::*;
+use crate::air_check;
 use crate::aux_stark::AuxAir;
 use crate::sha256::chip;
 use crate::{EF, F};
-
-/// Row-by-row debug builder that records the index and source line of each failing constraint.
-struct Checker<'a> {
-    local: &'a [F],
-    next: &'a [F],
-    aux_local: &'a [EF],
-    aux_next: &'a [EF],
-    pv: &'a [F],
-    periodic: Vec<F>,
-    challenges: &'a [EF],
-    cv: &'a [EF],
-    first: F,
-    last: F,
-    transition: F,
-    next_index: usize,
-    failures: Vec<String>,
-}
-
-impl Checker<'_> {
-    /// Records constraint `#index`, failing or not; failures read `#index at file:line`.
-    #[track_caller]
-    fn check(&mut self, ok: bool) {
-        let index = self.next_index;
-        self.next_index += 1;
-        if !ok {
-            self.fail(index);
-        }
-    }
-
-    #[track_caller]
-    fn fail(&mut self, index: usize) {
-        let bt = std::backtrace::Backtrace::force_capture().to_string();
-        let line = bt
-            .lines()
-            .find(|l| l.contains("dkim_email/air.rs") || l.contains("sha256/chip.rs"))
-            .unwrap_or("?")
-            .trim()
-            .to_string();
-        self.failures.push(format!("#{index} {line}"));
-    }
-}
-
-impl<'a> AirBuilder for Checker<'a> {
-    type F = F;
-    type Expr = F;
-    type Var = F;
-    type PreprocessedWindow = RowWindow<'a, F>;
-    type MainWindow = RowWindow<'a, F>;
-    type PublicVar = F;
-    type PeriodicVar = F;
-
-    fn main(&self) -> Self::MainWindow {
-        RowWindow::from_two_rows(self.local, self.next)
-    }
-    fn preprocessed(&self) -> &Self::PreprocessedWindow {
-        unimplemented!()
-    }
-    fn is_first_row(&self) -> F {
-        self.first
-    }
-    fn is_last_row(&self) -> F {
-        self.last
-    }
-    fn is_transition(&self) -> F {
-        self.transition
-    }
-    #[track_caller]
-    fn assert_zero<I: Into<F>>(&mut self, x: I) {
-        let ok = x.into() == F::ZERO;
-        self.check(ok);
-    }
-    fn public_values(&self) -> &[F] {
-        self.pv
-    }
-    fn periodic_values(&self) -> &[F] {
-        &self.periodic
-    }
-}
-
-impl ExtensionBuilder for Checker<'_> {
-    type EF = EF;
-    type ExprEF = EF;
-    type VarEF = EF;
-    #[track_caller]
-    fn assert_zero_ext<I: Into<EF>>(&mut self, x: I) {
-        let ok = x.into() == EF::ZERO;
-        self.check(ok);
-    }
-}
-
-impl<'a> PermutationAirBuilder for Checker<'a> {
-    type MP = RowWindow<'a, EF>;
-    type RandomVar = EF;
-    type PermutationVar = EF;
-    fn permutation(&self) -> Self::MP {
-        RowWindow::from_two_rows(self.aux_local, self.aux_next)
-    }
-    fn permutation_randomness(&self) -> &[EF] {
-        self.challenges
-    }
-    fn permutation_values(&self) -> &[EF] {
-        self.cv
-    }
-}
 
 fn test_challenges() -> [EF; 2] {
     [
@@ -123,7 +19,7 @@ fn test_challenges() -> [EF; 2] {
     ]
 }
 
-/// Every failing constraint as `(row, "#index source line")`, at most `max`.
+/// Every failing constraint as `(row, "#index file:line")`, at most `max`.
 pub fn failures(main: &RowMajorMatrix<F>, pv: &[F], max: usize) -> Vec<(usize, String)> {
     let aux = DkimAir::new().generate_aux_trace(main, pv, &test_challenges());
     failures_in(main, &aux, pv, 0..main.height(), max)
@@ -137,39 +33,15 @@ fn failures_in(
     rows: impl IntoIterator<Item = usize>,
     max: usize,
 ) -> Vec<(usize, String)> {
-    let air = DkimAir::new();
-    let challenges = test_challenges();
-    let cv = air.challenge_values(pv, &challenges);
-    let h = main.height();
-    let (w, aw) = (main.width(), aux.width());
-    let periodic = air.periodic_columns();
-    let mut out = Vec::new();
-    for i in rows {
-        let n = (i + 1) % h;
-        let mut b = Checker {
-            local: &main.values[i * w..(i + 1) * w],
-            next: &main.values[n * w..(n + 1) * w],
-            aux_local: &aux.values[i * aw..(i + 1) * aw],
-            aux_next: &aux.values[n * aw..(n + 1) * aw],
-            pv,
-            periodic: periodic.iter().map(|c| c[i % c.len()]).collect(),
-            challenges: &challenges,
-            cv: &cv,
-            first: F::from_bool(i == 0),
-            last: F::from_bool(i == h - 1),
-            transition: F::from_bool(i != h - 1),
-            next_index: 0,
-            failures: Vec::new(),
-        };
-        air.eval(&mut b);
-        for f in b.failures {
-            out.push((i, f));
-            if out.len() >= max {
-                return out;
-            }
-        }
-    }
-    out
+    air_check::failures(
+        &DkimAir::new(),
+        main,
+        aux,
+        pv,
+        &test_challenges(),
+        rows,
+        max,
+    )
 }
 
 #[test]
@@ -734,10 +606,8 @@ fn rejects_rsa_carry_boundary_mutations() {
     let total = e_max + CARRY_OFFSET + (1 << LIMB_BITS) * CARRY_OFFSET;
     assert!(total < i64::from(F::ORDER_U32), "{total}");
     assert!(e_max / limb < CARRY_OFFSET);
-    assert!(
-        1i64 << (2 * LIMB_BITS) > 2 * CARRY_OFFSET,
-        "a 2^22 shift cannot hide in a carry"
-    );
+    // A 2^22 shift cannot hide in a carry.
+    const { assert!(1i64 << (2 * LIMB_BITS) > 2 * CARRY_OFFSET) };
 
     let (_, main, pv) = honest(0);
     let kq0 = rows_where(&main, |r| r[KQ] == F::ONE)[0];

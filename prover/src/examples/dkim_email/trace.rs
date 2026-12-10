@@ -7,9 +7,10 @@ use p3_matrix::dense::RowMajorMatrix;
 use super::layout::*;
 use super::parser::{self, State};
 use super::public;
-use super::rsa::{self, CARRY_OFFSET, LIMBS, MODULUS_BYTES};
+use super::rsa::{self, LIMB_BITS, LIMBS, MODULUS_BYTES};
 use super::{MAX_ADDRESS, Preimages, SALT_BYTES};
 use crate::F;
+use crate::rsa2048::chip as rsa_chip;
 use crate::sha256::{self, chip};
 
 /// Private witness and the public modulus of one statement instance.
@@ -375,21 +376,15 @@ pub(crate) fn main_trace_with(
                         let k = LIMBS - 1 - j;
                         match kind {
                             Kind::KS => {
-                                set_signs(row, 11, u64::from(s_limbs[k]), 11);
+                                set_signs(row, rsa_chip::R, u64::from(s_limbs[k]), LIMB_BITS);
                             }
                             Kind::KQ(_) | Kind::KM => {
                                 let idx = if let Kind::KQ(st) = kind { st } else { 16 };
-                                let w = &steps[idx].2;
-                                set_signs(row, 0, u64::from(w.q[k]), 11);
-                                set_signs(row, 11, u64::from(w.r[k]), 11);
-                                let clo = (w.c[k] + CARRY_OFFSET) as u64;
-                                let chi = (if k + LIMBS < w.c.len() {
-                                    w.c[k + LIMBS]
-                                } else {
-                                    0
-                                } + CARRY_OFFSET) as u64;
-                                set_signs(row, 22, clo, 20);
-                                set_signs(row, 42, chi, 20);
+                                rsa_chip::set_mul_row(
+                                    &mut row[X..X + rsa_chip::SIGNS],
+                                    &steps[idx].2,
+                                    k,
+                                );
                             }
                             _ => unreachable!(),
                         }

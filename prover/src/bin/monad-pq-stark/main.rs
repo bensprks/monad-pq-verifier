@@ -1,7 +1,7 @@
 //! Plonky3 uni-STARK (`HidingFriPcs`, KoalaBear^5, Keccak-256) exporter and constraint compiler.
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
-//! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`) and the
+//! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`, `rsa2048`) and the
 //! reference statements (`rescue24` withdrawal, `dkim` email).
 
 mod airs;
@@ -17,6 +17,7 @@ use monad_pq_prover::examples::dkim_email::{self, DkimAir, fixtures};
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
+use monad_pq_prover::rsa2048::{self, air::Rsa2048Air};
 use monad_pq_prover::sha256::blocks_air::{Sha256BlocksAir, demo_blocks, sha256_blocks_trace};
 use monad_pq_prover::stark_gen::{Args, Randomness, run, run_with_hook};
 
@@ -49,11 +50,12 @@ fn parse_args() -> Args {
         "bool" => "BoolStarkVerifier",
         "logup" => "LogupStarkVerifier",
         "bignum" => "BignumStarkVerifier",
+        "rsa2048" => "Rsa2048StarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
         "sha256" => "Sha256BlocksStarkVerifier",
         "dkim" => "DkimEmailVerifier",
         other => panic!(
-            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum, rescue24 or dkim)"
+            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum, rsa2048, rescue24 or dkim)"
         ),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
@@ -130,6 +132,29 @@ fn main() {
             ),
             |i| bignum_trace(1 + i as u32, n),
         ),
+        "rsa2048" => {
+            assert_eq!(
+                args.log_height,
+                rsa2048::air::LOG_HEIGHT,
+                "--air rsa2048 requires --log-height 13"
+            );
+            run_with_hook(
+                &args,
+                &Rsa2048Air::new(),
+                "Rsa2048Air",
+                (
+                    "Rsa2048ChallengeValues",
+                    "test/stark/Rsa2048ChallengeValues.sol",
+                ),
+                |i| {
+                    let (n, s, digest) = rsa2048::test_vector(i % rsa2048::num_test_vectors());
+                    (
+                        rsa2048::air::main_trace(n, s),
+                        rsa2048::air::public_inputs(n, &digest),
+                    )
+                },
+            );
+        }
         "rescue24" => {
             assert_eq!(
                 args.log_height, 9,

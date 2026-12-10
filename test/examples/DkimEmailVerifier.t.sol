@@ -68,11 +68,11 @@ contract DkimEmailVerifierTest is Test {
     function test_Production100BitVerifierPinsConfigAndRejectsTestProof() public {
         DkimEmail100Verifier verifier100 = new DkimEmail100Verifier();
         assertEq(verifier100.logTraceHeight(), 14);
-        assertEq(verifier100.traceWidth(), 218);
+        assertEq(verifier100.traceWidth(), 221);
         assertEq(verifier100.numPublicValues(), NUM_PUBLIC);
         assertEq(verifier100.logBlowup(), 7);
         assertEq(verifier100.numQueries(), 22);
-        assertEq(verifier100.oodPowBits(), 24);
+        assertEq(verifier100.oodPowBits(), 0);
         assertEq(verifier100.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v2"));
         assertLt(address(verifier100).code.length, 128 * 1024);
         assertTrue(verifier100.configHash() != verifier.configHash());

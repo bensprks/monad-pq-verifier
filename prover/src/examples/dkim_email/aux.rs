@@ -8,6 +8,8 @@ use p3_matrix::dense::RowMajorMatrix;
 use super::air::{CH_BETA, CH_GAMMA, CV_N};
 use super::layout::*;
 use super::parser::{self, ALL_STATES, NUM_CLASSES, State, Token};
+use crate::rsa2048::arith::LIMB_BITS;
+use crate::rsa2048::chip as rsa_chip;
 use crate::{EF, F};
 
 fn half_bits(row: &[F], start: usize, len: usize) -> Vec<u32> {
@@ -44,7 +46,6 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
         gp.push(gp[k - 1] * gamma);
     }
     let g187 = gamma.exp_u64(187);
-    let shift = gamma - F::from_u32(1 << 11);
     let rlc = |s: &[u8]| {
         s.iter()
             .fold(EF::ONE, |acc, &b| acc * gamma + F::from_u32(u32::from(b)))
@@ -146,24 +147,13 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
         }
         if fk {
             let lr = is(LR);
-            let (qv, rv) = (bits_int(r, 0, 11), bits_int(r, 11, 11));
             if (ks || kq) && lr {
-                nx[A_PW] = a[A_PW] * gamma + F::from_u64(rv);
+                let rv = F::from_u64(bits_int(r, rsa_chip::R, LIMB_BITS));
+                nx[A_PW] = rsa_chip::r_next(a[A_PW], &gamma, rv);
             }
             if lr && (kq || km) {
-                let clo = bits_int(r, 22, 20) as i64 - (1 << 19);
-                let chi = bits_int(r, 42, 20) as i64 - (1 << 19);
-                let f = |v: i64| {
-                    if v < 0 {
-                        -F::from_u64(v.unsigned_abs())
-                    } else {
-                        F::from_u64(v as u64)
-                    }
-                };
-                nx[A_T] = a[A_T] * gamma
-                    - ng * F::from_u64(qv)
-                    - F::from_u64(rv)
-                    - shift * (EF::from(f(clo)) + g187 * f(chi));
+                let limbs = rsa_chip::limbs_of_row(&r[X..X + rsa_chip::SIGNS]);
+                nx[A_T] = rsa_chip::e_next(a[A_T], &gamma, &ng, &g187, limbs);
             }
             if km {
                 if (EM_CONST_ROWS..LIMB_ROWS).contains(&j) {

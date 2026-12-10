@@ -13,6 +13,7 @@ use super::parser::{
 };
 use super::public::{self, NUM_PUBLIC};
 use super::{COMMIT_LEN, NULLIFIER_LEN, PREFIX_COMMIT, PREFIX_NULLIFIER};
+use crate::rsa2048::chip as rsa_chip;
 use crate::sha256::chip::{self, Selectors};
 use crate::stark_gen::CHALLENGE_BITS;
 use crate::{EF, F};
@@ -170,7 +171,6 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         let g128 = g64.clone() * g64.clone();
         let g187 = g128.clone() * gp[32].clone() * gp[24].clone() * gp[3].clone();
         let g261 = g128.clone() * g128.clone() * gp[5].clone();
-        let shift = gamma.clone() - x(c(1 << 11));
 
         let (fs, fh, fc, fnn) = (l(FS), l(FH), l(FC), l(FN));
         let (ks, kq, km) = (l(KS), l(KQ), l(KM));
@@ -533,10 +533,8 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
 
         // ---- RSA ---------------------------------------------------------------------------------
         let lr = l(LR);
-        let q = bits(0, 11);
-        let r = bits(11, 11);
-        let clo = bits(22, 20) - c(1 << 19);
-        let chi = bits(42, 20) - c(1 << 19);
+        let limbs = rsa_chip::limbs(&signs(0, rsa_chip::SIGNS));
+        let r = limbs.r.clone();
         let r_g = bits_g(11, 11);
         let (ev, evn) = (a[A_T].clone(), an[A_T].clone());
         let (rv, rvn) = (a[A_PW].clone(), an[A_PW].clone());
@@ -545,7 +543,8 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         let ng = cv[CV_N].clone();
         let ksq = ks.clone() + kq.clone();
         builder.assert_zero_ext(
-            x(ksq.clone() * lr.clone()) * (rvn.clone() - rv.clone() * gamma.clone() - x(r.clone())),
+            x(ksq.clone() * lr.clone())
+                * (rvn.clone() - rsa_chip::r_next(rv.clone(), &gamma, r.clone())),
         );
         builder.assert_zero_ext(
             x(ksq.clone() * (one.clone() - lr.clone()) * (one.clone() - bnd.clone()))
@@ -554,17 +553,16 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         builder.assert_zero_ext(x(e(0) * ksq.clone()) * rv.clone());
         builder.assert_zero_ext(
             x(lr.clone() * (kq.clone() + km.clone()))
-                * (evn.clone() - ev.clone() * gamma.clone()
-                    + ng.clone() * x(q)
-                    + x(r.clone())
-                    + shift.clone() * (x(clo) + g187.clone() * x(chi))),
+                * (evn.clone() - rsa_chip::e_next(ev.clone(), &gamma, &ng, &g187, limbs)),
         );
         builder.assert_zero_ext(x(e(0) * fk.clone()) * ev.clone());
         let e187 = e(DIGEST_ROW);
-        builder
-            .assert_zero_ext(x(e187.clone() * kq.clone()) * (ap.clone() * ap.clone() + ev.clone()));
-        builder
-            .assert_zero_ext(x(e187.clone() * km.clone()) * (ap.clone() * sc.clone() + ev.clone()));
+        builder.assert_zero_ext(
+            x(e187.clone() * kq.clone()) * rsa_chip::identity(ap.clone(), ap.clone(), ev.clone()),
+        );
+        builder.assert_zero_ext(
+            x(e187.clone() * km.clone()) * rsa_chip::identity(ap.clone(), sc.clone(), ev.clone()),
+        );
         builder.assert_zero_ext(
             x(fk.clone() * (one.clone() - bnd.clone())) * (apn.clone() - ap.clone()),
         );
