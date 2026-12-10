@@ -27,7 +27,7 @@ use std::borrow::Cow;
 
 use crate::encoding::{ADDRESS_LIMBS, encode_address};
 use crate::rescue24::{
-    Consts, D, Digest, HINT_BYTES, RESCUE_ROUNDS, T, compress24, consts, pack_digest_lanes,
+    Consts, D, Digest, DomainTag, HINT_BYTES, RESCUE_ROUNDS, T, compress24, consts, pack_digest_lanes,
     sponge_input, states,
 };
 use crate::{Challenger, F, FriConfig, build_pcs, stark_wire};
@@ -87,9 +87,9 @@ pub enum Domain {
 pub mod fixtures;
 
 impl Domain {
-    /// The capacity-lane domain tag passed to `crate::rescue24::compress`.
-    pub const fn tag(self) -> u32 {
-        self as u32
+    /// The canonical capacity-lane domain tag passed to `crate::rescue24::compress`.
+    pub const fn tag(self) -> DomainTag {
+        DomainTag::from_const(self as u32)
     }
 }
 
@@ -510,14 +510,14 @@ pub fn withdrawal_trace(
 
     let mut ins = vec![[F::ZERO; T]; slots];
     let mut bits = vec![0u32; slots];
-    ins[SLOT_NH] = sponge_input(&witness.nullifier, &tau, DOMAIN_NH);
-    ins[SLOT_CP] = sponge_input(&witness.change_precommitment, &vpl, DOMAIN_LEAF);
-    ins[SLOT_P] = sponge_input(&witness.nullifier, &witness.secret, DOMAIN_PK);
-    let nh = compress24(c, &witness.nullifier, &tau, DOMAIN_NH);
-    let cp = compress24(c, &witness.change_precommitment, &vpl, DOMAIN_LEAF);
-    let p = compress24(c, &witness.nullifier, &witness.secret, DOMAIN_PK);
-    ins[SLOT_L] = sponge_input(&p, &vl, DOMAIN_LEAF);
-    let mut node = compress24(c, &p, &vl, DOMAIN_LEAF);
+    ins[SLOT_NH] = sponge_input(&witness.nullifier, &tau, Domain::Nullifier.tag());
+    ins[SLOT_CP] = sponge_input(&witness.change_precommitment, &vpl, Domain::Leaf.tag());
+    ins[SLOT_P] = sponge_input(&witness.nullifier, &witness.secret, Domain::PublicKey.tag());
+    let nh = compress24(c, &witness.nullifier, &tau, Domain::Nullifier.tag());
+    let cp = compress24(c, &witness.change_precommitment, &vpl, Domain::Leaf.tag());
+    let p = compress24(c, &witness.nullifier, &witness.secret, Domain::PublicKey.tag());
+    ins[SLOT_L] = sponge_input(&p, &vl, Domain::Leaf.tag());
+    let mut node = compress24(c, &p, &vl, Domain::Leaf.tag());
     let mut root = [F::ZERO; D];
     for slot in SLOT_PATH0..slots {
         let level = slot - SLOT_PATH0;
@@ -527,9 +527,9 @@ pub fn withdrawal_trace(
             (0, [F::ZERO; D])
         };
         let (a, bb) = if b == 0 { (node, sib) } else { (sib, node) };
-        ins[slot] = sponge_input(&a, &bb, DOMAIN_NODE);
+        ins[slot] = sponge_input(&a, &bb, Domain::Node.tag());
         bits[slot] = b;
-        node = compress24(c, &a, &bb, DOMAIN_NODE);
+        node = compress24(c, &a, &bb, Domain::Node.tag());
         if slot == SLOT_PATH0 + DEPTH - 1 {
             root = node;
         }

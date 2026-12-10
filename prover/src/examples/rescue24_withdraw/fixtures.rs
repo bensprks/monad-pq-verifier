@@ -36,7 +36,7 @@ fn test_note(c: &Consts, idx: usize) -> TestNote {
     let nn: [F; D] = core::array::from_fn(|_| rf());
     let s: [F; D] = core::array::from_fn(|_| rf());
     let p_new: [F; D] = core::array::from_fn(|_| rf());
-    let p_key = compress24(c, &nn, &s, DOMAIN_PK);
+    let p_key = compress24(c, &nn, &s, Domain::PublicKey.tag());
     let (v_lo, v_hi, w_lo, w_hi, label0, recipient) = if idx == 0 {
         (500_000, 2, 200_000, 1, 7, TEST_RECIPIENT_0)
     } else {
@@ -65,7 +65,7 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
     // Precompute empty-subtree zeros matching `Rescue24L0Pool.ZEROS`.
     let mut zeros = [[F::ZERO; D]; DEPTH];
     for lvl in 1..DEPTH {
-        zeros[lvl] = compress24(c, &zeros[lvl - 1], &zeros[lvl - 1], DOMAIN_NODE);
+        zeros[lvl] = compress24(c, &zeros[lvl - 1], &zeros[lvl - 1], Domain::Node.tag());
     }
 
     let note = test_note(c, proof_idx);
@@ -73,7 +73,7 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
     // Build the 64-leaf epoch-0 batch: leaves 0 and 1 are `test_note(0)` and `test_note(1)`,
     // leaves 2..63 are empty `(0, 0)` deposits.
     let mut leaves = [[F::ZERO; D]; BATCH_SIZE];
-    let empty_leaf = compress24(c, &[F::ZERO; D], &[F::ZERO; D], DOMAIN_LEAF);
+    let empty_leaf = compress24(c, &[F::ZERO; D], &[F::ZERO; D], Domain::Leaf.tag());
     for (idx, leaf) in leaves.iter_mut().enumerate() {
         if idx < 2 {
             let tn = test_note(c, idx);
@@ -87,7 +87,7 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
                 F::ZERO,
                 F::ZERO,
             ];
-            *leaf = compress24(c, &tn.p_key, &m, DOMAIN_LEAF);
+            *leaf = compress24(c, &tn.p_key, &m, Domain::Leaf.tag());
         } else {
             *leaf = empty_leaf;
         }
@@ -102,7 +102,7 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
             path_bits[level] = (idx & 1) as u32;
             path_sibs[level] = cur_lvl[idx ^ 1];
             cur_lvl = (0..cur_lvl.len() / 2)
-                .map(|j| compress24(c, &cur_lvl[2 * j], &cur_lvl[2 * j + 1], DOMAIN_NODE))
+                .map(|j| compress24(c, &cur_lvl[2 * j], &cur_lvl[2 * j + 1], Domain::Node.tag()))
                 .collect();
             idx >>= 1;
         }

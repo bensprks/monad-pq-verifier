@@ -13,7 +13,7 @@ use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
-use monad_pq_prover::stark_gen::{Args, run};
+use monad_pq_prover::stark_gen::{Args, Randomness, run};
 
 fn parse_args() -> Args {
     let argv: Vec<String> = env::args().skip(1).collect();
@@ -63,7 +63,7 @@ fn parse_args() -> Args {
             query_pow_bits: num("--query-pow", "8"),
         },
         ood_pow_bits: num("--ood-pow", "8"),
-        seed,
+        randomness: seed.map_or(Randomness::FreshOs, Randomness::DeterministicFixture),
         num_proofs: num("--proofs", "1"),
         contract_name: get("--contract-name", default_name),
         import_prefix: get("--import-prefix", "../../../src/"),

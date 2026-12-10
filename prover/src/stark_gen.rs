@@ -15,21 +15,24 @@ pub use crate::sponge::ByteSponge;
 pub use crate::stark_wire::StarkConfig;
 use crate::stark_wire::encode_stark_proof;
 use crate::{
-    ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, SeedRecorder, build_pcs,
-    commitment_root, hex_bytes, push_ef_le,
+    ChallengeMmcs, Challenger, EF, F, FriConfig, MyPcs, PcsCommitment, RANDOM_CODEWORDS,
+    SeedRecorder, build_pcs, commitment_root, hex_bytes, push_ef_le,
 };
 use p3_air::{Air, AirLayout, BaseAir, SymbolicAirBuilder, capture_symbolic_constraints};
 use p3_commit::{
     CommitmentOpening, MatrixOpening, PeriodicColumns, Pcs, PointOpening, PolynomialSpace,
 };
+use p3_field::coset::TwoAdicMultiplicativeCoset;
 use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
-use p3_fri::{FriShape, PcsShape, fold_schedule};
+use p3_fri::{FriParameters, FriShape, PcsShape, fold_schedule};
 use p3_keccak::Keccak256Hash;
 use p3_matrix::Matrix;
 use p3_matrix::dense::RowMajorMatrix;
+use p3_security::grinding::GrindingSites;
 use p3_uni_stark::{
-    AirConstraints, QuotientAir, StarkGenericConfig, StarkShape, StarkVerifierTranscript,
-    VerifierConstraintFolder, prove, recompose_quotient_from_chunks, verify, verify_constraints,
+    AirConstraints, OpeningShape, ProvenSecurity, QuotientAir, StarkGenericConfig,
+    StarkSecurityParams, StarkShape, StarkVerifierTranscript, VerifierConstraintFolder, prove,
+    recompose_quotient_from_chunks, verify, verify_constraints,
 };
 use rand::SeedableRng;
 use rand::rngs::StdRng;
@@ -42,15 +45,26 @@ fn natural_domain(pcs: &MyPcs, degree: usize) -> <MyPcs as Pcs<EF, Challenger>>:
     <MyPcs as Pcs<EF, Challenger>>::natural_domain_for_degree(pcs, degree)
 }
 
+/// Collision resistance credited to Keccak-256 and `floor(log2(p^5))` for KoalaBear^5.
+pub const HASH_COLLISION_BITS: usize = 128;
+pub const CHALLENGE_BITS: usize = 154;
+
+/// Randomness mode for [`run`]. Deterministic seeds are strictly for reproducible public fixtures;
+/// private witnesses must use [`Randomness::FreshOs`] (or a caller-supplied `CryptoRng` prover).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Randomness {
+    #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+    FreshOs,
+    DeterministicFixture(u64),
+}
+
 /// Configuration for [`run`] and [`export_proof`].
 pub struct Args {
     pub air: String,
     pub log_height: usize,
     pub fri: FriConfig,
     pub ood_pow_bits: usize,
-    /// Optional deterministic seed for reproducible public test fixtures. When omitted on native
-    /// targets, fresh OS entropy is used for PCS salts and masks (required for private witnesses).
-    pub seed: Option<u64>,
+    pub randomness: Randomness,
     pub num_proofs: usize,
     pub contract_name: String,
     pub import_prefix: String,
@@ -60,21 +74,51 @@ pub struct Args {
     pub command: String,
 }
 
-fn fresh_rng(seed: Option<u64>, proof_idx: usize) -> StdRng {
-    match seed {
-        Some(s) => StdRng::seed_from_u64(s.wrapping_add(proof_idx as u64)),
-        None => {
-            #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
-            {
-                use rand::RngExt;
-                let mut os_seed = [0u8; 32];
-                rand::rng().fill(&mut os_seed);
-                StdRng::from_seed(os_seed)
-            }
-            #[cfg(all(target_family = "wasm", target_os = "unknown"))]
-            {
-                panic!("seed is required on wasm32-unknown-unknown (no OS entropy)")
-            }
+/// Computes proven classical soundness (`p3-security`, Johnson list-decoding regime) for `air`.
+pub fn proven_security<A: BaseAir<F> + Air<SymbolicAirBuilder<F, EF>>>(
+    air: &A,
+    log_height: usize,
+    fri: &FriConfig,
+    ood_pow_bits: usize,
+) -> ProvenSecurity {
+    let params = FriParameters {
+        log_blowup: fri.log_blowup,
+        log_final_poly_len: fri.log_final_poly_len,
+        max_log_arity: fri.max_log_arity,
+        num_queries: fri.num_queries,
+        batch_proof_of_work_bits: fri.batch_pow_bits,
+        commit_proof_of_work_bits: fri.commit_pow_bits,
+        query_proof_of_work_bits: fri.query_pow_bits,
+        mmcs: (),
+    };
+    let grinding = GrindingSites {
+        out_of_domain: ood_pow_bits,
+        ..params.grinding_sites()
+    };
+    let domain = TwoAdicMultiplicativeCoset::new(F::ONE, log_height).expect("valid domain");
+    let stark = StarkSecurityParams::from_air::<F, EF, _>(
+        params.security_regime(),
+        air,
+        AirLayout::from_air::<F>(air),
+        domain,
+        CHALLENGE_BITS,
+        HASH_COLLISION_BITS,
+        2,
+        OpeningShape::hiding(RANDOM_CODEWORDS),
+        grinding,
+    );
+    ProvenSecurity::compute_from_proof(log_height + 1, &stark)
+}
+
+fn fresh_rng(randomness: Randomness, proof_idx: usize) -> StdRng {
+    match randomness {
+        Randomness::DeterministicFixture(s) => StdRng::seed_from_u64(s.wrapping_add(proof_idx as u64)),
+        #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
+        Randomness::FreshOs => {
+            use rand::RngExt;
+            let mut os_seed = [0u8; 32];
+            rand::rng().fill(&mut os_seed);
+            StdRng::from_seed(os_seed)
         }
     }
 }
@@ -127,6 +171,7 @@ pub fn run<A>(
     A: BaseAir<F>
         + QuotientAir<StarkConfig>
         + Air<SymbolicAirBuilder<F>>
+        + Air<SymbolicAirBuilder<F, EF>>
         + for<'a> Air<VerifierConstraintFolder<'a, StarkConfig>>
         + for<'a> Air<p3_air::DebugConstraintBuilder<'a, F>>,
 {
@@ -161,7 +206,7 @@ pub fn run<A>(
     }
 
     // Fail fast on every Solidity constructor invariant before proving or emitting code.
-    let mut rng0 = fresh_rng(args.seed, 0);
+    let mut rng0 = fresh_rng(args.randomness, 0);
     let (pcs0, _) = build_pcs(&mut rng0, &args.fri);
     let log_quotient_chunks = constraints.log_num_quotient_chunks(natural_domain(&pcs0, n), 1);
     let log_zk_chunks = log_quotient_chunks + 1;
@@ -194,10 +239,12 @@ pub fn run<A>(
         schedule.len() <= 64 && schedule.iter().all(|&la| (1..=3).contains(&la)),
         "derived FRI log_arities {schedule:?} exceed Solidity verifier limit (each must be in 1..=3)"
     );
-    if args.fri.log_blowup < 5 || args.fri.num_queries < 20 {
+    let security = proven_security(air, log_n, &args.fri, args.ood_pow_bits);
+    let proven_bits = security.security_bits();
+    if proven_bits < 100 {
         eprintln!(
-            "note: fast test-fixture FRI parameters (log_blowup={}, queries={}); \
-             compute proven security bits with p3-security before production deployment",
+            "note: proven classical soundness is {proven_bits} bits (< 100-bit target; \
+             log_blowup={}, queries={}); raise parameters before production deployment",
             args.fri.log_blowup, args.fri.num_queries
         );
     }
@@ -215,7 +262,7 @@ pub fn run<A>(
 
     let mut exported = Vec::new();
     for i in 0..args.num_proofs {
-        let mut rng = fresh_rng(args.seed, i);
+        let mut rng = fresh_rng(args.randomness, i);
         let (pcs, fri_params) = build_pcs(&mut rng, &args.fri);
         let config = StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
             .with_ood_proof_of_work_bits(args.ood_pow_bits);
@@ -337,7 +384,7 @@ pub fn run<A>(
         None => {}
     }
     eprintln!(
-        "{air_name}: N=2^{log_n}, W={}, {} constraints, {} quotient chunks, {} proof(s), proof {} bytes, all cross-checks passed",
+        "{air_name}: N=2^{log_n}, W={}, {} constraints, {} quotient chunks, {proven_bits} proven bits, {} proof(s), proof {} bytes, all cross-checks passed",
         pinned.width,
         pinned.dag.roots.len(),
         pinned.num_chunks,

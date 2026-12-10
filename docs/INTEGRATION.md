@@ -146,14 +146,14 @@ Pin the Rust dependency to the same tag as the Solidity package. Release CI uses
 monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.1.0" }
 ```
 
-`monad_pq_prover::rescue24` provides `compress`, `compress_with_hints`, `encode_digest`, `decode_digest`, and the AIR-building constants and helpers (`T`, `D`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`). `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`) matches `PublicInputs`. The reference example lives in `monad_pq_prover::examples::rescue24_withdraw`.
+`monad_pq_prover::rescue24` provides `DomainTag`, `compress`, `compress_with_hints`, `encode_digest`, `decode_digest`, and the AIR-building constants and helpers (`T`, `D`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`). `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`) matches `PublicInputs`. The reference example lives in `monad_pq_prover::examples::rescue24_withdraw`.
 
 The library builds for `wasm32-unknown-unknown`. A browser integrator supplies fresh secret entropy through its host, such as Web Crypto in the proving worker.
 
 ### Build your own AIR
 
-1. **Circuit:** Implement Plonky3 `BaseAir<F>` and `Air<AB>`, reusing `monad_pq_prover::rescue24::{T, ROUNDS, Consts, consts, states, sponge_input}` for Rescue-24 AIRs.
-2. **Verifier:** Call `monad_pq_prover::stark_gen::run(&args, &air, "MyAir", base_contract, gen_trace)` (`base_contract = None` for DAG codegen, or `Some(("MyBase", "src/MyBase.sol"))` with `Rescue24AirEval` for `k = 1` Rescue-24 AIRs). Cross-check custom evaluators against `codegen::{Dag, EvalInputs, eval_periodic, periodic_coefficients}` and `sponge::ByteSponge`.
+1. **Circuit:** Implement Plonky3 `BaseAir<F>` and `Air<AB>`, reusing `monad_pq_prover::rescue24::{DomainTag, T, ROUNDS, Consts, consts, states, sponge_input}` for Rescue-24 AIRs.
+2. **Verifier:** Call `monad_pq_prover::stark_gen::run(&args, &air, "MyAir", base_contract, gen_trace)` with `Randomness::DeterministicFixture(seed)` for public fixtures or `Randomness::FreshOs` for sensitive witnesses (`base_contract = None` for DAG codegen, or `Some(("MyBase", "src/MyBase.sol"))` with `Rescue24AirEval` for `k = 1` Rescue-24 AIRs). `stark_gen::proven_security` reports exact `p3-security` Johnson-regime bits; cross-check custom evaluators against `codegen::{Dag, EvalInputs, eval_periodic, periodic_coefficients}` and `sponge::ByteSponge`.
 3. **Public inputs:** Encode canonically with `PublicInputs` (`writeDigest`, `reduce`, `writeLimbs`, `writeAddress`) and `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`).
 4. **Proving:** Build the PCS with `monad_pq_prover::build_pcs`, prove with `p3_uni_stark::prove`, and pack raw calldata via `monad_pq_prover::stark_wire::encode_stark_proof_bytes` (native and `wasm32-unknown-unknown`).
 

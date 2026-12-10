@@ -9,7 +9,7 @@
 use std::sync::OnceLock;
 
 use crate::F;
-use p3_field::{PrimeCharacteristicRing, PrimeField32};
+use p3_field::{Field, PrimeCharacteristicRing, PrimeField32};
 
 #[allow(clippy::unreadable_literal, dead_code)]
 pub(crate) mod rescue24_consts {
@@ -17,7 +17,7 @@ pub(crate) mod rescue24_consts {
 }
 
 pub use rescue24_consts::{RESCUE_BETA, RESCUE_ROUNDS, RESCUE_TEST_VECTOR};
-use rescue24_consts::{RESCUE_MDS, RESCUE_MDS_INV, RESCUE_RC, RESCUE_T};
+use rescue24_consts::{RESCUE_MDS, RESCUE_RC, RESCUE_T};
 
 /// State width of Athena `RESCUE(p, 24, 8)`.
 pub const T: usize = RESCUE_T;
@@ -35,6 +35,39 @@ pub const HINT_BYTES: usize = ROUNDS * T * 4;
 /// A Rescue-24 digest in lane order, with each element represented by the pinned KoalaBear type.
 pub type Digest = [F; D];
 
+/// Canonical Rescue-24 capacity domain tag (`< P`), matching Solidity `Rescue24HintedSwar`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DomainTag(u32);
+
+impl DomainTag {
+    /// Returns `Some(tag)` iff `raw < P_U32`.
+    pub const fn new(raw: u32) -> Option<Self> {
+        if raw < P_U32 { Some(Self(raw)) } else { None }
+    }
+
+    /// Const-checked domain tag for compile-time constants; panics if `raw >= P_U32`.
+    pub const fn from_const(raw: u32) -> Self {
+        assert!(raw < P_U32, "Rescue-24 domain tag must be < P");
+        Self(raw)
+    }
+
+    pub const fn as_u32(self) -> u32 {
+        self.0
+    }
+
+    pub fn as_field(self) -> F {
+        F::from_u32(self.0)
+    }
+}
+
+impl TryFrom<u32> for DomainTag {
+    type Error = ();
+
+    fn try_from(raw: u32) -> Result<Self, Self::Error> {
+        Self::new(raw).ok_or(())
+    }
+}
+
 /// Precomputed Athena `RESCUE(p, 24, 8)` field constants (`M`, `M^-1`, round constants, and `d[r]`).
 pub struct Consts {
     pub m: [[F; T]; T],
@@ -49,13 +82,39 @@ pub fn matvec(m: &[[F; T]; T], x: &[F; T]) -> [F; T] {
     core::array::from_fn(|a| (0..T).fold(F::ZERO, |acc, b| acc + m[a][b] * x[b]))
 }
 
+fn invert_mds(mut a: [[F; T]; T]) -> [[F; T]; T] {
+    let mut inv: [[F; T]; T] = core::array::from_fn(|i| core::array::from_fn(|j| if i == j { F::ONE } else { F::ZERO }));
+    for col in 0..T {
+        let piv = (col..T).find(|&r| a[r][col] != F::ZERO).expect("invertible MDS");
+        a.swap(col, piv);
+        inv.swap(col, piv);
+        let s = a[col][col].inverse();
+        for j in 0..T {
+            a[col][j] *= s;
+            inv[col][j] *= s;
+        }
+        for r in 0..T {
+            if r != col && a[r][col] != F::ZERO {
+                let f = a[r][col];
+                for j in 0..T {
+                    let aj = a[col][j] * f;
+                    let ij = inv[col][j] * f;
+                    a[r][j] -= aj;
+                    inv[r][j] -= ij;
+                }
+            }
+        }
+    }
+    inv
+}
+
 /// Returns the cached Athena `RESCUE(p, 24, 8)` field constants.
 pub fn consts() -> &'static Consts {
     static CONSTS: OnceLock<Consts> = OnceLock::new();
     CONSTS.get_or_init(|| {
         let f = F::from_u32;
         let m: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
-        let mi: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS_INV[a][b])));
+        let mi = invert_mds(m);
         let rc: [[F; T]; 2 * ROUNDS] =
             core::array::from_fn(|r| core::array::from_fn(|a| f(RESCUE_RC[r][a])));
         let d = core::array::from_fn(|r| matvec(&mi, &rc[2 * r + 1]));
@@ -84,21 +143,21 @@ pub fn states(c: &Consts, input: [F; T]) -> Vec<[F; T]> {
 }
 
 /// Builds the 24-lane true capacity-8 sponge input `a[0..8] || b[0..8] || [domain_tag, 0..0]`.
-pub fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; T] {
+pub fn sponge_input(a: &[F; D], b: &[F; D], domain_tag: DomainTag) -> [F; T] {
     core::array::from_fn(|i| {
         if i < D {
             a[i]
         } else if i < 2 * D {
             b[i - D]
         } else if i == 2 * D {
-            F::from_u32(domain_tag)
+            domain_tag.as_field()
         } else {
             F::ZERO
         }
     })
 }
 
-pub(crate) fn compress24(c: &Consts, a: &[F; D], b: &[F; D], domain_tag: u32) -> [F; D] {
+pub(crate) fn compress24(c: &Consts, a: &[F; D], b: &[F; D], domain_tag: DomainTag) -> [F; D] {
     let out = states(c, sponge_input(a, b, domain_tag)).pop().unwrap();
     core::array::from_fn(|i| out[i])
 }
@@ -129,13 +188,13 @@ pub fn decode_digest(word: [u8; 32]) -> Option<Digest> {
     Some(digest)
 }
 
-/// Computes a Rescue-24 compression under an application-chosen domain tag.
-pub fn compress(left: &Digest, right: &Digest, domain_tag: u32) -> Digest {
+/// Computes a Rescue-24 compression under a canonical domain tag (`< P`).
+pub fn compress(left: &Digest, right: &Digest, domain_tag: DomainTag) -> Digest {
     compress24(consts(), left, right, domain_tag)
 }
 
 /// Returns a compression and its exact 768-byte on-chain hint frame.
-pub fn compress_with_hints(left: &Digest, right: &Digest, domain_tag: u32) -> (Digest, [u8; HINT_BYTES]) {
+pub fn compress_with_hints(left: &Digest, right: &Digest, domain_tag: DomainTag) -> (Digest, [u8; HINT_BYTES]) {
     let c = consts();
     let mut state = sponge_input(left, right, domain_tag);
     let mut hints = [0; HINT_BYTES];
@@ -171,8 +230,11 @@ mod tests {
         assert_eq!(encode_digest(&right_lanes), right);
         assert!(decode_digest([0xff; 32]).is_none());
 
-        let (digest, hints) = compress_with_hints(&left_lanes, &right_lanes, 1);
-        assert_eq!(digest, compress(&left_lanes, &right_lanes, 1));
+        let tag = DomainTag::from_const(1);
+        let (digest, hints) = compress_with_hints(&left_lanes, &right_lanes, tag);
+        assert_eq!(digest, compress(&left_lanes, &right_lanes, tag));
+        assert!(DomainTag::new(P_U32).is_none() && DomainTag::new(u32::MAX).is_none());
+        assert_eq!(DomainTag::new(P_U32 - 1).unwrap().as_u32(), P_U32 - 1);
         assert_eq!(
             encode_digest(&digest),
             [
