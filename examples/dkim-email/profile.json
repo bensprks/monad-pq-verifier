@@ -1,0 +1,37 @@
+{
+  "profile": "dkim-email-100",
+  "contract": "DkimEmail100Verifier",
+  "config_hash": "0x6f66acbd717f3a1ef21981573158dcd9d650b6d9dba4833b555271d1e6b077b9",
+  "air_digest": "0x8782567d9165c99e0b8fa33c3c8c9a35beaa8838af7e08f09785a34b986d3ebc",
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "field_modulus": "0x7f000001",
+  "public_input_layout": "keccak256(\"monad-zk-email.dkim-public-inputs.v1\")",
+  "trace_rows": 16384,
+  "trace_width": 217,
+  "aux_extension_columns": 7,
+  "public_values": 263,
+  "constraints": 626,
+  "quotient_chunks": 8,
+  "proven_bits": 102,
+  "fri": {
+    "log_blowup": 7,
+    "queries": 22,
+    "log_final_poly": 3,
+    "log_arities": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "batch_pow_bits": 24,
+    "commit_pow_bits": 20,
+    "query_pow_bits": 26,
+    "ood_pow_bits": 24
+  },
+  "solidity": {
+    "solc": "0.8.30",
+    "evm_version": "prague",
+    "via_ir": true,
+    "optimizer_runs": 1000000
+  }
+}

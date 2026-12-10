@@ -7,7 +7,8 @@ Mandatory gates (fail CI):
      `MAX_EXAMPLE_BYTES`, `MAX_FILE_BYTES` and `MAX_PACKAGE_BYTES`.
   2. `// SPDX-License-Identifier: MIT` on line 1 of every `.sol` file in `src/`, `test/` and `examples/`.
   3. Single Monad-aware 128 KiB (131,072 B) runtime bytecode limit on compiled `src/` contracts
-     and on the deployable STARK verifiers in `test/stark/generated/` and `examples/rescue24-withdraw/src/`.
+     and on the deployable STARK verifiers in `test/stark/generated/`, `examples/rescue24-withdraw/src/`
+     and `examples/dkim-email/src/`.
 
 Advisory review aid (logged and reported to `$GITHUB_STEP_SUMMARY`, does not fail CI):
   - Transitive `metadata.sources` check for forbidden curve/Poseidon dependency names.
@@ -39,7 +40,7 @@ AREA_BUDGETS = (
 MONAD_MAX_RUNTIME_BYTES = 128 * 1024  # 128 KiB Monad contract code limit
 
 # Deployable verifiers kept outside `src/`: generated test verifiers and reference examples.
-GENERATED_VERIFIER_DIRS = ("test/stark/generated", "examples/rescue24-withdraw/src")
+GENERATED_VERIFIER_DIRS = ("test/stark/generated", "examples/rescue24-withdraw/src", "examples/dkim-email/src")
 
 ADVISORY_DEP_SUBSTRINGS = ("bn254", "bn256", "bls12", "poseidon", "secp256", "ecdsa")
 ADVISORY_PRECOMPILES = {0x01, 0x06, 0x07, 0x08, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11}

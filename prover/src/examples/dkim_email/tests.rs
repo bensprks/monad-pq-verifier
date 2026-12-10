@@ -8,6 +8,7 @@ use super::layout::*;
 use super::parser::State;
 use super::*;
 use crate::aux_stark::AuxAir;
+use crate::sha256::chip;
 use crate::{EF, F};
 
 /// Row-by-row debug builder that records the source line of each failing constraint.
@@ -243,6 +244,71 @@ fn rejects_witness_mutations() {
     let kq = rows_where(&main, |r| r[KQ] == F::ONE)[5];
     assert_rejects(&set(&[(kq, X + 30, F::ZERO)]), &pv, "carry sign");
     let _ = f;
+}
+
+/// Rewrites the 32-bit word `(lo, hi)` at `col` as `(lo + 2^16, hi - 1)` on `rows`: the same integer,
+/// with a limb out of range.
+fn shift_limb(m: &mut RowMajorMatrix<F>, rows: std::ops::RangeInclusive<usize>, col: usize) {
+    let two16 = F::from_u32(1 << 16);
+    for r in rows {
+        m.values[r * WIDTH + col] += two16;
+        m.values[r * WIDTH + col + 1] -= F::ONE;
+    }
+}
+
+fn add_carry(m: &mut RowMajorMatrix<F>, row: usize, k: usize, d: i32) {
+    let c = &mut m.values[row * WIDTH + chip::CARRY + k];
+    let v = c.as_canonical_u32() as i32 + d;
+    assert!((0..=3).contains(&v), "carry {k} at row {row} leaves [0, 3]");
+    *c = F::from_u32(v as u32);
+}
+
+/// The chip leaves `W_0`'s limbs unchecked: `(lo + 2^16, hi - 1)` with the two carries that add
+/// `W_0` raised satisfies every chip constraint. Only the byte-lane binding of round 0 (the high limb
+/// on `R0`, the low limb on `R2`) rejects it.
+#[test]
+fn rejects_non_canonical_w0() {
+    let (_, main, pv) = honest(0);
+    let r0 = rows_where(&main, |r| r[FH] == F::ONE)[0];
+    assert_eq!(r0 % BLOCK, 0);
+    let mut m = main.clone();
+    shift_limb(&mut m, r0..=r0 + 3, chip::W);
+    add_carry(&mut m, r0, 2, 1); // R0: TB = h + K_0 + W_0
+    add_carry(&mut m, r0 + 3, 0, 1); // R3: W_16 = σ1(W_14) + W_9 + σ0(W_1) + W_0
+    let rows: Vec<usize> = failures(&m, &pv, 20).into_iter().map(|f| f.0).collect();
+    assert_eq!(rows, [r0, r0 + 2], "W_0 shifted by 2^16");
+}
+
+/// The chip leaves the final digest limbs unchecked. Digest word `H_0` (or `H_4`) as
+/// `(lo + 2^16, hi - 1)`, with the feed-forward carry of round 63 lowered, carried through the FIFO
+/// into `KS`, held in `REG` and rotated through the digest rows of `KM`, satisfies every constraint
+/// except the re-decomposition of its limbs into sign bits.
+#[test]
+fn rejects_non_canonical_header_digest_limb() {
+    let mut tried = 0;
+    for k in 0..FIXTURES.len() {
+        let (_, main, pv) = honest(k);
+        let ks0 = rows_where(&main, |r| r[KS] == F::ONE)[0];
+        let km0 = rows_where(&main, |r| r[KM] == F::ONE)[0];
+        let dr = km0 + DIGEST_ROW;
+        // (digest word, its FIFO column, the low-limb carry of its feed-forward addition)
+        for (word, fifo, carry) in [(0, chip::HP + 6, 0), (4, chip::HQ + 6, 2)] {
+            if main.values[(ks0 - 2) * WIDTH + chip::CARRY + carry] == F::ZERO {
+                continue;
+            }
+            tried += 1;
+            let mut m = main.clone();
+            add_carry(&mut m, ks0 - 2, carry, -1); // round 63 R2: H' = H + state
+            shift_limb(&mut m, ks0 - 1..=ks0, fifo);
+            shift_limb(&mut m, ks0..=dr, REG + 2 * word);
+            for j in 1..=word {
+                shift_limb(&mut m, dr + j..=dr + j, REG + 2 * (word - j));
+            }
+            let rows: Vec<usize> = failures(&m, &pv, 20).into_iter().map(|f| f.0).collect();
+            assert_eq!(rows, [dr + word; 2], "H_{word} shifted by 2^16");
+        }
+    }
+    assert!(tried > 0, "no fixture has a feed-forward carry to lower");
 }
 
 fn edit(h: &[u8], from: &str, to: &str) -> Vec<u8> {

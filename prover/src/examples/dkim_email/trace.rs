@@ -185,11 +185,12 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
     kinds.extend((0..16).map(Kind::KQ));
     kinds.push(Kind::KM);
     kinds.push(Kind::R);
-    if kinds.len() > NUM_BLOCKS {
+    // The last row must be a padding row, so at least one P block remains.
+    if kinds.len() >= NUM_BLOCKS {
         return Err(format!(
             "{} SHA-256 blocks do not fit ({} available)",
             subject_blocks.len() + header_blocks.len(),
-            NUM_BLOCKS - 20
+            NUM_BLOCKS - 21
         ));
     }
     kinds.resize(NUM_BLOCKS, Kind::P);

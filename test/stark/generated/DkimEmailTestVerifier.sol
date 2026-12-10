@@ -66,26 +66,17 @@ contract DkimEmailTestVerifier is DkimChallengeValues {
         EF5[] memory per = new EF5[](78);
         {
             // Periodic column 0 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per0 = _hornerPacked(
-                hex"5f4000015f4000015f4000015f400001",
-                io.zetaPow2[12]
-            );
+            EF5 per0 = _hornerPacked(hex"5f4000015f4000015f4000015f400001", io.zetaPow2[12]);
             per[0] = per0;
         }
         {
             // Periodic column 1 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per1 = _hornerPacked(
-                hex"5f0040011fc000001fffc0005f400001",
-                io.zetaPow2[12]
-            );
+            EF5 per1 = _hornerPacked(hex"5f0040011fc000001fffc0005f400001", io.zetaPow2[12]);
             per[1] = per1;
         }
         {
             // Periodic column 2 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-            EF5 per2 = _hornerPacked(
-                hex"1fc000005f4000011fc000005f400001",
-                io.zetaPow2[12]
-            );
+            EF5 per2 = _hornerPacked(hex"1fc000005f4000011fc000005f400001", io.zetaPow2[12]);
             per[2] = per2;
         }
         {
@@ -130,402 +121,302 @@ contract DkimEmailTestVerifier is DkimChallengeValues {
         }
         {
             // Periodic column 8 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per8 = _hornerPacked(
-                hex"4eb1bcdc6b133c00008b642c2cd96e7a217ea2294657ead37276f3fd7aa28632",
-                io.zetaPow2[11]
-            );
+            EF5 per8 =
+                _hornerPacked(hex"4eb1bcdc6b133c00008b642c2cd96e7a217ea2294657ead37276f3fd7aa28632", io.zetaPow2[11]);
             per[8] = per8;
         }
         {
             // Periodic column 9 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per9 = _hornerPacked(
-                hex"5930241f2b75be0829f6593a2e48d1435830ac3f354187d2051e341f6ba8a2a2",
-                io.zetaPow2[11]
-            );
+            EF5 per9 =
+                _hornerPacked(hex"5930241f2b75be0829f6593a2e48d1435830ac3f354187d2051e341f6ba8a2a2", io.zetaPow2[11]);
             per[9] = per9;
         }
         {
             // Periodic column 10 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per10 = _hornerPacked(
-                hex"01664665149fd69f2eac30c30153183e6aed337c6971d12c6cefaf5d61c01dfa",
-                io.zetaPow2[11]
-            );
+            EF5 per10 =
+                _hornerPacked(hex"01664665149fd69f2eac30c30153183e6aed337c6971d12c6cefaf5d61c01dfa", io.zetaPow2[11]);
             per[10] = per10;
         }
         {
             // Periodic column 11 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per11 = _hornerPacked(
-                hex"3e1691661a17ccf5520698ae71c82a753d437bfd788f390d7c11225d56a4ab33",
-                io.zetaPow2[11]
-            );
+            EF5 per11 =
+                _hornerPacked(hex"3e1691661a17ccf5520698ae71c82a753d437bfd788f390d7c11225d56a4ab33", io.zetaPow2[11]);
             per[11] = per11;
         }
         {
             // Periodic column 12 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per12 = _hornerPacked(
-                hex"299bae1d5e6c7d1d11eedc9d3e329d75665173bd23b80762233eb2376d5c069a",
-                io.zetaPow2[11]
-            );
+            EF5 per12 =
+                _hornerPacked(hex"299bae1d5e6c7d1d11eedc9d3e329d75665173bd23b80762233eb2376d5c069a", io.zetaPow2[11]);
             per[12] = per12;
         }
         {
             // Periodic column 13 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per13 = _hornerPacked(
-                hex"20e43d51697a0f29671eac6d64ba78333242a307551446200749aa2025c75f3b",
-                io.zetaPow2[11]
-            );
+            EF5 per13 =
+                _hornerPacked(hex"20e43d51697a0f29671eac6d64ba78333242a307551446200749aa2025c75f3b", io.zetaPow2[11]);
             per[13] = per13;
         }
         {
             // Periodic column 14 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per14 = _hornerPacked(
-                hex"29c2a31e2260407028879beb06580038548041c711b0680c71b9428a73dd669c",
-                io.zetaPow2[11]
-            );
+            EF5 per14 =
+                _hornerPacked(hex"29c2a31e2260407028879beb06580038548041c711b0680c71b9428a73dd669c", io.zetaPow2[11]);
             per[14] = per14;
         }
         {
             // Periodic column 15 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per15 = _hornerPacked(
-                hex"4808c26f4051247c43a4d30877e41435435d54b71fc70bb9047336883bc9eb8f",
-                io.zetaPow2[11]
-            );
+            EF5 per15 =
+                _hornerPacked(hex"4808c26f4051247c43a4d30877e41435435d54b71fc70bb9047336883bc9eb8f", io.zetaPow2[11]);
             per[15] = per15;
         }
         {
             // Periodic column 16 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per16 = _hornerPacked(
-                hex"5436a81711b7685871760a1e69f2c8896429aea656793998039df2684dc33d78",
-                io.zetaPow2[11]
-            );
+            EF5 per16 =
+                _hornerPacked(hex"5436a81711b7685871760a1e69f2c8896429aea656793998039df2684dc33d78", io.zetaPow2[11]);
             per[16] = per16;
         }
         {
             // Periodic column 17 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per17 = _hornerPacked(
-                hex"60b87b0049af26cc22d130d74e5d020a5867fdee639d6fb27a23bcc6766289fd",
-                io.zetaPow2[11]
-            );
+            EF5 per17 =
+                _hornerPacked(hex"60b87b0049af26cc22d130d74e5d020a5867fdee639d6fb27a23bcc6766289fd", io.zetaPow2[11]);
             per[17] = per17;
         }
         {
             // Periodic column 18 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per18 = _hornerPacked(
-                hex"286dec23550ac4af56d7ef0834cb4f6001dc054c163f79392ec355da2e9fd152",
-                io.zetaPow2[11]
-            );
+            EF5 per18 =
+                _hornerPacked(hex"286dec23550ac4af56d7ef0834cb4f6001dc054c163f79392ec355da2e9fd152", io.zetaPow2[11]);
             per[18] = per18;
         }
         {
             // Periodic column 19 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per19 = _hornerPacked(
-                hex"384397ae55706be420cb8054090eb03e2fb5cba56232dd2d10f991e14bf88db3",
-                io.zetaPow2[11]
-            );
+            EF5 per19 =
+                _hornerPacked(hex"384397ae55706be420cb8054090eb03e2fb5cba56232dd2d10f991e14bf88db3", io.zetaPow2[11]);
             per[19] = per19;
         }
         {
             // Periodic column 20 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per20 = _hornerPacked(
-                hex"45c6d87c5290963e426c68cf14c19e591750979263152fef3652c8256a4ba445",
-                io.zetaPow2[11]
-            );
+            EF5 per20 =
+                _hornerPacked(hex"45c6d87c5290963e426c68cf14c19e591750979263152fef3652c8256a4ba445", io.zetaPow2[11]);
             per[20] = per20;
         }
         {
             // Periodic column 21 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per21 = _hornerPacked(
-                hex"051ff6783778c38d3483984857a29a3424a864010e6021e65479f6b749ed7d5c",
-                io.zetaPow2[11]
-            );
+            EF5 per21 =
+                _hornerPacked(hex"051ff6783778c38d3483984857a29a3424a864010e6021e65479f6b749ed7d5c", io.zetaPow2[11]);
             per[21] = per21;
         }
         {
             // Periodic column 22 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per22 = _hornerPacked(
-                hex"34f00fe4041e1c9f3e54b74405a8d9fd6fe362ca7d00e6654c8272672c1f41c4",
-                io.zetaPow2[11]
-            );
+            EF5 per22 =
+                _hornerPacked(hex"34f00fe4041e1c9f3e54b74405a8d9fd6fe362ca7d00e6654c8272672c1f41c4", io.zetaPow2[11]);
             per[22] = per22;
         }
         {
             // Periodic column 23 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per23 = _hornerPacked(
-                hex"1b8b0156736e91d15d5eaf8665753fd53106d59a3fb6d82f353d85a558a7ac46",
-                io.zetaPow2[11]
-            );
+            EF5 per23 =
+                _hornerPacked(hex"1b8b0156736e91d15d5eaf8665753fd53106d59a3fb6d82f353d85a558a7ac46", io.zetaPow2[11]);
             per[23] = per23;
         }
         {
             // Periodic column 24 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per24 = _hornerPacked(
-                hex"3b7a67fd437c65a81f8a1be733a324fb5d97f6eb0b1cbb55391ee6e024bca1c8",
-                io.zetaPow2[11]
-            );
+            EF5 per24 =
+                _hornerPacked(hex"3b7a67fd437c65a81f8a1be733a324fb5d97f6eb0b1cbb55391ee6e024bca1c8", io.zetaPow2[11]);
             per[24] = per24;
         }
         {
             // Periodic column 25 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per25 = _hornerPacked(
-                hex"7d1a58ea0a025674441508f36a06b2043617bf5f507ef463255e36b655a0925d",
-                io.zetaPow2[11]
-            );
+            EF5 per25 =
+                _hornerPacked(hex"7d1a58ea0a025674441508f36a06b2043617bf5f507ef463255e36b655a0925d", io.zetaPow2[11]);
             per[25] = per25;
         }
         {
             // Periodic column 26 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per26 = _hornerPacked(
-                hex"0a1824ec75ceb71376c3792d463b2dc66511f85c34f572856bf7986e7c04d20f",
-                io.zetaPow2[11]
-            );
+            EF5 per26 =
+                _hornerPacked(hex"0a1824ec75ceb71376c3792d463b2dc66511f85c34f572856bf7986e7c04d20f", io.zetaPow2[11]);
             per[26] = per26;
         }
         {
             // Periodic column 27 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per27 = _hornerPacked(
-                hex"074c3b91791ea8cb74c56f2f510b4881361691a8312c0259187db7ee4d888aac",
-                io.zetaPow2[11]
-            );
+            EF5 per27 =
+                _hornerPacked(hex"074c3b91791ea8cb74c56f2f510b4881361691a8312c0259187db7ee4d888aac", io.zetaPow2[11]);
             per[27] = per27;
         }
         {
             // Periodic column 28 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per28 = _hornerPacked(
-                hex"32a5207d2128ab826b0b1e4e72c46427212b30a0089608693c96ca160ec55243",
-                io.zetaPow2[11]
-            );
+            EF5 per28 =
+                _hornerPacked(hex"32a5207d2128ab826b0b1e4e72c46427212b30a0089608693c96ca160ec55243", io.zetaPow2[11]);
             per[28] = per28;
         }
         {
             // Periodic column 29 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per29 = _hornerPacked(
-                hex"0e2d22223d1c7b8143a39e8a1aeaad4f6747ec2219c238ea1d9a201971653e9f",
-                io.zetaPow2[11]
-            );
+            EF5 per29 =
+                _hornerPacked(hex"0e2d22223d1c7b8143a39e8a1aeaad4f6747ec2219c238ea1d9a201971653e9f", io.zetaPow2[11]);
             per[29] = per29;
         }
         {
             // Periodic column 30 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per30 = _hornerPacked(
-                hex"2cc117a834ef6a0153afc1470339dc185c84b1ae790e8f3c24fd0d4843031161",
-                io.zetaPow2[11]
-            );
+            EF5 per30 =
+                _hornerPacked(hex"2cc117a834ef6a0153afc1470339dc185c84b1ae790e8f3c24fd0d4843031161", io.zetaPow2[11]);
             per[30] = per30;
         }
         {
             // Periodic column 31 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per31 = _hornerPacked(
-                hex"4f2e6aa8243ec6954f37ce602330a560757ce922140875c75c1a0c2841a78a03",
-                io.zetaPow2[11]
-            );
+            EF5 per31 =
+                _hornerPacked(hex"4f2e6aa8243ec6954f37ce602330a560757ce922140875c75c1a0c2841a78a03", io.zetaPow2[11]);
             per[31] = per31;
         }
         {
             // Periodic column 32 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per32 = _hornerPacked(
-                hex"1ac262d40005c33277bddfff5a2e0f5125ecc967677291cf6d6afd937ce9302f",
-                io.zetaPow2[11]
-            );
+            EF5 per32 =
+                _hornerPacked(hex"1ac262d40005c33277bddfff5a2e0f5125ecc967677291cf6d6afd937ce9302f", io.zetaPow2[11]);
             per[32] = per32;
         }
         {
             // Periodic column 33 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per33 = _hornerPacked(
-                hex"108e7b013c5570155e762b0640ab79fa7291141f7d62aa46338b04d706852132",
-                io.zetaPow2[11]
-            );
+            EF5 per33 =
+                _hornerPacked(hex"108e7b013c5570155e762b0640ab79fa7291141f7d62aa46338b04d706852132", io.zetaPow2[11]);
             per[33] = per33;
         }
         {
             // Periodic column 34 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per34 = _hornerPacked(
-                hex"54d793176deab3f13289e46d22430d0917d9158a6203a8bd2ef1be5512cc6072",
-                io.zetaPow2[11]
-            );
+            EF5 per34 =
+                _hornerPacked(hex"54d793176deab3f13289e46d22430d0917d9158a6203a8bd2ef1be5512cc6072", io.zetaPow2[11]);
             per[34] = per34;
         }
         {
             // Periodic column 35 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per35 = _hornerPacked(
-                hex"2dec1aa0731ed15a6370897148e1e96c535e0cb52849ae596b60219e6ac11ef6",
-                io.zetaPow2[11]
-            );
+            EF5 per35 =
+                _hornerPacked(hex"2dec1aa0731ed15a6370897148e1e96c535e0cb52849ae596b60219e6ac11ef6", io.zetaPow2[11]);
             per[35] = per35;
         }
         {
             // Periodic column 36 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per36 = _hornerPacked(
-                hex"1d42c5ec61eed5a774c0a9377c51f183599ebfb06a75c8233bf4b6c90bf4ac9f",
-                io.zetaPow2[11]
-            );
+            EF5 per36 =
+                _hornerPacked(hex"1d42c5ec61eed5a774c0a9377c51f183599ebfb06a75c8233bf4b6c90bf4ac9f", io.zetaPow2[11]);
             per[36] = per36;
         }
         {
             // Periodic column 37 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per37 = _hornerPacked(
-                hex"07fce7fc1c020317163a74d3532074dd6f93705379a0b54856dc8a6d66cacad0",
-                io.zetaPow2[11]
-            );
+            EF5 per37 =
+                _hornerPacked(hex"07fce7fc1c020317163a74d3532074dd6f93705379a0b54856dc8a6d66cacad0", io.zetaPow2[11]);
             per[37] = per37;
         }
         {
             // Periodic column 38 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per38 = _hornerPacked(
-                hex"53bc20895310c3af1024b7ae47876e2e102673fc3591fcde6a5da8ea104825ac",
-                io.zetaPow2[11]
-            );
+            EF5 per38 =
+                _hornerPacked(hex"53bc20895310c3af1024b7ae47876e2e102673fc3591fcde6a5da8ea104825ac", io.zetaPow2[11]);
             per[38] = per38;
         }
         {
             // Periodic column 39 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per39 = _hornerPacked(
-                hex"7549108b263e2e55798c361d33e41af157a6dc6f615a66170911d5755175de4f",
-                io.zetaPow2[11]
-            );
+            EF5 per39 =
+                _hornerPacked(hex"7549108b263e2e55798c361d33e41af157a6dc6f615a66170911d5755175de4f", io.zetaPow2[11]);
             per[39] = per39;
         }
         {
             // Periodic column 40 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per40 = _hornerPacked(
-                hex"3104aecb7a806543250acb0967a8342d79035230588ac93f5f52da4c0e0e5da7",
-                io.zetaPow2[11]
-            );
+            EF5 per40 =
+                _hornerPacked(hex"3104aecb7a806543250acb0967a8342d79035230588ac93f5f52da4c0e0e5da7", io.zetaPow2[11]);
             per[40] = per40;
         }
         {
             // Periodic column 41 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per41 = _hornerPacked(
-                hex"5c570621003e26035ffdfc9921d548831ef07cae2ddbda0523d68a592c144058",
-                io.zetaPow2[11]
-            );
+            EF5 per41 =
+                _hornerPacked(hex"5c570621003e26035ffdfc9921d548831ef07cae2ddbda0523d68a592c144058", io.zetaPow2[11]);
             per[41] = per41;
         }
         {
             // Periodic column 42 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per42 = _hornerPacked(
-                hex"2de0d9ea057e997321afab24739ce2955f32a2691f584c766b7fc4510a61d4d1",
-                io.zetaPow2[11]
-            );
+            EF5 per42 =
+                _hornerPacked(hex"2de0d9ea057e997321afab24739ce2955f32a2691f584c766b7fc4510a61d4d1", io.zetaPow2[11]);
             per[42] = per42;
         }
         {
             // Periodic column 43 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per43 = _hornerPacked(
-                hex"468bb10a0b8977f60816cfa526598b4c0d305ea51f4b47672b341f3a12b5dbb3",
-                io.zetaPow2[11]
-            );
+            EF5 per43 =
+                _hornerPacked(hex"468bb10a0b8977f60816cfa526598b4c0d305ea51f4b47672b341f3a12b5dbb3", io.zetaPow2[11]);
             per[43] = per43;
         }
         {
             // Periodic column 44 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per44 = _hornerPacked(
-                hex"16881d417027438e047c3e4452663888308bfd724c86f4470bf066fb60d9da66",
-                io.zetaPow2[11]
-            );
+            EF5 per44 =
+                _hornerPacked(hex"16881d417027438e047c3e4452663888308bfd724c86f4470bf066fb60d9da66", io.zetaPow2[11]);
             per[44] = per44;
         }
         {
             // Periodic column 45 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per45 = _hornerPacked(
-                hex"51fd4c1225f9e4187896986a4f72018b6e9179222ecf39ef7a6978fe06d87a09",
-                io.zetaPow2[11]
-            );
+            EF5 per45 =
+                _hornerPacked(hex"51fd4c1225f9e4187896986a4f72018b6e9179222ecf39ef7a6978fe06d87a09", io.zetaPow2[11]);
             per[45] = per45;
         }
         {
             // Periodic column 46 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per46 = _hornerPacked(
-                hex"2cf8202f6a5dceda31ba2daa11da3d300b9f2c7026c2c76016242b8930921448",
-                io.zetaPow2[11]
-            );
+            EF5 per46 =
+                _hornerPacked(hex"2cf8202f6a5dceda31ba2daa11da3d300b9f2c7026c2c76016242b8930921448", io.zetaPow2[11]);
             per[46] = per46;
         }
         {
             // Periodic column 47 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per47 = _hornerPacked(
-                hex"773a941a42747a485814b4661ae57f5b3aa02e4f70336fee7b19f84d6c3d0e04",
-                io.zetaPow2[11]
-            );
+            EF5 per47 =
+                _hornerPacked(hex"773a941a42747a485814b4661ae57f5b3aa02e4f70336fee7b19f84d6c3d0e04", io.zetaPow2[11]);
             per[47] = per47;
         }
         {
             // Periodic column 48 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per48 = _hornerPacked(
-                hex"5ccd741859c7fb9732f223de5a753c85038aff041982d7d7090563f72c133420",
-                io.zetaPow2[11]
-            );
+            EF5 per48 =
+                _hornerPacked(hex"5ccd741859c7fb9732f223de5a753c85038aff041982d7d7090563f72c133420", io.zetaPow2[11]);
             per[48] = per48;
         }
         {
             // Periodic column 49 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per49 = _hornerPacked(
-                hex"30d7c113508cf68049eeee5a01e058c8078b5f391cf0b0e764124c89619d1881",
-                io.zetaPow2[11]
-            );
+            EF5 per49 =
+                _hornerPacked(hex"30d7c113508cf68049eeee5a01e058c8078b5f391cf0b0e764124c89619d1881", io.zetaPow2[11]);
             per[49] = per49;
         }
         {
             // Periodic column 50 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per50 = _hornerPacked(
-                hex"722001685f62c25b0243ad9b63ffb8c2655b04840161ab882d4f64a74d8c14ab",
-                io.zetaPow2[11]
-            );
+            EF5 per50 =
+                _hornerPacked(hex"722001685f62c25b0243ad9b63ffb8c2655b04840161ab882d4f64a74d8c14ab", io.zetaPow2[11]);
             per[50] = per50;
         }
         {
             // Periodic column 51 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per51 = _hornerPacked(
-                hex"47fe70b86155476227d837c102a07cf6534db9e7563267501a5c17d01afc715a",
-                io.zetaPow2[11]
-            );
+            EF5 per51 =
+                _hornerPacked(hex"47fe70b86155476227d837c102a07cf6534db9e7563267501a5c17d01afc715a", io.zetaPow2[11]);
             per[51] = per51;
         }
         {
             // Periodic column 52 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per52 = _hornerPacked(
-                hex"7c969baa7488dec30a7972d056a1c1386eaf5fa63baaec8b5662aaee195dcf5d",
-                io.zetaPow2[11]
-            );
+            EF5 per52 =
+                _hornerPacked(hex"7c969baa7488dec30a7972d056a1c1386eaf5fa63baaec8b5662aaee195dcf5d", io.zetaPow2[11]);
             per[52] = per52;
         }
         {
             // Periodic column 53 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per53 = _hornerPacked(
-                hex"47a575d1265e4d27037ba5024f28c2e2107ae80a72f3c5466f9542c55f4c890a",
-                io.zetaPow2[11]
-            );
+            EF5 per53 =
+                _hornerPacked(hex"47a575d1265e4d27037ba5024f28c2e2107ae80a72f3c5466f9542c55f4c890a", io.zetaPow2[11]);
             per[53] = per53;
         }
         {
             // Periodic column 54 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per54 = _hornerPacked(
-                hex"7592399b1da7e88937d87e750be7e31453b51a2e50ab8bde2216482902ed1f62",
-                io.zetaPow2[11]
-            );
+            EF5 per54 =
+                _hornerPacked(hex"7592399b1da7e88937d87e750be7e31453b51a2e50ab8bde2216482902ed1f62", io.zetaPow2[11]);
             per[54] = per54;
         }
         {
             // Periodic column 55 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per55 = _hornerPacked(
-                hex"17d9142408d55d920bec1ec221718a9504bae2af718c07b16397e7b226e9b66c",
-                io.zetaPow2[11]
-            );
+            EF5 per55 =
+                _hornerPacked(hex"17d9142408d55d920bec1ec221718a9504bae2af718c07b16397e7b226e9b66c", io.zetaPow2[11]);
             per[55] = per55;
         }
         {
             // Periodic column 56 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per56 = _hornerPacked(
-                hex"6f2000016f2000016f2000016f2000016f2000016f2000016f2000016f200001",
-                io.zetaPow2[11]
-            );
+            EF5 per56 =
+                _hornerPacked(hex"6f2000016f2000016f2000016f2000016f2000016f2000016f2000016f200001", io.zetaPow2[11]);
             per[56] = per56;
         }
         {
             // Periodic column 57 (period 8) at zeta^(N / 8): Horner over its interpolant's coefficients.
-            EF5 per57 = _hornerPacked(
-                hex"7c1639370fffe00012b9a0370fe0000002e9c6ca6f0020016c465fca6f200001",
-                io.zetaPow2[11]
-            );
+            EF5 per57 =
+                _hornerPacked(hex"7c1639370fffe00012b9a0370fe0000002e9c6ca6f0020016c465fca6f200001", io.zetaPow2[11]);
             per[57] = per57;
         }
         {

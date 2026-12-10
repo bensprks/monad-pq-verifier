@@ -117,6 +117,17 @@ jobs:
           cmp examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol "$TMP/Rescue24Withdraw100Verifier.sol"
           forge build --deny warnings examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol src/pcs/HidingFriVerifier.sol
           python3 -I scripts/bench_stark.py "$TMP"
+      - name: Reproduce and verify the DKIM email 100-bit profile on Monad
+        run: |
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-stark \
+            --air dkim --log-height 14 --log-blowup 7 --queries 22 --max-log-arity 3 --log-final-poly 3 \
+            --query-pow 26 --ood-pow 24 --batch-pow 24 --commit-pow 20 --proofs 2 --seed 42 --program \
+            --contract-name DkimEmail100Verifier \
+            --out-dir "$TMP" --sol-out "$TMP/DkimEmail100Verifier.sol"
+          cmp examples/dkim-email/src/DkimEmail100Verifier.sol "$TMP/DkimEmail100Verifier.sol"
+          forge build --deny warnings examples/dkim-email/src/DkimEmail100Verifier.sol src/pcs/HidingFriVerifier.sol
+          python3 -I scripts/bench_stark.py "$TMP"
       - name: Install the library and verify a proof from the Rust consumer API
         run: |
           TMP=$(mktemp -d)

@@ -670,6 +670,8 @@ impl Emitter<'_> {
 /// Periodic interpolants with more coefficients are evaluated by `UniStarkVerifier._hornerPacked`
 /// over a packed constant instead of unrolled Horner steps, which would exceed the code-size limit.
 const UNROLLED_PERIODIC_COEFFS: usize = 16;
+/// forge fmt's default line length.
+const SOLIDITY_LINE_LIMIT: usize = 120;
 
 /// Base contract, imports, `using` directive and constraint code; large folds add the out-of-line
 /// field operations.
@@ -748,7 +750,7 @@ fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
         }
         let _ = writeln!(per, "        {{");
         // Looped Horner keeps the runtime small; unrolled `EF5.mul`s are inlined one by one.
-        for line in periodic_eval(idx, col, p.log_trace_height, 1).lines() {
+        for line in periodic_eval(idx, col, p.log_trace_height, 1, 12).lines() {
             let _ = writeln!(per, "    {line}");
         }
         let _ = writeln!(per, "            per[{idx}] = per{idx};");
@@ -954,8 +956,15 @@ fn one_hot_eval(cols: &[(usize, usize, usize)], log_trace_height: usize) -> Stri
 }
 
 /// Defines `EF5 per{idx}`, periodic column `idx` at `zeta^(N / period)`: Horner over its
-/// interpolant's coefficients.
-fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize, unroll_max: usize) -> String {
+/// interpolant's coefficients. Lines are indented by 8; `indent` is the indent the caller emits
+/// them at, so that long calls wrap as forge fmt wraps them.
+fn periodic_eval(
+    idx: usize,
+    col: &[F],
+    log_trace_height: usize,
+    unroll_max: usize,
+    indent: usize,
+) -> String {
     let mut code = String::new();
     // Zero high-order coefficients contribute nothing to Horner's rule.
     let mut coeffs = periodic_coefficients(col);
@@ -976,11 +985,19 @@ fn periodic_eval(idx: usize, col: &[F], log_trace_height: usize, unroll_max: usi
             .rev()
             .flat_map(|c| c.as_canonical_u32().to_be_bytes())
             .collect();
-        let _ = writeln!(
-            code,
-            "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
-            hex(&packed)
-        );
+        let head = format!("EF5 per{idx} =");
+        let call = format!("_hornerPacked(hex\"{}\", {y});", hex(&packed));
+        if indent + head.len() + 1 + call.len() <= SOLIDITY_LINE_LIMIT {
+            let _ = writeln!(code, "        {head} {call}");
+        } else if indent + 4 + call.len() <= SOLIDITY_LINE_LIMIT {
+            let _ = writeln!(code, "        {head}\n            {call}");
+        } else {
+            let _ = writeln!(
+                code,
+                "        {head} _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
+                hex(&packed)
+            );
+        }
     } else {
         let mut it = coeffs.iter().rev();
         let first = it
@@ -1167,7 +1184,14 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
         if !periodic_used[idx] {
             continue;
         }
-        let mut code = periodic_eval(idx, col, p.log_trace_height, UNROLLED_PERIODIC_COEFFS);
+        let indent = if periodic_at[idx].is_some() { 12 } else { 8 };
+        let mut code = periodic_eval(
+            idx,
+            col,
+            p.log_trace_height,
+            UNROLLED_PERIODIC_COEFFS,
+            indent,
+        );
         match &periodic_at[idx] {
             // Scoped so that only the scratch word outlives the evaluation.
             Some(at) => {

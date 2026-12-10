@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
+// forge-lint: disable-start(require-revert-in-loop)
+// The interpreter loop reverts on an unknown opcode.
 import {EF5, KoalaBear5, M32, M48, PL48, BS8, BS16} from "../fields/KoalaBear5.sol";
 import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 
@@ -310,3 +312,4 @@ library ConstraintProgram {
         }
     }
 }
+// forge-lint: disable-end(require-revert-in-loop)

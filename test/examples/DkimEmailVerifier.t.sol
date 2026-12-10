@@ -7,6 +7,7 @@ import {stdJson} from "forge-std/StdJson.sol";
 import {EF5, KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {IStarkVerifier} from "../../src/interfaces/IStarkVerifier.sol";
 import {DkimChallengeValues} from "../../examples/dkim-email/src/DkimChallengeValues.sol";
+import {DkimEmail100Verifier} from "../../examples/dkim-email/src/DkimEmail100Verifier.sol";
 import {DkimEmailTestVerifier} from "../stark/generated/DkimEmailTestVerifier.sol";
 
 /// @dev Exposes the challenge-value hook: public inputs mutated inside a proof's statement change the
@@ -61,6 +62,23 @@ contract DkimEmailVerifierTest is Test {
 
     function test_RuntimeFitsMonadCodeLimit() public view {
         assertLt(address(verifier).code.length, 128 * 1024);
+    }
+
+    function test_Production100BitVerifierPinsConfigAndRejectsTestProof() public {
+        DkimEmail100Verifier verifier100 = new DkimEmail100Verifier();
+        assertEq(verifier100.logTraceHeight(), 14);
+        assertEq(verifier100.traceWidth(), 217);
+        assertEq(verifier100.numPublicValues(), 263);
+        assertEq(verifier100.logBlowup(), 7);
+        assertEq(verifier100.numQueries(), 22);
+        assertEq(verifier100.oodPowBits(), 24);
+        assertEq(verifier100.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v1"));
+        assertLt(address(verifier100).code.length, 128 * 1024);
+        assertTrue(verifier100.configHash() != verifier.configHash());
+        emit log_named_bytes32("DkimEmail100Verifier configHash", verifier100.configHash());
+        (, uint32[] memory pis, bytes memory testProof) = _loadAt(0);
+        vm.expectRevert();
+        verifier100.verify(pis, testProof);
     }
 
     function test_RejectsEveryPublicInputPlusOneAndWrongLengths() public {
