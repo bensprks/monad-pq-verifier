@@ -527,11 +527,11 @@ pub struct EmitParams<'a> {
     pub plonky3_rev: &'a str,
     /// When set, emit a thin leaf contract inheriting this abstract `UniStarkVerifier` base
     /// (which supplies `_evalConstraints`) instead of straight-line DAG codegen. The second field is
-    /// the base contract's source path relative to the repository root.
+    /// the base contract's source path, resolved as in [`import_path`].
     pub base_contract: Option<(&'a str, &'a str)>,
     /// `[num_aux_challenges, aux_width, num_challenge_values]`; all zero without an aux phase.
     pub aux: [usize; 3],
-    /// Abstract `UniStarkVerifier` subcontract (name, path relative to the repository root) that
+    /// Abstract `UniStarkVerifier` subcontract (name, source path resolved as in [`import_path`]) that
     /// overrides `_challengeValues`. The generated contract inherits it and still emits the
     /// constraints. Required when the AIR has challenge-dependent values.
     pub hook_contract: Option<(&'a str, &'a str)>,
@@ -775,6 +775,22 @@ fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
     )
 }
 
+/// Import path of contract `name` whose source is at `path`. `import_prefix` points at the core
+/// `src/` directory, and a `path` relative to the repository root is joined to its parent. A `path`
+/// starting with `./` or `../` is relative to the generated file and is used verbatim, so a verifier
+/// generated outside this repository can import its own hook. With `import_prefix = "./"` every
+/// import is flat.
+fn import_path(import_prefix: &str, name: &str, path: &str) -> String {
+    if import_prefix == "./" {
+        format!("./{name}.sol")
+    } else if path.starts_with("./") || path.starts_with("../") {
+        path.to_string()
+    } else {
+        let root = import_prefix.strip_suffix("src/").unwrap_or(import_prefix);
+        format!("{root}{path}")
+    }
+}
+
 /// Emits the complete generated verifier contract for one AIR and configuration.
 pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
     let arities = p
@@ -785,17 +801,7 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         .collect::<String>();
 
     let (base, imports, using, constraints) = if let Some((base, base_path)) = p.base_contract {
-        let prefix = p.import_prefix;
-        // `import_prefix` points at `src/`; `base_path` is relative to the repository root, or to the
-        // generated file when it starts with `./` or `../` (a verifier outside this repository).
-        let root = prefix.strip_suffix("src/").unwrap_or(prefix);
-        let path = if prefix == "./" {
-            format!("./{base}.sol")
-        } else if base_path.starts_with("./") || base_path.starts_with("../") {
-            base_path.to_string()
-        } else {
-            format!("{root}{base_path}")
-        };
+        let path = import_path(p.import_prefix, base, base_path);
         (
             base,
             format!("import {{{base}}} from \"{path}\";\n"),
@@ -804,14 +810,7 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         )
     } else if let Some((hook, hook_path)) = p.hook_contract {
         let ip = p.import_prefix;
-        let root = ip.strip_suffix("src/").unwrap_or(ip);
-        let path = if ip == "./" {
-            format!("./{hook}.sol")
-        } else if hook_path.starts_with("./") || hook_path.starts_with("../") {
-            hook_path.to_string()
-        } else {
-            format!("{root}{hook_path}")
-        };
+        let path = import_path(ip, hook, hook_path);
         let imports = format!(
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{{hook}}} from \"{path}\";\n"
@@ -1151,12 +1150,24 @@ mod tests {
     }
 
     fn emit_dummy(dag: &Dag, width: usize, npv: usize, periodic: &[Vec<F>]) -> String {
+        emit_imports(dag, width, npv, periodic, "../../../src/", None, None)
+    }
+
+    fn emit_imports(
+        dag: &Dag,
+        width: usize,
+        npv: usize,
+        periodic: &[Vec<F>],
+        import_prefix: &str,
+        base_contract: Option<(&str, &str)>,
+        hook_contract: Option<(&str, &str)>,
+    ) -> String {
         emit_contract(
             dag,
             &EmitParams {
                 contract_name: "DummyVerifier",
                 air_name: "DummyAir",
-                import_prefix: "../../../src/",
+                import_prefix,
                 log_trace_height: 4,
                 trace_width: width,
                 num_public_values: npv,
@@ -1176,12 +1187,59 @@ mod tests {
                 fri_seed: &[0u8; 32],
                 periodic,
                 plonky3_rev: "test",
-                base_contract: None,
+                base_contract,
                 aux: [0; 3],
-                hook_contract: None,
+                hook_contract,
                 program: false,
             },
         )
+    }
+
+    /// Hook and base paths: relative to the repository root (joined to the root above `src/`), or
+    /// `./` / `../` relative to the generated file (verbatim); a flat `./` prefix overrides both.
+    #[test]
+    fn hook_and_base_import_paths() {
+        let cases = [
+            (
+                "../../../src/",
+                "examples/a/src/Hook.sol",
+                "../../../examples/a/src/Hook.sol",
+            ),
+            (
+                "monad-pq-zk/src/",
+                "examples/a/src/Hook.sol",
+                "monad-pq-zk/examples/a/src/Hook.sol",
+            ),
+            ("monad-pq-zk/", "./Hook.sol", "./Hook.sol"),
+            ("monad-pq-zk/src/", "../hooks/Hook.sol", "../hooks/Hook.sol"),
+            ("./", "examples/a/src/Hook.sol", "./Hook.sol"),
+            ("./", "../hooks/Hook.sol", "./Hook.sol"),
+        ];
+        for (prefix, path, want) in cases {
+            assert_eq!(import_path(prefix, "Hook", path), want, "{prefix} {path}");
+        }
+        let dag = Dag::build(&[var(BaseEntry::Main { offset: 0 }, 0)]).expect("dag");
+        for (path, want) in [
+            ("./Hook.sol", "./Hook.sol"),
+            ("../v/Hook.sol", "../v/Hook.sol"),
+        ] {
+            let hook = emit_imports(&dag, 1, 0, &[], "monad-pq-zk/", None, Some(("Hook", path)));
+            assert!(
+                hook.contains(&format!("import {{Hook}} from \"{want}\";")),
+                "{hook}"
+            );
+            assert!(
+                hook.contains(
+                    "import {EF5, KoalaBear5} from \"monad-pq-zk/fields/KoalaBear5.sol\";"
+                )
+            );
+            assert!(hook.contains("is Hook"));
+            let base = emit_imports(&dag, 1, 0, &[], "monad-pq-zk/", Some(("Base", path)), None);
+            assert!(
+                base.contains(&format!("import {{Base}} from \"{want}\";")),
+                "{base}"
+            );
+        }
     }
 
     #[test]
