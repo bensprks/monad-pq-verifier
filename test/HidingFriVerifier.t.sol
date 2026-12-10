@@ -76,7 +76,6 @@ contract HidingFriVerifierTest is Test {
         f.secFriOpenings = [r[0], r[1]];
     }
 
-
     function _addModLE(bytes memory buf, uint256 offset) private pure returns (bytes memory mutated) {
         mutated = bytes.concat(buf);
         uint32 le = uint32(uint8(mutated[offset])) | (uint32(uint8(mutated[offset + 1])) << 8)
