@@ -73,6 +73,8 @@ pub struct Args {
     pub sol_out: Option<PathBuf>,
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
+    /// Emit the constraints as `ConstraintProgram` bytecode (see [`crate::codegen::program`]).
+    pub program: bool,
     pub command: String,
 }
 
@@ -428,6 +430,7 @@ fn run_with_parents<A: StarkAir>(
             base_contract,
             aux,
             hook_contract,
+            program: args.program,
         },
     );
 
@@ -757,23 +760,28 @@ pub fn export_proof<A: StarkAir>(
     let aux_next = ext_columns::<F, EF>(&ov.aux_next);
     let zeros = vec![EF::ZERO; w];
     let next_vals = ov.trace_next.as_deref().unwrap_or(&zeros);
-    let folded = pinned.dag.fold(
-        &EvalInputs {
-            local: &ov.trace_local,
-            next: next_vals,
-            public: pis,
-            periodic: &periodic_vals,
-            is_first_row,
-            is_last_row,
-            is_transition,
-            aux_local: &aux_local,
-            aux_next: &aux_next,
-            challenges: &aux_challenges,
-            challenge_values: &challenge_values,
-        },
-        alpha,
-    );
+    let eval_inputs = EvalInputs {
+        local: &ov.trace_local,
+        next: next_vals,
+        public: pis,
+        periodic: &periodic_vals,
+        is_first_row,
+        is_last_row,
+        is_transition,
+        aux_local: &aux_local,
+        aux_next: &aux_next,
+        challenges: &aux_challenges,
+        challenge_values: &challenge_values,
+    };
+    let folded = pinned.dag.fold(&eval_inputs, alpha);
     assert_eq!(folded, quotient * z_h, "generated constraint fold");
+    // Program mode runs the same DAG as bytecode; checked for every AIR, emitted or not.
+    let program = crate::codegen::program::encode(&pinned.dag);
+    assert_eq!(
+        crate::codegen::program::run(&program, &eval_inputs, alpha),
+        folded,
+        "constraint program fold"
+    );
     crate::aux_stark::check_constraints::<StarkConfig, A>(
         air,
         ov,
