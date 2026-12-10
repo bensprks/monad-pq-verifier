@@ -19,20 +19,19 @@ contract ConstraintProgramHarness {
         EF5[] challengeValues;
     }
 
-    function run(bytes memory prog, bytes calldata local, bytes calldata next, Leaves memory l)
+    /// @dev `rows` holds the local row, then the next row from byte `nextAt` (0: not opened).
+    function run(bytes memory prog, uint256 width, bytes calldata rows, uint256 nextAt, Leaves memory l)
         external
         pure
         returns (EF5)
     {
         UniStarkVerifier.ConstraintInputs memory io;
-        uint256 localAt;
-        uint256 nextAt;
+        uint256 rowsAt;
         assembly ("memory-safe") {
-            localAt := local.offset
-            nextAt := next.offset
+            rowsAt := rows.offset
         }
-        io.mainLocal = localAt;
-        io.mainNext = next.length == 0 ? 0 : nextAt;
+        io.mainLocal = rowsAt;
+        io.mainNext = nextAt == 0 ? 0 : rowsAt + nextAt;
         io.publicValues = l.publicValues;
         io.alpha = l.alpha;
         io.isFirstRow = l.flags[0];
@@ -42,7 +41,7 @@ contract ConstraintProgramHarness {
         io.auxNext = l.auxNext;
         io.challenges = l.challenges;
         io.challengeValues = l.challengeValues;
-        return ConstraintProgram.run(prog, io, l.periodic);
+        return ConstraintProgram.run(prog, io, l.periodic, width);
     }
 }
 
@@ -66,6 +65,15 @@ contract ConstraintProgramTest is Test {
 
     function setUp() public {
         h = new ConstraintProgramHarness();
+    }
+
+    /// @dev Runs `prog` with the local and next rows laid out as `UniStarkVerifier` does, one after the other.
+    function _run(bytes memory prog, bytes memory local, bytes memory next, ConstraintProgramHarness.Leaves memory l)
+        private
+        view
+        returns (EF5)
+    {
+        return h.run(prog, local.length / 20, bytes.concat(local, next), next.length == 0 ? 0 : local.length, l);
     }
 
     // ---------------------------------------------------------------- inputs
@@ -283,7 +291,7 @@ contract ConstraintProgramTest is Test {
         for (uint256 i = 0; i < 5; ++i) {
             want = want.mul(l.alpha).add(v[i]);
         }
-        assertEq(EF5.unwrap(h.run(prog, local, next, l)), EF5.unwrap(want));
+        assertEq(EF5.unwrap(_run(prog, local, next, l)), EF5.unwrap(want));
     }
 
     /// @notice `LIN` at its largest groups (255 each) over extreme and random registers stays exact: the lazy
@@ -314,7 +322,7 @@ contract ConstraintProgramTest is Test {
             lin.prodScaled[i] = [x, x];
         }
         bytes memory prog = bytes.concat(_header(T), _lin(lin), hex"00");
-        assertEq(EF5.unwrap(h.run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg)));
+        assertEq(EF5.unwrap(_run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg)));
     }
 
     /// @notice A stored `LIN` with a multiplier, read back by a later instruction.
@@ -330,7 +338,7 @@ contract ConstraintProgramTest is Test {
         lin.scaledX[0] = 8;
         lin.prodPlus[0] = [uint16(9), 13];
         bytes memory prog = bytes.concat(_header(T + 1), _lin(lin), _mul(FOLD, T, 1), hex"00");
-        assertEq(EF5.unwrap(h.run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg).mul(reg[1])));
+        assertEq(EF5.unwrap(_run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg).mul(reg[1])));
     }
 
     /// @notice Each `LIN` group on its own.
@@ -355,7 +363,7 @@ contract ConstraintProgramTest is Test {
                 if (g == 5) (lin.prodC[i], lin.prodScaled[i]) = (c, [x, uint16(9)]);
             }
             bytes memory prog = bytes.concat(_header(T), _lin(lin), hex"00");
-            assertEq(EF5.unwrap(h.run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg)));
+            assertEq(EF5.unwrap(_run(prog, local, next, l)), EF5.unwrap(_linRef(lin, reg)));
         }
     }
 
@@ -368,14 +376,14 @@ contract ConstraintProgramTest is Test {
         bytes memory next
     ) private {
         vm.expectRevert(ConstraintProgram.InvalidProgram.selector);
-        h.run(prog, local, next, l);
+        _run(prog, local, next, l);
     }
 
     function test_RejectsMalformedHeaders() public {
         (ConstraintProgramHarness.Leaves memory l, bytes memory local, bytes memory next,) = _leaves(1);
         bytes memory body = bytes.concat(_mov(FOLD, 0), hex"00");
         bytes memory good = bytes.concat(_header(T), body);
-        assertEq(EF5.unwrap(h.run(good, local, next, l)), EF5.unwrap(l.flags[0]));
+        assertEq(EF5.unwrap(_run(good, local, next, l)), EF5.unwrap(l.flags[0]));
 
         // Version.
         bytes memory bad = bytes.concat(good);
@@ -402,5 +410,26 @@ contract ConstraintProgramTest is Test {
         // Aux rows of different widths.
         l.auxNext = new EF5[](2);
         _expectInvalid(good, l, local, next);
+    }
+
+    /// @dev The header's trace width must be the verifier's, and the next row must follow the local row, so a
+    ///      program cannot read other openings as trace columns.
+    function test_RejectsTraceLayoutMismatches() public {
+        (ConstraintProgramHarness.Leaves memory l, bytes memory local, bytes memory next,) = _leaves(1);
+        bytes memory good = bytes.concat(_header(T), _mov(FOLD, 0), hex"00");
+        bytes memory rows = bytes.concat(local, next);
+        assertEq(EF5.unwrap(h.run(good, 2, rows, 40, l)), EF5.unwrap(l.flags[0]));
+        // A verifier with narrower or wider rows than the program's.
+        for (uint256 w = 0; w < 5; ++w) {
+            if (w == 2) continue;
+            vm.expectRevert(ConstraintProgram.InvalidProgram.selector);
+            h.run(good, w, rows, 40, l);
+        }
+        // The next row anywhere but right after the local row.
+        bytes memory gap = bytes.concat(local, new bytes(20), next);
+        vm.expectRevert(ConstraintProgram.InvalidProgram.selector);
+        h.run(good, 2, gap, 60, l);
+        vm.expectRevert(ConstraintProgram.InvalidProgram.selector);
+        h.run(good, 2, rows, 20, l);
     }
 }

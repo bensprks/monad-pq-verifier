@@ -32,9 +32,10 @@ import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 ///      pairs `(a, b)` (added, subtracted), `n6` triples `(c, a, b)`.
 ///
 ///      `dst == 0xffff` folds the result instead of storing it: `acc = acc * alpha + v`, in Plonky3's constraint
-///      order. Constants are canonical and every register an instruction reads was written before (both by
-///      construction of the encoder, not re-checked here); registers are below the declared count, which `run`
-///      allocates. Trace openings are range-checked by `UniStarkVerifier` before the fold.
+///      order. Constants are canonical, registers are below the declared count (which `run` allocates, without
+///      zeroing it) and every register an instruction reads was written before. The encoder guarantees this, and
+///      `monad_pq_prover::codegen::program::validate` re-checks shipped bytecode; it is not re-checked here.
+///      Trace openings are range-checked by `UniStarkVerifier` before the fold.
 library ConstraintProgram {
     using KoalaBear5 for EF5;
 
@@ -49,13 +50,15 @@ library ConstraintProgram {
     /// @dev 0x22d55eab
     error InvalidProgram();
 
-    /// @notice Runs `prog` on the constraint inputs `io` and the periodic values `periodic`.
-    function run(bytes memory prog, UniStarkVerifier.ConstraintInputs memory io, EF5[] memory periodic)
-        internal
-        pure
-        returns (EF5 acc)
-    {
-        uint256 s = _loadLeaves(prog, io, periodic);
+    /// @notice Runs `prog` on the constraint inputs `io` and the periodic values `periodic` of a verifier whose
+    ///         trace rows are `traceWidth` columns wide.
+    function run(
+        bytes memory prog,
+        UniStarkVerifier.ConstraintInputs memory io,
+        EF5[] memory periodic,
+        uint256 traceWidth
+    ) internal pure returns (EF5 acc) {
+        uint256 s = _loadLeaves(prog, io, periodic, traceWidth);
         uint256 mat;
         uint256 ip;
         assembly ("memory-safe") {
@@ -101,12 +104,15 @@ library ConstraintProgram {
         }
     }
 
-    /// @dev Checks the header against the inputs, allocates the registers and fills the leaf registers.
-    function _loadLeaves(bytes memory prog, UniStarkVerifier.ConstraintInputs memory io, EF5[] memory periodic)
-        private
-        pure
-        returns (uint256 s)
-    {
+    /// @dev Checks the header against the inputs, allocates the registers and fills the leaf registers. The trace
+    ///      width must be the verifier's, and an opened next row must be the one right after the local row (as
+    ///      `UniStarkVerifier` lays them out), so trace leaves never read other openings.
+    function _loadLeaves(
+        bytes memory prog,
+        UniStarkVerifier.ConstraintInputs memory io,
+        EF5[] memory periodic,
+        uint256 traceWidth
+    ) private pure returns (uint256 s) {
         uint256 h;
         assembly ("memory-safe") {
             h := mload(add(prog, 32))
@@ -115,11 +121,12 @@ library ConstraintProgram {
         uint256 nextWidth = (h >> 216) & 0xffff;
         uint256 numSlots = (h >> 120) & 0xffff;
         if (
-            prog.length <= HEADER_BYTES || h >> 248 != VERSION || (nextWidth != 0 && nextWidth != width)
-                || (nextWidth != 0) != (io.mainNext != 0) || io.publicValues.length != (h >> 200) & 0xffff
-                || periodic.length != (h >> 184) & 0xffff || io.auxLocal.length != (h >> 168) & 0xffff
-                || io.auxNext.length != io.auxLocal.length || io.challenges.length != (h >> 152) & 0xffff
-                || io.challengeValues.length != (h >> 136) & 0xffff
+            prog.length <= HEADER_BYTES || h >> 248 != VERSION || width != traceWidth
+                || (nextWidth != 0 && nextWidth != width) || (nextWidth != 0) != (io.mainNext != 0)
+                || (nextWidth != 0 && io.mainNext != io.mainLocal + 20 * width)
+                || io.publicValues.length != (h >> 200) & 0xffff || periodic.length != (h >> 184) & 0xffff
+                || io.auxLocal.length != (h >> 168) & 0xffff || io.auxNext.length != io.auxLocal.length
+                || io.challenges.length != (h >> 152) & 0xffff || io.challengeValues.length != (h >> 136) & 0xffff
         ) revert InvalidProgram();
         uint256 numLeaves = 3 + width + nextWidth + io.publicValues.length + periodic.length + 2 * io.auxLocal.length
             + io.challenges.length + io.challengeValues.length;

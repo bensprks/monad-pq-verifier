@@ -62,6 +62,6 @@ contract BignumProgramStarkVerifier is BignumChallengeValues {
 
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5) {
         EF5[] memory per;
-        return ConstraintProgram.run(PROGRAM, io, per);
+        return ConstraintProgram.run(PROGRAM, io, per, 5);
     }
 }

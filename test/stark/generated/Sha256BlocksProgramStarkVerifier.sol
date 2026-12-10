@@ -65,7 +65,7 @@ contract Sha256BlocksProgramStarkVerifier is UniStarkVerifier {
         }
         if (bits >> 16 != 0) revert PublicValueOutOfRange();
         EF5[] memory per = _periodic(io);
-        return ConstraintProgram.run(PROGRAM, io, per);
+        return ConstraintProgram.run(PROGRAM, io, per, 137);
     }
 
     /// @dev 0xb709ef09

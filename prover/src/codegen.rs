@@ -786,7 +786,7 @@ fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
         hex"{code}";
 
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5) {{
-{check}{per}        return ConstraintProgram.run(PROGRAM, io, per);
+{check}{per}        return ConstraintProgram.run(PROGRAM, io, per, {width});
     }}
 {error}{periodic_fn}"#,
         mul = st.mul,
@@ -797,6 +797,7 @@ fn emit_program(dag: &Dag, p: &EmitParams<'_>) -> String {
         mov = st.mov,
         slots = prog.num_slots,
         code = hex(&prog.code),
+        width = p.trace_width,
     )
 }
 
