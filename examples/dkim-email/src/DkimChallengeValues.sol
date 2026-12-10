@@ -6,20 +6,21 @@ import {UniStarkVerifier} from "../../../src/stark/UniStarkVerifier.sol";
 
 /// @title DkimChallengeValues
 /// @notice Challenge-value hook of the DKIM email AIR (`prover/src/examples/dkim_email`), public-input
-///         layout v1 of `monad-zk-email` (263 elements, `docs/public-inputs.md` there):
+///         layout v2 of `monad-zk-email` (279 elements, `docs/public-inputs.md` there):
 ///         `[N(gamma), RLC(domain), RLC(selector)]` with `N(gamma) = sum_j n_j gamma^j` over the 187
 ///         11-bit modulus limbs and `RLC(b) = gamma^len + sum_i b_i gamma^(len-1-i)` over the name
 ///         bytes. It also rejects public inputs that are not in their canonical encoding.
 abstract contract DkimChallengeValues is UniStarkVerifier {
     using KoalaBear5 for EF5;
 
-    /// @dev `keccak256("monad-zk-email.dkim-public-inputs.v1")`.
-    bytes32 internal constant LAYOUT_ID = keccak256("monad-zk-email.dkim-public-inputs.v1");
+    /// @dev `keccak256("monad-zk-email.dkim-public-inputs.v2")`.
+    bytes32 internal constant LAYOUT_ID = keccak256("monad-zk-email.dkim-public-inputs.v2");
 
     uint256 internal constant OFF_DOMAIN = 187;
     uint256 internal constant OFF_SELECTOR = 209;
-    uint256 internal constant OFF_COMMAND = 239;
-    uint256 internal constant NUM_PUBLIC = 263;
+    /// @dev The commitment, Subject hash and nullifier: 48 SHA-256 limbs of 16 bits.
+    uint256 internal constant OFF_DIGESTS = 231;
+    uint256 internal constant NUM_PUBLIC = 279;
     uint256 internal constant LIMBS = 187;
     uint256 internal constant NAME_ELEMS = 21;
     uint256 internal constant MAX_NAME = 63;
@@ -53,9 +54,11 @@ abstract contract DkimChallengeValues is UniStarkVerifier {
             n = n.mul(gamma).add(EF5.wrap(limb));
         }
         if (pv[LIMBS - 1] < 2 || pv[LIMBS - 1] > 3 || pv[0] & 1 == 0) revert NonCanonicalPublicInput();
-        for (uint256 k = 0; k < 16; ++k) {
+        // The AIR pins digest limbs only modulo 2^32 (two limbs per word); 16-bit limbs make them
+        // canonical.
+        for (uint256 k = OFF_DIGESTS; k < NUM_PUBLIC; ++k) {
             // forge-lint: disable-next-line(require-revert-in-loop)
-            if (pv[OFF_COMMAND + k] >= 1 << 16) revert NonCanonicalPublicInput();
+            if (pv[k] >= 1 << 16) revert NonCanonicalPublicInput();
         }
         values = new EF5[](3);
         values[0] = n;

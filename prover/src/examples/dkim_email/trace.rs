@@ -1,16 +1,15 @@
 //! Main-trace generation from a DKIM-signed header string.
 
 use num_bigint::BigUint;
-use p3_field::{PrimeCharacteristicRing, PrimeField32};
+use p3_field::PrimeCharacteristicRing;
 use p3_matrix::dense::RowMajorMatrix;
 
 use super::layout::*;
 use super::parser::{self, State};
 use super::public;
 use super::rsa::{self, CARRY_OFFSET, LIMBS, MODULUS_BYTES};
-use super::{TAG_COMMIT_ABSORB, TAG_COMMIT_LEN, TAG_NULLIFIER_ABSORB, TAG_NULLIFIER_INIT};
+use super::{MAX_ADDRESS, Preimages, SALT_BYTES};
 use crate::F;
-use crate::rescue24::{self, DomainTag};
 use crate::sha256::{self, chip};
 
 /// Private witness and the public modulus of one statement instance.
@@ -21,7 +20,7 @@ pub struct DkimInput {
     pub header: Vec<u8>,
     pub signature: [u8; MODULUS_BYTES],
     pub modulus: [u8; MODULUS_BYTES],
-    pub salt: [F; 8],
+    pub salt: [u8; SALT_BYTES],
 }
 
 /// Everything the statement exposes, derived from a [`DkimInput`].
@@ -30,8 +29,8 @@ pub struct Derived {
     pub run: parser::Run,
     pub domain: Vec<u8>,
     pub selector: Vec<u8>,
-    pub commitment: [F; 8],
-    pub nullifier: [F; 8],
+    pub commitment: [u8; 32],
+    pub nullifier: [u8; 32],
     pub command_hash: [u8; 32],
     pub public_inputs: Vec<u32>,
 }
@@ -43,51 +42,26 @@ enum Kind {
     KS,
     KQ(usize),
     KM,
-    R,
+    C,
+    N,
     P,
 }
 
-fn compress(a: &[F; 8], b: &[F; 8], tag: u32) -> [F; 8] {
-    rescue24::compress(a, b, DomainTag::from_const(tag))
-}
-
-/// 24 bytes as 8 big-endian 3-byte elements.
-fn elems(bytes: &[u8]) -> [F; 8] {
-    core::array::from_fn(|k| {
-        F::from_u32((0..3).fold(0u32, |acc, j| (acc << 8) | u32::from(bytes[3 * k + j])))
-    })
-}
-
-/// The Rescue-24 inputs of the 18 permutations (commitment: 6, nullifier: 12).
-fn rescue_inputs(salt: &[F; 8], address: &[u8], signature: &[u8; MODULUS_BYTES]) -> Vec<[F; 24]> {
-    let mut out = Vec::with_capacity(18);
-    let absorb = |h: &[F; 8], b: &[F; 8], tag: u32, out: &mut Vec<[F; 24]>| {
-        out.push(rescue24::sponge_input(h, b, DomainTag::from_const(tag)));
-        compress(h, b, tag)
-    };
-    let mut len = [F::ZERO; 8];
-    len[0] = F::from_u32(address.len() as u32);
-    let mut h = absorb(salt, &len, TAG_COMMIT_LEN, &mut out);
-    let mut padded = [0u8; 120];
-    padded[..address.len()].copy_from_slice(address);
-    for blk in padded.chunks(24) {
-        h = absorb(&h, &elems(blk), TAG_COMMIT_ABSORB, &mut out);
-    }
-    let mut h = absorb(salt, &[F::ZERO; 8], TAG_NULLIFIER_INIT, &mut out);
-    let mut sig = [0u8; 264];
-    sig[..MODULUS_BYTES].copy_from_slice(signature);
-    for blk in sig.chunks(24) {
-        h = absorb(&h, &elems(blk), TAG_NULLIFIER_ABSORB, &mut out);
-    }
-    out
-}
+/// Blocks after `S+ H+`: `KS KQ^16 KM C^3 N^2` and at least one padding block.
+pub const FIXED_BLOCKS: usize = 1 + 16 + 1 + 3 + 2 + 1;
+/// SHA-256 blocks available to the Subject value and `H` together.
+pub const MAX_SHA_BLOCKS: usize = NUM_BLOCKS - FIXED_BLOCKS;
 
 /// Parses and checks the input, and computes the public values.
 pub fn derive(input: &DkimInput) -> Result<Derived, String> {
+    derive_with(input, &Preimages::default())
+}
+
+pub(crate) fn derive_with(input: &DkimInput, pre: &Preimages) -> Result<Derived, String> {
     let run = parser::run(&input.header)?;
     let tag_value = |s: State| -> Vec<u8> {
         (0..input.header.len())
-            .filter(|&i| run.states[i] == s && run.steps[i].next == s)
+            .filter(|&i| run.states[i] == s && run.steps[i].token == parser::Token::Lower)
             .map(|i| input.header[i].to_ascii_lowercase())
             .collect()
     };
@@ -97,7 +71,7 @@ pub fn derive(input: &DkimInput) -> Result<Derived, String> {
     if run.address[at + 1..] != domain[..] {
         return Err("From domain differs from d=".into());
     }
-    if run.address.len() > 120 {
+    if run.address.len() > MAX_ADDRESS {
         return Err("address longer than 120 bytes".into());
     }
     if domain.is_empty() || domain.len() > public::MAX_NAME {
@@ -119,14 +93,8 @@ pub fn derive(input: &DkimInput) -> Result<Derived, String> {
     if s.modpow(&BigUint::from(65537u32), &n) != em {
         return Err("RSA signature does not verify".into());
     }
-    let inputs = rescue_inputs(&input.salt, &run.address, &input.signature);
-    let c = rescue24::consts();
-    let out = |k: usize| -> [F; 8] {
-        let st = rescue24::states(c, inputs[k]);
-        core::array::from_fn(|i| st[8][i])
-    };
-    let commitment = out(5);
-    let nullifier = out(17);
+    let commitment = sha256::sha256(&pre.commitment(&input.salt, &run.address));
+    let nullifier = sha256::sha256(&pre.nullifier(&input.salt, &digest));
     let command_hash = sha256::sha256(&run.subject);
     let public_inputs = public::public_inputs(
         &input.modulus,
@@ -173,26 +141,37 @@ fn chain_state(pos: usize, len: usize) -> [u32; 4] {
 }
 
 /// Builds the main trace and the public values.
-#[allow(clippy::too_many_lines)]
 pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), String> {
-    let d = derive(input)?;
+    main_trace_with(input, &Preimages::default())
+}
+
+#[allow(clippy::too_many_lines)]
+pub(crate) fn main_trace_with(
+    input: &DkimInput,
+    pre: &Preimages,
+) -> Result<(RowMajorMatrix<F>, Vec<F>), String> {
+    let d = derive_with(input, pre)?;
     let run = &d.run;
     let subject_blocks = sha256::pad(&run.subject);
     let header_blocks = sha256::pad(&input.header);
+    let header_digest_bytes = sha256::sha256(&input.header);
+    let commit_msg = pre.commitment(&input.salt, &run.address);
+    let null_msg = pre.nullifier(&input.salt, &header_digest_bytes);
+    let (commit_blocks, null_blocks) = (sha256::pad(&commit_msg), sha256::pad(&null_msg));
+    if subject_blocks.len() + header_blocks.len() > MAX_SHA_BLOCKS {
+        return Err(format!(
+            "{} SHA-256 blocks do not fit ({MAX_SHA_BLOCKS} available)",
+            subject_blocks.len() + header_blocks.len(),
+        ));
+    }
     let mut kinds = vec![Kind::S; subject_blocks.len()];
     kinds.extend(vec![Kind::H; header_blocks.len()]);
     kinds.push(Kind::KS);
     kinds.extend((0..16).map(Kind::KQ));
     kinds.push(Kind::KM);
-    kinds.push(Kind::R);
-    // The last row must be a padding row, so at least one P block remains.
-    if kinds.len() >= NUM_BLOCKS {
-        return Err(format!(
-            "{} SHA-256 blocks do not fit ({} available)",
-            subject_blocks.len() + header_blocks.len(),
-            NUM_BLOCKS - 21
-        ));
-    }
+    kinds.extend(vec![Kind::C; commit_blocks.len()]);
+    kinds.extend(vec![Kind::N; null_blocks.len()]);
+
     kinds.resize(NUM_BLOCKS, Kind::P);
     let rows = NUM_BLOCKS * BLOCK;
     let mut t = vec![F::ZERO; rows * WIDTH];
@@ -200,28 +179,28 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
         row[X..X + 64].fill(F::ONE);
     }
 
-    // SHA-256 chip rows of both chains.
-    let mut sha_rows: Vec<F> = Vec::new();
-    let mut h = sha256::IV;
-    for b in &subject_blocks {
-        h = chip::block_rows(&mut sha_rows, h, b, true);
-    }
-    let mut h = sha256::IV;
-    for b in &header_blocks {
-        h = chip::block_rows(&mut sha_rows, h, b, true);
-    }
-    let header_digest = h;
-    for (i, src) in sha_rows.chunks_exact(chip::WIDTH).enumerate() {
-        t[i * WIDTH..i * WIDTH + chip::WIDTH].copy_from_slice(src);
-    }
+    // SHA-256 chip rows of the four chains.
+    let mut chain_rows = |kind: Kind, blocks: &[[u32; 16]]| -> [u32; 8] {
+        let mut rows: Vec<F> = Vec::new();
+        let mut h = sha256::IV;
+        for b in blocks {
+            h = chip::block_rows(&mut rows, h, b, true);
+        }
+        let first = kinds.iter().position(|&k| k == kind).unwrap() * BLOCK;
+        for (i, src) in rows.chunks_exact(chip::WIDTH).enumerate() {
+            t[(first + i) * WIDTH..(first + i) * WIDTH + chip::WIDTH].copy_from_slice(src);
+        }
+        h
+    };
+    chain_rows(Kind::S, &subject_blocks);
+    let header_digest = chain_rows(Kind::H, &header_blocks);
+    chain_rows(Kind::C, &commit_blocks);
+    chain_rows(Kind::N, &null_blocks);
 
     let n = BigUint::from_bytes_be(&input.modulus);
     let s = BigUint::from_bytes_be(&input.signature);
-    let (t_limbs, borrow) = rsa::less_than(&s, &n);
     let s_limbs = rsa::limbs(&s);
     let steps = rsa::modexp_steps(&s, &n);
-    let inputs = rescue_inputs(&input.salt, &run.address, &input.signature);
-    let rc = rescue24::consts();
 
     // Parser prefix counts: SEEN flags and address length before each byte.
     let hl = input.header.len();
@@ -260,6 +239,7 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
             .collect()
     };
     let (subject_padded, header_padded) = (bytes_of(&subject_blocks), bytes_of(&header_blocks));
+    let (commit_padded, null_padded) = (bytes_of(&commit_blocks), bytes_of(&null_blocks));
     let mut chain_block = 0usize;
     let mut prev = Kind::P;
     for (blk, &kind) in kinds.iter().enumerate() {
@@ -276,7 +256,8 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
             let flag = match kind {
                 Kind::S => Some(FS),
                 Kind::H => Some(FH),
-                Kind::R => Some(FR),
+                Kind::C => Some(FC),
+                Kind::N => Some(FN),
                 Kind::KS => Some(KS),
                 Kind::KQ(_) => Some(KQ),
                 Kind::KM => Some(KM),
@@ -288,13 +269,21 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
             if let Kind::KQ(k) = kind {
                 row[QC] = F::from_u32(k as u32 + 1);
             }
-            let brk = kind == Kind::S && next_kind == Kind::H && j == BLOCK - 1;
+            let brk = j == BLOCK - 1
+                && match kind {
+                    Kind::S => next_kind == Kind::H,
+                    Kind::C => next_kind == Kind::N,
+                    Kind::N => next_kind != Kind::N,
+                    _ => false,
+                };
             row[BRK] = F::from_bool(brk);
-            let on = matches!(kind, Kind::S | Kind::H) && !brk;
-            if on {
+            let is_chain = matches!(kind, Kind::S | Kind::H | Kind::C | Kind::N);
+            if is_chain && !brk {
                 row[SEL + j % 4] = F::ONE;
             }
-            row[RG] = F::from_bool(kind == Kind::R && j < RESCUE_ROWS);
+            let cb0 = matches!(kind, Kind::C | Kind::N) && chain_block == 0;
+            row[CB0] = F::from_bool(cb0);
+            row[G] = F::from_bool(kind == Kind::C && cb0 && in_range(PRE, j));
             // After the header chain, the parser's counters keep their final values.
             if !matches!(kind, Kind::S | Kind::H) {
                 for k in 0..5 {
@@ -306,11 +295,12 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
             }
 
             match kind {
-                Kind::S | Kind::H => {
-                    let (padded, len, nb) = if kind == Kind::S {
-                        (&subject_padded, run.subject.len(), subject_blocks.len())
-                    } else {
-                        (&header_padded, hl, header_blocks.len())
+                Kind::S | Kind::H | Kind::C | Kind::N => {
+                    let (padded, len, nb) = match kind {
+                        Kind::S => (&subject_padded, run.subject.len(), subject_blocks.len()),
+                        Kind::H => (&header_padded, hl, header_blocks.len()),
+                        Kind::C => (&commit_padded, commit_msg.len(), commit_blocks.len()),
+                        _ => (&null_padded, null_msg.len(), null_blocks.len()),
                     };
                     let cmr = j < MSG_ROWS;
                     let pos = if cmr {
@@ -337,6 +327,7 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
                         row[PB] = F::from_u32(inm);
                         row[ENDR] = F::from_bool(inm == 0 && p80 == 0);
                         row[ZR] = F::from_bool(inm == 0 && p80 == 1);
+                        row[AB] = F::from_bool(kind == Kind::C && (41..len).contains(&pos));
                     } else if last && j == BLOCK - 1 {
                         for k in 0..6 {
                             row[IND + k] = F::from_u32(((npad - 9) >> k) & 1);
@@ -384,9 +375,7 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
                         let k = LIMBS - 1 - j;
                         match kind {
                             Kind::KS => {
-                                set_signs(row, 0, u64::from(t_limbs[k]), 11);
                                 set_signs(row, 11, u64::from(s_limbs[k]), 11);
-                                set_signs(row, 22, u64::from(borrow[k]), 1);
                             }
                             Kind::KQ(_) | Kind::KM => {
                                 let idx = if let Kind::KQ(st) = kind { st } else { 16 };
@@ -406,29 +395,6 @@ pub fn main_trace(input: &DkimInput) -> Result<(RowMajorMatrix<F>, Vec<F>), Stri
                         }
                     } else if kind == Kind::KM && (DIGEST_ROW..DIGEST_ROW + 8).contains(&j) {
                         set_signs(row, 0, u64::from(header_digest[j - DIGEST_ROW]), 32);
-                    }
-                }
-                Kind::R => {
-                    row[SALT..SALT + 8].copy_from_slice(&input.salt);
-                    if j < RESCUE_ROWS {
-                        let (perm, r) = (j / 8, j % 8);
-                        let st = rescue24::states(rc, inputs[perm]);
-                        row[RX..RX + 24].copy_from_slice(&st[r]);
-                        row[RY..RY + 24].copy_from_slice(&st[r + 1]);
-                        let absorbing = (1..6).contains(&perm) || (7..18).contains(&perm);
-                        if absorbing {
-                            for k in 0..8 {
-                                if r + k < 8 {
-                                    row[INB + k] = inputs[perm][8 + r + k];
-                                }
-                            }
-                            set_signs(
-                                row,
-                                0,
-                                u64::from(inputs[perm][8 + r].as_canonical_u32()),
-                                24,
-                            );
-                        }
                     }
                 }
                 Kind::P => {}

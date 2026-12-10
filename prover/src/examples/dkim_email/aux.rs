@@ -61,9 +61,10 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
     let mut log_terms = Vec::with_capacity(2 * h);
     for i in 0..h {
         let r = row(i);
-        let q = (0..parser::NUM_CLASS_BITS).fold(F::from_u32(1 << 16) * r[BYTE], |acc, k| {
-            acc + F::from_u32(1 << k) * r[IND + k]
-        });
+        let q = (0..parser::NUM_CLASS_BITS)
+            .fold(F::from_u32(parser::BYTE_SHIFT) * r[BYTE], |acc, k| {
+                acc + F::from_u32(1 << k) * r[IND + k]
+            });
         log_terms.push(beta - q);
         log_terms.push(beta - table[i % BLOCK]);
     }
@@ -74,7 +75,8 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
         let j = i % BLOCK;
         let bnd = j == BLOCK - 1;
         let is = |c: usize| r[c] == F::ONE;
-        let (fs, fh, fr, ks, kq, km) = (is(FS), is(FH), is(FR), is(KS), is(KQ), is(KM));
+        let (fs, fh, fc, fnn, ks, kq, km) =
+            (is(FS), is(FH), is(FC), is(FN), is(KS), is(KQ), is(KM));
         let fk = ks || kq || km;
         let next_is = |c: usize| rn[c] == F::ONE;
         let (cur, rest) = aux.split_at_mut((i + 1) * AUX_WIDTH);
@@ -140,7 +142,6 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
             }
             if !hnext {
                 nx[A_PW] = EF::ZERO;
-                nx[A_SB] = EF::ZERO;
             }
         }
         if fk {
@@ -148,11 +149,6 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
             let (qv, rv) = (bits_int(r, 0, 11), bits_int(r, 11, 11));
             if (ks || kq) && lr {
                 nx[A_PW] = a[A_PW] * gamma + F::from_u64(rv);
-            }
-            if lr && ks {
-                let cb = bits_int(r, 22, 1);
-                nx[A_T] = a[A_T] * gamma + F::from_u64(qv) + shift * F::from_u64(cb);
-                nx[A_SB] = a[A_SB] * gp[11] + bits_g(r, 11, 11, &gp);
             }
             if lr && (kq || km) {
                 let clo = bits_int(r, 22, 20) as i64 - (1 << 19);
@@ -176,12 +172,16 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
                     nx[A_PW] = EF::ZERO;
                 }
                 if is(DW) {
-                    let keep = if j == DIGEST_ROW {
-                        EF::ZERO
+                    let (keep, keep_dg) = if j == DIGEST_ROW {
+                        (EF::ZERO, EF::ZERO)
                     } else {
-                        a[A_T] * gp[32]
+                        (a[A_T] * gp[32], a[A_DG] * gp[4])
                     };
                     nx[A_T] = keep + bits_g(r, 0, 32, &gp);
+                    let word = bits_int(r, 0, 32);
+                    nx[A_DG] = (0..4).fold(keep_dg, |acc, b| {
+                        acc + gp[b] * F::from_u64((word >> (8 * b)) & 0xff)
+                    });
                 }
             }
             if bnd {
@@ -193,25 +193,27 @@ pub fn aux_trace(main: &RowMajorMatrix<F>, cv: &[EF], challenges: &[EF]) -> RowM
                 if ks {
                     nx[A_NI] = a[A_PW];
                 }
+                if km {
+                    // The commitment chain starts.
+                    nx[A_SR] = EF::ZERO;
+                    nx[A_PW] = EF::ONE;
+                }
             }
         }
-        if fr {
-            let jn = j + 1;
-            if jn == 8 || jn == SIG_START_ROW {
+        if fc {
+            if is(G) {
+                nx[A_SR] = a[A_SR] * gamma + byte;
+            }
+            if is(AB) {
+                nx[A_T] = a[A_T] + a[A_PW] * byte;
+                nx[A_PW] = a[A_PW] * gamma;
+            }
+            if is(BRK) {
                 nx[A_T] = EF::ZERO;
             }
-            if jn == 8 {
-                nx[A_PW] = EF::ONE;
-            }
-            if is(AD) {
-                let byte_val = |s: usize| F::from_u64(bits_int(r, s, 8));
-                let elem = EF::from(byte_val(16)) + gamma * byte_val(8) + gp[2] * byte_val(0);
-                nx[A_T] = a[A_T] + a[A_PW] * elem;
-                nx[A_PW] = a[A_PW] * gp[3];
-            }
-            if is(SG) {
-                nx[A_T] = a[A_T] * gp[24] + bits_g(r, 0, 24, &gp);
-            }
+        }
+        if fnn && is(PB) {
+            nx[A_T] = a[A_T] * gamma + byte;
         }
         if i + 1 < h {
             rest[..AUX_WIDTH].copy_from_slice(&nx);

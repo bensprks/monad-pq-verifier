@@ -85,29 +85,6 @@ pub fn carries(e: &[i64]) -> Vec<i64> {
     c
 }
 
-/// Witness of `s < n`: `t = n - 1 - s` and the borrow bits `b_k` of
-/// `s + t + 1 - n = (X - 2^11) c'(X)` with `c'_k = -b_k`.
-pub fn less_than(s: &BigUint, n: &BigUint) -> (Vec<u32>, Vec<u32>) {
-    assert!(s < n, "signature is not below the modulus");
-    let t = n - s - BigUint::from(1u32);
-    let (sl, tl, nl) = (limbs(s), limbs(&t), limbs(n));
-    let mut e = vec![0i64; LIMBS];
-    for k in 0..LIMBS {
-        e[k] = i64::from(sl[k]) + i64::from(tl[k]) - i64::from(nl[k]);
-    }
-    e[0] += 1;
-    let c = carries(&e);
-    let bits: Vec<u32> = c
-        .iter()
-        .map(|&x| {
-            assert!(x == 0 || x == -1);
-            u32::from(x == -1)
-        })
-        .chain([0])
-        .collect();
-    (tl, bits)
-}
-
 /// The 17 steps of `s^65537 mod n`: 16 squarings, then one multiplication by `s`. Returns each
 /// step's `(a, b)` operands and witness; the last `r` is `s^65537 mod n`.
 pub fn modexp_steps(s: &BigUint, n: &BigUint) -> Vec<(BigUint, BigUint, MulStep)> {

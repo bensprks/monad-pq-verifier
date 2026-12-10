@@ -21,13 +21,19 @@ pub const LD: usize = 9;
 pub const LS: usize = 10;
 pub const LC: usize = 11;
 pub const LL: usize = 12;
-/// Not allowed in an address and not otherwise classified: controls (other than CR, LF), `0x7f`
-/// and above, `"`, `\` and `,`.
+/// Not allowed in an address or a display name, and not otherwise classified: controls (other than
+/// CR, LF), `0x7f` and above, and `\`.
 pub const BAD: usize = 13;
 pub const OK: usize = 14;
-pub const NUM_CLASSES: usize = 15;
-pub const UP: usize = 15;
-pub const NUM_CLASS_BITS: usize = 16;
+/// `"`: opens and closes a quoted display name.
+pub const DQ: usize = 15;
+/// `,`: separates mailboxes, so it is rejected in an unquoted display name and in an address.
+pub const COMMA: usize = 16;
+pub const NUM_CLASSES: usize = 17;
+pub const UP: usize = 17;
+pub const NUM_CLASS_BITS: usize = 18;
+/// The lookup key of a byte is its class bits plus `BYTE_SHIFT * byte`.
+pub const BYTE_SHIFT: u32 = 1 << NUM_CLASS_BITS;
 
 pub fn class_of(b: u8) -> usize {
     match b {
@@ -44,7 +50,9 @@ pub fn class_of(b: u8) -> usize {
         b's' => LS,
         b'c' => LC,
         b'l' => LL,
-        0..0x20 | 0x7f.. | b'"' | b'\\' | b',' => BAD,
+        b'"' => DQ,
+        b',' => COMMA,
+        0..0x20 | 0x7f.. | b'\\' => BAD,
         _ => OK,
     }
 }
@@ -69,8 +77,10 @@ pub enum State {
     LfWait,
     /// Subject value.
     Subject,
-    /// From value in angle form: display text before `<`.
+    /// From value in angle form: display name before `<`, outside quotes.
     AngleDisplay,
+    /// Inside a quoted display name.
+    AngleQuoted,
     /// Angle form, address local part, nothing read yet.
     AngleLocal0,
     AngleLocal,
@@ -99,7 +109,7 @@ pub enum State {
     ValC,
 }
 
-pub const NUM_STATES: usize = 22;
+pub const NUM_STATES: usize = 23;
 
 pub const ALL_STATES: [State; NUM_STATES] = [
     State::Name,
@@ -107,6 +117,7 @@ pub const ALL_STATES: [State; NUM_STATES] = [
     State::LfWait,
     State::Subject,
     State::AngleDisplay,
+    State::AngleQuoted,
     State::AngleLocal0,
     State::AngleLocal,
     State::AngleDomain,
@@ -208,9 +219,12 @@ pub fn step(s: State, c: usize) -> Option<Step> {
             _ => go(Tag),
         })
     };
-    let pending = |c: usize, val: State, idx: usize| -> Option<Step> {
+    // RFC 6376 section 3.2 allows FWS around `=`, which relaxed canonicalization leaves as single
+    // spaces: a space after a tag name keeps it pending, and spaces in a read value are skipped.
+    let pending = |c: usize, here: State, val: State, idx: usize| -> Option<Step> {
         Some(match c {
             CR | LF => return None,
+            SP => go(here),
             EQ => Step {
                 token: Token::Reset,
                 tag: Some(idx),
@@ -223,6 +237,7 @@ pub fn step(s: State, c: usize) -> Option<Step> {
     let value = |c: usize, here: State, check: Check| -> Option<Step> {
         Some(match c {
             CR | LF => return None,
+            SP => go(here),
             SEMI => Step {
                 check,
                 ..go(TagStart)
@@ -277,8 +292,14 @@ pub fn step(s: State, c: usize) -> Option<Step> {
         },
         AngleDisplay => match c {
             LT => Some(go(AngleLocal0)),
-            CR | LF => None,
+            DQ => Some(go(AngleQuoted)),
+            CR | LF | BAD | COMMA | SEMI | AT | COLON | GT => None,
             _ => Some(go(AngleDisplay)),
+        },
+        AngleQuoted => match c {
+            DQ => Some(go(AngleDisplay)),
+            CR | LF | BAD => None,
+            _ => Some(go(AngleQuoted)),
         },
         AngleLocal0 => addr.then_some(Step {
             address: true,
@@ -323,11 +344,12 @@ pub fn step(s: State, c: usize) -> Option<Step> {
             SP => Some(go(Tag)),
             _ => tag_start(c),
         },
-        PendD => pending(c, ValD, 0),
-        PendS => pending(c, ValS, 1),
-        PendC => pending(c, ValC, 2),
+        PendD => pending(c, PendD, ValD, 0),
+        PendS => pending(c, PendS, ValS, 1),
+        PendC => pending(c, PendC, ValC, 2),
         PendL => match c {
             EQ | CR | LF => None,
+            SP => Some(go(PendL)),
             SEMI => Some(go(TagStart)),
             _ => Some(go(Tag)),
         },

@@ -12,7 +12,7 @@ use super::parser::{
     self, ALL_STATES, COLON_TARGETS, Check, DKIM_STATES, NUM_CLASSES, State, Token,
 };
 use super::public::{self, NUM_PUBLIC};
-use super::{TAG_COMMIT_ABSORB, TAG_COMMIT_LEN, TAG_NULLIFIER_ABSORB, TAG_NULLIFIER_INIT};
+use super::{COMMIT_LEN, NULLIFIER_LEN, PREFIX_COMMIT, PREFIX_NULLIFIER};
 use crate::sha256::chip::{self, Selectors};
 use crate::stark_gen::CHALLENGE_BITS;
 use crate::{EF, F};
@@ -120,10 +120,14 @@ fn with<'a>(f: &'a dyn Fn(parser::Step) -> bool) -> impl Fn(State, usize) -> boo
     move |s, k| parser::step(s, k).is_some_and(f)
 }
 
-fn horner1<E: PrimeCharacteristicRing + Clone>(gamma: &E, bytes: &[u8]) -> E {
-    bytes.iter().fold(E::ONE, |acc, &b| {
+fn horner<E: PrimeCharacteristicRing + Clone>(seed: E, gamma: &E, bytes: &[u8]) -> E {
+    bytes.iter().fold(seed, |acc, &b| {
         acc * gamma.clone() + E::from_u32(u32::from(b))
     })
+}
+
+fn horner1<E: PrimeCharacteristicRing + Clone>(gamma: &E, bytes: &[u8]) -> E {
+    horner(E::ONE, gamma, bytes)
 }
 
 impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
@@ -168,9 +172,11 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         let g261 = g128.clone() * g128.clone() * gp[5].clone();
         let shift = gamma.clone() - x(c(1 << 11));
 
-        let (fs, fh, fr, ks, kq, km) = (l(FS), l(FH), l(FR), l(KS), l(KQ), l(KM));
+        let (fs, fh, fc, fnn) = (l(FS), l(FH), l(FC), l(FN));
+        let (ks, kq, km) = (l(KS), l(KQ), l(KM));
         let fk = ks.clone() + kq.clone() + km.clone();
-        let all = fs.clone() + fh.clone() + fr.clone() + fk.clone();
+        let chain = fs.clone() + fh.clone() + fc.clone() + fnn.clone();
+        let all = chain.clone() + fk.clone();
         let bnd = e(BLOCK - 1);
         let tr = builder.is_transition();
         let sign = |i: usize| l(X + i);
@@ -182,19 +188,29 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
             bits_value(&s, |b| gp[b].clone())
         };
 
-        // ---- block types ---------------------------------------------------------------------
-        for f in [FS, FH, FR, KS, KQ, KM] {
-            builder.assert_bool(l(f));
+        // ---- booleanity pins (first, in `bool_pins` order) ---------------------------------------
+        let cm_pin = l(CM);
+        for (col, gate) in bool_pins() {
+            let g = match gate {
+                Gate::All => one.clone(),
+                Gate::Chain => chain.clone(),
+                Gate::Msg => cm_pin.clone(),
+                Gate::Header => fh.clone(),
+            };
+            builder.assert_zero(g * l(col) * (one.clone() - l(col)));
         }
+
+        // ---- block types ---------------------------------------------------------------------
         builder.assert_bool(all.clone());
-        for f in [FS, FH, FR, KS, KQ, KM, QC] {
+        for f in [FS, FH, FC, FN, KS, KQ, KM, QC, CB0] {
             builder.assert_zero((one.clone() - bnd.clone()) * (n(f) - l(f)));
         }
         builder.when_first_row().assert_one(l(FS));
+        builder.when_first_row().assert_zero(l(CB0));
         builder.when_last_row().assert_zero(all.clone());
         {
             let mut b = builder.when(bnd.clone() * tr.clone());
-            let nall = n(FS) + n(FH) + n(FR) + n(KS) + n(KQ) + n(KM);
+            let nall = n(FS) + n(FH) + n(FC) + n(FN) + n(KS) + n(KQ) + n(KM);
             b.assert_zero(n(FS) * (one.clone() - fs.clone()));
             b.assert_zero(fs.clone() * (one.clone() - n(FS) - n(FH)));
             b.assert_zero(n(FH) * (one.clone() - fs.clone() - fh.clone()));
@@ -204,15 +220,28 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
             b.assert_zero(n(KQ) * (one.clone() - ks.clone() - kq.clone()));
             b.assert_zero(kq.clone() * (one.clone() - n(KQ) - n(KM)));
             b.assert_zero(n(KM) * (one.clone() - kq.clone()));
-            b.assert_zero(km.clone() * (one.clone() - n(FR)));
-            b.assert_zero(n(FR) * (one.clone() - km.clone()));
-            b.assert_zero(fr.clone() * nall.clone());
+            b.assert_zero(km.clone() * (one.clone() - n(FC)));
+            b.assert_zero(n(FC) * (one.clone() - km.clone() - fc.clone()));
+            b.assert_zero(fc.clone() * (one.clone() - n(FC) - n(FN)));
+            b.assert_zero(n(FN) * (one.clone() - fc.clone() - fnn.clone()));
+            b.assert_zero(fnn.clone() * (nall.clone() - n(FN)));
             b.assert_zero((one.clone() - all.clone()) * nall);
+            // The first block of the C and N chains.
+            b.assert_zero(n(CB0) - km.clone() - fc.clone() * l(BRK));
             b.assert_zero(ks.clone() * (n(QC) - one.clone()));
             b.assert_zero(kq.clone() * n(KQ) * (n(QC) - l(QC) - one.clone()));
             b.assert_zero(kq.clone() * n(KM) * (l(QC) - c(16)));
         }
-        builder.assert_zero(l(BRK) - bnd.clone() * fs.clone() * n(FH));
+        builder.assert_zero(
+            l(BRK)
+                - bnd.clone()
+                    * (fs.clone() * n(FH)
+                        + fc.clone() * n(FN)
+                        + fnn.clone() * (one.clone() - n(FN))),
+        );
+        let brk = l(BRK);
+        // A chain starts on the next row: S -> H, KM -> C, C -> N.
+        let start = brk.clone() - brk.clone() * fnn.clone() + bnd.clone() * km.clone();
 
         // ---- row ranges ----------------------------------------------------------------------
         for &(col, lo, hi) in &RANGES {
@@ -223,7 +252,7 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         }
 
         // ---- SHA-256 chains --------------------------------------------------------------------
-        let on = fs.clone() + fh.clone() - l(BRK);
+        let on = chain.clone() - brk.clone();
         let ps = |j: usize| p(PER_SHA + j);
         let per_sel = [
             ps(chip::PER_SEL0),
@@ -243,34 +272,35 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
             on: Some(on),
         };
         chip::eval(builder, &local, &next, &sels);
-        builder.assert_zero((fs.clone() + fh.clone()) * (one.clone() - l(chip::ACT)));
+        builder.assert_zero(chain.clone() * (one.clone() - l(chip::ACT)));
         let iv = crate::sha256::IV;
         let iv_fifo = chip::iv_fifo();
-        let brk = l(BRK);
         for k in 0..8 {
             for (h, v) in [(0, iv[k] & 0xffff), (1, iv[k] >> 16)] {
                 builder.when_first_row().assert_eq(l(REG + 2 * k + h), c(v));
-                builder.assert_zero(brk.clone() * (n(REG + 2 * k + h) - c(v)));
+                builder.assert_zero(start.clone() * (n(REG + 2 * k + h) - c(v)));
             }
             for (h, v) in [(0, iv_fifo[k] & 0xffff), (1, iv_fifo[k] >> 16)] {
                 builder
                     .when_first_row()
                     .assert_eq(l(chip::HP + 2 * k + h), c(v));
-                builder.assert_zero(brk.clone() * (n(chip::HP + 2 * k + h) - c(v)));
+                builder.assert_zero(start.clone() * (n(chip::HP + 2 * k + h) - c(v)));
             }
         }
-        // The Subject digest (FIFO at the chain break) is the public command hash.
+        // The digests at the chain ends (the FIFO) are the public command hash, commitment and
+        // nullifier.
         for k in 0..8 {
             let col = public::digest_fifo_col(k);
-            builder
-                .assert_zero(brk.clone() * (l(col + 1) - pv[public::OFF_COMMAND + 2 * k].clone()));
-            builder
-                .assert_zero(brk.clone() * (l(col) - pv[public::OFF_COMMAND + 2 * k + 1].clone()));
+            for (h, limb) in [(1, 2 * k), (0, 2 * k + 1)] {
+                let want = fs.clone() * pv[public::OFF_COMMAND + limb].clone()
+                    + fc.clone() * pv[public::OFF_COMMITMENT + limb].clone()
+                    + fnn.clone() * pv[public::OFF_NULLIFIER + limb].clone();
+                builder.assert_zero(brk.clone() * (l(col + h) - want));
+            }
         }
 
         // ---- byte lane and padding ---------------------------------------------------------------
         let (cm, inm, p80) = (l(CM), l(INM), l(P80));
-        let chain = fs.clone() + fh.clone();
         builder.assert_zero(cm.clone() - l(MSG) * chain.clone());
         builder.assert_zero(l(PB) - cm.clone() * inm.clone());
         builder.assert_zero(
@@ -294,7 +324,8 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         builder.assert_zero(cm.clone() * (n(P80) - p80.clone() - l(ENDR)));
         builder.assert_zero(cm.clone() * (n(CLEN) - l(CLEN) - inm.clone()));
         builder.assert_zero(cm.clone() * (n(NPAD) - l(NPAD) - one.clone() + inm.clone()));
-        let same_chain = fs.clone() * n(FS) + fh.clone() * n(FH);
+        let same_chain =
+            fs.clone() * n(FS) + fh.clone() * n(FH) + fc.clone() * n(FC) + fnn.clone() * n(FN);
         for col in [INM, P80, CLEN, NPAD] {
             builder.assert_zero(
                 (chain.clone() - cm.clone()) * (one.clone() - bnd.clone()) * (n(col) - l(col)),
@@ -308,17 +339,20 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
             .when_transition()
             .assert_zero(bnd.clone() * same_chain.clone() * l(LASTB));
         builder.when_transition().assert_zero(
-            bnd.clone() * (fs.clone() * n(FH) + fh.clone() * n(KS)) * (one.clone() - l(LASTB)),
+            (brk.clone() + bnd.clone() * fh.clone() * n(KS)) * (one.clone() - l(LASTB)),
         );
         // Chain end: 9..=72 padding bytes (the minimal SHA-256 padding), via 6 class bits.
         let end = bnd.clone() * l(LASTB);
         let npad_bits = (0..6).fold(E::<AB>::ZERO, |acc, k| acc + c(1 << k) * l(IND + k));
         builder.assert_zero(end.clone() * (l(NPAD) - c(9) - npad_bits));
+        // The commitment and nullifier preimages have fixed lengths.
+        builder.assert_zero(
+            end.clone()
+                * (fc.clone() * (l(CLEN) - c(COMMIT_LEN as u32))
+                    + fnn.clone() * (l(CLEN) - c(NULLIFIER_LEN as u32))),
+        );
         for k in 0..6 {
             builder.assert_zero(end.clone() * l(IND + k) * (one.clone() - l(IND + k)));
-        }
-        for k in 0..parser::NUM_CLASS_BITS {
-            builder.assert_zero(cm.clone() * l(IND + k) * (one.clone() - l(IND + k)));
         }
         let start_pins = |b: &mut AB, sel: E<AB>, row: &dyn Fn(usize) -> E<AB>| {
             b.assert_zero(sel.clone() * (row(INM) - E::<AB>::ONE));
@@ -328,10 +362,10 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         };
         let first = builder.is_first_row();
         start_pins(builder, first, &l);
-        start_pins(builder, brk.clone(), &n);
+        start_pins(builder, start.clone(), &n);
 
-        // Byte-class lookup: q = class bits + 2^16 * byte against the period-256 table.
-        let q = (0..parser::NUM_CLASS_BITS).fold(c(1 << 16) * byte.clone(), |acc, k| {
+        // Byte-class lookup: q = class bits + BYTE_SHIFT * byte against the period-256 table.
+        let q = (0..parser::NUM_CLASS_BITS).fold(c(parser::BYTE_SHIFT) * byte.clone(), |acc, k| {
             acc + c(1 << k) * l(IND + k)
         });
         let table = p(PER_TABLE);
@@ -399,11 +433,11 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
                 ph.clone()
             };
             builder.assert_zero(gate * (nst(t) - inc) + fh_hold.clone() * (nst(t) - st(t)));
-            builder.assert_zero(fh.clone() * st(t) * (one.clone() - st(t)));
             onehot += st(t);
         }
         builder.assert_zero(fh.clone() * (onehot - one.clone()));
-        builder.assert_zero(brk.clone() * (nst(State::Name) - one.clone()));
+        let brk_s = brk.clone() * fs.clone();
+        builder.assert_zero(brk_s.clone() * (nst(State::Name) - one.clone()));
 
         // Token accumulator.
         let t = a[A_T].clone();
@@ -421,7 +455,7 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
                     - x(one.clone() - lower - raw - reset) * t.clone()),
         );
         builder.assert_zero_ext(x(fh_hold.clone()) * (tn.clone() - t.clone()));
-        builder.assert_zero_ext(x(brk.clone()) * (tn.clone() - X::<AB>::ONE));
+        builder.assert_zero_ext(x(brk_s.clone()) * (tn.clone() - X::<AB>::ONE));
 
         // Field names at the colon.
         let rlc = |s: &[u8]| horner1(&gamma, s);
@@ -447,7 +481,7 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         for (k, inc) in seen_inc.into_iter().enumerate() {
             builder.assert_zero(fh.clone() * (n(SEEN + k) - l(SEEN + k) - inc.clone()));
             builder.assert_zero(inc * l(SEEN + k));
-            builder.assert_zero(brk.clone() * n(SEEN + k));
+            builder.assert_zero(brk_s.clone() * n(SEEN + k));
         }
 
         // From address: RLC with powers of gamma, its length, reset at the From colon.
@@ -459,7 +493,7 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
                 * (arn.clone() - ar.clone() - x(aa.clone()) * pw.clone() * x(lb.clone())
                     + x(ai.clone()) * ar.clone()),
         );
-        let carry_on = fk.clone() + fr.clone() * (one.clone() - bnd.clone());
+        let carry_on = fk.clone() + fc.clone();
         builder.assert_zero_ext(x(carry_on.clone()) * (arn.clone() - ar.clone()));
         builder.assert_zero(fh.clone() * (n(ALEN) - l(ALEN) - aa.clone() + ai.clone() * l(ALEN)));
         builder.assert_zero(carry_on.clone() * (n(ALEN) - l(ALEN)));
@@ -503,13 +537,11 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         let r = bits(11, 11);
         let clo = bits(22, 20) - c(1 << 19);
         let chi = bits(42, 20) - c(1 << 19);
-        let cb = bits(22, 1);
         let r_g = bits_g(11, 11);
         let (ev, evn) = (a[A_T].clone(), an[A_T].clone());
         let (rv, rvn) = (a[A_PW].clone(), an[A_PW].clone());
         let (ap, apn) = (a[A_SR].clone(), an[A_SR].clone());
         let (sc, scn) = (a[A_NI].clone(), an[A_NI].clone());
-        let (sb, sbn) = (a[A_SB].clone(), an[A_SB].clone());
         let ng = cv[CV_N].clone();
         let ksq = ks.clone() + kq.clone();
         builder.assert_zero_ext(
@@ -521,27 +553,18 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         );
         builder.assert_zero_ext(x(e(0) * ksq.clone()) * rv.clone());
         builder.assert_zero_ext(
-            x(lr.clone() * ks.clone())
-                * (evn.clone()
-                    - ev.clone() * gamma.clone()
-                    - x(q.clone())
-                    - shift.clone() * x(cb.clone()))
-                + x(lr.clone() * (kq.clone() + km.clone()))
-                    * (evn.clone() - ev.clone() * gamma.clone()
-                        + ng.clone() * x(q)
-                        + x(r.clone())
-                        + shift.clone() * (x(clo) + g187.clone() * x(chi))),
+            x(lr.clone() * (kq.clone() + km.clone()))
+                * (evn.clone() - ev.clone() * gamma.clone()
+                    + ng.clone() * x(q)
+                    + x(r.clone())
+                    + shift.clone() * (x(clo) + g187.clone() * x(chi))),
         );
         builder.assert_zero_ext(x(e(0) * fk.clone()) * ev.clone());
         let e187 = e(DIGEST_ROW);
-        builder.assert_zero_ext(
-            x(e187.clone() * ks.clone()) * (rv.clone() + ev.clone() + X::<AB>::ONE - ng.clone()),
-        );
         builder
             .assert_zero_ext(x(e187.clone() * kq.clone()) * (ap.clone() * ap.clone() + ev.clone()));
         builder
             .assert_zero_ext(x(e187.clone() * km.clone()) * (ap.clone() * sc.clone() + ev.clone()));
-        builder.assert_zero(e(0) * ks.clone() * cb);
         builder.assert_zero_ext(
             x(fk.clone() * (one.clone() - bnd.clone())) * (apn.clone() - ap.clone()),
         );
@@ -550,17 +573,6 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
             .assert_zero_ext(x(tr.clone() * bnd.clone() * ks.clone()) * (scn.clone() - rv.clone()));
         builder
             .assert_zero_ext(x(kq.clone() + km.clone() * (one.clone() - bnd.clone())) * (scn - sc));
-        builder.assert_zero_ext(
-            x(ks.clone() * lr.clone()) * (sbn.clone() - sb.clone() * gp[11].clone() - r_g.clone()),
-        );
-        builder.assert_zero_ext(x(e(0) * ks.clone()) * sb.clone());
-        builder.assert_zero_ext(
-            x(ks.clone() * (one.clone() - lr.clone())
-                + kq.clone()
-                + km.clone()
-                + fr.clone() * (one.clone() - bnd.clone()))
-                * (sbn - sb.clone()),
-        );
         // EM: constant limbs 186..24, then the digest through bit RLCs on both sides.
         builder.assert_zero(km.clone() * l(EMR) * (r - c(0x7ff) + p(PER_EMD)));
         let dw = l(DW);
@@ -582,6 +594,21 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
         builder.assert_zero(
             km.clone() * dw.clone() * (chip::limb_of_signs(&signs(16, 16)) - l(REG + 1)),
         );
+        // Byte Horner of the digest words (most significant byte first), for the nullifier.
+        let (dg, dgn) = (a[A_DG].clone(), an[A_DG].clone());
+        let word_bytes = (0..4).fold(X::<AB>::ZERO, |acc, b| {
+            acc + gp[b].clone() * x(bits(8 * b, 8))
+        });
+        builder.assert_zero_ext(
+            x(km.clone() * dw.clone())
+                * (dgn.clone()
+                    - x(one.clone() - e187.clone()) * dg.clone() * gp[4].clone()
+                    - word_bytes),
+        );
+        builder.assert_zero_ext(
+            x(km.clone() * (one.clone() - dw.clone()) + fc.clone() + fnn.clone())
+                * (dgn - dg.clone()),
+        );
         let rot = km.clone() * (dw - e(DIGEST_ROW + 7));
         for i in 0..14 {
             builder.assert_zero(rot.clone() * (n(REG + i) - l(REG + i + 2)));
@@ -591,88 +618,54 @@ impl<AB: PermutationAirBuilder<F = F, EF = EF>> Air<AB> for DkimAir {
                 .assert_zero((ksq.clone() + km.clone() * lr.clone()) * (n(REG + i) - l(REG + i)));
         }
 
-        // ---- Rescue-24 ---------------------------------------------------------------------------
-        let rc = crate::rescue24::consts();
-        let rg = l(RG);
-        builder.assert_zero(rg.clone() - fr.clone() * l(RA));
-        let rx = |i: usize| l(RX + i);
-        let ry = |i: usize| l(RY + i);
-        let x3: Vec<E<AB>> = (0..24).map(|i| rx(i).cube()).collect();
-        for lane in 0..24 {
-            let lhs = (0..24).fold(p(PER_C0 + lane), |acc, b| {
-                acc + x3[b].clone() * E::<AB>::from(rc.m[lane][b])
-            });
-            let z = (0..24).fold(-p(PER_D + lane), |acc, b| {
-                acc + ry(b) * E::<AB>::from(rc.mi[lane][b])
-            });
-            builder.assert_zero(rg.clone() * (lhs - z.cube()));
+        // ---- commitment and nullifier preimages -------------------------------------------------
+        // C: PREFIX_COMMIT || salt || len || address zero-padded to 120; N: PREFIX_NULLIFIER ||
+        // salt || SHA-256(H). Fixed lengths (above) fix every byte's position.
+        let c0 = fc.clone() * l(CB0);
+        let n0 = fnn.clone() * l(CB0);
+        for (k, w) in PREFIX_COMMIT.chunks(4).enumerate() {
+            let w = u32::from_be_bytes(w.try_into().unwrap());
+            builder.assert_zero(c0.clone() * e(0) * (l(chip::W + 2 * k) - c(w & 0xffff)));
+            builder.assert_zero(c0.clone() * e(0) * (l(chip::W + 2 * k + 1) - c(w >> 16)));
         }
-        let (f0, l7) = (p(PER_F0), p(PER_L7));
-        for i in 0..24 {
-            builder.assert_zero(rg.clone() * (one.clone() - l7.clone()) * (n(RX + i) - ry(i)));
-        }
-        let link = one.clone() - e(COMMIT_OUT_ROW) - e(NULL_OUT_ROW);
-        for i in 0..8 {
-            builder.assert_zero(rg.clone() * l7.clone() * link.clone() * (n(RX + i) - ry(i)));
-        }
-        let start = rg.clone() * f0.clone();
-        let tag = c(TAG_COMMIT_LEN) * e(0)
-            + c(TAG_COMMIT_ABSORB) * l(AD)
-            + c(TAG_NULLIFIER_INIT) * e(NULL_START_ROW)
-            + c(TAG_NULLIFIER_ABSORB) * l(SG);
-        builder.assert_zero(start.clone() * (rx(16) - tag));
-        for j in 17..24 {
-            builder.assert_zero(start.clone() * rx(j));
-        }
-        let salt_rows = fr.clone() * (e(0) + e(NULL_START_ROW));
-        for i in 0..8 {
-            builder.assert_zero(salt_rows.clone() * (rx(i) - l(SALT + i)));
-            builder.assert_zero(
-                fr.clone() * (one.clone() - bnd.clone()) * (n(SALT + i) - l(SALT + i)),
-            );
-        }
-        builder.assert_zero(fr.clone() * e(0) * (rx(8) - l(ALEN)));
-        for j in 9..16 {
-            builder.assert_zero(fr.clone() * e(0) * rx(j));
-        }
-        for j in 8..16 {
-            builder.assert_zero(fr.clone() * e(NULL_START_ROW) * rx(j));
-        }
-        let absorb = l(AD) + l(SG);
-        for i in 0..8 {
-            builder.assert_zero(start.clone() * absorb.clone() * (l(INB + i) - rx(8 + i)));
-        }
-        for i in 0..7 {
-            builder.assert_zero(
-                fr.clone()
-                    * absorb.clone()
-                    * (one.clone() - l7.clone())
-                    * (n(INB + i) - l(INB + i + 1)),
-            );
-        }
-        builder.assert_zero(fr.clone() * absorb.clone() * (l(INB) - bits(0, 24)));
-        // Address bytes (big-endian in each element) against the parser's RLC, ascending powers.
-        let byte_val = |start: usize| -> X<AB> { x(bits(start, 8)) };
-        let elem_g = byte_val(16) + gamma.clone() * byte_val(8) + gp[2].clone() * byte_val(0);
-        let fad = fr.clone() * l(AD);
-        builder.assert_zero_ext(x(fad.clone()) * (tn.clone() - t.clone() - pw.clone() * elem_g));
-        builder.assert_zero_ext(x(fad) * (pwn - pw.clone() * gp[3].clone()));
-        builder.assert_zero_ext(x(fr.clone() * e(8)) * t.clone());
-        builder.assert_zero_ext(x(fr.clone() * e(8)) * (pw - X::<AB>::ONE));
-        builder.assert_zero_ext(x(fr.clone() * e(NULL_START_ROW)) * (t.clone() - ar));
-        // Signature bits (264-byte big-endian, 8 zero bytes appended) against the RSA side.
+        builder.assert_zero(l(G) - c0.clone() * l(PRE));
+        builder.assert_zero(c0.clone() * e(LEN_ROW) * (byte.clone() - l(ALEN)));
+        builder.assert_zero(l(AB) - fc.clone() * l(PB) + l(G) + c0.clone() * e(LEN_ROW));
+        // A_SR: Horner of the commitment's prefix and salt, held to the end of N.
+        let (sr, srn) = (a[A_SR].clone(), an[A_SR].clone());
+        let g = l(G);
+        builder.assert_zero_ext(x(c0.clone() * e(0)) * sr.clone());
         builder.assert_zero_ext(
-            x(fr.clone() * l(SG)) * (tn - t.clone() * gp[24].clone() - bits_g(0, 24)),
+            x(g.clone()) * (srn.clone() - sr.clone() * gamma.clone() - x(byte.clone())),
         );
-        builder.assert_zero_ext(x(fr.clone() * e(SIG_START_ROW)) * t.clone());
-        builder.assert_zero_ext(x(fr.clone() * e(RESCUE_ROWS)) * (t - g64 * sb));
-        for i in 0..8 {
-            builder.assert_zero(
-                fr.clone() * e(COMMIT_OUT_ROW) * (ry(i) - pv[public::OFF_COMMITMENT + i].clone()),
-            );
-            builder.assert_zero(
-                fr.clone() * e(NULL_OUT_ROW) * (ry(i) - pv[public::OFF_NULLIFIER + i].clone()),
-            );
-        }
+        builder.assert_zero_ext(x(fc.clone() - g + fnn.clone()) * (srn - sr.clone()));
+        // A_T, A_PW: the address bytes with ascending powers, against the parser's RLC.
+        let ab = l(AB);
+        builder.assert_zero_ext(x(c0.clone() * e(0)) * t.clone());
+        builder.assert_zero_ext(x(c0.clone() * e(0)) * (pw.clone() - X::<AB>::ONE));
+        builder.assert_zero_ext(
+            x(ab.clone()) * (tn.clone() - t.clone() - pw.clone() * x(byte.clone())),
+        );
+        builder.assert_zero_ext(x(ab.clone()) * (pwn.clone() - pw.clone() * gamma.clone()));
+        let c_end = brk.clone() * fc.clone();
+        builder
+            .assert_zero_ext(x(fc.clone() - ab.clone() - c_end.clone()) * (tn.clone() - t.clone()));
+        builder.assert_zero_ext(x(fc.clone() - ab) * (pwn - pw));
+        builder.assert_zero_ext(x(c_end) * (t.clone() - ar));
+        // A_T in N: Horner of the whole preimage, equal to the prefix, the commitment's salt and the
+        // header digest. The commitment's prefix is pinned above, so the salt bytes match.
+        builder.assert_zero_ext(x(n0 * e(0)) * t.clone());
+        let pb = l(PB);
+        builder.assert_zero_ext(
+            x(fnn.clone() * pb.clone())
+                * (tn.clone() - t.clone() * gamma.clone() - x(byte.clone())),
+        );
+        builder.assert_zero_ext(x(fnn.clone() * (one.clone() - pb)) * (tn - t.clone()));
+        let pc = horner(X::<AB>::ZERO, &gamma, &PREFIX_COMMIT);
+        let pn = horner(X::<AB>::ZERO, &gamma, &PREFIX_NULLIFIER);
+        builder.assert_zero_ext(
+            x(brk.clone() * fnn.clone())
+                * (t - pn * g64.clone() - (sr - pc * gp[32].clone()) * gp[32].clone() - dg),
+        );
     }
 }

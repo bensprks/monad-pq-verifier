@@ -20,7 +20,7 @@ contract DkimHookProbe is DkimEmailTestVerifier {
 
 /// @title DkimEmailVerifierTest
 /// @notice Differential and structured mutation tests for the DKIM email AIR: Plonky3 proofs of
-///         emails signed by `mze-dkim`'s test key, against `monad-zk-email` public-input layout v1.
+///         emails signed by `mze-dkim`'s test key, against `monad-zk-email` public-input layout v2.
 contract DkimEmailVerifierTest is Test {
     using stdJson for string;
 
@@ -29,8 +29,9 @@ contract DkimEmailVerifierTest is Test {
     uint256 private constant OFF_DOMAIN = 187;
     uint256 private constant OFF_SELECTOR = 209;
     uint256 private constant OFF_COMMITMENT = 231;
-    uint256 private constant OFF_COMMAND = 239;
-    uint256 private constant OFF_NULLIFIER = 255;
+    uint256 private constant OFF_COMMAND = 247;
+    uint256 private constant OFF_NULLIFIER = 263;
+    uint256 private constant NUM_PUBLIC = 279;
 
     DkimEmailTestVerifier private verifier;
 
@@ -41,7 +42,7 @@ contract DkimEmailVerifierTest is Test {
     function test_AcceptsPlonky3Proofs() public {
         (, uint32[] memory pis0, bytes memory proof0) = _loadAt(0);
         (, uint32[] memory pis1, bytes memory proof1) = _loadAt(1);
-        assertEq(pis0.length, 263);
+        assertEq(pis0.length, NUM_PUBLIC);
         uint256 g = gasleft();
         verifier.verify(pis0, proof0);
         emit log_named_uint("DkimEmailTestVerifier gas (2 queries, not a production profile)", g - gasleft());
@@ -57,7 +58,7 @@ contract DkimEmailVerifierTest is Test {
         (, uint32[] memory pis,) = _loadAt(0);
         assertEq(_name(pis, OFF_DOMAIN), "example.com");
         assertEq(_name(pis, OFF_SELECTOR), "s2026");
-        assertEq(verifier.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v1"));
+        assertEq(verifier.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v2"));
     }
 
     function test_RuntimeFitsMonadCodeLimit() public view {
@@ -67,12 +68,12 @@ contract DkimEmailVerifierTest is Test {
     function test_Production100BitVerifierPinsConfigAndRejectsTestProof() public {
         DkimEmail100Verifier verifier100 = new DkimEmail100Verifier();
         assertEq(verifier100.logTraceHeight(), 14);
-        assertEq(verifier100.traceWidth(), 217);
-        assertEq(verifier100.numPublicValues(), 263);
+        assertEq(verifier100.traceWidth(), 218);
+        assertEq(verifier100.numPublicValues(), NUM_PUBLIC);
         assertEq(verifier100.logBlowup(), 7);
         assertEq(verifier100.numQueries(), 22);
         assertEq(verifier100.oodPowBits(), 24);
-        assertEq(verifier100.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v1"));
+        assertEq(verifier100.publicInputLayout(), keccak256("monad-zk-email.dkim-public-inputs.v2"));
         assertLt(address(verifier100).code.length, 128 * 1024);
         assertTrue(verifier100.configHash() != verifier.configHash());
         emit log_named_bytes32("DkimEmail100Verifier configHash", verifier100.configHash());
@@ -89,8 +90,8 @@ contract DkimEmailVerifierTest is Test {
             vm.expectRevert();
             verifier.verify(bad, proof);
         }
-        uint32[] memory shorter = new uint32[](262);
-        for (uint256 i = 0; i < 262; ++i) {
+        uint32[] memory shorter = new uint32[](NUM_PUBLIC - 1);
+        for (uint256 i = 0; i < NUM_PUBLIC - 1; ++i) {
             shorter[i] = pis[i];
         }
         vm.expectRevert(IStarkVerifier.InvalidProof.selector);
@@ -142,8 +143,12 @@ contract DkimEmailVerifierTest is Test {
         _expectHookRevert(probe, pis, ch, 186, 1);
         _expectHookRevert(probe, pis, ch, 186, 4);
         _expectHookRevert(probe, pis, ch, 0, pis[0] ^ 1);
-        // Command limb >= 2^16.
-        _expectHookRevert(probe, pis, ch, OFF_COMMAND + 3, pis[OFF_COMMAND + 3] + 0x10000);
+        // A commitment, command or nullifier limb >= 2^16 (the AIR pins digest words only mod 2^32).
+        uint256[6] memory limbs =
+            [OFF_COMMITMENT, OFF_COMMITMENT + 15, OFF_COMMAND + 3, OFF_NULLIFIER, OFF_NULLIFIER + 15, NUM_PUBLIC - 2];
+        for (uint256 k = 0; k < limbs.length; ++k) {
+            _expectHookRevert(probe, pis, ch, limbs[k], pis[limbs[k]] + 0x10000);
+        }
         // Name length 0 or 64, a byte beyond the length, an element >= 2^24.
         _expectHookRevert(probe, pis, ch, OFF_DOMAIN, 0);
         _expectHookRevert(probe, pis, ch, OFF_SELECTOR, 64);
@@ -151,7 +156,7 @@ contract DkimEmailVerifierTest is Test {
         _expectHookRevert(probe, pis, ch, OFF_SELECTOR + 1, pis[OFF_SELECTOR + 1] + (1 << 24));
         // Wrong length.
         vm.expectRevert(DkimChallengeValues.NonCanonicalPublicInput.selector);
-        probe.challengeValues(new uint256[](262), ch);
+        probe.challengeValues(new uint256[](NUM_PUBLIC - 1), ch);
         // Any element >= P, through the verifier.
         uint32[] memory bad = _copy(pis);
         bad[OFF_COMMITMENT] = uint32(uint256(pis[OFF_COMMITMENT]) + P);

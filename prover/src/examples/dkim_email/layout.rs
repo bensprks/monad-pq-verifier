@@ -1,11 +1,16 @@
 //! Column map, row map and periodic columns of the DKIM AIR.
 //!
 //! The trace is `2^14` rows of 256-row blocks. Committed block-type flags (constant within a block)
-//! run `S+ H+ KS KQ^16 KM R P*`: SHA-256 of the Subject value (`S`), SHA-256 of the header string
-//! with its parser (`H`), the RSA check `s < N` (`KS`), 16 squarings (`KQ`), the final
-//! multiplication and the encoded-message check (`KM`), the Rescue-24 commitment and nullifier
-//! (`R`), and padding (`P`). Row-range indicators within a block are committed columns whose
-//! changes are pinned by sparse one-hot periodic columns.
+//! run `S+ H+ KS KQ^16 KM C^3 N^2 P+`: SHA-256 of the Subject value (`S`), SHA-256 of the header
+//! string with its parser (`H`), the signature limbs (`KS`), 16 squarings (`KQ`), the final
+//! multiplication and the encoded-message check (`KM`), SHA-256 of the email commitment preimage
+//! (`C`) and of the nullifier preimage (`N`), and padding (`P`). Row-range indicators within a
+//! block are committed columns whose changes are pinned by sparse one-hot periodic columns.
+//!
+//! The signature is not range-checked below `N`: any `s' = s + kN` that fits the limbs gives the
+//! same `s'^65537 mod N`, intermediate results need not be reduced (each step is an integer
+//! identity), and the last result is pinned to the encoded message, which is below `N`. Nothing in
+//! the statement depends on the signature's representative.
 
 use crate::F;
 use crate::sha256::chip;
@@ -20,27 +25,23 @@ pub const NUM_BLOCKS: usize = (1 << LOG_HEIGHT) / BLOCK;
 // ---- main columns ----------------------------------------------------------------------------
 
 /// The SHA-256 chip occupies `0..chip::WIDTH`; X and Y signs double as range-checked bits in the
-/// RSA and Rescue blocks, W/HP/HQ as the Rescue state.
+/// RSA blocks.
 pub const SHA: usize = 0;
 pub const X: usize = chip::X;
 pub const Y: usize = chip::Y;
 pub const REG: usize = chip::REG;
-/// Rescue round input `x` (24 lanes) and output `y` (24 lanes), contiguous as `Rescue24AirEval`
-/// expects.
-pub const RX: usize = chip::W;
-pub const RY: usize = chip::W + 24;
 
 const B: usize = chip::WIDTH;
 /// Block types.
 pub const FS: usize = B;
 pub const FH: usize = B + 1;
-pub const FR: usize = B + 2;
+pub const FC: usize = B + 2;
 pub const KS: usize = B + 3;
 pub const KQ: usize = B + 4;
 pub const KM: usize = B + 5;
 /// Squaring counter, 1..16 in `KQ` blocks.
 pub const QC: usize = B + 6;
-/// Last row of the Subject chain (`BND * FS * FH'`).
+/// Last row of a chain whose digest is public: `BND * (FS * FH' + FC * FN' + FN * (1 - FN'))`.
 pub const BRK: usize = B + 7;
 /// Committed SHA row selectors `on * periodic_j`.
 pub const SEL: usize = B + 8;
@@ -49,16 +50,17 @@ pub const MSG: usize = B + 12; // 0..63: SHA message-word rounds
 pub const LR: usize = B + 13; // 0..186: RSA limb rows
 pub const EMR: usize = B + 14; // 0..162: EM limbs 186..24 (constants)
 pub const DW: usize = B + 15; // 187..194: digest-word rows
-pub const RA: usize = B + 16; // 0..143: Rescue rounds
-pub const AD: usize = B + 17; // 8..47: address-absorbing permutations 1..5
-pub const SG: usize = B + 18; // 56..143: signature-absorbing permutations 7..17
-/// `FR * RA`.
-pub const RG: usize = B + 19;
-// Byte lane of both SHA chains.
+pub const PRE: usize = B + 16; // 0..39: prefix and salt bytes of a preimage
+pub const FN: usize = B + 17;
+/// First block of the `C` or `N` chain.
+pub const CB0: usize = B + 18;
+/// `FC * CB0 * PRE`: the commitment's prefix and salt bytes.
+pub const G: usize = B + 19;
+// Byte lane of the SHA chains.
 pub const BYTE: usize = B + 20;
 pub const IND: usize = B + 21;
 pub const MULT: usize = IND + NUM_CLASS_BITS;
-/// `MSG * (FS + FH)`.
+/// `MSG * (FS + FH + FC + FN)`.
 pub const CM: usize = MULT + 1;
 /// The row's byte is a message byte (held across non-message rows as "the next byte's").
 pub const INM: usize = CM + 1;
@@ -88,29 +90,92 @@ pub const SEEN: usize = CK + 4;
 pub const ALEN: usize = SEEN + 5;
 /// `c=` value check row.
 pub const CC: usize = ALEN + 1;
-pub const WIDTH: usize = CC + 1;
+/// The commitment's address bytes (positions 41..161).
+pub const AB: usize = CC + 1;
+pub const WIDTH: usize = AB + 1;
 
-/// Rescue registers in the `R` block reuse parser state columns: the salt and the input shift
-/// register.
-pub const SALT: usize = STATE;
-pub const INB: usize = STATE + 8;
+// ---- column classes ------------------------------------------------------------------------------
+
+/// Rows on which a pinned column must be boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gate {
+    All,
+    /// `FS + FH + FC + FN`.
+    Chain,
+    /// `CM`: message-word rows of a chain.
+    Msg,
+    /// `FH`.
+    Header,
+}
+
+/// How each main column is constrained. Every column has exactly one class
+/// (`tests::every_column_is_pinned`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Class {
+    /// Constrained by the SHA-256 chip (`sha256::chip`), including its sign and carry ranges.
+    Chip,
+    /// Boolean: `gate * c * (1 - c)`, emitted in [`bool_pins`] order before every other constraint.
+    Bool(Gate),
+    /// Equal to an expression in pinned columns (or fixed by block-boundary transitions).
+    Derived,
+    /// A row-range indicator pinned by one-hot periodic columns ([`RANGES`]).
+    Range,
+    /// A counter fixed by its increments.
+    Counter,
+    /// Byte or multiplicity of the byte-class lookup.
+    Lookup,
+}
+
+/// Explicit booleanity pins, in emission order.
+pub fn bool_pins() -> Vec<(usize, Gate)> {
+    let mut v: Vec<(usize, Gate)> = [FS, FH, FC, FN, KS, KQ, KM]
+        .iter()
+        .map(|&c| (c, Gate::All))
+        .collect();
+    v.extend([INM, P80, LASTB].iter().map(|&c| (c, Gate::Chain)));
+    v.extend((IND..IND + NUM_CLASS_BITS).map(|c| (c, Gate::Msg)));
+    v.extend((STATE..STATE + NUM_STATES).map(|c| (c, Gate::Header)));
+    v
+}
+
+pub fn column_class(col: usize) -> Class {
+    if col < chip::WIDTH {
+        return Class::Chip;
+    }
+    if let Some(&(_, g)) = bool_pins().iter().find(|p| p.0 == col) {
+        return Class::Bool(g);
+    }
+    if RANGES.iter().any(|r| r.0 == col) {
+        return Class::Range;
+    }
+    match col {
+        BRK | CB0 | G | CM | PB | ENDR | ZR | CK | AA | AI | PH | CC | AB => Class::Derived,
+        c if (SEL..SEL + 4).contains(&c) => Class::Derived,
+        QC | CLEN | NPAD | ALEN => Class::Counter,
+        c if (SEEN..SEEN + 5).contains(&c) => Class::Counter,
+        BYTE | MULT => Class::Lookup,
+        _ => panic!("column {col} has no class"),
+    }
+}
 
 // ---- aux (extension) columns -------------------------------------------------------------------
 
 /// LogUp running sum (every row).
 pub const A_LOG: usize = 0;
-/// `S`: Subject RLC; `K`: `a(gamma)` of the step.
+/// `S`: Subject RLC; `K`: `a(gamma)` of the step; `C` and `N`: the commitment's prefix-and-salt
+/// Horner.
 pub const A_SR: usize = 1;
-/// From address RLC (`H` to `R`).
+/// From address RLC (`H` to `C`).
 pub const A_AR: usize = 2;
-/// `H`: token; `K`: `E` Horner (then the digest-bit RLC in `KM`); `R`: absorbed RLCs.
+/// `H`: token; `K`: `E` Horner (then the digest-bit RLC in `KM`); `C`: address RLC; `N`: Horner of
+/// the nullifier preimage.
 pub const A_T: usize = 3;
-/// `H`: address power; `KS`/`KQ`: `r(gamma)`; `KM`: EM low-limb bit RLC; `R`: power.
+/// `H`: address power; `KS`/`KQ`: `r(gamma)`; `KM`: EM low-limb bit RLC; `C`: address power.
 pub const A_PW: usize = 4;
 /// `H`: name inverse; `K`: `s(gamma)`.
 pub const A_NI: usize = 5;
-/// Signature bit RLC (`KS` to `R`).
-pub const A_SB: usize = 6;
+/// Byte Horner of the header digest (`KM` to `N`).
+pub const A_DG: usize = 6;
 pub const AUX_WIDTH: usize = 7;
 
 // ---- rows within a block -----------------------------------------------------------------------
@@ -119,31 +184,20 @@ pub const MSG_ROWS: usize = 64;
 pub const LIMB_ROWS: usize = 187;
 pub const EM_CONST_ROWS: usize = 163;
 pub const DIGEST_ROW: usize = 187;
-pub const RESCUE_ROWS: usize = 144;
-pub const COMMIT_OUT_ROW: usize = 47;
-pub const NULL_START_ROW: usize = 48;
-pub const SIG_START_ROW: usize = 56;
-pub const NULL_OUT_ROW: usize = 143;
+/// Row of the commitment's address-length byte (position 40).
+pub const LEN_ROW: usize = 40;
 
 // ---- periodic columns --------------------------------------------------------------------------
 
 /// SHA chip periodic columns come first (`chip::periodic_columns` order).
 pub const PER_SHA: usize = 0;
-/// Byte-class table: `class_bits(i) + 2^16 * i` on row `i`.
+/// Byte-class table: `class_bits(i) + BYTE_SHIFT * i` on row `i`.
 pub const PER_TABLE: usize = chip::NUM_PERIODIC;
-/// Rescue period-8 round constants `c0` (24) and `d` (24).
-pub const PER_C0: usize = PER_TABLE + 1;
-pub const PER_D: usize = PER_C0 + 24;
-/// Period-8 one-hots at row 0 and row 7 of a permutation.
-pub const PER_F0: usize = PER_D + 24;
-pub const PER_L7: usize = PER_F0 + 1;
 /// EM limb corrections `0x7ff - em_k` on rows `0..163` (sparse).
-pub const PER_EMD: usize = PER_L7 + 1;
+pub const PER_EMD: usize = PER_TABLE + 1;
 /// Sparse one-hots (period 256), in [`ONE_HOT_ROWS`] order.
 pub const PER_E: usize = PER_EMD + 1;
-pub const ONE_HOT_ROWS: [usize; 19] = [
-    0, 7, 8, 47, 48, 55, 56, 62, 63, 64, 143, 144, 162, 163, 186, 187, 194, 195, 255,
-];
+pub const ONE_HOT_ROWS: [usize; 13] = [0, 39, 40, 62, 63, 64, 162, 163, 186, 187, 194, 195, 255];
 pub const NUM_PERIODIC: usize = PER_E + ONE_HOT_ROWS.len();
 
 pub fn one_hot(row: usize) -> usize {
@@ -155,14 +209,12 @@ pub fn one_hot(row: usize) -> usize {
 }
 
 /// `(first, last)` rows of each committed range indicator.
-pub const RANGES: [(usize, usize, usize); 7] = [
+pub const RANGES: [(usize, usize, usize); 5] = [
     (MSG, 0, 63),
     (LR, 0, 186),
     (EMR, 0, 162),
     (DW, 187, 194),
-    (RA, 0, 143),
-    (AD, 8, 47),
-    (SG, 56, 143),
+    (PRE, 0, 39),
 ];
 
 pub fn in_range(col: usize, row: usize) -> bool {
@@ -189,18 +241,13 @@ pub fn periodic_columns() -> Vec<Vec<F>> {
     let mut cols = chip::periodic_columns();
     cols.push(
         (0..BLOCK)
-            .map(|i| F::from_u32(super::parser::class_bits(i as u8) + (1 << 16) * i as u32))
+            .map(|i| {
+                F::from_u32(
+                    super::parser::class_bits(i as u8) + super::parser::BYTE_SHIFT * i as u32,
+                )
+            })
             .collect(),
     );
-    let c = crate::rescue24::consts();
-    for a in 0..24 {
-        cols.push((0..8).map(|r| c.rc[2 * r][a]).collect());
-    }
-    for a in 0..24 {
-        cols.push((0..8).map(|r| c.d[r][a]).collect());
-    }
-    cols.push((0..8).map(|r| F::from_bool(r == 0)).collect());
-    cols.push((0..8).map(|r| F::from_bool(r == 7)).collect());
     let em = em_limbs();
     cols.push(
         (0..BLOCK)
