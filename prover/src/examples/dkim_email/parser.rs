@@ -29,9 +29,11 @@ pub const OK: usize = 14;
 pub const DQ: usize = 15;
 /// `,`: separates mailboxes, so it is rejected in an unquoted display name and in an address.
 pub const COMMA: usize = 16;
-pub const NUM_CLASSES: usize = 17;
-pub const UP: usize = 17;
-pub const NUM_CLASS_BITS: usize = 18;
+/// `( ) [ ]`: allowed in a display name, rejected in an address.
+pub const SPEC: usize = 17;
+pub const NUM_CLASSES: usize = 18;
+pub const UP: usize = 18;
+pub const NUM_CLASS_BITS: usize = 19;
 /// The lookup key of a byte is its class bits plus `BYTE_SHIFT * byte`.
 pub const BYTE_SHIFT: u32 = 1 << NUM_CLASS_BITS;
 
@@ -52,6 +54,7 @@ pub fn class_of(b: u8) -> usize {
         b'l' => LL,
         b'"' => DQ,
         b',' => COMMA,
+        b'(' | b')' | b'[' | b']' => SPEC,
         0..0x20 | 0x7f.. | b'\\' => BAD,
         _ => OK,
     }
@@ -63,7 +66,7 @@ pub fn class_bits(b: u8) -> u32 {
 }
 
 /// Classes allowed inside an address (besides `@`, which splits it).
-pub const ADDRESS: [usize; 7] = [COLON, EQ, LD, LS, LC, LL, OK];
+pub const ADDRESS: [usize; 6] = [EQ, LD, LS, LC, LL, OK];
 
 /// Parser states (one-hot columns).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

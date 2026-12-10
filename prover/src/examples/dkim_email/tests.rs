@@ -282,11 +282,51 @@ fn parser_from_display_name() {
         "\"alice@example.com\" ",
         "\"a <b@c>; d\" ",
         "=?utf-8?q?Al=C3=A9ce?= ",
+        "Alice (work) [x] ",
     ] {
         assert_eq!(
             address(display).unwrap(),
             b"alice@example.com",
             "{display:?}"
+        );
+    }
+}
+
+/// The address is 1..120 bytes of `0x21..0x7e` without `" ( ) , ; : < > \\ [ ]` and with one `@`
+/// that is neither first nor last, in both the bare and the angle form (the grammar shared with the
+/// application's witness generator).
+#[test]
+fn parser_from_address_charset() {
+    let f = fixture(FIXTURES[0].1);
+    let h = &f.input.header;
+    let from = "from:Alice Example <Alice@Example.com>";
+    let run =
+        |value: &str| parser::run(&edit(h, from, &format!("from:{value}"))).map(|r| r.address);
+    for c in [
+        ":", "(", ")", "[", "]", "\"", ",", ";", "\\", " ", "<", ">", "@", "\u{e9}",
+    ] {
+        for value in [
+            format!("Al{c}ice@Example.com"),
+            format!("A <Al{c}ice@Example.com>"),
+        ] {
+            assert!(run(&value).is_err(), "{value:?} accepted");
+        }
+    }
+    for value in ["@Example.com", "<@Example.com>"] {
+        assert!(run(value).is_err(), "{value:?} accepted");
+    }
+    // An empty domain parses, but the domain must equal the public `d=` domain (1..63 bytes).
+    for value in ["alice@", "<alice@>"] {
+        assert_eq!(run(value).unwrap(), b"alice@", "{value:?}");
+    }
+    for value in [
+        "Al!#$%&'*+-/=?^_`{|}~ice@Example.com",
+        "<Al.i-ce+x@Example.com>",
+    ] {
+        let a = run(value).unwrap();
+        assert!(
+            a.ends_with(b"@example.com") && a.iter().all(|b| !b.is_ascii_uppercase()),
+            "{value:?}"
         );
     }
 }
