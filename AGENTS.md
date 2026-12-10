@@ -22,6 +22,7 @@ Mechanical guardrails live in code and CI (`scripts/check_repo.py`, `scripts/ben
 ## Code & Repo Hygiene
 
 - **Keep `main` lightweight for `forge install`.** Heavy experiment sweeps, duplicate crates, and large raw JSON dumps belong in the `research-archive` git tag/branch, not on `main`.
+- **Size budgets** (`check_repo.py`, outside `lib/` and `*.lock`): `src/` and `prover/src/` ≤ 512 KiB each, `test/fixtures/` ≤ 1 MiB, each `examples/*` ≤ 256 KiB, any file ≤ 256 KiB, whole repo ≤ 3 MiB. Commit proofs as raw `.bin`, not hex JSON. Raise a budget only in a PR that says why.
 - **Core vs application.** `src/` and the prover library hold primitives that a second application would reuse unchanged. Note formats, statements, and pool policy belong in downstream apps; `examples/` holds at most a lean reference that illustrates integration and benchmarks the stack.
 - **Make invalid states unrepresentable.** Prefer closed types (`enum`), immutable pinning, and deterministic CI checks over adding more prose rules here.
 - **Comments:** Avoid filler comments, but preserve concise cryptographic and Yul invariant comments (field constants, Montgomery conventions, error selectors, hiding bounds).
