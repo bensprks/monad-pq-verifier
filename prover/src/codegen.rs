@@ -647,11 +647,11 @@ const UNROLLED_PERIODIC_COEFFS: usize = 16;
 
 /// Base contract, imports, `using` directive and constraint code; large folds add the out-of-line
 /// field operations.
-fn with_fold_ops<'b>(
-    base: &'b str,
+fn with_fold_ops(
+    base: &str,
     imports: String,
     (constraints, large): (String, bool),
-) -> (&'b str, String, &'static str, String) {
+) -> (&str, String, &'static str, String) {
     if large {
         (
             base,
