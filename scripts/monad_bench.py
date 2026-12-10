@@ -139,9 +139,9 @@ class Node:
 
 
 @contextlib.contextmanager
-def local_monad() -> Iterator[Node]:
+def local_monad(*extra_args: str) -> Iterator[Node]:
     port = _free_port()
-    cmd = ["anvil", "--silent", "--port", str(port), "--network", "monad", "--enable-tx-gas-limit"]
+    cmd = ["anvil", "--silent", "--port", str(port), "--network", "monad", "--enable-tx-gas-limit", *extra_args]
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     url = f"http://127.0.0.1:{port}"
     try:

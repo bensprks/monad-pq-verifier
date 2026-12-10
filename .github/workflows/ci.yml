@@ -126,3 +126,11 @@ jobs:
           TMP=$(mktemp -d)
           (cd prover && cargo run --locked --release --example rescue24_withdraw) > "$TMP/proof.json"
           bash scripts/smoke_consumer.sh "$TMP/proof.json"
+      - name: Verify Rust target-sum XMSS signatures and measure their gas on Monad
+        run: |
+          TMP=$(mktemp -d)
+          ./prover/target/release/monad-pq-sig --production > "$TMP/production.json"
+          ./prover/target/release/monad-pq-sig --sweep 10 > "$TMP/sweep10.json"
+          ./prover/target/release/monad-pq-sig --sweep 14 > "$TMP/sweep14.json"
+          forge build test/sig/TargetSumXmssBench.sol
+          python3 -I scripts/bench_sig.py "$TMP/production.json" "$TMP/sweep10.json" "$TMP/sweep14.json"
