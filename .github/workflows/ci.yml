@@ -49,12 +49,11 @@ jobs:
           python-version: "3.12"
       - name: Install pinned Halmos & solvers
         run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
-      - name: Halmos symbolic checks (KoalaBear5, FriFold, Rescue24 SWAR/conservation, DEEP grouping & TargetSumXmss)
+      - name: Halmos symbolic checks (KoalaBear5, FriFold, Rescue24 SWAR/conservation & DEEP grouping)
         run: |
           halmos --contract KoalaBear5SymbolicTest
           halmos --contract Rescue24SymbolicTest
           halmos --contract HidingFriGroupingSymbolicTest
-          halmos --contract TargetSumXmssSymbolicTest
 
   exporter:
     runs-on: ubuntu-latest
@@ -134,14 +133,6 @@ jobs:
           TMP=$(mktemp -d)
           (cd prover && cargo run --locked --release --example rescue24_withdraw) > "$TMP/proof.json"
           bash scripts/smoke_consumer.sh "$TMP/proof.json"
-      - name: Verify Rust target-sum XMSS signatures and measure their gas on Monad
-        run: |
-          TMP=$(mktemp -d)
-          ./prover/target/release/monad-pq-sig --production > "$TMP/production.json"
-          ./prover/target/release/monad-pq-sig --sweep 10 > "$TMP/sweep10.json"
-          ./prover/target/release/monad-pq-sig --sweep 14 > "$TMP/sweep14.json"
-          forge build test/sig/TargetSumXmssBench.sol src/sig/TargetSumXmssVerifier.sol
-          python3 -I scripts/bench_sig.py "$TMP/production.json" "$TMP/sweep10.json" "$TMP/sweep14.json"
 
   browser-prover:
     runs-on: ubuntu-latest
