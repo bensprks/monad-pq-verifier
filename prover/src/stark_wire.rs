@@ -32,7 +32,7 @@ pub fn encode_stark_proof(
 }
 
 /// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
-pub(crate) fn encode_stark_proof_bytes(
+pub fn encode_stark_proof_bytes(
     proof: &p3_uni_stark::Proof<StarkConfig>,
     num_queries: usize,
     num_rounds: usize,

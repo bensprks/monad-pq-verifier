@@ -20,12 +20,6 @@ library Rescue24HintedSwar {
     /// @notice Exact byte length of one permutation's inverse-S-box hints (8 rounds x 24 lanes x 4 bytes BE).
     uint256 internal constant HINT_BYTES = 768;
 
-    /// @notice Domain separation tags for v1 Rescue-24 privacy pool statements.
-    uint256 internal constant DOMAIN_LEAF = 1;
-    uint256 internal constant DOMAIN_NODE = 2;
-    uint256 internal constant DOMAIN_NH = 3;
-    uint256 internal constant DOMAIN_PK = 4;
-
     /// @notice Raised when any input lane or domain tag is `>= P`.
     error NonCanonicalElement();
 
@@ -128,9 +122,10 @@ library Rescue24HintedSwar {
             hintOff := hints.offset
         }
         (uint256 rcPtr, uint256 mdsPtr) = loadTables();
+        uint256[24] memory st;
         for (uint256 i = 0; i < count; ++i) {
             Compression memory input = inputs[i];
-            digests[i] = compressAt(input.left, input.right, input.domainTag, hintOff, rcPtr, mdsPtr);
+            digests[i] = compressAtInto(st, input.left, input.right, input.domainTag, hintOff, rcPtr, mdsPtr);
             hintOff += HINT_BYTES;
         }
     }
@@ -142,12 +137,28 @@ library Rescue24HintedSwar {
         pure
         returns (uint256 out)
     {
+        uint256[24] memory st;
+        return compressAtInto(st, left, right, domainTag, hintOff, rcPtr, mdsPtr);
+    }
+
+    /// @notice Verifies a 2-to-1 true capacity-8 sponge compression reading hints at `hintOff`,
+    ///         reusing caller-supplied scratch buffer `st` across multiple compressions.
+    /// @dev Caller must ensure `[hintOff, hintOff + HINT_BYTES)` is within calldata bounds.
+    ///      Overwrites all 24 slots of `st`.
+    function compressAtInto(
+        uint256[24] memory st,
+        uint256 left,
+        uint256 right,
+        uint256 domainTag,
+        uint256 hintOff,
+        uint256 rcPtr,
+        uint256 mdsPtr
+    ) internal pure returns (uint256 out) {
         if (!isCanonicalWord(left) || !isCanonicalWord(right) || domainTag >= P) {
             // Every item in a batch must be canonical.
             // forge-lint: disable-next-line(require-revert-in-loop)
             revert NonCanonicalElement();
         }
-        uint256[24] memory st;
         assembly ("memory-safe") {
             mstore(add(st, 0), shr(224, left))
             mstore(add(st, 32), and(shr(192, left), 0xffffffff))
@@ -166,6 +177,13 @@ library Rescue24HintedSwar {
             mstore(add(st, 448), and(shr(32, right), 0xffffffff))
             mstore(add(st, 480), and(right, 0xffffffff))
             mstore(add(st, 512), domainTag)
+            mstore(add(st, 544), 0)
+            mstore(add(st, 576), 0)
+            mstore(add(st, 608), 0)
+            mstore(add(st, 640), 0)
+            mstore(add(st, 672), 0)
+            mstore(add(st, 704), 0)
+            mstore(add(st, 736), 0)
         }
         uint256 badHint = 0;
         for (uint256 r = 0; r < 7;) {

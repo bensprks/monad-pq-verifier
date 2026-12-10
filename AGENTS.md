@@ -1,6 +1,6 @@
 # Repository Constraints & Engineering Guide
 
-This repository (`monad-pq-zk`) is a minimal, `forge install`-able, post-quantum STARK verifier reference for Monad. **Current scope:** the `IPcsVerifier` opening verifier (`HidingFriVerifier`), the `IStarkVerifier` uni-STARK base (`UniStarkVerifier`, with generated verifiers for test AIRs `fib`, `mix`, `bool`), the Athena `RESCUE(p, 24, 8)` true capacity-8 sponge library (`Rescue24HintedSwar`), and the v1 Rescue-24 withdrawal verifier (`Rescue24WithdrawVerifier` + `Rescue24Withdraw100Verifier`, `monad-pq-stark --air rescue24`) are implemented and differentially tested against Plonky3. Pool custody, batched deposit queues, and V1→V2 rollover contracts live in downstream app repositories that `forge install` this repo.
+This repository (`monad-pq-zk`) is a minimal, `forge install`-able, post-quantum STARK verifier reference for Monad. **Current scope:** the `IPcsVerifier` opening verifier (`HidingFriVerifier`), the `IStarkVerifier` uni-STARK base (`UniStarkVerifier`, with generated verifiers for test AIRs `fib`, `mix`, `bool`), the Athena `RESCUE(p, 24, 8)` true capacity-8 sponge library (`Rescue24HintedSwar`), and public-input encodings (`PublicInputs`) are implemented and differentially tested against Plonky3. `examples/rescue24-withdraw` is a reference application statement (`monad-pq-stark --air rescue24`). Application statements, custody, deposit queues, and V1→V2 rollover contracts live in downstream app repositories that `forge install` this repo.
 
 Mechanical guardrails live in code and CI (`scripts/check_repo.py`, `scripts/bench_fixtures.py`, `foundry.toml`, `.github/workflows/ci.yml`). This file records only the hard invariants and judgment rules that cannot be enforced directly by tooling.
 
@@ -22,6 +22,7 @@ Mechanical guardrails live in code and CI (`scripts/check_repo.py`, `scripts/ben
 ## Code & Repo Hygiene
 
 - **Keep `main` lightweight for `forge install`.** Heavy experiment sweeps, duplicate crates, and large raw JSON dumps belong in the `research-archive` git tag/branch, not on `main`.
+- **Core vs application.** `src/` and the prover library hold primitives that a second application would reuse unchanged. Note formats, statements, and pool policy belong in downstream apps; `examples/` holds at most a lean reference that illustrates integration and benchmarks the stack.
 - **Make invalid states unrepresentable.** Prefer closed types (`enum`), immutable pinning, and deterministic CI checks over adding more prose rules here.
 - **Comments:** Avoid filler comments, but preserve concise cryptographic and Yul invariant comments (field constants, Montgomery conventions, error selectors, hiding bounds).
 - **Security review bar:** Never treat `src/` verifier code or ZK/soundness arguments as auto-mergeable. Changes to `src/` require differential tests against Plonky3, structured mutation tests, and careful review.

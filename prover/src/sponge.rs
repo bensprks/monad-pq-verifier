@@ -5,11 +5,12 @@
 //! against a replay through Plonky3's own challenger, so the Solidity transcript logic is
 //! pinned twice: here against Plonky3, and on-chain by the differential tests.
 
-use monad_pq_prover::{EF, F};
+use crate::{EF, F};
 use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, PrimeField32};
 use p3_keccak::Keccak256Hash;
 use p3_symmetric::CryptographicHasher;
 
+#[derive(Default)]
 pub struct ByteSponge {
     input: Vec<u8>,
     output: Vec<u8>,
@@ -17,10 +18,7 @@ pub struct ByteSponge {
 
 impl ByteSponge {
     pub fn new() -> Self {
-        Self {
-            input: Vec::new(),
-            output: Vec::new(),
-        }
+        Self::default()
     }
 
     pub fn observe(&mut self, bytes: &[u8]) {
@@ -42,7 +40,12 @@ impl ByteSponge {
     }
 
     fn sample_u32(&mut self) -> u32 {
-        let b = [self.sample_byte(), self.sample_byte(), self.sample_byte(), self.sample_byte()];
+        let b = [
+            self.sample_byte(),
+            self.sample_byte(),
+            self.sample_byte(),
+            self.sample_byte(),
+        ];
         u32::from_le_bytes(b)
     }
 

@@ -259,4 +259,37 @@ contract KoalaBear5Test is Test {
         vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
         harness.checkCalldataFields(hex"0000000100");
     }
+
+    function testFuzz_MulMatchesSchoolbook(uint32[5] memory aIn, uint32[5] memory bIn) public pure {
+        uint256[5] memory a;
+        uint256[5] memory b;
+        for (uint256 i = 0; i < 5; ++i) {
+            a[i] = uint256(aIn[i]) % P;
+            b[i] = uint256(bIn[i]) % P;
+        }
+        uint256[9] memory c;
+        for (uint256 i = 0; i < 5; ++i) {
+            for (uint256 j = 0; j < 5; ++j) {
+                c[i + j] = addmod(c[i + j], mulmod(a[i], b[j], P), P);
+            }
+        }
+        // Reduce mod X^5 + X^2 - 1 (X^5 = 1 - X^2):
+        // X^5 -> 1 - X^2, X^6 -> X - X^3, X^7 -> X^2 - X^4, X^8 -> X^3 - (1 - X^2) = -1 + X^2 + X^3.
+        uint256 e0 = addmod(addmod(c[0], c[5], P), P - c[8], P);
+        uint256 e1 = addmod(c[1], c[6], P);
+        uint256 e2 = addmod(addmod(c[2], P - c[5], P), addmod(c[7], c[8], P), P);
+        uint256 e3 = addmod(addmod(c[3], P - c[6], P), c[8], P);
+        uint256 e4 = addmod(c[4], P - c[7], P);
+
+        EF5 got = KoalaBear5.mul(
+            KoalaBear5.pack(a[0], a[1], a[2], a[3], a[4]), KoalaBear5.pack(b[0], b[1], b[2], b[3], b[4])
+        );
+        assertTrue(KoalaBear5.isCanonical(got));
+        (uint256 r0, uint256 r1, uint256 r2, uint256 r3, uint256 r4) = KoalaBear5.unpack(got);
+        assertEq(r0, e0);
+        assertEq(r1, e1);
+        assertEq(r2, e2);
+        assertEq(r3, e3);
+        assertEq(r4, e4);
+    }
 }

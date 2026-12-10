@@ -2,23 +2,22 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
+import {KoalaBear5} from "../src/fields/KoalaBear5.sol";
 import {Rescue24HintedSwar} from "../src/hash/Rescue24HintedSwar.sol";
+import {PublicInputs} from "../src/stark/PublicInputs.sol";
 
 /// @title Rescue24SymbolicTest
-/// @notice Halmos-compatible symbolic checks (`check_*`) proving the key arithmetic invariants
-///         of `Rescue24HintedSwar` and `Rescue24WithdrawAir`:
-///         1. 3-lane 85-bit SWAR MDS accumulation never overflows or bleeds across lanes.
-///         2. `_matvecHint8Rc`'s `m170` mask isolates lanes 6 and 7 identically to full accumulation.
-///         3. `Rescue24WithdrawAir`'s bit-carry constraint over `F_P` has zero modular wraparound
-///            and equals exact integer binary subtraction.
-///         4. `Rescue24WithdrawAir`'s 30-bit limb equations over `F_P` imply exact 60-bit integer
-///            value conservation (`V = V' + W`) with zero underflow or field wraparound.
-/// @dev Run with `halmos --contract Rescue24SymbolicTest` (also runnable as Foundry fuzz tests).
+/// @notice Halmos symbolic checks (`check_*`) for `Rescue24HintedSwar`, `PublicInputs`, and `Rescue24WithdrawAir`.
+/// @dev Run with `halmos --contract Rescue24SymbolicTest`.
 contract Rescue24SymbolicTest is Test {
     uint256 private constant P = Rescue24HintedSwar.P;
     uint256 private constant M85 = (uint256(1) << 85) - 1;
     uint256 private constant M170 = (uint256(1) << 170) - 1;
     uint256 private constant LIMB_MOD = uint256(1) << 30;
+
+    function _laneOk(uint256 word, uint256 i) private pure returns (bool) {
+        return ((word >> (32 * i)) & 0xffffffff) < P;
+    }
 
     /// @notice Proves 24 accumulated 3-lane 85-bit SWAR products plus round constants never bleed
     ///         between lanes and match exact scalar arithmetic mod `P` on all canonical inputs.
@@ -164,5 +163,46 @@ contract Rescue24SymbolicTest is Test {
         assert(v >= w);
         assert(uint256(cLo) == (uint256(vLo) + brw * LIMB_MOD + P - uint256(wLo)) % P);
         assert(uint256(cHi) == (uint256(vHi) + 2 * P - uint256(wHi) - brw) % P);
+    }
+
+    /// @notice Proves `_matvecHintRc`/`_matvecHint8Rc` SWAR canonicality matches lane-by-lane `< P`.
+    function check_rescue24_hintCanonical_exact(uint256 word) public pure {
+        uint256 bad;
+        assembly ("memory-safe") {
+            let m80 := 0x8000000080000000800000008000000080000000800000008000000080000000
+            let mBias := 0x00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff
+            bad := and(or(word, add(word, mBias)), m80)
+        }
+        bool ok = _laneOk(word, 0) && _laneOk(word, 1) && _laneOk(word, 2) && _laneOk(word, 3) && _laneOk(word, 4)
+            && _laneOk(word, 5) && _laneOk(word, 6) && _laneOk(word, 7);
+        assert((bad == 0) == ok);
+    }
+
+    /// @notice Proves `PublicInputs.reduce` is canonical, lane-wise `% P`, and idempotent.
+    function check_publicInputs_reduce_canonical(uint256 word) public pure {
+        bytes32 red = PublicInputs.reduce(bytes32(word));
+        uint256 r = uint256(red);
+        assert(KoalaBear5.isCanonicalWord(r));
+        assert((r & 0xffffffff) == (word & 0xffffffff) % P);
+        assert(((r >> 32) & 0xffffffff) == ((word >> 32) & 0xffffffff) % P);
+        assert(((r >> 64) & 0xffffffff) == ((word >> 64) & 0xffffffff) % P);
+        assert(((r >> 96) & 0xffffffff) == ((word >> 96) & 0xffffffff) % P);
+        assert(((r >> 128) & 0xffffffff) == ((word >> 128) & 0xffffffff) % P);
+        assert(((r >> 160) & 0xffffffff) == ((word >> 160) & 0xffffffff) % P);
+        assert(((r >> 192) & 0xffffffff) == ((word >> 192) & 0xffffffff) % P);
+        assert((r >> 224) == (word >> 224) % P);
+        assert(PublicInputs.reduce(red) == red);
+    }
+
+    /// @notice Proves 2x30-bit `PublicInputs.writeLimbs` is canonical (`< P`) and injective on 60-bit values.
+    function check_publicInputs_limbs_injective(uint64 a, uint64 b) public pure {
+        vm.assume(a < (uint256(1) << 60) && b < (uint256(1) << 60));
+        uint32[] memory la = new uint32[](2);
+        uint32[] memory lb = new uint32[](2);
+        PublicInputs.writeLimbs(la, 0, a, 30, 2);
+        PublicInputs.writeLimbs(lb, 0, b, 30, 2);
+        assert(la[0] < P && la[1] < P && lb[0] < P && lb[1] < P);
+        assert(((uint256(la[1]) << 30) | la[0]) == a && ((uint256(lb[1]) << 30) | lb[0]) == b);
+        if (la[0] == lb[0] && la[1] == lb[1]) assert(a == b);
     }
 }

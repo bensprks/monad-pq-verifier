@@ -4,9 +4,9 @@
 Mandatory gates (fail CI):
   1. Total tracked package footprint <= 1 MiB (excluding `lib/` submodules and `*.lock`),
      using NUL-delimited `git ls-files -z` so non-ASCII filenames are never skipped.
-  2. `// SPDX-License-Identifier: MIT` on line 1 of every `.sol` file in `src/` and `test/`.
+  2. `// SPDX-License-Identifier: MIT` on line 1 of every `.sol` file in `src/`, `test/` and `examples/`.
   3. Single Monad-aware 128 KiB (131,072 B) runtime bytecode limit on compiled `src/` contracts
-     and on the generated, deployable STARK verifiers in `test/stark/generated/`.
+     and on the deployable STARK verifiers in `test/stark/generated/` and `examples/rescue24-withdraw/src/`.
 
 Advisory review aid (logged and reported to `$GITHUB_STEP_SUMMARY`, does not fail CI):
   - Transitive `metadata.sources` check for forbidden curve/Poseidon dependency names.
@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MAX_PACKAGE_BYTES = 1024 * 1024  # 1 MiB total tracked footprint outside lib/ and *.lock
 MONAD_MAX_RUNTIME_BYTES = 128 * 1024  # 128 KiB Monad contract code limit
 
-# Generated per-AIR verifiers are deployable contracts kept outside `src/`.
-GENERATED_VERIFIER_DIRS = ("test/stark/generated",)
+# Deployable verifiers kept outside `src/`: generated test verifiers and reference examples.
+GENERATED_VERIFIER_DIRS = ("test/stark/generated", "examples/rescue24-withdraw/src")
 
 ADVISORY_DEP_SUBSTRINGS = ("bn254", "bn256", "bls12", "poseidon", "secp256", "ecdsa")
 ADVISORY_PRECOMPILES = {0x01, 0x06, 0x07, 0x08, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11}
@@ -69,7 +69,7 @@ def check_package_footprint(root: Path, tracked: list[str]) -> tuple[list[str], 
 def check_spdx(root: Path, tracked: list[str]) -> list[str]:
     errors: list[str] = []
     for rel in tracked:
-        if not rel.endswith(".sol") or not (rel.startswith("src/") or rel.startswith("test/")):
+        if not rel.endswith(".sol") or not rel.startswith(("src/", "test/", "examples/")):
             continue
         p = root / rel
         if not p.is_file():

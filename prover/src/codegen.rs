@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::sync::Arc;
 
-use monad_pq_prover::{EF, F};
+use crate::{EF, F};
 use p3_air::symbolic::{BaseEntry, BaseLeaf, SymbolicExpr, SymbolicExpression};
 use p3_field::{Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
 use p3_keccak::Keccak256Hash;
@@ -315,8 +315,9 @@ pub struct EmitParams<'a> {
     pub periodic: &'a [Vec<F>],
     pub plonky3_rev: &'a str,
     /// When set, emit a thin leaf contract inheriting this abstract `UniStarkVerifier` base
-    /// (which supplies `_evalConstraints`) instead of straight-line DAG codegen.
-    pub base_contract: Option<&'a str>,
+    /// (which supplies `_evalConstraints`) instead of straight-line DAG codegen. The second field is
+    /// the base contract's source path relative to the repository root.
+    pub base_contract: Option<(&'a str, &'a str)>,
 }
 
 fn hex(b: &[u8]) -> String {
@@ -389,9 +390,11 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         .map(|(i, a)| format!("        p.logArities[{i}] = {a};\n"))
         .collect::<String>();
 
-    let (base, imports, using, constraints) = if let Some(base) = p.base_contract {
+    let (base, imports, using, constraints) = if let Some((base, base_path)) = p.base_contract {
         let prefix = p.import_prefix;
-        let path = if prefix == "./" { format!("./{base}.sol") } else { format!("{prefix}stark/{base}.sol") };
+        // `import_prefix` points at `src/`; `base_path` is relative to the repository root.
+        let root = prefix.strip_suffix("src/").unwrap_or(prefix);
+        let path = if prefix == "./" { format!("./{base}.sol") } else { format!("{root}{base_path}") };
         (base, format!("import {{{base}}} from \"{path}\";\n"), "", String::new())
     } else {
         let ip = p.import_prefix;
