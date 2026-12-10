@@ -19,6 +19,14 @@ use p3_symmetric::CryptographicHasher;
 
 /// Expressions nested deeper than this are bound to a local to keep EVM stack use bounded.
 const MAX_INLINE_DEPTH: usize = 4;
+/// Past this many named values the fold is emitted in "large" mode: values live at fixed scratch
+/// memory addresses instead of stack locals (solc's via-IR stack layout fails on functions with
+/// hundreds of live locals), and the field operations go through wrappers the optimizer does not
+/// inline (inlined at every use, they push the runtime past the 128 KiB code-size limit).
+const MAX_STACK_LOCALS: usize = 256;
+/// Start of the large-mode scratch area, past the few small arrays the verifier allocates before
+/// the fold; `_scratch` reverts if the free memory pointer is already beyond it.
+const SCRATCH_BASE: usize = 0x4000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Node {
@@ -331,6 +339,50 @@ fn lit(c: u32) -> String {
     format!("0x{c:08x}")
 }
 
+/// Scratch-memory accessors of the large fold.
+const MEMORY_ACCESS: &str = r#"
+    function _ld(uint256 at) private pure returns (uint256 v) {
+        assembly ("memory-safe") {
+            v := mload(at)
+        }
+    }
+
+    function _st(uint256 at, uint256 v) private pure {
+        assembly ("memory-safe") {
+            mstore(at, v)
+        }
+    }
+"#;
+
+/// Field operations of the large fold: the never-taken self-calls keep the optimizer from inlining
+/// them at every use.
+const LARGE_FOLD_OPS: &str = r#"// Never-taken self-calls keep the optimizer from inlining these at each of the fold's uses.
+function add(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return add(b, a);
+    return KoalaBear5.add(a, b);
+}
+
+function sub(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return sub(b, a);
+    return KoalaBear5.sub(a, b);
+}
+
+function mul(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return mul(b, a);
+    return KoalaBear5.mul(a, b);
+}
+
+function mulBase(EF5 a, uint256 s) pure returns (EF5) {
+    if (s == type(uint256).max) return mulBase(a, 0);
+    return KoalaBear5.mulBase(a, s);
+}
+
+function neg(EF5 a) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return neg(neg(a));
+    return KoalaBear5.neg(a);
+}
+"#;
+
 struct Emitter<'a> {
     dag: &'a Dag,
     kind: Vec<Kind>,
@@ -398,11 +450,18 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         (base, format!("import {{{base}}} from \"{path}\";\n"), "", String::new())
     } else {
         let ip = p.import_prefix;
-        let imports = format!(
+        let mut imports = format!(
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{UniStarkVerifier}} from \"{ip}stark/UniStarkVerifier.sol\";\n"
         );
-        ("UniStarkVerifier", imports, "    using KoalaBear5 for EF5;\n\n", emit_constraints(dag, p))
+        let (constraints, large) = emit_constraints(dag, p);
+        let using = if large {
+            imports = format!("{imports}\n{LARGE_FOLD_OPS}");
+            "    using {add, mul, mulBase, neg, sub} for EF5;\n\n"
+        } else {
+            "    using KoalaBear5 for EF5;\n\n"
+        };
+        ("UniStarkVerifier", imports, using, constraints)
     };
 
     format!(
@@ -477,7 +536,8 @@ contract {name} is {base} {{
     )
 }
 
-fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
+/// Emits `_evalConstraints`, and whether it uses the large mode (see [`MAX_STACK_LOCALS`]).
+fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     let n = dag.nodes.len();
     let mut kind = vec![Kind::Ext; n];
     let mut refs = vec![0usize; n];
@@ -508,6 +568,8 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
     let mut prologue = String::new();
     let mut shared = String::new();
     let mut periodic_used = vec![false; p.periodic.len()];
+    // Leaves read once up front: (node, Solidity type, initializer).
+    let mut leaves: Vec<(usize, &str, String)> = Vec::new();
     for (i, node) in dag.nodes.iter().enumerate() {
         if refs[i] == 0 {
             continue;
@@ -516,13 +578,12 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             Node::Main { next, col } => {
                 let (name, base) = if next { (format!("n{col}"), "io.mainNext") } else { (format!("l{col}"), "io.mainLocal") };
                 let off = if col == 0 { base.to_string() } else { format!("{base} + {}", 20 * col) };
-                let _ = writeln!(prologue, "        EF5 {name} = KoalaBear5.readCalldataCanonicalLE({off});");
+                leaves.push((i, "EF5", format!("KoalaBear5.readCalldataCanonicalLE({off})")));
                 local[i] = Some(name);
             }
             Node::Public(idx) => {
-                let name = format!("pv{idx}");
-                let _ = writeln!(prologue, "        uint256 {name} = io.publicValues[{idx}];");
-                local[i] = Some(name);
+                leaves.push((i, "uint256", format!("io.publicValues[{idx}]")));
+                local[i] = Some(format!("pv{idx}"));
             }
             Node::Periodic(idx) => {
                 periodic_used[idx] = true;
@@ -549,10 +610,44 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         local: vec![None; n],
         body: String::new(),
     };
+    // Each named value is a stack local, or in memory mode a scratch word at `m + 32 * slot`.
+    let in_memory = local.iter().flatten().filter(|name| !name.starts_with("io.")).count() > MAX_STACK_LOCALS;
+    let mut slots = 0usize;
+    let scratch_base = SCRATCH_BASE + 64 * p.num_public_values;
+    let mut slot = || {
+        slots += 1;
+        format!("0x{:x}", scratch_base + 32 * (slots - 1))
+    };
+    let bind = |out: &mut String, at: Option<String>, name: &str, ty: &str, rhs: &str| -> String {
+        match at {
+            None => {
+                let _ = writeln!(out, "        {ty} {name} = {rhs};");
+                name.to_string()
+            }
+            Some(at) if ty == "EF5" => {
+                let _ = writeln!(out, "        _st({at}, EF5.unwrap({rhs}));");
+                format!("EF5.wrap(_ld({at}))")
+            }
+            Some(at) => {
+                let _ = writeln!(out, "        _st({at}, {rhs});");
+                format!("_ld({at})")
+            }
+        }
+    };
     // Leaves are named before any expression is rendered.
+    for (i, ty, rhs) in &leaves {
+        let at = in_memory.then(&mut slot);
+        em.local[*i] = Some(bind(&mut prologue, at, local[*i].as_deref().unwrap(), ty, rhs));
+    }
+    let mut periodic_at: Vec<Option<String>> = vec![None; p.periodic.len()];
     for (i, node) in dag.nodes.iter().enumerate() {
-        if matches!(node, Node::Main { .. } | Node::Public(_) | Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition) {
-            em.local[i] = local[i].clone();
+        match *node {
+            Node::Periodic(idx) if in_memory => {
+                let at = periodic_at[idx].get_or_insert_with(&mut slot);
+                em.local[i] = Some(format!("EF5.wrap(_ld({at}))"));
+            }
+            Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition => em.local[i] = local[i].clone(),
+            _ => {}
         }
     }
     for (i, loc) in local.iter().enumerate() {
@@ -561,8 +656,8 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         }
         let ty = if em.kind[i] == Kind::Base { "uint256" } else { "EF5" };
         let rhs = em.expr(i);
-        let _ = writeln!(shared, "        {ty} t{i} = {rhs};");
-        em.local[i] = loc.clone();
+        let at = in_memory.then(&mut slot);
+        em.local[i] = Some(bind(&mut shared, at, &format!("t{i}"), ty, &rhs));
     }
 
     let mut periodic_code = String::new();
@@ -570,10 +665,15 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         if !periodic_used[idx] {
             continue;
         }
-        let coeffs = periodic_coefficients(col);
+        let mut code = String::new();
+        // Zero high-order coefficients contribute nothing to Horner's rule.
+        let mut coeffs = periodic_coefficients(col);
+        while coeffs.len() > 1 && coeffs.last() == Some(&F::ZERO) {
+            coeffs.pop();
+        }
         let log_period = col.len().trailing_zeros() as usize;
         let _ = writeln!(
-            periodic_code,
+            code,
             "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
             col.len(),
             col.len()
@@ -581,18 +681,30 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         let y = format!("io.zetaPow2[{}]", p.log_trace_height - log_period);
         let mut it = coeffs.iter().rev();
         let first = it.next().expect("non-empty periodic column").as_canonical_u32();
-        let _ = writeln!(periodic_code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
+        let _ = writeln!(code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
         if coeffs.len() > 1 {
-            let _ = writeln!(periodic_code, "        {{");
-            let _ = writeln!(periodic_code, "            EF5 y = {y};");
+            let _ = writeln!(code, "        {{");
+            let _ = writeln!(code, "            EF5 y = {y};");
             for c in it {
                 let _ = writeln!(
-                    periodic_code,
+                    code,
                     "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
                     lit(c.as_canonical_u32())
                 );
             }
-            let _ = writeln!(periodic_code, "        }}");
+            let _ = writeln!(code, "        }}");
+        }
+        match &periodic_at[idx] {
+            // Scoped so that only the scratch word outlives the evaluation.
+            Some(at) => {
+                let _ = writeln!(code, "        _st({at}, EF5.unwrap(per{idx}));");
+                let _ = writeln!(periodic_code, "        {{");
+                for line in code.lines() {
+                    let _ = writeln!(periodic_code, "    {line}");
+                }
+                let _ = writeln!(periodic_code, "        }}");
+            }
+            None => periodic_code.push_str(&code),
         }
     }
 
@@ -605,18 +717,46 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             let _ = writeln!(fold, "        acc = acc.mul(alpha).add({e});");
         }
     }
-    em.body = format!("{prologue}{periodic_code}{shared}");
+    // In memory mode the scratch area is allocated before anything is stored in it.
+    em.body = if in_memory {
+        format!("        _scratch();\n{prologue}{periodic_code}{shared}")
+    } else {
+        format!("{prologue}{periodic_code}{shared}")
+    };
 
     let alpha_bind = if dag.roots.len() > 1 { "        EF5 alpha = io.alpha;\n" } else { "" };
 
-    format!(
+    // Large folds have expressions wider than forge fmt's line limit; leave them as generated.
+    let (fmt_off, fmt_on) = if in_memory {
+        ("    // forgefmt: disable-start\n", "    // forgefmt: disable-end\n")
+    } else {
+        ("", "")
+    };
+    let helpers = if in_memory {
+        let end = scratch_base + 32 * slots;
+        format!(
+            r#"
+    /// @dev Claims `[{scratch_base:#x}, {end:#x})` for the fold's values.
+    function _scratch() private pure {{
+        assembly ("memory-safe") {{
+            if gt(mload(0x40), {scratch_base:#x}) {{ revert(0, 0) }}
+            mstore(0x40, {end:#x})
+        }}
+    }}
+{MEMORY_ACCESS}"#
+        )
+    } else {
+        String::new()
+    };
+    let code = format!(
         r#"
-    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
+{fmt_off}    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
 {body}{alpha_bind}{fold}    }}
-"#,
+{fmt_on}{helpers}"#,
         body = em.body,
-    )
+    );
+    (code, in_memory)
 }
 
 #[cfg(test)]

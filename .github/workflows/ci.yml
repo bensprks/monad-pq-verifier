@@ -101,6 +101,9 @@ jobs:
             ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } \
               --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
             diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
+            for bin in proof.bin claims.bin; do
+              if [ -f "$dir/$bin" ]; then cmp "$dir/$bin" "$TMP/$name/$bin"; fi
+            done
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
           done
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad

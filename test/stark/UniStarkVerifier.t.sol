@@ -14,6 +14,7 @@ import {FibonacciStarkVerifier} from "./generated/FibonacciStarkVerifier.sol";
 import {FibonacciAltStarkVerifier} from "./generated/FibonacciAltStarkVerifier.sol";
 import {CubicMixStarkVerifier} from "./generated/CubicMixStarkVerifier.sol";
 import {BoolStarkVerifier} from "./generated/BoolStarkVerifier.sol";
+import {Sha256BlocksStarkVerifier} from "./generated/Sha256BlocksStarkVerifier.sol";
 
 /// @dev Minimal concrete verifier for exercising `UniStarkVerifier`'s constructor and constraint checks.
 contract ConfigProbe is UniStarkVerifier {
@@ -57,6 +58,8 @@ contract UniStarkVerifierTest is Test {
     string private constant FIB_ALT = "test/fixtures/stark/fib_alt/fixture.json";
     string private constant MIX = "test/fixtures/stark/mix/fixture.json";
     string private constant BOOL = "test/fixtures/stark/bool/fixture.json";
+    /// @dev Proof in `proof.bin` next to the metadata.
+    string private constant SHA = "test/fixtures/stark/sha256/fixture.json";
 
     uint256 private constant P = KoalaBear5.P;
 
@@ -64,12 +67,14 @@ contract UniStarkVerifierTest is Test {
     IStarkVerifier private fibAlt;
     IStarkVerifier private mix;
     IStarkVerifier private boolAir;
+    IStarkVerifier private sha;
 
     function setUp() public {
         fib = new FibonacciStarkVerifier();
         fibAlt = new FibonacciAltStarkVerifier();
         mix = new CubicMixStarkVerifier();
         boolAir = new BoolStarkVerifier();
+        sha = new Sha256BlocksStarkVerifier();
     }
 
     // ---------------------------------------------------------------- acceptance
@@ -93,18 +98,30 @@ contract UniStarkVerifierTest is Test {
         _acceptAll(boolAir, BOOL);
     }
 
+    /// @dev Two chained SHA-256 compressions; the public values are the digest as 16-bit limbs.
+    function test_AcceptsPlonky3Proof_Sha256Blocks() public view {
+        assertEq(UniStarkVerifier(address(sha)).numPublicValues(), 16);
+        _acceptAll(sha, SHA);
+        (, uint32[] memory pis,) = _load(SHA);
+        for (uint256 i = 0; i < pis.length; ++i) {
+            assertLt(pis[i], 1 << 16);
+        }
+    }
+
     /// @dev The claims the STARK hands to the PCS internally equal the exporter's standalone claims:
     ///      a plain `HidingFriVerifier` with the same PCS layout accepts them from the exported transcript state.
     function test_PlainPcsVerifierAcceptsTheSameOpening() public {
         _checkStandalonePcs(FIB);
         _checkStandalonePcs(MIX);
         _checkStandalonePcs(BOOL);
+        _checkStandalonePcs(SHA);
     }
 
     function test_ReportsGas() public {
         _reportGas(fib, FIB, "Fibonacci");
         _reportGas(mix, MIX, "CubicMix");
         _reportGas(boolAir, BOOL, "Bool");
+        _reportGas(sha, SHA, "Sha256Blocks");
     }
 
     // ---------------------------------------------------------------- rejection
@@ -119,6 +136,10 @@ contract UniStarkVerifierTest is Test {
 
     function test_RejectsMutationInEveryProofSection_Bool() public {
         _rejectSectionMutations(boolAir, BOOL);
+    }
+
+    function test_RejectsMutationInEveryProofSection_Sha256Blocks() public {
+        _rejectSectionMutations(sha, SHA);
     }
 
     function test_RejectsNonCanonicalEncodings() public {
@@ -156,6 +177,7 @@ contract UniStarkVerifierTest is Test {
     function test_RejectsWrongPublicInputs() public {
         _rejectWrongPublicInputs(fib, FIB);
         _rejectWrongPublicInputs(mix, MIX);
+        _rejectWrongPublicInputs(sha, SHA);
     }
 
     function test_RejectsProofForAnotherStatement() public {
@@ -359,7 +381,7 @@ contract UniStarkVerifierTest is Test {
             .verifyOpening(
                 json.readBytes32(".pcs.transcript_state"),
                 json.readBytes32Array(".pcs.commitments"),
-                json.readBytes(".pcs.claims"),
+                _claims(json, path),
                 pcsProof
             );
     }
@@ -416,7 +438,7 @@ contract UniStarkVerifierTest is Test {
         bytes memory pcsProof = _slice(proof, json.readUint(".pcs.proof_offset"), proof.length);
         bytes32 state = json.readBytes32(".pcs.transcript_state");
         bytes32[] memory roots = json.readBytes32Array(".pcs.commitments");
-        bytes memory claims = json.readBytes(".pcs.claims");
+        bytes memory claims = _claims(json, path);
         HidingFriVerifier pcsVerifier = _pcsFor(json);
         g = gasleft();
         pcsVerifier.verifyOpening(state, roots, claims, pcsProof);
@@ -521,7 +543,16 @@ contract UniStarkVerifierTest is Test {
     {
         json = vm.readFile(path);
         pis = _readPis(json, ".public_inputs");
-        proof = json.readBytes(".proof");
+        proof = vm.keyExistsJson(json, ".proof")
+            ? json.readBytes(".proof")
+            : vm.readFileBinary(vm.replace(path, "fixture.json", "proof.bin"));
+    }
+
+    /// @dev The PCS claims, from `claims.bin` when the fixture keeps them out of its metadata.
+    function _claims(string memory json, string memory path) private view returns (bytes memory) {
+        return vm.keyExistsJson(json, ".pcs.claims")
+            ? json.readBytes(".pcs.claims")
+            : vm.readFileBinary(vm.replace(path, "fixture.json", "claims.bin"));
     }
 
     function _readPis(string memory json, string memory key) private pure returns (uint32[] memory pis) {

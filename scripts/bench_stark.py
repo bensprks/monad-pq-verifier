@@ -161,7 +161,8 @@ def bench_fixture(fx_dir: Path, args, sel_verify: bytes, sel_open: bytes, pcs_ar
         layout = stark_layout(fx)
         layout_source = "STARK sections only"
 
-    statements = [(fx["public_inputs"], bytes.fromhex(fx["proof"][2:]))]
+    first_bytes = (fx_dir / "proof.bin").read_bytes() if "proof" not in fx else bytes.fromhex(fx["proof"][2:])
+    statements = [(fx["public_inputs"], first_bytes)]
     statements += [(m["public_inputs"], bytes.fromhex(m["proof"][2:])) for m in fx.get("more_proofs", [])]
     encoded = [encode_verify(sel_verify, pis, proof) for pis, proof in statements]
 
@@ -190,7 +191,10 @@ def bench_fixture(fx_dir: Path, args, sel_verify: bytes, sel_open: bytes, pcs_ar
         runs = [run_tx(node, addr, data, args.headroom) for data, _, _ in encoded]
 
         pcs_addr = node.deploy(pcs_initcode)["contract_address"]
-        pcs_call = encode_verify_opening(sel_open, fx["pcs"], first_proof)
+        pcs = dict(fx["pcs"])
+        if "claims" not in pcs:
+            pcs["claims"] = "0x" + (fx_dir / "claims.bin").read_bytes().hex()
+        pcs_call = encode_verify_opening(sel_open, pcs, first_proof)
         if node.call_ok(addr, pcs_call):
             raise RuntimeError(f"{fx_dir.name}: STARK verifier exposes verifyOpening")
         if not node.call_ok(pcs_addr, pcs_call):

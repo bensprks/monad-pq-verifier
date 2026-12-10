@@ -1,0 +1,141 @@
+{
+  "air": "Sha256BlocksAir",
+  "challenges": {
+    "alpha": [
+      1834704290,
+      1759946852,
+      1813411612,
+      318519804,
+      222241342
+    ],
+    "zeta": [
+      699842027,
+      2055197380,
+      614064342,
+      2087486638,
+      875252006
+    ]
+  },
+  "command": "monad-pq-stark --air sha256 --blocks 2 --log-height 9 --seed 42 --proof-bin",
+  "config": {
+    "air_digest": "0x6fc1eb542321fd2fcbe413113a84a8b351e3be187cf7e092aa49144ddccea1cd",
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cceb65327b726304577a1c279427d16ad640f528ecda8c131763e6673173924d8603d379a6a9cc59ae17da510000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+    "log_arities": [
+      3,
+      3,
+      2
+    ],
+    "log_blowup": 2,
+    "log_final_poly_len": 2,
+    "log_num_quotient_chunks": 3,
+    "log_trace_height": 9,
+    "max_log_arity": 3,
+    "num_constraints": 182,
+    "num_periodic_columns": 7,
+    "num_public_values": 16,
+    "num_queries": 8,
+    "num_quotient_chunks": 8,
+    "ood_pow_bits": 8,
+    "opens_next_row": true,
+    "pcs_seed": "0xe2fdff1da050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003fa98b407d06050198ef0f668e8c1070b4cacc4b190fad6639b160461d636e613deddc428482817b59645b2500000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05",
+    "query_pow_bits": 8,
+    "stark_seed": "0x73feff0ca050985f57582128d8d41727f86f190729ffff560000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000035265749fc2eac0221c2005dbadc71443351ff4c5fa4c3202195305d4797d137f880a106a418b95aa8208857000000003fffff40e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f0000000000000000ecfeff13e0efff1f000000000000000000000000e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+    "trace_width": 137
+  },
+  "contract": "Sha256BlocksStarkVerifier",
+  "field_layout_count": 4952,
+  "more_proofs": [],
+  "pcs": {
+    "commitments": [
+      "0xd5259c04bb26daa9458e56122ce9114c950b27ab7f1d28828f13c8db107ecb71",
+      "0x1320fc1c6b97e392f9e890c99680f5eb478929a8bf0d16e380f0747072776399",
+      "0x779f0f7739948839df27c7203cedc1abd0a8cb34898036eb18c5d85fc2dc3e49"
+    ],
+    "proof_offset": 6480,
+    "transcript_state": "0xfebb191510aa877eb42b4926fc6c84ae2499e0d67a7fd2c4a9b6bdeb643cc300"
+  },
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "proof_bytes": 28332,
+  "public_inputs": [
+    31235,
+    35602,
+    52698,
+    64247,
+    39556,
+    25116,
+    14576,
+    20981,
+    56108,
+    33515,
+    33921,
+    26167,
+    41573,
+    32319,
+    63840,
+    44627
+  ],
+  "sections": {
+    "ood_pow": [
+      96,
+      100
+    ],
+    "opened_quotient": [
+      5680,
+      6480
+    ],
+    "opened_random": [
+      100,
+      200
+    ],
+    "opened_trace_local": [
+      200,
+      2940
+    ],
+    "opened_trace_next": [
+      2940,
+      5680
+    ],
+    "pcs_batch_pow": [
+      7580,
+      7584
+    ],
+    "pcs_commit_phase": [
+      7584,
+      7692
+    ],
+    "pcs_final_poly": [
+      7692,
+      7772
+    ],
+    "pcs_fri_openings": [
+      23046,
+      28332
+    ],
+    "pcs_input_openings": [
+      7776,
+      23046
+    ],
+    "pcs_query_pow": [
+      7772,
+      7776
+    ],
+    "pcs_random_openings": [
+      6480,
+      7580
+    ],
+    "quotient_commitment": [
+      64,
+      96
+    ],
+    "random_commitment": [
+      0,
+      32
+    ],
+    "trace_commitment": [
+      32,
+      64
+    ]
+  }
+}

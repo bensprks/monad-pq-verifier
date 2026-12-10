@@ -71,6 +71,9 @@ pub struct Args {
     pub sol_out: Option<PathBuf>,
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
+    /// Write the proof and the PCS claims to `proof.bin` and `claims.bin` in `out_dir` instead of
+    /// embedding them in `fixture.json` as hex.
+    pub proof_bin: bool,
     pub command: String,
 }
 
@@ -316,7 +319,7 @@ pub fn run<A>(
             "proof": hex_bytes(&e.bytes),
         })
     };
-    let report = json!({
+    let mut report = json!({
         "air": air_name,
         "contract": args.contract_name,
         "command": args.command,
@@ -368,9 +371,21 @@ pub fn run<A>(
         }
         fs::write(path, &contract).expect("write contract");
     }
+    if args.proof_bin {
+        assert!(
+            args.out_dir.is_some() && exported.len() == 1,
+            "--proof-bin needs --out-dir and one proof"
+        );
+        report.as_object_mut().unwrap().remove("proof");
+        report["pcs"].as_object_mut().unwrap().remove("claims");
+    }
     match &args.out_dir {
         Some(dir) => {
             fs::create_dir_all(dir).expect("mkdir");
+            if args.proof_bin {
+                fs::write(dir.join("proof.bin"), &first.bytes).unwrap();
+                fs::write(dir.join("claims.bin"), &first.pcs_claims).unwrap();
+            }
             fs::write(dir.join("fixture.json"), serde_json::to_string_pretty(&report).unwrap())
                 .unwrap();
             if args.write_layout {

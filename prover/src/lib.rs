@@ -23,6 +23,7 @@ pub mod codegen;
 pub mod encoding;
 pub mod examples;
 pub mod rescue24;
+pub mod sha256;
 pub mod sponge;
 pub mod stark_gen;
 pub mod stark_wire;

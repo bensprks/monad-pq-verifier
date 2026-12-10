@@ -1,7 +1,7 @@
 //! Plonky3 uni-STARK (`HidingFriPcs`, KoalaBear^5, Keccak-256) exporter and constraint compiler.
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
-//! (`fib`, `mix`, `bool`) and the reference withdrawal AIR (`rescue24`).
+//! (`fib`, `mix`, `bool`, `sha256`) and the reference withdrawal AIR (`rescue24`).
 
 mod airs;
 
@@ -13,6 +13,7 @@ use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
+use monad_pq_prover::sha256::blocks_air::{Sha256BlocksAir, demo_blocks, sha256_blocks_trace};
 use monad_pq_prover::stark_gen::{Args, Randomness, run};
 
 fn parse_args() -> Args {
@@ -39,7 +40,8 @@ fn parse_args() -> Args {
         "mix" => "CubicMixStarkVerifier",
         "bool" => "BoolStarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib, mix, bool or rescue24)"),
+        "sha256" => "Sha256BlocksStarkVerifier",
+        other => panic!("unknown --air {other} (expected fib, mix, bool, sha256 or rescue24)"),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
@@ -70,6 +72,7 @@ fn parse_args() -> Args {
         sol_out: opt_path("--sol-out"),
         out_dir: opt_path("--out-dir"),
         write_layout: argv.iter().any(|a| a == "--write-layout"),
+        proof_bin: argv.iter().any(|a| a == "--proof-bin"),
         air,
         command: command.join(" "),
     }
@@ -77,6 +80,11 @@ fn parse_args() -> Args {
 
 fn main() {
     let args = parse_args();
+    let argv: Vec<String> = env::args().collect();
+    let blocks: usize = argv
+        .windows(2)
+        .find(|w| w[0] == "--blocks")
+        .map_or(1, |w| w[1].parse().expect("--blocks expects an integer"));
     let n = 1usize << args.log_height;
     match args.air.as_str() {
         "fib" => run(&args, &FibonacciAir, "FibonacciAir", None, |i| {
@@ -87,6 +95,9 @@ fn main() {
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
         "bool" => run(&args, &BoolAir, "BoolAir", None, |i| bool_trace(1 + i as u32, n)),
+        "sha256" => run(&args, &Sha256BlocksAir::new(), "Sha256BlocksAir", None, |i| {
+            sha256_blocks_trace(args.log_height, &demo_blocks(blocks, i as u64))
+        }),
         "rescue24" => {
             assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
             let air = Rescue24WithdrawAir::new(1, args.log_height);
