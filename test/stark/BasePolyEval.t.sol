@@ -10,6 +10,18 @@ contract BasePolyEvalHarness {
         return BasePolyEval.powers(y, m).m;
     }
 
+    function horner(EF5 y, bytes memory coeffs) external pure returns (EF5) {
+        return BasePolyEval.horner(y, coeffs);
+    }
+
+    function eval(EF5 y, uint256 m, bytes memory coeffs) external pure returns (EF5) {
+        return BasePolyEval.eval(BasePolyEval.powers(y, m), coeffs);
+    }
+
+    function sparse(EF5[] memory inv, bytes memory terms) external pure returns (EF5) {
+        return BasePolyEval.sparse(inv, terms);
+    }
+
     function evalWords(EF5 y, uint256 m, uint256[] memory a, uint256 from, uint256 n) external pure returns (EF5) {
         return BasePolyEval.evalWords(BasePolyEval.powers(y, m), a, from, n);
     }
@@ -125,5 +137,25 @@ contract BasePolyEvalTest is Test {
             vm.expectRevert(BasePolyEval.NonCanonicalCoefficient.selector);
             h.evalWords(y, 4, bad, 0, 20);
         }
+    }
+
+    /// @dev Coefficient bytes must be whole words (and at least one for Horner); an empty `horner` input used to
+    ///      loop until out of gas.
+    function test_RejectsMalformedCoefficientBytes() public {
+        EF5 y = _ef(1, 0);
+        vm.expectRevert(BasePolyEval.InvalidCoefficientBytes.selector);
+        h.horner{gas: 1_000_000}(y, "");
+        for (uint256 n = 1; n < 4; ++n) {
+            vm.expectRevert(BasePolyEval.InvalidCoefficientBytes.selector);
+            h.horner(y, new bytes(4 + n));
+            vm.expectRevert(BasePolyEval.InvalidCoefficientBytes.selector);
+            h.eval(y, 4, new bytes(4 + n));
+        }
+        vm.expectRevert(BasePolyEval.InvalidCoefficientBytes.selector);
+        h.sparse(new EF5[](1), new bytes(7));
+        // Well-formed inputs still evaluate; an empty `eval` or `sparse` is the zero polynomial.
+        assertEq(EF5.unwrap(h.horner(y, hex"00000007")), 7);
+        assertEq(EF5.unwrap(h.eval(y, 4, "")), 0);
+        assertEq(EF5.unwrap(h.sparse(new EF5[](1), "")), 0);
     }
 }

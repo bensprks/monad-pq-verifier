@@ -22,6 +22,8 @@ library BasePolyEval {
     error InvalidBlockSize();
     /// @dev 0xb06b332b
     error NonCanonicalCoefficient();
+    /// @dev 0xf211cdc8
+    error InvalidCoefficientBytes();
 
     /// @notice Baby steps and giant step of one evaluation point.
     struct Powers {
@@ -53,6 +55,7 @@ library BasePolyEval {
     /// @notice `sum_i c_i y^i` for the canonical coefficients `c_0, c_1, ..` packed as big-endian 32-bit words.
     /// @dev Coefficients are not range-checked here: callers pass constants (generated code) that are canonical.
     function eval(Powers memory t, bytes memory coeffs) internal pure returns (EF5 r) {
+        if (coeffs.length & 3 != 0) revert InvalidCoefficientBytes();
         uint256 n = coeffs.length >> 2;
         uint256 m = t.m;
         uint256 data;
@@ -70,6 +73,7 @@ library BasePolyEval {
     /// @notice `sum_i c_i y^i` by Horner's rule, for short polynomials where a table of powers does not pay off;
     ///         `coeffs` packs `c_0, c_1, ..` as in `eval` (at least one, canonical, not range-checked here).
     function horner(EF5 y, bytes memory coeffs) internal pure returns (EF5 r) {
+        if (coeffs.length == 0 || coeffs.length & 3 != 0) revert InvalidCoefficientBytes();
         uint256 pos;
         uint256 data;
         assembly ("memory-safe") {
@@ -124,6 +128,7 @@ library BasePolyEval {
     ///         32-bit coefficient: one sparse periodic column, `(y^period - 1)` times this sum, given the batch
     ///         inverses `inv` of the `y - w^k` it reads.
     function sparse(EF5[] memory inv, bytes memory terms) internal pure returns (EF5 r) {
+        if (terms.length % 6 != 0) revert InvalidCoefficientBytes();
         uint256 n = terms.length / 6;
         for (uint256 j = 0; j < n; ++j) {
             uint256 w;
