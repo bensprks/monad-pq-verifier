@@ -256,7 +256,7 @@ contract UniStarkAuxTest is Test {
         vm.expectRevert();
         logup.verify(pis, _slice(proof, 0, proof.length - 1));
         vm.expectRevert(IStarkVerifier.InvalidProof.selector);
-        logup.verify(pis, new bytes(131));
+        logup.verify(pis, new bytes(99));
     }
 
     /// @dev Aux proofs and no-aux proofs are not interchangeable, nor are aux proofs across AIRs.
@@ -264,9 +264,7 @@ contract UniStarkAuxTest is Test {
         IStarkVerifier fib = new FibonacciStarkVerifier();
         (, uint32[] memory lPis, bytes memory lProof) = _load(LOGUP, 0);
         (, uint32[] memory bPis, bytes memory bProof) = _load(BIGNUM, 0);
-        string memory fibJson = vm.readFile("test/fixtures/stark/fib/fixture.json");
-        uint32[] memory fPis = _readPis(fibJson, ".public_inputs");
-        bytes memory fProof = fibJson.readBytes(".proof");
+        (, uint32[] memory fPis, bytes memory fProof) = _load("test/fixtures/stark/fib/", 0);
 
         vm.expectRevert();
         fib.verify(lPis, lProof);
@@ -283,7 +281,7 @@ contract UniStarkAuxTest is Test {
     /// @dev Dropping the aux root (shifting everything after it) must not be accepted as a shorter header.
     function test_RejectsMissingAuxRoot() public {
         (, uint32[] memory pis, bytes memory proof) = _load(LOGUP, 0);
-        bytes memory noAux = bytes.concat(_slice(proof, 0, 96), _slice(proof, 128, proof.length));
+        bytes memory noAux = bytes.concat(_slice(proof, 0, 64), _slice(proof, 96, proof.length));
         vm.expectRevert();
         logup.verify(pis, noAux);
     }
@@ -352,16 +350,15 @@ contract UniStarkAuxTest is Test {
 
     function _rejectSectionMutations(IStarkVerifier v, string memory dir) private {
         (string memory json, uint32[] memory pis, bytes memory proof) = _load(dir, 0);
-        string[18] memory names = [
-            "random_commitment",
+        string[17] memory names = [
             "trace_commitment",
             "quotient_commitment",
             "aux_commitment",
             "ood_pow",
-            "opened_random",
             "opened_trace_local",
             "opened_trace_next",
             "opened_quotient",
+            "opened_random",
             "opened_aux_local",
             "opened_aux_next",
             "pcs_random_openings",
@@ -374,7 +371,7 @@ contract UniStarkAuxTest is Test {
         ];
         bool opensNext = json.readBool(".config.opens_next_row");
         for (uint256 i = 0; i < names.length; ++i) {
-            if (!opensNext && i == 7) {
+            if (!opensNext && i == 5) {
                 assertFalse(vm.keyExistsJson(json, ".sections.opened_trace_next"), "expected no opened_trace_next");
                 continue;
             }
@@ -388,8 +385,8 @@ contract UniStarkAuxTest is Test {
                 v.verify(pis, bad);
             }
         }
-        assertEq(_section(json, "random_commitment")[0], 0);
-        assertEq(_section(json, "aux_commitment")[0], 96);
+        assertEq(_section(json, "trace_commitment")[0], 0);
+        assertEq(_section(json, "aux_commitment")[0], 64);
         assertEq(_section(json, "pcs_fri_openings")[1], proof.length);
         assertEq(json.readUint(".proof_bytes"), proof.length);
     }

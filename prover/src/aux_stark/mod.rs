@@ -21,12 +21,14 @@
 //!   (`p3-batch-stark`'s `*ConstraintFolderWithLookups`): `permutation()` is the aux trace,
 //!   `permutation_randomness()` the aux challenges, `permutation_values()` the challenge-dependent
 //!   values (`AuxAir::challenge_values`, recomputed by the verifier, never read from the proof).
-//! - The aux matrix is a fourth PCS round (after random, trace, quotient), opened at `zeta` and
-//!   `zeta * g`.
+//! - The quotient chunks and the zero-knowledge randomizer `R` are one PCS matrix
+//!   `[Q'_0 | .. | Q'_{k-1} | R | random codewords]` under one commitment, instead of `k + 1`
+//!   matrices under two (`prover.rs` explains why this keeps hiding). The chunks' own random
+//!   codeword columns are dropped; `R`'s are the matrix's.
+//! - PCS rounds: trace, quotient, then the aux matrix (opened at `zeta` and `zeta * g`).
 //!
-//! Without an aux phase the prover makes exactly upstream's calls in upstream's order and the
-//! transcript seed equals `StarkShape`'s, so its proofs are byte-identical to
-//! `p3_uni_stark::prove` (tested against upstream).
+//! Proofs are not interchangeable with `p3_uni_stark`'s: the protocol name differs, and the
+//! transcript has no separate randomizer commitment.
 
 mod prover;
 #[cfg(test)]
@@ -143,8 +145,8 @@ pub fn ext_columns<F: Field, EF: ExtensionField<F>>(coords: &[EF]) -> Vec<EF> {
 pub struct AuxCommitments<Com> {
     pub trace: Com,
     pub aux: Option<Com>,
-    pub quotient_chunks: Com,
-    pub random: Option<Com>,
+    /// One matrix: the quotient chunks, then (zero-knowledge PCS) the randomizer.
+    pub quotient: Com,
 }
 
 #[derive(Clone, Debug)]
@@ -155,7 +157,9 @@ pub struct AuxOpenedValues<Challenge> {
     pub aux_local: Vec<Challenge>,
     /// Same at `zeta * g`.
     pub aux_next: Vec<Challenge>,
+    /// Base-coordinate openings of each quotient chunk at `zeta`, from the quotient matrix.
     pub quotient_chunks: Vec<Vec<Challenge>>,
+    /// The randomizer's openings at `zeta` (zero-knowledge PCS), from the same matrix.
     pub random: Option<Vec<Challenge>>,
 }
 
@@ -165,58 +169,4 @@ pub struct AuxProof<SC: StarkGenericConfig> {
     pub opening_proof: PcsProof<SC>,
     pub degree_bits: usize,
     pub ood_pow_witness: p3_uni_stark::Val<SC>,
-}
-
-impl<SC: StarkGenericConfig> AuxProof<SC> {
-    /// The same proof as a `p3_uni_stark::Proof`, when it has no aux phase.
-    pub fn to_uni_stark(&self) -> Option<p3_uni_stark::Proof<SC>> {
-        if self.commitments.aux.is_some() {
-            return None;
-        }
-        let ov = &self.opened_values;
-        Some(p3_uni_stark::Proof {
-            commitments: p3_uni_stark::Commitments {
-                trace: self.commitments.trace.clone(),
-                quotient_chunks: self.commitments.quotient_chunks.clone(),
-                random: self.commitments.random.clone(),
-            },
-            opened_values: p3_uni_stark::OpenedValues {
-                trace_local: ov.trace_local.clone(),
-                trace_next: ov.trace_next.clone(),
-                preprocessed: None,
-                quotient_chunks: ov.quotient_chunks.clone(),
-                random: ov.random.clone(),
-            },
-            opening_proof: self.opening_proof.clone(),
-            degree_bits: self.degree_bits,
-            ood_pow_witness: self.ood_pow_witness,
-        })
-    }
-}
-
-impl<SC: StarkGenericConfig> AuxProof<SC> {
-    /// A `p3_uni_stark::Proof` viewed as a proof without an aux phase.
-    pub fn from_uni_stark(proof: &p3_uni_stark::Proof<SC>) -> Self {
-        let ov = &proof.opened_values;
-        assert!(ov.preprocessed.is_none(), "preprocessed columns are not supported");
-        Self {
-            commitments: AuxCommitments {
-                trace: proof.commitments.trace.clone(),
-                aux: None,
-                quotient_chunks: proof.commitments.quotient_chunks.clone(),
-                random: proof.commitments.random.clone(),
-            },
-            opened_values: AuxOpenedValues {
-                trace_local: ov.trace_local.clone(),
-                trace_next: ov.trace_next.clone(),
-                aux_local: Vec::new(),
-                aux_next: Vec::new(),
-                quotient_chunks: ov.quotient_chunks.clone(),
-                random: ov.random.clone(),
-            },
-            opening_proof: proof.opening_proof.clone(),
-            degree_bits: proof.degree_bits,
-            ood_pow_witness: proof.ood_pow_witness,
-        }
-    }
 }

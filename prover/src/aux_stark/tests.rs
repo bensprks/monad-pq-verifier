@@ -1,4 +1,4 @@
-//! Fork-vs-upstream equivalence without an aux phase, and soundness checks with one.
+//! The merged quotient matrix, the transcript seed, and soundness checks of the aux phase.
 
 use p3_air::{Air, AirBuilder, BaseAir, ExtensionBuilder, PermutationAirBuilder, WindowAccess};
 use p3_field::{Field, PrimeCharacteristicRing};
@@ -9,7 +9,7 @@ use rand::SeedableRng;
 use rand::rngs::StdRng;
 
 use super::{AuxAir, AuxStarkShape, AuxVerificationError, prove, verify};
-use crate::stark_wire::{StarkConfig, encode_aux_stark_proof_bytes, encode_stark_proof_bytes};
+use crate::stark_wire::StarkConfig;
 use crate::{Challenger, EF, F, FriConfig, SeedRecorder, build_pcs};
 
 const FRI: FriConfig = FriConfig {
@@ -66,21 +66,46 @@ fn square_trace(n: usize) -> (RowMajorMatrix<F>, Vec<F>) {
     (RowMajorMatrix::new(v, 2), pis)
 }
 
-/// Without an aux phase the fork is upstream: same transcript seed and byte-identical proofs from
-/// identically seeded PCS randomness.
+/// Without an aux phase: proves and verifies, opens `k` chunks and the randomizer from one
+/// quotient matrix, and binds every value in it.
 #[test]
-fn no_aux_proofs_are_byte_identical_to_upstream() {
+fn merged_quotient_matrix_proves_and_binds_each_column() {
     let (trace, pis) = square_trace(64);
-    let upstream = p3_uni_stark::prove(&config(9), &Square, trace.clone(), &pis).unwrap();
-    let fork = prove(&config(9), &Square, trace, &pis).unwrap();
-    assert!(fork.commitments.aux.is_none());
-    assert_eq!(
-        encode_aux_stark_proof_bytes(&fork, FRI.num_queries, 2),
-        encode_stark_proof_bytes(&upstream, FRI.num_queries, 2)
-    );
-    verify(&config(0), &Square, &fork, &pis).unwrap();
-    p3_uni_stark::verify(&config(0), &Square, &fork.to_uni_stark().unwrap(), &pis).unwrap();
+    let proof = prove(&config(9), &Square, trace, &pis).unwrap();
+    assert!(proof.commitments.aux.is_none());
+    let ov = &proof.opened_values;
+    assert_eq!(ov.quotient_chunks.len(), 4);
+    assert!(ov.quotient_chunks.iter().all(|c| c.len() == 5));
+    let random = ov.random.as_ref().expect("zero-knowledge PCS");
+    assert_eq!(random.len(), 5);
+    assert!(random.iter().any(|v| !v.is_zero()));
+    verify(&config(0), &Square, &proof, &pis).unwrap();
 
+    // Every opened coordinate of the merged matrix is bound, the randomizer's included.
+    for (chunk, coord) in [(0, 0), (3, 4)] {
+        let mut bad = prove(&config(9), &Square, square_trace(64).0, &pis).unwrap();
+        bad.opened_values.quotient_chunks[chunk][coord] += EF::ONE;
+        assert!(verify(&config(0), &Square, &bad, &pis).is_err());
+    }
+    for coord in [0, 4] {
+        let mut bad = prove(&config(9), &Square, square_trace(64).0, &pis).unwrap();
+        bad.opened_values.random.as_mut().unwrap()[coord] += EF::ONE;
+        assert!(matches!(
+            verify(&config(0), &Square, &bad, &pis),
+            Err(AuxVerificationError::Pcs(_))
+        ));
+    }
+    let mut short = prove(&config(9), &Square, square_trace(64).0, &pis).unwrap();
+    short.opened_values.random = None;
+    assert!(matches!(
+        verify(&config(0), &Square, &short, &pis),
+        Err(AuxVerificationError::Shape(_))
+    ));
+}
+
+/// The protocol name and the aux shape both change the seed; nothing is shared with upstream.
+#[test]
+fn transcript_seed_is_distinct_from_upstream() {
     let shape = AuxStarkShape {
         log_ext_degree: 7,
         log_degree: 6,
@@ -89,7 +114,6 @@ fn no_aux_proofs_are_byte_identical_to_upstream() {
         num_periodic_columns: 0,
         num_quotient_chunks: 4,
         opens_main_next_row: true,
-        has_randomization: true,
         ood_pow_bits: 4,
         num_aux_challenges: 0,
         aux_width: 0,
@@ -100,7 +124,7 @@ fn no_aux_proofs_are_byte_identical_to_upstream() {
     StarkShape::new::<F, _>(&Square, 0, 7, 6, 4, true, 4)
         .domain_separator::<F, EF>()
         .seed(&mut b);
-    assert_eq!(a.0, b.0);
+    assert_ne!(a.0, b.0);
 
     let aux_shape = AuxStarkShape {
         num_aux_challenges: 1,

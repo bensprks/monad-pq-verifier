@@ -29,12 +29,12 @@ contract HidingFriVerifierDiffTest is Test {
     Pair[2] private fx;
 
     function setUp() public {
-        _load(0, "test/fixtures/arity_8_2/fixture.json");
-        _load(1, "test/fixtures/arity_4_2/fixture.json");
+        _load(0, "test/fixtures/arity_8_2/");
+        _load(1, "test/fixtures/arity_4_2/");
     }
 
     function _load(uint256 k, string memory path) private {
-        string memory json = vm.readFile(path);
+        string memory json = vm.readFile(string.concat(path, "fixture.json"));
         fx[k].opt = new HidingFriVerifier(
             HidingFriCore.Config({
                 logTraceHeight: json.readUint(".config.log_trace_height"),
@@ -70,8 +70,8 @@ contract HidingFriVerifierDiffTest is Test {
         );
         fx[k].ts = json.readBytes32(".transcript_state");
         fx[k].com = json.readBytes32Array(".commitments");
-        fx[k].claims = json.readBytes(".claims");
-        fx[k].proof = json.readBytes(".proof");
+        fx[k].claims = vm.readFileBinary(string.concat(path, "claims.bin"));
+        fx[k].proof = vm.readFileBinary(string.concat(path, "proof.bin"));
     }
 
     function _decide(Pair memory p, bytes32 ts, bytes32[] memory com, bytes memory claims, bytes memory proof)
