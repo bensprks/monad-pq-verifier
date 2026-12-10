@@ -31,8 +31,25 @@ The classical soundness figures use proven Johnson-regime bounds. See the [secur
 | `Rescue24HintedSwar` | On-chain verifier for Athena `RESCUE(p, 24, 8)` true capacity-8 sponge (`~122k` gas/compression with calldata hints + 3-lane SWAR MDS). |
 | `Rescue24AirEval` | Reusable packed-constant `k = 1` Rescue-24 round evaluator for custom `UniStarkVerifier` circuits. |
 | `PublicInputs` | Canonical encodings for statement inputs: digests (`writeDigest`, `reduce`), bounded integers, addresses. |
+| `TargetSumXmss` | Stateful Keccak-256 hash-based signature verifier (generalized XMSS over target-sum Winternitz, ePrint 2025/055), with Rust reference signer in `prover/`. |
+| `TargetSumXmssVerifier` (`IHashSigVerifier`) | One `TargetSumXmss` parameter set behind a stateless verifier interface that returns the signed leaf index (`1.9 KB`). |
 
 [`examples/rescue24-withdraw`](examples/rescue24-withdraw) is a complete privacy-pool withdrawal statement built from these primitives: circuit, generated verifier, encoder and Rust prover. It is a reference and benchmark, not a deployable protocol.
+
+### Hash-based signature parameter sets
+
+`TargetSumXmss` ships six parameter sets. The library has no default; each caller picks one. All use `w = 16`, full 32-byte Keccak-256 hashes, and a key of `2^h` one-time leaves. The caller must never accept two signatures under one leaf.
+
+| Set | Chains | Leaves | Signature | Proven security (classical / quantum) | Charged gas on Monad, account with one-time-leaf check |
+|---|---:|---:|---:|---|---:|
+| `W16_H10` | 64 | 1,024 | 2,400 B | 226 / 98 bits | 129.6k |
+| `W16_H14` | 64 | 16,384 | 2,528 B | 222 / 94 bits | 132.6k |
+| `W16_V40_H10` | 40 | 1,024 | 1,632 B | 156 / 75 bits | 95.8k |
+| `W16_V40_H14` | 40 | 16,384 | 1,760 B | 156 / 75 bits | 98.9k |
+| `W16_V32_H10` | 32 | 1,024 | 1,376 B | 124 / 59 bits | 84.5k |
+| `W16_V32_H14` | 32 | 16,384 | 1,504 B | 124 / 59 bits | 87.6k |
+
+The security bits come from Corollary 2 of ePrint 2025/055: its random-oracle (classical) and quantum-random-oracle bounds, for up to `2^h` signatures and `2^16` signer attempts, rounded down. They are not heuristic estimates. The reference account integration inlines the library with `W16_V32_H14`. With the `IHashSigVerifier` encoding, where seed, root and leaf index travel in the signature, a transaction costs 90.7k gas.
 
 Applications such as privacy pools `forge install` this library and own their statements, custody, deposit queues and rollover contracts.
 
