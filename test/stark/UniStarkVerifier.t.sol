@@ -15,6 +15,7 @@ import {FibonacciAltStarkVerifier} from "./generated/FibonacciAltStarkVerifier.s
 import {CubicMixStarkVerifier} from "./generated/CubicMixStarkVerifier.sol";
 import {BoolStarkVerifier} from "./generated/BoolStarkVerifier.sol";
 import {Sha256BlocksStarkVerifier} from "./generated/Sha256BlocksStarkVerifier.sol";
+import {Sha256BlocksProgramStarkVerifier} from "./generated/Sha256BlocksProgramStarkVerifier.sol";
 
 /// @dev Minimal concrete verifier for exercising `UniStarkVerifier`'s constructor and constraint checks.
 contract ConfigProbe is UniStarkVerifier {
@@ -68,6 +69,7 @@ contract UniStarkVerifierTest is Test {
     IStarkVerifier private mix;
     IStarkVerifier private boolAir;
     IStarkVerifier private sha;
+    IStarkVerifier private shaProgram;
 
     function setUp() public {
         fib = new FibonacciStarkVerifier();
@@ -75,6 +77,7 @@ contract UniStarkVerifierTest is Test {
         mix = new CubicMixStarkVerifier();
         boolAir = new BoolStarkVerifier();
         sha = new Sha256BlocksStarkVerifier();
+        shaProgram = new Sha256BlocksProgramStarkVerifier();
     }
 
     // ---------------------------------------------------------------- acceptance
@@ -108,6 +111,13 @@ contract UniStarkVerifierTest is Test {
         }
     }
 
+    /// @dev The same AIR with its constraints run as `ConstraintProgram` bytecode instead of straight-line
+    ///      Solidity: same fixture, same pinned configuration, a third of the runtime code.
+    function test_AcceptsPlonky3Proof_Sha256BlocksProgram() public view {
+        _acceptAll(shaProgram, SHA);
+        assertLt(address(shaProgram).code.length, address(sha).code.length);
+    }
+
     /// @dev The claims the STARK hands to the PCS internally equal the exporter's standalone claims:
     ///      a plain `HidingFriVerifier` with the same PCS layout accepts them from the exported transcript state.
     function test_PlainPcsVerifierAcceptsTheSameOpening() public {
@@ -122,6 +132,7 @@ contract UniStarkVerifierTest is Test {
         _reportGas(mix, MIX, "CubicMix");
         _reportGas(boolAir, BOOL, "Bool");
         _reportGas(sha, SHA, "Sha256Blocks");
+        _reportGas(shaProgram, SHA, "Sha256BlocksProgram");
     }
 
     // ---------------------------------------------------------------- rejection
@@ -140,6 +151,10 @@ contract UniStarkVerifierTest is Test {
 
     function test_RejectsMutationInEveryProofSection_Sha256Blocks() public {
         _rejectSectionMutations(sha, SHA);
+    }
+
+    function test_RejectsMutationInEveryProofSection_Sha256BlocksProgram() public {
+        _rejectSectionMutations(shaProgram, SHA);
     }
 
     function test_RejectsNonCanonicalEncodings() public {

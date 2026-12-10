@@ -9,6 +9,7 @@ import {UniStarkVerifier} from "../../src/stark/UniStarkVerifier.sol";
 import {EF5, KoalaBear5} from "../../src/fields/KoalaBear5.sol";
 import {LogupStarkVerifier} from "./generated/LogupStarkVerifier.sol";
 import {BignumStarkVerifier} from "./generated/BignumStarkVerifier.sol";
+import {BignumProgramStarkVerifier} from "./generated/BignumProgramStarkVerifier.sol";
 import {FibonacciStarkVerifier} from "./generated/FibonacciStarkVerifier.sol";
 
 /// @dev The bignum verifier with a hook that returns `N(gamma) + 1`.
@@ -111,10 +112,12 @@ contract UniStarkAuxTest is Test {
 
     IStarkVerifier private logup;
     IStarkVerifier private bignum;
+    IStarkVerifier private bignumProgram;
 
     function setUp() public {
         logup = new LogupStarkVerifier();
         bignum = new BignumStarkVerifier();
+        bignumProgram = new BignumProgramStarkVerifier();
     }
 
     // ---------------------------------------------------------------- acceptance
@@ -135,9 +138,16 @@ contract UniStarkAuxTest is Test {
         assertEq(v.numChallengeValues(), 1);
     }
 
+    /// @dev The same AIR with its constraints run as `ConstraintProgram` bytecode (aux, challenge and
+    ///      challenge-value loads included).
+    function test_AcceptsAuxProofs_BignumProgram() public view {
+        _acceptAll(bignumProgram, BIGNUM);
+    }
+
     function test_ReportsGas() public {
         _reportGas(logup, LOGUP, "Logup");
         _reportGas(bignum, BIGNUM, "Bignum");
+        _reportGas(bignumProgram, BIGNUM, "BignumProgram");
     }
 
     // ---------------------------------------------------------------- rejection
@@ -148,6 +158,10 @@ contract UniStarkAuxTest is Test {
 
     function test_RejectsMutationInEveryProofSection_Bignum() public {
         _rejectSectionMutations(bignum, BIGNUM);
+    }
+
+    function test_RejectsMutationInEveryProofSection_BignumProgram() public {
+        _rejectSectionMutations(bignumProgram, BIGNUM);
     }
 
     function test_RejectsNonCanonicalAuxOpenings() public {
