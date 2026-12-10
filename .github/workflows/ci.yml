@@ -100,7 +100,7 @@ jobs:
             # shellcheck disable=SC2086 # the recorded flags are whitespace-separated
             ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } \
               --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
-            diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
+            diff -ru "${dir%/}" "$TMP/$name"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
           done
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad

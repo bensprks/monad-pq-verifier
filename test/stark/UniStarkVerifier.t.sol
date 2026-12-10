@@ -32,7 +32,7 @@ contract ConfigProbe is UniStarkVerifier {
         assembly ("memory-safe") {
             base := proof.offset
         }
-        _checkConstraints(base, pv, alpha, zeta);
+        _checkConstraints(base, pv, alpha, zeta, new EF5[](0));
     }
 }
 

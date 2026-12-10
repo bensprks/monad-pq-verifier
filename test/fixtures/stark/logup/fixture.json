@@ -1,0 +1,162 @@
+{
+  "air": "LogupAir",
+  "challenges": {
+    "alpha": [
+      1605823720,
+      593788730,
+      1601409463,
+      1605195226,
+      72893367
+    ],
+    "aux": [
+      [
+        64905067,
+        874790794,
+        1622537556,
+        913000423,
+        829337748
+      ],
+      [
+        464826690,
+        1364924699,
+        1952525740,
+        1353349319,
+        116908887
+      ]
+    ],
+    "challenge_values": [],
+    "zeta": [
+      1849506070,
+      1218431449,
+      513206707,
+      360850089,
+      1109578236
+    ]
+  },
+  "command": "monad-pq-stark --air logup --log-height 9 --proofs 2 --seed 42 --proof-format bin",
+  "config": {
+    "air_digest": "0x6819cd3f5a79d7624f9a257dffb32a467c52326056d44c09a43991df79ee1e59",
+    "aux_width": 1,
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xbcfeff43a050985f7366190c2dffff52000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cceb65327b726304577a1c279427d16ad640f528ecda8c131763e6673173924d8603d379a6a9cc59ae17da510000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+    "log_arities": [
+      3,
+      3,
+      2
+    ],
+    "log_blowup": 2,
+    "log_final_poly_len": 2,
+    "log_num_quotient_chunks": 3,
+    "log_trace_height": 9,
+    "max_log_arity": 3,
+    "num_aux_challenges": 2,
+    "num_challenge_values": 0,
+    "num_constraints": 3,
+    "num_periodic_columns": 2,
+    "num_public_values": 0,
+    "num_queries": 8,
+    "num_quotient_chunks": 8,
+    "ood_pow_bits": 8,
+    "opens_next_row": false,
+    "pcs_seed": "0xb2fdff4da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000653ca01ad09cbd2fec128a1239de6945fcc17402f8806c07bab2334490626c6ef6696109178e5a68c69d8139000000007dfeff02e0efff1f0000000000000000f8ffff07e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f8fdfe07",
+    "query_pow_bits": 8,
+    "stark_seed": "0x43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f1907651d3c1a310dff4e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000079d5b00555126f2a7df2f901b68feb4994322f6af2e7a70d53dd5d2c3362054c51a2e12e9a136064d07eb82e000000000fffff70e0efff1f0000000000000000ecffff13e0efff1f0000000000000000eeffff11e0efff1f0000000000000000faffff05e0efff1f000000000000000000000000e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03",
+    "trace_width": 3
+  },
+  "contract": "LogupStarkVerifier",
+  "field_layout_count": 2720,
+  "pcs": {
+    "commitments": [
+      "0xc7e7a7b02436659fa3a296f37ddc99759123d2c44dcb9235d441f57bd1b206ec",
+      "0xe9b4bfa2254bcfb57f34bd2b4b384fe956544e37aa9853b913ecdd89aaee064b",
+      "0x717c4493d57e2bb4468f29091d1fee53ef709397ef12136bb7b1e3ac788defd8",
+      "0xb6e257efdb8a6c3fec71aa44f26dfb3ce84f1197551fd3195c912bb53e98ceeb"
+    ],
+    "points": "0x1620c90b97a39b5650da5672b804a51c81bbaf79cff45c600831423e6262b5054c8cd62346ff5933",
+    "proof_offset": 1292,
+    "transcript_state": "0xb1152587f21f9a7fc222d1fc958222a91e96e9b3489fc9d9ee3d3916c62fb800"
+  },
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "proof_bytes": 21166,
+  "proofs": [
+    {
+      "file": "proof_0.bin",
+      "public_inputs": []
+    },
+    {
+      "file": "proof_1.bin",
+      "public_inputs": []
+    }
+  ],
+  "sections": {
+    "aux_commitment": [
+      96,
+      128
+    ],
+    "ood_pow": [
+      128,
+      132
+    ],
+    "opened_aux_local": [
+      1092,
+      1192
+    ],
+    "opened_aux_next": [
+      1192,
+      1292
+    ],
+    "opened_quotient": [
+      292,
+      1092
+    ],
+    "opened_random": [
+      132,
+      232
+    ],
+    "opened_trace_local": [
+      232,
+      292
+    ],
+    "pcs_batch_pow": [
+      2492,
+      2496
+    ],
+    "pcs_commit_phase": [
+      2496,
+      2604
+    ],
+    "pcs_final_poly": [
+      2604,
+      2684
+    ],
+    "pcs_fri_openings": [
+      15848,
+      21166
+    ],
+    "pcs_input_openings": [
+      2688,
+      15848
+    ],
+    "pcs_query_pow": [
+      2684,
+      2688
+    ],
+    "pcs_random_openings": [
+      1292,
+      2492
+    ],
+    "quotient_commitment": [
+      64,
+      96
+    ],
+    "random_commitment": [
+      0,
+      32
+    ],
+    "trace_commitment": [
+      32,
+      64
+    ]
+  }
+}

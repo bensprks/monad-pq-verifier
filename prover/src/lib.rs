@@ -19,6 +19,7 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde_json::{Map, Value, json};
 
+pub mod aux_stark;
 pub mod codegen;
 pub mod encoding;
 pub mod examples;

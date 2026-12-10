@@ -189,6 +189,8 @@ impl Rescue24WithdrawAir {
     }
 }
 
+impl crate::aux_stark::AuxAir<F, crate::EF> for Rescue24WithdrawAir {}
+
 impl BaseAir<F> for Rescue24WithdrawAir {
     fn width(&self) -> usize {
         self.carry() + 1

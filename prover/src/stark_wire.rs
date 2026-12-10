@@ -1,5 +1,6 @@
 //! Flat calldata encoding used by the uni-STARK exporter and the Rescue-24 prover.
 
+use crate::aux_stark::AuxProof;
 use crate::{Challenger, EF, MyPcs, ProofEncoder, append_pcs_proof, cap_root, hex_bytes};
 use serde_json::{Map, Value};
 
@@ -18,9 +19,26 @@ pub fn encode_stark_proof(
     num_queries: usize,
     num_rounds: usize,
 ) -> StarkProofWire {
+    encode_aux_stark_proof(&AuxProof::from_uni_stark(proof), num_queries, num_rounds)
+}
+
+/// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
+pub fn encode_stark_proof_bytes(
+    proof: &p3_uni_stark::Proof<StarkConfig>,
+    num_queries: usize,
+    num_rounds: usize,
+) -> Vec<u8> {
+    encode_aux_stark_proof_bytes(&AuxProof::from_uni_stark(proof), num_queries, num_rounds)
+}
+
+/// Wire format of a proof with or without an aux phase. Without one it is exactly
+/// [`encode_stark_proof`]'s; with one, the aux root follows the quotient root and the aux openings
+/// at `zeta` and `zeta * g` follow the quotient openings.
+pub fn encode_aux_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> StarkProofWire {
     let mut encoder = ProofEncoder::recording();
     let pcs_offset = append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
-    let pcs_commitments = encoder.bytes[..96].chunks_exact(32).map(hex_bytes).collect();
+    let num_roots = 3 + usize::from(proof.commitments.aux.is_some());
+    let pcs_commitments = encoder.bytes[..32 * num_roots].chunks_exact(32).map(hex_bytes).collect();
     let diagnostics = encoder.diagnostics.unwrap();
     StarkProofWire {
         bytes: encoder.bytes,
@@ -31,12 +49,7 @@ pub fn encode_stark_proof(
     }
 }
 
-/// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
-pub fn encode_stark_proof_bytes(
-    proof: &p3_uni_stark::Proof<StarkConfig>,
-    num_queries: usize,
-    num_rounds: usize,
-) -> Vec<u8> {
+pub fn encode_aux_stark_proof_bytes(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> Vec<u8> {
     let mut encoder = ProofEncoder::default();
     append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
     encoder.bytes
@@ -44,22 +57,23 @@ pub fn encode_stark_proof_bytes(
 
 fn append_stark_proof(
     encoder: &mut ProofEncoder,
-    proof: &p3_uni_stark::Proof<StarkConfig>,
+    proof: &AuxProof<StarkConfig>,
     num_queries: usize,
     num_rounds: usize,
 ) -> usize {
     let ov = &proof.opened_values;
-    let random_commitment = proof
-        .commitments
-        .random
-        .as_ref()
-        .expect("ZK proof has a random commitment");
-    // Flat proof: commitments, OOD PoW witness, opened values, then the PCS opening proof.
-    for (name, commitment) in [
+    let c = &proof.commitments;
+    let random_commitment = c.random.as_ref().expect("ZK proof has a random commitment");
+    // Flat proof: commitments (PCS order), OOD PoW witness, opened values, then the PCS opening proof.
+    let mut roots = vec![
         ("random_commitment", random_commitment),
-        ("trace_commitment", &proof.commitments.trace),
-        ("quotient_commitment", &proof.commitments.quotient_chunks),
-    ] {
+        ("trace_commitment", &c.trace),
+        ("quotient_commitment", &c.quotient_chunks),
+    ];
+    if let Some(aux) = &c.aux {
+        roots.push(("aux_commitment", aux));
+    }
+    for (name, commitment) in roots {
         let start = encoder.bytes.len();
         encoder.bytes.extend_from_slice(cap_root(commitment));
         encoder.section("", name, start);
@@ -75,6 +89,10 @@ fn append_stark_proof(
         write_opening(encoder, "opened_trace_next", next);
     }
     write_opening(encoder, "opened_quotient", ov.quotient_chunks.iter().flatten());
+    if c.aux.is_some() {
+        write_opening(encoder, "opened_aux_local", &ov.aux_local);
+        write_opening(encoder, "opened_aux_next", &ov.aux_next);
+    }
 
     let pcs_offset = encoder.bytes.len();
     append_pcs_proof(encoder, &proof.opening_proof, num_queries, num_rounds, "pcs_");

@@ -2,7 +2,8 @@
 
 use std::borrow::Cow;
 
-use monad_pq_prover::F;
+use monad_pq_prover::stark_gen::AuxAir;
+use monad_pq_prover::{EF, F};
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
 use p3_field::PrimeCharacteristicRing;
 use p3_matrix::dense::RowMajorMatrix;
@@ -197,3 +198,7 @@ pub fn bool_trace(seed: u32, n: usize) -> (RowMajorMatrix<F>, Vec<F>) {
         .collect();
     (RowMajorMatrix::new(values, 1), vec![])
 }
+
+impl AuxAir<F, EF> for FibonacciAir {}
+impl AuxAir<F, EF> for CubicMixAir {}
+impl AuxAir<F, EF> for BoolAir {}
