@@ -70,19 +70,19 @@ library BasePolyEval {
     /// @notice `sum_i c_i y^i` by Horner's rule, for short polynomials where a table of powers does not pay off;
     ///         `coeffs` packs `c_0, c_1, ..` as in `eval` (at least one, canonical, not range-checked here).
     function horner(EF5 y, bytes memory coeffs) internal pure returns (EF5 r) {
-        uint256 at;
+        uint256 pos;
         uint256 data;
         assembly ("memory-safe") {
             data := add(coeffs, 32)
-            at := add(data, mload(coeffs))
-            at := sub(at, 4)
-            r := shr(224, mload(at))
+            pos := add(data, mload(coeffs))
+            pos := sub(pos, 4)
+            r := shr(224, mload(pos))
         }
-        while (at != data) {
+        while (pos != data) {
             uint256 c;
             assembly ("memory-safe") {
-                at := sub(at, 4)
-                c := shr(224, mload(at))
+                pos := sub(pos, 4)
+                c := shr(224, mload(pos))
             }
             r = r.mul(y).add(EF5.wrap(c));
         }
@@ -107,12 +107,12 @@ library BasePolyEval {
     /// @notice `y^k`.
     function pow(Powers memory t, uint256 k) internal pure returns (EF5 r) {
         uint256 m = t.m;
-        uint256 at = t.table + 64 * (k % m);
+        uint256 pos = t.table + 64 * (k % m);
         uint256 w0;
         uint256 w1;
         assembly ("memory-safe") {
-            w0 := mload(at)
-            w1 := mload(add(at, 0x20))
+            w0 := mload(pos)
+            w1 := mload(add(pos, 0x20))
         }
         r = KoalaBear5.fromWide(w0, w1);
         for (uint256 q = k / m; q > 0; --q) {
