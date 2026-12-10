@@ -786,10 +786,13 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
 
     let (base, imports, using, constraints) = if let Some((base, base_path)) = p.base_contract {
         let prefix = p.import_prefix;
-        // `import_prefix` points at `src/`; `base_path` is relative to the repository root.
+        // `import_prefix` points at `src/`; `base_path` is relative to the repository root, or to the
+        // generated file when it starts with `./` or `../` (a verifier outside this repository).
         let root = prefix.strip_suffix("src/").unwrap_or(prefix);
         let path = if prefix == "./" {
             format!("./{base}.sol")
+        } else if base_path.starts_with("./") || base_path.starts_with("../") {
+            base_path.to_string()
         } else {
             format!("{root}{base_path}")
         };
@@ -804,6 +807,8 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         let root = ip.strip_suffix("src/").unwrap_or(ip);
         let path = if ip == "./" {
             format!("./{hook}.sol")
+        } else if hook_path.starts_with("./") || hook_path.starts_with("../") {
+            hook_path.to_string()
         } else {
             format!("{root}{hook_path}")
         };
