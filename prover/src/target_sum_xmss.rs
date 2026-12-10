@@ -45,6 +45,25 @@ impl Params {
     pub const W16_H10: Params = Params::new(4, 64, 512, 10);
     /// `w = 16`, 64 chains, `T = 512`, `2^14` leaves.
     pub const W16_H14: Params = Params::new(4, 64, 512, 14);
+    /// `w = 16`, 40 chains (160-bit message digest), `T = 332`, `2^10` leaves: 268 verifier chain
+    /// steps, about 133 signer attempts.
+    pub const W16_V40_H10: Params = Params::new(4, 40, 332, 10);
+    /// `w = 16`, 40 chains, `T = 332`, `2^14` leaves.
+    pub const W16_V40_H14: Params = Params::new(4, 40, 332, 14);
+    /// `w = 16`, 32 chains (128-bit message digest), `T = 272`, `2^10` leaves: 208 verifier chain
+    /// steps, about 138 signer attempts.
+    pub const W16_V32_H10: Params = Params::new(4, 32, 272, 10);
+    /// `w = 16`, 32 chains, `T = 272`, `2^14` leaves.
+    pub const W16_V32_H14: Params = Params::new(4, 32, 272, 14);
+    /// Every named set, in `TargetSumXmss.sol` order.
+    pub const NAMED: [Params; 6] = [
+        Params::W16_H10,
+        Params::W16_H14,
+        Params::W16_V40_H10,
+        Params::W16_V40_H14,
+        Params::W16_V32_H10,
+        Params::W16_V32_H14,
+    ];
 
     pub const fn new(chunk_bits: u32, chains: u32, target: u32, height: u32) -> Self {
         assert!(
@@ -309,7 +328,8 @@ mod tests {
 
     #[test]
     fn roundtrip_and_mutations_across_sweep() {
-        for p in Params::sweep(3) {
+        let named_shapes = [Params::new(4, 40, 332, 3), Params::new(4, 32, 272, 3)];
+        for p in Params::sweep(3).into_iter().chain(named_shapes) {
             let (pk, sk) = SecretKey::generate(p, &test_master(7));
             for ep in 0..8u32 {
                 let msg = test_message(ep);
@@ -361,6 +381,21 @@ mod tests {
         assert_eq!(Params::W16_H10.verifier_chain_steps(), 448);
         assert_eq!(Params::W16_H10.signature_len(), 2400);
         assert_eq!(Params::W16_H14.signature_len(), 2528);
+        let named: Vec<_> = Params::NAMED
+            .iter()
+            .map(|p| (p.signature_len(), p.verifier_chain_steps()))
+            .collect();
+        assert_eq!(
+            named,
+            [
+                (2400, 448),
+                (2528, 448),
+                (1632, 268),
+                (1760, 268),
+                (1376, 208),
+                (1504, 208)
+            ]
+        );
         let steps: Vec<_> = Params::sweep(10)
             .iter()
             .map(|p| (p.chains, p.target, p.verifier_chain_steps()))
@@ -404,7 +439,16 @@ mod tests {
     fn known_answers() {
         assert_eq!(kat(Params::new(4, 64, 480, 2), 3), KAT_W16_H2);
         assert_eq!(kat(Params::W16_H10, 1023), KAT_W16_H10);
+        assert_eq!(kat(Params::new(4, 40, 332, 2), 3), KAT_W16_V40_H2);
+        assert_eq!(kat(Params::new(4, 32, 272, 2), 3), KAT_W16_V32_H2);
     }
+
+    const KAT_W16_V40_H2: &str = "0xc8c367ff2918244c50af7212c27ef4aecc0fcba7516f30f966c73a00b0504e04 \
+        0xc7253818653801defe03e2407940e5e50c05bbae7dde0904fe0d4a417b00a919 109 \
+        0xa1430db21a1bdf1143a7a0d51133e3012bca34440e24397c6efbfa7d47286c5b";
+    const KAT_W16_V32_H2: &str = "0xc8c367ff2918244c50af7212c27ef4aecc0fcba7516f30f966c73a00b0504e04 \
+        0x73fff2b6327ee5a4b5843ee41fd694715c67ff4cf25fadbdbde642876ed6c85d 41 \
+        0x7ceb3ae6be250f706edab773e544afd242727a0747a93d43a1007cb917ee7537";
 
     const KAT_W16_H2: &str = "0xc8c367ff2918244c50af7212c27ef4aecc0fcba7516f30f966c73a00b0504e04 \
         0x028b3e4e7e17b36f4e1d36253e6f954463379eb400faca947363a8dca9041f9f 40 \

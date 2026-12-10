@@ -2,7 +2,7 @@
 //! for `scripts/bench_sig.py`.
 //!
 //! `monad-pq-sig --sweep 10` emits the `w = 4, 8, 16, 32` sweep at height 10, `--production`
-//! the `W16_H10` and `W16_H14` sets; otherwise
+//! every named set (`W16_H10`, `W16_H14`, `W16_V40_H*`, `W16_V32_H*`); otherwise
 //! `--chunk-bits B --chains V --target T --height H` selects one parameter set. `--leaves`
 //! (comma-separated, default first, middle and last leaf) and `--seed` (default 1) pick the
 //! signed leaves and the master secret `keccak256("master" || seed)`.
@@ -63,7 +63,7 @@ fn main() {
         })
     };
     let out = if argv.iter().any(|a| a == "--production") {
-        let sets = [Params::W16_H10, Params::W16_H14];
+        let sets = Params::NAMED;
         Value::Array(
             sets.iter()
                 .map(|p| export(*p, &leaves_for(p), seed))
