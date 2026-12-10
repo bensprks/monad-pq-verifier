@@ -1,278 +1,274 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {EF5, KoalaBear5, M32, M48, PL48, BS8, BS16} from "../fields/KoalaBear5.sol";
+import {EF5, KoalaBear5, M32, M48, PL48} from "../fields/KoalaBear5.sol";
 import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 
 /// @title ConstraintProgram
-/// @notice Interpreter for an AIR's constraint DAG encoded as straight-line register bytecode, for
-///         `_evalConstraints` folds too large to emit as Solidity under the 128 KiB code-size limit.
-///         `monad_pq_prover::constraint_program` encodes the program and runs the same semantics in Rust.
-/// @dev Every value is one word: a canonical base-field element (`< P`) or a packed `EF5`; a base value is
-///      also a valid `EF5` (coefficient 0), so extension `add`/`sub`/`neg` accept either kind and only
-///      multiplications are typed. Instructions (big-endian fields, `dst`, `a`, `b` are 16-bit slots):
+/// @notice Interpreter for an AIR's constraint DAG encoded as register bytecode, for `_evalConstraints`
+///         folds too large to emit as Solidity under the 128 KiB code-size limit.
+///         `monad_pq_prover::codegen::program` encodes the program and runs the same semantics in Rust; the
+///         exporter checks that run against the DAG fold on every proof it exports.
+/// @dev Every register holds one canonical `EF5` (a base-field value has zero high coefficients). The
+///      header is the format version (1 byte) and eight 16-bit big-endian counts: trace width, next-row width
+///      (0 or the trace width), public values, periodic values, aux width, challenges, challenge values,
+///      registers. Registers `0..2` are `isFirstRow`, `isLastRow`, `isTransition`, followed by the trace row at
+///      zeta [and zeta * g], the public values, the periodic values, the aux row at zeta and zeta * g, the
+///      challenges and the challenge values, all filled before the first instruction; the rest are
+///      temporaries. Instructions (big-endian; `dst`, `m`, `a`, `b`, `x` are 16-bit registers, `c` 32-bit
+///      canonical constants):
 ///
 ///      | op | bytes | effect |
 ///      |---|---|---|
 ///      | `0x00` | 1 | end: return `acc` |
-///      | `0x01`/`0x02` | 5 | `dst = main[col]` at zeta / zeta * g (`col` 16-bit) |
-///      | `0x03` | 5 | `dst = publicValues[i]` |
-///      | `0x04` | 5 | `dst = periodic[i]` |
-///      | `0x05`/`0x06` | 5 | `dst = auxLocal[i]` / `auxNext[i]` |
-///      | `0x07`/`0x08` | 5 | `dst = challenges[i]` / `challengeValues[i]` |
-///      | `0x09`/`0x0a`/`0x0b` | 3 | `dst = isFirstRow` / `isLastRow` / `isTransition` |
-///      | `0x0c` | 7 | `dst = c` (32-bit canonical base constant) |
-///      | `0x0d` | 23 | `dst = (c0..c4)` (canonical extension constant) |
-///      | `0x10`/`0x11`/`0x12` | 7 | `dst = a + b` / `a - b` / `a * b` (extension) |
-///      | `0x13` | 5 | `dst = -a` |
-///      | `0x14` | 7 | `dst = a * b`, `b` base |
-///      | `0x15` | 9 | `dst = a * c`, `c` a 32-bit canonical base constant |
-///      | `0x16` | 9 | `dst = a + c`, `c` as above |
-///      | `0x18`/`0x19`/`0x1a` | 7 | base `a + b` / `a - b` / `a * b` |
-///      | `0x1b` | 5 | base `-a` |
-///      | `0x20` | 3 | `acc = acc * alpha + slot[a]` |
+///      | `0x01` | 7 | `dst = a * b` |
+///      | `0x02` | 7 | `dst = a * b0`, `b0` the base coordinate of `b` |
+///      | `0x03` | see below | `dst = m * (c + sum x - sum x + sum c x + sum a b - sum a b + sum c a b)` |
+///      | `0x04` | 23 | `dst = (c0, .., c4)` |
+///      | `0x05` | 5 | `dst = a` |
 ///
-///      The encoder only emits indices below the declared array lengths and reads every slot after it is
-///      written; the interpreter does not re-check either. Constants and calldata openings are canonical
-///      (`UniStarkVerifier` range-checks the openings before folding).
+///      `0x03` (`LIN`) is `dst`, `m` (`0xffff`: no multiplier), six one-byte group sizes `n1..n6`, `c`, then the
+///      groups in order: `n1` and `n2` registers `x` (added, subtracted), `n3` pairs `(c, x)`, `n4` and `n5`
+///      pairs `(a, b)` (added, subtracted), `n6` triples `(c, a, b)`.
+///
+///      `dst == 0xffff` folds the result instead of storing it: `acc = acc * alpha + v`, in Plonky3's constraint
+///      order. Constants are canonical and every register an instruction reads was written before (both by
+///      construction of the encoder, not re-checked here); registers are below the declared count, which `run`
+///      allocates. Trace openings are range-checked by `UniStarkVerifier` before the fold.
 library ConstraintProgram {
+    using KoalaBear5 for EF5;
+
     uint256 private constant P = 0x7f000001;
-    uint256 private constant R_INV = 0x3f010000;
-    uint256 private constant ADJ48 = 0x000080ffffff_000080ffffff_000080ffffff_000080ffffff_000080ffffff;
-    uint256 private constant LSB48 = 0x000000000001_000000000001_000000000001_000000000001_000000000001;
-    uint256 private constant BIAS = 0x7f0000010000000000;
+    uint256 internal constant VERSION = 2;
+    uint256 private constant HEADER_BYTES = 17;
+    uint256 private constant NONE = 0xffff;
+    // Coefficients 0 and 2 of a packed `EF5`, the second moved to bit 96 (`MASK_02 = M48 | M48 << 96`).
+    uint256 private constant MASK_02 = 0xffffffffffff000000000000ffffffffffff;
+    uint256 private constant M96 = 0xffffffffffffffffffffffff;
 
-    error InvalidInstruction();
+    /// @dev 0x22d55eab
+    error InvalidProgram();
 
-    /// @notice Runs `prog` over `io` with `numSlots` registers and the periodic values `periodic`.
-    function run(
-        bytes memory prog,
-        uint256 numSlots,
-        UniStarkVerifier.ConstraintInputs memory io,
-        EF5[] memory periodic
-    ) internal pure returns (EF5 acc) {
-        uint256 ml = io.mainLocal;
-        uint256 mn = io.mainNext;
-        uint256[] memory pv = io.publicValues;
-        EF5 alpha = io.alpha;
-        EF5 first = io.isFirstRow;
-        EF5 last = io.isLastRow;
-        EF5 trans = io.isTransition;
-        EF5[] memory al = io.auxLocal;
-        EF5[] memory an = io.auxNext;
-        EF5[] memory ch = io.challenges;
-        EF5[] memory cv = io.challengeValues;
-        uint256[] memory slots = new uint256[](numSlots);
+    /// @notice Runs `prog` on the constraint inputs `io` and the periodic values `periodic`.
+    function run(bytes memory prog, UniStarkVerifier.ConstraintInputs memory io, EF5[] memory periodic)
+        internal
+        pure
+        returns (EF5 acc)
+    {
+        uint256 s = _loadLeaves(prog, io, periodic);
+        uint256 mat;
+        uint256 ip;
         assembly ("memory-safe") {
-            function eadd(a, b) -> r {
-                let s := add(a, b)
-                r := sub(s, mul(and(shr(32, add(s, ADJ48)), LSB48), P))
+            mat := mload(0x40)
+            mstore(0x40, add(mat, 0x140))
+            ip := add(prog, add(32, HEADER_BYTES))
+        }
+        KoalaBear5.storeMat(mat, io.alpha);
+        while (true) {
+            uint256 w;
+            assembly ("memory-safe") {
+                w := mload(ip)
             }
-            function esub(a, b) -> r {
-                let s := add(a, sub(PL48, b))
-                r := sub(s, mul(and(shr(32, add(s, ADJ48)), LSB48), P))
+            uint256 op = w >> 248;
+            EF5 v;
+            if (op == 0x03) {
+                (v, ip) = _lin(s, ip, w);
+            } else if (op == 0x01) {
+                v = _reg(s, w >> 216).mul(_reg(s, w >> 200));
+                ip += 7;
+            } else if (op == 0x02) {
+                v = _reg(s, w >> 216).mulBase(EF5.unwrap(_reg(s, w >> 200)) & M48);
+                ip += 7;
+            } else if (op == 0x05) {
+                v = _reg(s, w >> 216);
+                ip += 5;
+            } else if (op == 0x04) {
+                v = _extConst(ip);
+                ip += 23;
+            } else if (op == 0x00) {
+                break;
+            } else {
+                // forge-lint: disable-next-line(require-revert-in-loop)
+                revert InvalidProgram();
             }
-            // F_p[X] / (X^5 + X^2 - 1), as `KoalaBear5.mul`.
-            function emul(a, b) -> r {
-                let a0 := and(a, M48)
-                let a1 := and(shr(48, a), M48)
-                let a2 := and(shr(96, a), M48)
-                let a3 := and(shr(144, a), M48)
-                let a4 := shr(192, a)
-                let b0 := and(b, M48)
-                let b1 := and(shr(48, b), M48)
-                let b2 := and(shr(96, b), M48)
-                let b3 := and(shr(144, b), M48)
-                let b4 := shr(192, b)
-                let c8 := mul(a4, b4)
-                let c5 := add(add(mul(a1, b4), mul(a2, b3)), add(mul(a3, b2), mul(a4, b1)))
-                r := mod(add(add(mul(a0, b0), c5), sub(BIAS, c8)), P)
-                let c7 := add(mul(a3, b4), mul(a4, b3))
-                r := or(
-                    r,
-                    shl(
-                        96,
-                        mod(add(add(add(mul(a0, b2), mul(a1, b1)), add(mul(a2, b0), c7)), add(c8, sub(BIAS, c5))), P)
-                    )
-                )
-                let c6 := add(add(mul(a2, b4), mul(a3, b3)), mul(a4, b2))
-                r := or(r, shl(48, mod(add(add(mul(a0, b1), mul(a1, b0)), c6), P)))
-                r := or(
-                    r,
-                    shl(
-                        144,
-                        mod(
-                            add(
-                                add(add(mul(a0, b3), mul(a1, b2)), add(mul(a2, b1), mul(a3, b0))),
-                                add(c8, sub(BIAS, c6))
-                            ),
-                            P
-                        )
-                    )
-                )
-                r := or(
-                    r,
-                    shl(
-                        192,
-                        mod(
-                            add(
-                                add(add(mul(a0, b4), mul(a1, b3)), add(mul(a2, b2), mul(a3, b1))),
-                                add(mul(a4, b0), sub(BIAS, c7))
-                            ),
-                            P
-                        )
-                    )
-                )
+            uint256 dst = (w >> 232) & 0xffff;
+            if (dst == NONE) {
+                // forge-lint: disable-next-line(uninitialized-local)
+                acc = KoalaBear5.mulMat(mat, acc).add(v);
+            } else {
+                _store(s, dst, v);
             }
-            function emulb(a, s) -> r {
-                r := mulmod(and(a, M48), s, P)
-                r := or(r, shl(48, mulmod(and(shr(48, a), M48), s, P)))
-                r := or(r, shl(96, mulmod(and(shr(96, a), M48), s, P)))
-                r := or(r, shl(144, mulmod(and(shr(144, a), M48), s, P)))
-                r := or(r, shl(192, mulmod(shr(192, a), s, P)))
-            }
-            // Pre-validated little-endian Montgomery opening -> canonical EF5 (`readCalldataCanonicalLE`).
-            function opening(off) -> e {
-                let w := calldataload(off)
-                w := or(shl(8, and(w, BS8)), and(shr(8, w), BS8))
-                w := or(shl(16, and(w, BS16)), and(shr(16, w), BS16))
-                e := or(
-                    or(
-                        or(mulmod(shr(224, w), R_INV, P), shl(48, mulmod(and(shr(192, w), M32), R_INV, P))),
-                        shl(96, mulmod(and(shr(160, w), M32), R_INV, P))
-                    ),
-                    or(
-                        shl(144, mulmod(and(shr(128, w), M32), R_INV, P)),
-                        shl(192, mulmod(and(shr(96, w), M32), R_INV, P))
-                    )
-                )
-            }
-            function elem(arr, i) -> v {
-                v := mload(add(arr, shl(5, add(i, 1))))
-            }
+        }
+    }
 
-            let s := add(slots, 32)
-            let ip := add(prog, 32)
-            for {} 1 {} {
-                let w := mload(ip)
-                let op := byte(0, w)
-                let dst := add(s, shl(5, and(shr(232, w), 0xffff)))
-                let a := and(shr(216, w), 0xffff)
-                let b := and(shr(200, w), 0xffff)
-                switch op
-                case 0x12 {
-                    mstore(dst, emul(mload(add(s, shl(5, a))), mload(add(s, shl(5, b)))))
-                    ip := add(ip, 7)
+    /// @dev Checks the header against the inputs, allocates the registers and fills the leaf registers.
+    function _loadLeaves(bytes memory prog, UniStarkVerifier.ConstraintInputs memory io, EF5[] memory periodic)
+        private
+        pure
+        returns (uint256 s)
+    {
+        uint256 h;
+        assembly ("memory-safe") {
+            h := mload(add(prog, 32))
+        }
+        uint256 width = (h >> 232) & 0xffff;
+        uint256 nextWidth = (h >> 216) & 0xffff;
+        uint256 numSlots = (h >> 120) & 0xffff;
+        if (
+            prog.length <= HEADER_BYTES || h >> 248 != VERSION || (nextWidth != 0 && nextWidth != width)
+                || (nextWidth != 0) != (io.mainNext != 0) || io.publicValues.length != (h >> 200) & 0xffff
+                || periodic.length != (h >> 184) & 0xffff || io.auxLocal.length != (h >> 168) & 0xffff
+                || io.auxNext.length != io.auxLocal.length || io.challenges.length != (h >> 152) & 0xffff
+                || io.challengeValues.length != (h >> 136) & 0xffff
+        ) revert InvalidProgram();
+        uint256 numLeaves = 3 + width + nextWidth + io.publicValues.length + periodic.length + 2 * io.auxLocal.length
+            + io.challenges.length + io.challengeValues.length;
+        if (numSlots < numLeaves) revert InvalidProgram();
+        assembly ("memory-safe") {
+            s := mload(0x40)
+            mstore(0x40, add(s, shl(5, numSlots)))
+        }
+        _store(s, 0, io.isFirstRow);
+        _store(s, 1, io.isLastRow);
+        _store(s, 2, io.isTransition);
+        uint256 at = (_row(_row(s + 96, io.mainLocal, width), io.mainNext, nextWidth) - s) >> 5;
+        uint256[] memory pv = io.publicValues;
+        for (uint256 i = 0; i < pv.length; ++i) {
+            _store(s, at++, EF5.wrap(pv[i]));
+        }
+        at = _copy(s, at, periodic);
+        at = _copy(s, at, io.auxLocal);
+        at = _copy(s, at, io.auxNext);
+        at = _copy(s, at, io.challenges);
+        _copy(s, at, io.challengeValues);
+    }
+
+    /// @dev `LIN` at `ip` (first word `w`). The constant and the unit terms (registers and products, each
+    ///      canonical) accumulate in the packed 48-bit coefficient lanes: at most 1020 of them keep each lane
+    ///      `< 2^41`. Coefficients 0 and 2, 1 and 3, and 4 are then split into two accumulators with 96-bit
+    ///      spacing and a scalar one, where each scaled term adds `< 2^62` per coefficient: after at most 510 of
+    ///      them every coefficient is `< 2^71 < 2^96`, so nothing carries and one reduction per coefficient is
+    ///      exact. Empty groups cost one test each.
+    function _lin(uint256 s, uint256 ip, uint256 w) private pure returns (EF5 r, uint256 p) {
+        uint256 u;
+        uint256 e = 0;
+        uint256 o = 0;
+        uint256 l4 = 0;
+        assembly ("memory-safe") {
+            p := add(ip, 15)
+            u := and(shr(136, w), M32)
+            for { let end := add(p, shl(1, byte(5, w))) } lt(p, end) { p := add(p, 2) } {
+                u := add(u, mload(add(s, shl(5, shr(240, mload(p))))))
+            }
+            for { let end := add(p, shl(1, byte(6, w))) } lt(p, end) { p := add(p, 2) } {
+                u := add(u, sub(PL48, mload(add(s, shl(5, shr(240, mload(p)))))))
+            }
+            for { let end := add(p, mul(6, byte(7, w))) } lt(p, end) { p := add(p, 6) } {
+                let t := mload(p)
+                let c := shr(224, t)
+                let x := mload(add(s, shl(5, and(shr(208, t), 0xffff))))
+                e := add(e, mul(c, and(x, MASK_02)))
+                o := add(o, mul(c, and(shr(48, x), MASK_02)))
+                l4 := add(l4, mul(c, shr(192, x)))
+            }
+        }
+        if ((w >> 168) & 0xffffff != 0) (p, u, e, o, l4) = _products(s, p, w, u, e, o, l4);
+        assembly ("memory-safe") {
+            e := add(e, and(u, MASK_02))
+            o := add(o, and(shr(48, u), MASK_02))
+            l4 := add(l4, shr(192, u))
+            r := or(
+                or(or(mod(and(e, M96), P), shl(48, mod(and(o, M96), P))), shl(96, mod(shr(96, e), P))),
+                or(shl(144, mod(shr(96, o), P)), shl(192, mod(l4, P)))
+            )
+        }
+        uint256 m = (w >> 216) & 0xffff;
+        if (m != NONE) r = _reg(s, m).mul(r);
+    }
+
+    /// @dev The product groups of the `LIN` with first word `w`, from `p`: `n4` added and `n5` subtracted `(a, b)`
+    ///      into the lanes `u`, then `n6` scaled `(c, a, b)` into the split accumulators.
+    function _products(uint256 s, uint256 p, uint256 w, uint256 u, uint256 e, uint256 o, uint256 l4)
+        private
+        pure
+        returns (uint256, uint256, uint256, uint256, uint256)
+    {
+        unchecked {
+            for (uint256 end = p + 4 * ((w >> 184) & 0xff); p != end; p += 4) {
+                (EF5 a, EF5 b) = _pair(s, p);
+                u += EF5.unwrap(a.mul(b));
+            }
+            for (uint256 end = p + 4 * ((w >> 176) & 0xff); p != end; p += 4) {
+                (EF5 a, EF5 b) = _pair(s, p);
+                u += PL48 - EF5.unwrap(a.mul(b));
+            }
+            for (uint256 end = p + 8 * ((w >> 168) & 0xff); p != end; p += 8) {
+                uint256 c;
+                (EF5 a, EF5 b) = _pair(s, p + 4);
+                assembly ("memory-safe") {
+                    c := shr(224, mload(p))
                 }
-                case 0x10 {
-                    mstore(dst, eadd(mload(add(s, shl(5, a))), mload(add(s, shl(5, b)))))
-                    ip := add(ip, 7)
-                }
-                case 0x11 {
-                    mstore(dst, esub(mload(add(s, shl(5, a))), mload(add(s, shl(5, b)))))
-                    ip := add(ip, 7)
-                }
-                case 0x15 {
-                    mstore(dst, emulb(mload(add(s, shl(5, a))), and(shr(184, w), M32)))
-                    ip := add(ip, 9)
-                }
-                case 0x16 {
-                    mstore(dst, eadd(mload(add(s, shl(5, a))), and(shr(184, w), M32)))
-                    ip := add(ip, 9)
-                }
-                case 0x14 {
-                    mstore(dst, emulb(mload(add(s, shl(5, a))), mload(add(s, shl(5, b)))))
-                    ip := add(ip, 7)
-                }
-                case 0x01 {
-                    mstore(dst, opening(add(ml, mul(20, a))))
-                    ip := add(ip, 5)
-                }
-                case 0x02 {
-                    mstore(dst, opening(add(mn, mul(20, a))))
-                    ip := add(ip, 5)
-                }
-                case 0x20 {
-                    acc := eadd(emul(acc, alpha), mload(add(s, shl(5, and(shr(232, w), 0xffff)))))
-                    ip := add(ip, 3)
-                }
-                case 0x13 {
-                    mstore(dst, esub(0, mload(add(s, shl(5, a)))))
-                    ip := add(ip, 5)
-                }
-                case 0x18 {
-                    mstore(dst, addmod(mload(add(s, shl(5, a))), mload(add(s, shl(5, b))), P))
-                    ip := add(ip, 7)
-                }
-                case 0x19 {
-                    mstore(dst, addmod(mload(add(s, shl(5, a))), sub(P, mload(add(s, shl(5, b)))), P))
-                    ip := add(ip, 7)
-                }
-                case 0x1a {
-                    mstore(dst, mulmod(mload(add(s, shl(5, a))), mload(add(s, shl(5, b))), P))
-                    ip := add(ip, 7)
-                }
-                case 0x1b {
-                    mstore(dst, addmod(0, sub(P, mload(add(s, shl(5, a)))), P))
-                    ip := add(ip, 5)
-                }
-                case 0x03 {
-                    mstore(dst, elem(pv, a))
-                    ip := add(ip, 5)
-                }
-                case 0x04 {
-                    mstore(dst, elem(periodic, a))
-                    ip := add(ip, 5)
-                }
-                case 0x05 {
-                    mstore(dst, elem(al, a))
-                    ip := add(ip, 5)
-                }
-                case 0x06 {
-                    mstore(dst, elem(an, a))
-                    ip := add(ip, 5)
-                }
-                case 0x07 {
-                    mstore(dst, elem(ch, a))
-                    ip := add(ip, 5)
-                }
-                case 0x08 {
-                    mstore(dst, elem(cv, a))
-                    ip := add(ip, 5)
-                }
-                case 0x09 {
-                    mstore(dst, first)
-                    ip := add(ip, 3)
-                }
-                case 0x0a {
-                    mstore(dst, last)
-                    ip := add(ip, 3)
-                }
-                case 0x0b {
-                    mstore(dst, trans)
-                    ip := add(ip, 3)
-                }
-                case 0x0c {
-                    mstore(dst, and(shr(200, w), M32))
-                    ip := add(ip, 7)
-                }
-                case 0x0d {
-                    let c := mload(add(ip, 3))
-                    mstore(
-                        dst,
-                        or(
-                            or(or(shr(224, c), shl(48, and(shr(192, c), M32))), shl(96, and(shr(160, c), M32))),
-                            or(shl(144, and(shr(128, c), M32)), shl(192, and(shr(96, c), M32)))
-                        )
-                    )
-                    ip := add(ip, 23)
-                }
-                case 0x00 { break }
-                default {
-                    mstore(0x00, 0xd8c48f68) // InvalidInstruction()
-                    revert(0x1c, 0x04)
+                EF5 x = a.mul(b);
+                assembly ("memory-safe") {
+                    e := add(e, mul(c, and(x, MASK_02)))
+                    o := add(o, mul(c, and(shr(48, x), MASK_02)))
+                    l4 := add(l4, mul(c, shr(192, x)))
                 }
             }
         }
+        return (p, u, e, o, l4);
+    }
+
+    /// @dev The registers named by the two 16-bit indices at `p`.
+    function _pair(uint256 s, uint256 p) private pure returns (EF5 a, EF5 b) {
+        assembly ("memory-safe") {
+            let t := mload(p)
+            a := mload(add(s, shl(5, shr(240, t))))
+            b := mload(add(s, shl(5, and(shr(224, t), 0xffff))))
+        }
+    }
+
+    /// @dev Converts the `n` openings at calldata `src` (validated by `UniStarkVerifier`) into the registers from
+    ///      memory `dst`; returns the address past the last.
+    function _row(uint256 dst, uint256 src, uint256 n) private pure returns (uint256) {
+        unchecked {
+            for (uint256 end = src + 20 * n; src != end; src += 20) {
+                EF5 v = KoalaBear5.readCalldataCanonicalLE(src);
+                assembly ("memory-safe") {
+                    mstore(dst, v)
+                }
+                dst += 32;
+            }
+        }
+        return dst;
+    }
+
+    function _extConst(uint256 ip) private pure returns (EF5 v) {
+        assembly ("memory-safe") {
+            let c := mload(add(ip, 3))
+            v := or(
+                or(or(shr(224, c), shl(48, and(shr(192, c), M32))), shl(96, and(shr(160, c), M32))),
+                or(shl(144, and(shr(128, c), M32)), shl(192, and(shr(96, c), M32)))
+            )
+        }
+    }
+
+    function _reg(uint256 s, uint256 i) private pure returns (EF5 v) {
+        assembly ("memory-safe") {
+            v := mload(add(s, shl(5, and(i, 0xffff))))
+        }
+    }
+
+    function _store(uint256 s, uint256 i, EF5 v) private pure {
+        assembly ("memory-safe") {
+            mstore(add(s, shl(5, i)), v)
+        }
+    }
+
+    function _copy(uint256 s, uint256 at, EF5[] memory src) private pure returns (uint256) {
+        for (uint256 i = 0; i < src.length; ++i) {
+            _store(s, at++, src[i]);
+        }
+        return at;
     }
 }
