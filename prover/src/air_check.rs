@@ -123,7 +123,9 @@ pub fn failures<A>(
 where
     A: AuxAir<F, EF> + for<'a> Air<Checker<'a>>,
 {
-    let cv = air.challenge_values(pv, challenges);
+    let Ok(cv) = air.challenge_values(pv, challenges) else {
+        return vec![(0, "public inputs: non-canonical".into())];
+    };
     let h = main.height();
     let (w, aw) = (main.width(), aux.width());
     let periodic = air.periodic_columns();
@@ -167,6 +169,9 @@ pub fn all_failures<A>(
 where
     A: AuxAir<F, EF> + for<'a> Air<Checker<'a>>,
 {
+    if air.challenge_values(pv, challenges).is_err() {
+        return vec![(0, "public inputs: non-canonical".into())];
+    }
     let aux = air.generate_aux_trace(main, pv, challenges);
     failures(air, main, &aux, pv, challenges, 0..main.height(), max)
 }

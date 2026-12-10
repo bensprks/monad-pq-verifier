@@ -1,5 +1,5 @@
 use num_bigint::BigUint;
-use p3_field::{BasedVectorSpace, PrimeCharacteristicRing};
+use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, PrimeField32};
 use p3_matrix::dense::RowMajorMatrix;
 
 use super::air::{self, DONE, KM, KQ, KS, QC, Rsa2048Air, WIDTH};
@@ -69,6 +69,42 @@ fn rejects_statement_mutations() {
     }
     let (other, _) = honest(1);
     assert_rejects(&other, &pv, "other signature");
+}
+
+/// The Rust verifier rejects exactly the public inputs `Rsa2048ChallengeValues` rejects. The first
+/// case, a digest limb raised by `2^16`, leaves every constraint satisfied (the digest is read modulo
+/// `2^16` per limb), so without the check a second public digest would verify.
+#[test]
+fn rejects_non_canonical_public_inputs() {
+    let (main, pv) = honest(0);
+    let gamma = challenges()[0];
+    assert!(air::challenge_values(&pv, gamma).is_ok());
+    let limb = |i: usize| pv[i].as_canonical_u32();
+    let set = |i: usize, v: u32| {
+        let mut bad = pv.clone();
+        bad[i] = F::from_u32(v);
+        bad
+    };
+    let (top, d) = (LIMBS - 1, air::OFF_DIGEST);
+    let mut long = pv.clone();
+    long.push(F::ZERO);
+    let cases = [
+        ("digest limb + 2^16", set(d, limb(d) + (1 << 16))),
+        ("digest limb 2^16", set(d + 15, 1 << 16)),
+        ("modulus limb 2^11", set(100, 1 << LIMB_BITS)),
+        ("top modulus limb 1", set(top, 1)),
+        ("top modulus limb 4", set(top, 4)),
+        ("even modulus", set(0, limb(0) ^ 1)),
+        ("short", pv[..air::NUM_PUBLIC - 1].to_vec()),
+        ("long", long),
+    ];
+    for (what, bad) in cases {
+        assert!(
+            air::challenge_values(&bad, gamma).is_err(),
+            "{what} was accepted"
+        );
+        assert_rejects(&main, &bad, what);
+    }
 }
 
 fn row(m: &mut RowMajorMatrix<F>, i: usize) -> &mut [F] {
