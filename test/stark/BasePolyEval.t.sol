@@ -96,10 +96,10 @@ contract BasePolyEvalTest is Test {
         EF5 want;
         for (uint256 j = 0; j < n; ++j) {
             uint256 r = uint256(keccak256(abi.encode(seed, j, "t")));
-            uint16 at = uint16(r % 7);
+            uint16 pos = uint16(r % 7);
             uint32 e = uint32((r >> 16) % P);
-            terms = bytes.concat(terms, abi.encodePacked(at, e));
-            want = want.add(inv[at].mulBase(e));
+            terms = bytes.concat(terms, abi.encodePacked(pos, e));
+            want = want.add(inv[pos].mulBase(e));
         }
         assertEq(EF5.unwrap(BasePolyEval.sparse(inv, terms)), EF5.unwrap(want));
     }

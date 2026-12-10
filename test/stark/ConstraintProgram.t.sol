@@ -388,9 +388,9 @@ contract ConstraintProgramTest is Test {
         // Next row declared but not opened.
         _expectInvalid(good, l, local, "");
         // Counts that differ from the inputs: public values, periodic, aux, challenges, challenge values.
-        for (uint256 at = 6; at <= 14; at += 2) {
+        for (uint256 pos = 6; pos <= 14; pos += 2) {
             bad = bytes.concat(good);
-            bad[at] = bytes1(uint8(bad[at]) + 1);
+            bad[pos] = bytes1(uint8(bad[pos]) + 1);
             _expectInvalid(bad, l, local, next);
         }
         // Fewer registers than leaves.

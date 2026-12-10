@@ -866,15 +866,15 @@ contract Sha256BlocksStarkVerifier is UniStarkVerifier {
         }
     }
 
-    function _ld(uint256 at) private pure returns (uint256 v) {
+    function _ld(uint256 pos) private pure returns (uint256 v) {
         assembly ("memory-safe") {
-            v := mload(at)
+            v := mload(pos)
         }
     }
 
-    function _st(uint256 at, uint256 v) private pure {
+    function _st(uint256 pos, uint256 v) private pure {
         assembly ("memory-safe") {
-            mstore(at, v)
+            mstore(pos, v)
         }
     }
 }
