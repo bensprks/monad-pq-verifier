@@ -78,7 +78,12 @@ impl AuxAir<F, EF> for LogupAir {
         1
     }
 
-    fn generate_aux_trace(&self, main: &RowMajorMatrix<F>, _: &[F], ch: &[EF]) -> RowMajorMatrix<EF> {
+    fn generate_aux_trace(
+        &self,
+        main: &RowMajorMatrix<F>,
+        _: &[F],
+        ch: &[EF],
+    ) -> RowMajorMatrix<EF> {
         let (beta, gamma) = (ch[0], ch[1]);
         let n = main.values.len() / 3;
         let mut s = EF::ZERO;
@@ -103,7 +108,8 @@ impl<AB: PermutationAirBuilder<F = F>> Air<AB> for LogupAir {
     fn eval(&self, builder: &mut AB) {
         let main = builder.main();
         let local = main.current_slice();
-        let (byte, class, mult): (AB::Expr, AB::Expr, AB::Expr) = (local[0].into(), local[1].into(), local[2].into());
+        let (byte, class, mult): (AB::Expr, AB::Expr, AB::Expr) =
+            (local[0].into(), local[1].into(), local[2].into());
         let t_byte: AB::Expr = builder.periodic_values()[0].into();
         let t_class: AB::Expr = builder.periodic_values()[1].into();
         let ch = builder.permutation_randomness().to_vec();
@@ -120,7 +126,9 @@ impl<AB: PermutationAirBuilder<F = F>> Air<AB> for LogupAir {
         builder
             .when_transition()
             .assert_zero_ext((s_next - s.clone()) * d_q.clone() * d_t.clone() - step.clone());
-        builder.when_last_row().assert_zero_ext(s * d_q * d_t + step);
+        builder
+            .when_last_row()
+            .assert_zero_ext(s * d_q * d_t + step);
     }
 }
 
@@ -182,7 +190,12 @@ impl AuxAir<F, EF> for BignumAir {
         1
     }
 
-    fn generate_aux_trace(&self, main: &RowMajorMatrix<F>, _: &[F], ch: &[EF]) -> RowMajorMatrix<EF> {
+    fn generate_aux_trace(
+        &self,
+        main: &RowMajorMatrix<F>,
+        _: &[F],
+        ch: &[EF],
+    ) -> RowMajorMatrix<EF> {
         let gamma = ch[0];
         let shift = gamma - F::from_u32(1 << LIMB_BITS);
         let mut acc = [EF::ZERO; 4];
@@ -203,7 +216,12 @@ impl AuxAir<F, EF> for BignumAir {
     }
 
     fn challenge_values(&self, public_values: &[F], ch: &[EF]) -> Vec<EF> {
-        vec![public_values.iter().rev().fold(EF::ZERO, |acc, &n| acc * ch[0] + n)]
+        vec![
+            public_values
+                .iter()
+                .rev()
+                .fold(EF::ZERO, |acc, &n| acc * ch[0] + n),
+        ]
     }
 
     fn aux_soundness_bits(&self, log_n: usize) -> Option<f64> {
@@ -229,14 +247,17 @@ impl<AB: PermutationAirBuilder<F = F>> Air<AB> for BignumAir {
         let (t, t_next) = (terms(local), terms(next));
 
         for i in 0..4 {
-            builder.when_first_row().assert_eq_ext(acc[i].clone(), t[i].clone());
             builder
-                .when_transition()
-                .assert_eq_ext(acc_next[i].clone(), acc[i].clone() * gamma.clone() + t_next[i].clone());
+                .when_first_row()
+                .assert_eq_ext(acc[i].clone(), t[i].clone());
+            builder.when_transition().assert_eq_ext(
+                acc_next[i].clone(),
+                acc[i].clone() * gamma.clone() + t_next[i].clone(),
+            );
         }
-        builder
-            .when_last_row()
-            .assert_zero_ext(acc[0].clone() * acc[1].clone() - acc[2].clone() * n_gamma - acc[3].clone());
+        builder.when_last_row().assert_zero_ext(
+            acc[0].clone() * acc[1].clone() - acc[2].clone() * n_gamma - acc[3].clone(),
+        );
     }
 }
 
@@ -362,8 +383,8 @@ pub fn bignum_trace(seed: u32, n: usize) -> (RowMajorMatrix<F>, Vec<F>) {
     let mut e = vec![0i128; 2 * BIGNUM_LIMBS - 1];
     for i in 0..BIGNUM_LIMBS {
         for j in 0..BIGNUM_LIMBS {
-            e[i + j] +=
-                i128::from(a_limbs[i]) * i128::from(b_limbs[j]) - i128::from(q_limbs[i]) * i128::from(n_limbs[j]);
+            e[i + j] += i128::from(a_limbs[i]) * i128::from(b_limbs[j])
+                - i128::from(q_limbs[i]) * i128::from(n_limbs[j]);
         }
         e[i] -= i128::from(r_limbs[i]);
     }

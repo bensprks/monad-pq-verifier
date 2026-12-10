@@ -53,10 +53,18 @@ fn parse_args() -> Config {
         .collect();
     // `--point-sets` lists, per matrix, `:`-separated indices into `[zeta, zeta * g, zeta']` (`zeta'` an
     // independent point); `--points n` is shorthand for the first `n` of `[zeta, zeta * g]`.
-    let point_sets: Vec<Vec<usize>> = match args.windows(2).find(|w| w[0] == "--point-sets").map(|w| w[1].as_str()) {
+    let point_sets: Vec<Vec<usize>> = match args
+        .windows(2)
+        .find(|w| w[0] == "--point-sets")
+        .map(|w| w[1].as_str())
+    {
         Some(sets) => sets
             .split(',')
-            .map(|m| m.split(':').map(|i| i.parse().expect("point index")).collect())
+            .map(|m| {
+                m.split(':')
+                    .map(|i| i.parse().expect("point index"))
+                    .collect()
+            })
             .collect(),
         None => get("--points", "2,1")
             .split(',')
@@ -67,15 +75,33 @@ fn parse_args() -> Config {
             })
             .collect(),
     };
-    assert!(point_sets.iter().flatten().all(|&i| i < 3), "point indices must be 0, 1 or 2");
+    assert!(
+        point_sets.iter().flatten().all(|&i| i < 3),
+        "point indices must be 0, 1 or 2"
+    );
     let num_points: Vec<usize> = point_sets.iter().map(Vec::len).collect();
-    assert_eq!(widths.len(), num_points.len(), "widths and points count must match");
-    let groups: Vec<usize> = match args.windows(2).find(|w| w[0] == "--groups").map(|w| w[1].as_str()) {
+    assert_eq!(
+        widths.len(),
+        num_points.len(),
+        "widths and points count must match"
+    );
+    let groups: Vec<usize> = match args
+        .windows(2)
+        .find(|w| w[0] == "--groups")
+        .map(|w| w[1].as_str())
+    {
         Some(g) => g.split(',').map(|s| s.parse().expect("group")).collect(),
         None => vec![1; widths.len()],
     };
-    assert!(groups.iter().all(|&m| m > 0), "groups entries must be positive");
-    assert_eq!(groups.iter().sum::<usize>(), widths.len(), "sum(groups) must equal widths.len()");
+    assert!(
+        groups.iter().all(|&m| m > 0),
+        "groups entries must be positive"
+    );
+    assert_eq!(
+        groups.iter().sum::<usize>(),
+        widths.len(),
+        "sum(groups) must equal widths.len()"
+    );
     Config {
         log_height: get("--log-height", "9").parse().unwrap(),
         widths,
@@ -160,7 +186,10 @@ fn main() {
     let open_reqs: Vec<_> = prover_datas
         .iter()
         .zip(points_per_batch.iter())
-        .map(|(prover_data, pts)| OpeningRequest { prover_data, points: pts.clone() })
+        .map(|(prover_data, pts)| OpeningRequest {
+            prover_data,
+            points: pts.clone(),
+        })
         .collect();
     let (opened_values, proof) = pcs.open(open_reqs, &mut p_challenger).expect("open");
 
@@ -177,12 +206,21 @@ fn main() {
                     let point_openings = p_list
                         .iter()
                         .zip(v_list.iter())
-                        .map(|(&point, values)| PointOpening { point, values: values.clone() })
+                        .map(|(&point, values)| PointOpening {
+                            point,
+                            values: values.clone(),
+                        })
                         .collect();
-                    MatrixOpening { domain, points: point_openings }
+                    MatrixOpening {
+                        domain,
+                        points: point_openings,
+                    }
                 })
                 .collect();
-            CommitmentOpening { commitment: com.clone(), matrices: mat_openings }
+            CommitmentOpening {
+                commitment: com.clone(),
+                matrices: mat_openings,
+            }
         })
         .collect();
     let mut v_challenger = Challenger::from_hasher(init_state.to_vec(), Keccak256Hash {});
@@ -272,10 +310,18 @@ fn main() {
 
     if let Some(dir) = cfg.out_dir {
         fs::create_dir_all(&dir).expect("mkdir");
-        fs::write(dir.join("fixture.json"), serde_json::to_string_pretty(&report).unwrap()).unwrap();
+        fs::write(
+            dir.join("fixture.json"),
+            serde_json::to_string_pretty(&report).unwrap(),
+        )
+        .unwrap();
         fs::write(dir.join("proof.bin"), &proof_bytes).unwrap();
         fs::write(dir.join("claims.bin"), &claims_bytes).unwrap();
-        fs::write(dir.join("layout.json"), serde_json::to_string(&wire.layout).unwrap()).unwrap();
+        fs::write(
+            dir.join("layout.json"),
+            serde_json::to_string(&wire.layout).unwrap(),
+        )
+        .unwrap();
     } else {
         let obj = report.as_object_mut().unwrap();
         obj.insert("claims".into(), json!(hex_bytes(&claims_bytes)));

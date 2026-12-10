@@ -36,8 +36,8 @@ use p3_matrix::bitrev::BitReversibleMatrix;
 use p3_matrix::dense::{RowMajorMatrix, RowMajorMatrixView};
 use p3_maybe_rayon::prelude::*;
 use p3_uni_stark::{
-    AirConstraints, Com, Domain, PackedChallenge, PackedVal, PcsProverError, ProverConstraintFolder, ProvingError,
-    StarkGenericConfig, Val,
+    AirConstraints, Com, Domain, PackedChallenge, PackedVal, PcsProverError,
+    ProverConstraintFolder, ProvingError, StarkGenericConfig, Val,
 };
 use p3_util::log2_strict_usize;
 
@@ -93,14 +93,15 @@ where
     let ext_trace_domain = pcs.natural_domain_for_degree(degree * (is_zk + 1));
     // The aux trace is built from the main trace after its commitment, so keep a copy.
     let main_copy = has_aux.then(|| trace.clone());
-    let (trace_commit, trace_data) = pcs
-        .commit([(ext_trace_domain, trace)])
-        .map_err(|source| ProvingError::Pcs {
-            phase: "trace commitment",
-            source,
-        })?;
+    let (trace_commit, trace_data) =
+        pcs.commit([(ext_trace_domain, trace)])
+            .map_err(|source| ProvingError::Pcs {
+                phase: "trace commitment",
+                source,
+            })?;
 
-    let mut transcript = AuxProverTranscript::<SC::Challenger, Val<SC>, SC::Challenge>::new(&mut challenger, shape);
+    let mut transcript =
+        AuxProverTranscript::<SC::Challenger, Val<SC>, SC::Challenge>::new(&mut challenger, shape);
     let challenges = transcript.main_phase::<Com<SC>>(trace_commit.clone(), public_values);
 
     let (aux_commit, aux_data, challenge_values) = if let Some(main) = &main_copy {
@@ -126,7 +127,8 @@ where
 
     let alpha = transcript.constraint_phase::<Com<SC>>(aux_commit.clone());
 
-    let quotient_domain = ext_trace_domain.create_disjoint_domain(1 << (log_ext_degree + log_num_quotient_chunks));
+    let quotient_domain =
+        ext_trace_domain.create_disjoint_domain(1 << (log_ext_degree + log_num_quotient_chunks));
     let trace_on_quotient_domain = pcs.get_evaluations_on_domain(&trace_data, 0, quotient_domain);
     let aux_on_quotient_domain = aux_data
         .as_ref()
@@ -175,7 +177,11 @@ where
     rounds.push(
         (
             &trace_data,
-            vec![if main_next { vec![zeta, zeta_next] } else { vec![zeta] }],
+            vec![if main_next {
+                vec![zeta, zeta_next]
+            } else {
+                vec![zeta]
+            }],
         )
             .into(),
     );
@@ -243,13 +249,15 @@ pub fn quotient_values<SC, A, Mat>(
 ) -> Vec<SC::Challenge>
 where
     SC: StarkGenericConfig,
-    A: Air<SymbolicAirBuilder<Val<SC>, SC::Challenge>> + for<'a> Air<ProverConstraintFolderWithLookups<'a, SC>>,
+    A: Air<SymbolicAirBuilder<Val<SC>, SC::Challenge>>
+        + for<'a> Air<ProverConstraintFolderWithLookups<'a, SC>>,
     Mat: Matrix<Val<SC>> + Sync,
 {
     let quotient_size = quotient_domain.size();
     let main_width = trace_on_quotient_domain.width();
     let ext_degree = <SC::Challenge as BasedVectorSpace<Val<SC>>>::DIMENSION;
-    let (aux_base_width, aux_height) = aux_on_quotient_domain.map_or((0, 0), |m| (m.width(), m.height()));
+    let (aux_base_width, aux_height) =
+        aux_on_quotient_domain.map_or((0, 0), |m| (m.width(), m.height()));
     let aux_cols = aux_base_width / ext_degree;
 
     let mut sels = trace_domain.selectors_on_coset(quotient_domain);
@@ -278,7 +286,8 @@ where
     let n_ext = constraint_layout.ext_indices.len();
 
     let periodic_cols = air.periodic_columns();
-    let periodic_table = pcs.build_periodic_lde_table(&periodic_cols, trace_domain, quotient_domain);
+    let periodic_table =
+        pcs.build_periodic_lde_table(&periodic_cols, trace_domain, quotient_domain);
     let ncols = periodic_table.width();
     let groups_in_period = periodic_table.packed_group_period(pack_width);
     let periodic_packed: Vec<PackedVal<SC>> = if periodic_table.is_empty() {
@@ -293,76 +302,86 @@ where
             .collect()
     };
 
-    let packed_challenges: Vec<PackedChallenge<SC>> = challenges.iter().map(|&c| c.into()).collect();
-    let packed_values: Vec<PackedChallenge<SC>> = challenge_values.iter().map(|&c| c.into()).collect();
+    let packed_challenges: Vec<PackedChallenge<SC>> =
+        challenges.iter().map(|&c| c.into()).collect();
+    let packed_values: Vec<PackedChallenge<SC>> =
+        challenge_values.iter().map(|&c| c.into()).collect();
 
     let mut result = vec![SC::Challenge::ZERO; padded];
-    result.par_chunks_mut(pack_width).enumerate().for_each(|(group, out)| {
-        let i_start = group * pack_width;
-        let range = i_start..i_start + pack_width;
-        let is_first_row = *PackedVal::<SC>::from_slice(&sels.is_first_row[range.clone()]);
-        let is_last_row = *PackedVal::<SC>::from_slice(&sels.is_last_row[range.clone()]);
-        let is_transition = *PackedVal::<SC>::from_slice(&sels.is_transition[range.clone()]);
-        let inv_vanishing = *PackedVal::<SC>::from_slice(&sels.inv_vanishing[range]);
+    result
+        .par_chunks_mut(pack_width)
+        .enumerate()
+        .for_each(|(group, out)| {
+            let i_start = group * pack_width;
+            let range = i_start..i_start + pack_width;
+            let is_first_row = *PackedVal::<SC>::from_slice(&sels.is_first_row[range.clone()]);
+            let is_last_row = *PackedVal::<SC>::from_slice(&sels.is_last_row[range.clone()]);
+            let is_transition = *PackedVal::<SC>::from_slice(&sels.is_transition[range.clone()]);
+            let inv_vanishing = *PackedVal::<SC>::from_slice(&sels.inv_vanishing[range]);
 
-        let mut main_buf: Vec<PackedVal<SC>> = trace_on_quotient_domain
-            .vertically_packed_row::<PackedVal<SC>>(i_start)
-            .collect();
-        if main_next {
-            main_buf.extend(trace_on_quotient_domain.vertically_packed_row::<PackedVal<SC>>(i_start + next_step));
-        } else {
-            main_buf.resize(2 * main_width, PackedVal::<SC>::ZERO);
-        }
-        let main = RowMajorMatrixView::new(main_buf.as_slice(), main_width);
-
-        let mut aux_buf: Vec<PackedChallenge<SC>> = Vec::with_capacity(2 * aux_cols);
-        if let Some(aux) = aux_on_quotient_domain {
-            for step in [0, next_step] {
-                aux_buf.extend((0..aux_base_width).step_by(ext_degree).map(|col| {
-                    PackedChallenge::<SC>::from_basis_coefficients_fn(|d| {
-                        PackedVal::<SC>::from_fn(|o| aux.get((i_start + step + o) % aux_height, col + d).unwrap())
-                    })
-                }));
+            let mut main_buf: Vec<PackedVal<SC>> = trace_on_quotient_domain
+                .vertically_packed_row::<PackedVal<SC>>(i_start)
+                .collect();
+            if main_next {
+                main_buf.extend(
+                    trace_on_quotient_domain
+                        .vertically_packed_row::<PackedVal<SC>>(i_start + next_step),
+                );
+            } else {
+                main_buf.resize(2 * main_width, PackedVal::<SC>::ZERO);
             }
-        }
-        let aux_view = RowMajorMatrixView::new(aux_buf.as_slice(), aux_cols);
+            let main = RowMajorMatrixView::new(main_buf.as_slice(), main_width);
 
-        let periodic_values: &[PackedVal<SC>] = if periodic_packed.is_empty() {
-            &[]
-        } else {
-            let g = group % groups_in_period;
-            &periodic_packed[g * ncols..(g + 1) * ncols]
-        };
-        let empty: [PackedVal<SC>; 0] = [];
-        let preprocessed = RowMajorMatrixView::new(&empty, 0);
-        let inner = ProverConstraintFolder {
-            main,
-            preprocessed,
-            preprocessed_window: RowWindow::from_view(&preprocessed),
-            periodic_values,
-            public_values,
-            is_first_row,
-            is_last_row,
-            is_transition,
-            base_alpha_powers: &base_alpha_powers,
-            ext_alpha_powers: &ext_alpha_powers,
-            base_constraints: Vec::with_capacity(n_base),
-            ext_constraints: Vec::with_capacity(n_ext),
-            constraint_index: 0,
-            constraint_count,
-        };
-        let mut folder = ProverConstraintFolderWithLookups {
-            inner,
-            permutation: aux_view,
-            permutation_challenges: &packed_challenges,
-            permutation_values: &packed_values,
-        };
-        air.eval(&mut folder);
-        let quotient = folder.inner.finalize_constraints() * inv_vanishing;
-        for (k, slot) in out.iter_mut().enumerate() {
-            *slot = quotient.extract(k);
-        }
-    });
+            let mut aux_buf: Vec<PackedChallenge<SC>> = Vec::with_capacity(2 * aux_cols);
+            if let Some(aux) = aux_on_quotient_domain {
+                for step in [0, next_step] {
+                    aux_buf.extend((0..aux_base_width).step_by(ext_degree).map(|col| {
+                        PackedChallenge::<SC>::from_basis_coefficients_fn(|d| {
+                            PackedVal::<SC>::from_fn(|o| {
+                                aux.get((i_start + step + o) % aux_height, col + d).unwrap()
+                            })
+                        })
+                    }));
+                }
+            }
+            let aux_view = RowMajorMatrixView::new(aux_buf.as_slice(), aux_cols);
+
+            let periodic_values: &[PackedVal<SC>] = if periodic_packed.is_empty() {
+                &[]
+            } else {
+                let g = group % groups_in_period;
+                &periodic_packed[g * ncols..(g + 1) * ncols]
+            };
+            let empty: [PackedVal<SC>; 0] = [];
+            let preprocessed = RowMajorMatrixView::new(&empty, 0);
+            let inner = ProverConstraintFolder {
+                main,
+                preprocessed,
+                preprocessed_window: RowWindow::from_view(&preprocessed),
+                periodic_values,
+                public_values,
+                is_first_row,
+                is_last_row,
+                is_transition,
+                base_alpha_powers: &base_alpha_powers,
+                ext_alpha_powers: &ext_alpha_powers,
+                base_constraints: Vec::with_capacity(n_base),
+                ext_constraints: Vec::with_capacity(n_ext),
+                constraint_index: 0,
+                constraint_count,
+            };
+            let mut folder = ProverConstraintFolderWithLookups {
+                inner,
+                permutation: aux_view,
+                permutation_challenges: &packed_challenges,
+                permutation_values: &packed_values,
+            };
+            air.eval(&mut folder);
+            let quotient = folder.inner.finalize_constraints() * inv_vanishing;
+            for (k, slot) in out.iter_mut().enumerate() {
+                *slot = quotient.extract(k);
+            }
+        });
     result.truncate(quotient_size);
     result
 }
@@ -381,7 +400,11 @@ pub fn merged_quotient_lde<SC: StarkGenericConfig>(
     let domains = quotient_domain.split_domains(num_chunks);
     let chunks = pcs.get_quotient_ldes(domains.into_iter().zip(evals), num_chunks)?;
     let height = chunks[0].height();
-    assert!(chunks.iter().all(|c| c.height() == height && c.width() >= ext_degree));
+    assert!(
+        chunks
+            .iter()
+            .all(|c| c.height() == height && c.width() >= ext_degree)
+    );
     let random = if SC::Pcs::ZK {
         // Upstream's randomizer, read back as its LDE. Its commitment is discarded unopened.
         let (_, data) = pcs
@@ -399,14 +422,18 @@ pub fn merged_quotient_lde<SC: StarkGenericConfig>(
     let random_width = random.as_ref().map_or(0, |r| r.width());
     let width = num_chunks * ext_degree + random_width;
     let mut values = Val::<SC>::zero_vec(width * height);
-    values.par_chunks_mut(width).enumerate().for_each(|(row, out)| {
-        for (i, chunk) in chunks.iter().enumerate() {
-            let src = &chunk.values[row * chunk.width()..row * chunk.width() + ext_degree];
-            out[i * ext_degree..(i + 1) * ext_degree].copy_from_slice(src);
-        }
-        if let Some(r) = &random {
-            out[num_chunks * ext_degree..].copy_from_slice(&r.values[row * random_width..(row + 1) * random_width]);
-        }
-    });
+    values
+        .par_chunks_mut(width)
+        .enumerate()
+        .for_each(|(row, out)| {
+            for (i, chunk) in chunks.iter().enumerate() {
+                let src = &chunk.values[row * chunk.width()..row * chunk.width() + ext_degree];
+                out[i * ext_degree..(i + 1) * ext_degree].copy_from_slice(src);
+            }
+            if let Some(r) = &random {
+                out[num_chunks * ext_degree..]
+                    .copy_from_slice(&r.values[row * random_width..(row + 1) * random_width]);
+            }
+        });
     Ok(RowMajorMatrix::new(values, width))
 }

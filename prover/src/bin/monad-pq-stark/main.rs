@@ -1,8 +1,8 @@
 //! Plonky3 uni-STARK (`HidingFriPcs`, KoalaBear^5, Keccak-256) exporter and constraint compiler.
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
-//! (`fib`, `mix`, `bool`), the challenge-phase test AIRs (`logup`, `bignum`) and the reference
-//! withdrawal AIR (`rescue24`).
+//! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`) and the
+//! reference withdrawal AIR (`rescue24`).
 
 mod airs;
 mod aux_airs;
@@ -16,6 +16,7 @@ use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
+use monad_pq_prover::sha256::blocks_air::{Sha256BlocksAir, demo_blocks, sha256_blocks_trace};
 use monad_pq_prover::stark_gen::{Args, Randomness, run, run_with_hook};
 
 fn parse_args() -> Args {
@@ -31,7 +32,11 @@ fn parse_args() -> Args {
             .parse()
             .unwrap_or_else(|_| panic!("{flag} expects an integer"))
     };
-    let opt_path = |flag: &str| argv.windows(2).find(|w| w[0] == flag).map(|w| PathBuf::from(&w[1]));
+    let opt_path = |flag: &str| {
+        argv.windows(2)
+            .find(|w| w[0] == flag)
+            .map(|w| PathBuf::from(&w[1]))
+    };
     let seed = argv
         .windows(2)
         .find(|w| w[0] == "--seed")
@@ -44,7 +49,10 @@ fn parse_args() -> Args {
         "logup" => "LogupStarkVerifier",
         "bignum" => "BignumStarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib, mix, bool, logup, bignum or rescue24)"),
+        "sha256" => "Sha256BlocksStarkVerifier",
+        other => panic!(
+            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum or rescue24)"
+        ),
     };
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
@@ -82,6 +90,11 @@ fn parse_args() -> Args {
 
 fn main() {
     let args = parse_args();
+    let argv: Vec<String> = env::args().collect();
+    let blocks: usize = argv
+        .windows(2)
+        .find(|w| w[0] == "--blocks")
+        .map_or(1, |w| w[1].parse().expect("--blocks expects an integer"));
     let n = 1usize << args.log_height;
     match args.air.as_str() {
         "fib" => run(&args, &FibonacciAir, "FibonacciAir", None, |i| {
@@ -91,17 +104,34 @@ fn main() {
             let b = 1 + 4 * i as u32;
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
-        "bool" => run(&args, &BoolAir, "BoolAir", None, |i| bool_trace(1 + i as u32, n)),
-        "logup" => run(&args, &LogupAir::new(), "LogupAir", None, |i| logup_trace(1 + i as u32, n)),
+        "bool" => run(&args, &BoolAir, "BoolAir", None, |i| {
+            bool_trace(1 + i as u32, n)
+        }),
+        "sha256" => run(
+            &args,
+            &Sha256BlocksAir::new(),
+            "Sha256BlocksAir",
+            None,
+            |i| sha256_blocks_trace(args.log_height, &demo_blocks(blocks, i as u64)),
+        ),
+        "logup" => run(&args, &LogupAir::new(), "LogupAir", None, |i| {
+            logup_trace(1 + i as u32, n)
+        }),
         "bignum" => run_with_hook(
             &args,
             &BignumAir,
             "BignumAir",
-            ("BignumChallengeValues", "test/stark/BignumChallengeValues.sol"),
+            (
+                "BignumChallengeValues",
+                "test/stark/BignumChallengeValues.sol",
+            ),
             |i| bignum_trace(1 + i as u32, n),
         ),
         "rescue24" => {
-            assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
+            assert_eq!(
+                args.log_height, 9,
+                "--air rescue24 requires --log-height 9 (2^9 = 512 rows)"
+            );
             let air = Rescue24WithdrawAir::new(1, args.log_height);
             run(
                 &args,

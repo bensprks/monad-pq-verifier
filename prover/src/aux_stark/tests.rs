@@ -24,7 +24,8 @@ const FRI: FriConfig = FriConfig {
 
 fn config(seed: u64) -> StarkConfig {
     let (pcs, _) = build_pcs(&mut StdRng::seed_from_u64(seed), &FRI);
-    StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {})).with_ood_proof_of_work_bits(4)
+    StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
+        .with_ood_proof_of_work_bits(4)
 }
 
 /// `x_{i+1} = x_i^2 + y_i`, `y_{i+1} = x_i`, first row bound to the public values.
@@ -50,7 +51,8 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Square {
         let (x, y): (AB::Expr, AB::Expr) = (l[0].into(), l[1].into());
         b.when_first_row().assert_eq(x.clone(), p0);
         b.when_first_row().assert_eq(y.clone(), p1);
-        b.when_transition().assert_eq(n[0], x.clone() * x.clone() + y);
+        b.when_transition()
+            .assert_eq(n[0], x.clone() * x.clone() + y);
         b.when_transition().assert_eq(n[1], x);
     }
 }
@@ -167,7 +169,12 @@ impl AuxAir<F, EF> for PublicMultiset {
     fn num_challenge_values(&self) -> usize {
         1
     }
-    fn generate_aux_trace(&self, main: &RowMajorMatrix<F>, _: &[F], ch: &[EF]) -> RowMajorMatrix<EF> {
+    fn generate_aux_trace(
+        &self,
+        main: &RowMajorMatrix<F>,
+        _: &[F],
+        ch: &[EF],
+    ) -> RowMajorMatrix<EF> {
         let mut z = EF::ONE;
         let col = main
             .values
@@ -192,7 +199,8 @@ impl<AB: PermutationAirBuilder<F = F>> Air<AB> for PublicMultiset {
         let gamma: AB::ExprEF = b.permutation_randomness()[0].into();
         let target: AB::ExprEF = b.permutation_values()[0].clone().into();
         let perm = b.permutation();
-        let (z, z_next): (AB::ExprEF, AB::ExprEF) = (perm.current_slice()[0].into(), perm.next_slice()[0].into());
+        let (z, z_next): (AB::ExprEF, AB::ExprEF) =
+            (perm.current_slice()[0].into(), perm.next_slice()[0].into());
         let step = z.clone() * (gamma - x);
         b.when_first_row().assert_one_ext(z);
         b.when_transition().assert_eq_ext(z_next, step.clone());
@@ -201,7 +209,9 @@ impl<AB: PermutationAirBuilder<F = F>> Air<AB> for PublicMultiset {
 }
 
 fn multiset(order: impl Fn(usize) -> usize) -> (RowMajorMatrix<F>, Vec<F>) {
-    let pis: Vec<F> = (0..MULTISET_ROWS as u32).map(|i| F::from_u32(i * i + 7)).collect();
+    let pis: Vec<F> = (0..MULTISET_ROWS as u32)
+        .map(|i| F::from_u32(i * i + 7))
+        .collect();
     let col = (0..MULTISET_ROWS).map(|i| pis[order(i)]).collect();
     (RowMajorMatrix::new(col, 1), pis)
 }
@@ -216,11 +226,25 @@ fn aux_phase_proves_and_binds_challenge_values() {
     verify(&config(0), &air, &proof, &pis).unwrap();
 
     // The verifier recomputes the challenge-dependent value; a different one is rejected.
-    let res = verify(&config(0), &PublicMultiset { wrong_value: true }, &proof, &pis);
-    assert!(matches!(res, Err(AuxVerificationError::OodEvaluationMismatch)));
+    let res = verify(
+        &config(0),
+        &PublicMultiset { wrong_value: true },
+        &proof,
+        &pis,
+    );
+    assert!(matches!(
+        res,
+        Err(AuxVerificationError::OodEvaluationMismatch)
+    ));
 
     // A tampered aux opening fails the PCS or the constraint identity.
-    let mut bad = prove(&config(1), &air, multiset(|i| (i * 5) % MULTISET_ROWS).0, &pis).unwrap();
+    let mut bad = prove(
+        &config(1),
+        &air,
+        multiset(|i| (i * 5) % MULTISET_ROWS).0,
+        &pis,
+    )
+    .unwrap();
     bad.opened_values.aux_next[0] += EF::ONE;
     assert!(verify(&config(0), &air, &bad, &pis).is_err());
 
@@ -244,6 +268,9 @@ fn ext_columns_reassemble_base_coordinates() {
     let v: Vec<EF> = (0..5u32).map(|i| EF::from(F::from_u32(i + 1))).collect();
     let e = super::ext_columns::<F, EF>(&v)[0];
     let coeffs: &[F] = p3_field::BasedVectorSpace::<F>::as_basis_coefficients_slice(&e);
-    assert_eq!(coeffs, (1..=5u32).map(F::from_u32).collect::<Vec<_>>().as_slice());
+    assert_eq!(
+        coeffs,
+        (1..=5u32).map(F::from_u32).collect::<Vec<_>>().as_slice()
+    );
     assert!(!e.is_zero());
 }

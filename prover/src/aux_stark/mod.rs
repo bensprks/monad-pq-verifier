@@ -119,7 +119,11 @@ pub(crate) fn check_aux_shape<F: Field, EF: ExtensionField<F>, A: AuxAir<F, EF>>
         air.num_aux_challenges() > 0 || air.num_challenge_values() == 0,
         "challenge-dependent values need aux challenges"
     );
-    assert_eq!(air.preprocessed_width(), 0, "preprocessed columns are not supported");
+    assert_eq!(
+        air.preprocessed_width(),
+        0,
+        "preprocessed columns are not supported"
+    );
     assert!(
         air.public_boundary_io().is_empty(),
         "bind public values with AIR constraints"

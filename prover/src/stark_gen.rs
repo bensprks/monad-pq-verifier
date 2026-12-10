@@ -8,11 +8,11 @@
 use std::fs;
 use std::path::PathBuf;
 
+pub use crate::aux_stark::AuxAir;
+use crate::aux_stark::{AuxProof, AuxStarkShape, aux_layout, ext_columns};
 pub use crate::codegen::{
     Dag, EmitParams, EvalInputs, Node, emit_contract, eval_periodic, periodic_coefficients,
 };
-pub use crate::aux_stark::AuxAir;
-use crate::aux_stark::{AuxProof, AuxStarkShape, aux_layout, ext_columns};
 pub use crate::sponge::ByteSponge;
 pub use crate::stark_wire::StarkConfig;
 use crate::stark_wire::encode_stark_proof;
@@ -21,8 +21,10 @@ use crate::{
     SeedRecorder, build_pcs, commitment_root, hex_bytes, push_ef_le,
 };
 use p3_air::{Air, SymbolicAirBuilder, capture_symbolic_constraints};
-use p3_batch_stark::folder::{ProverConstraintFolderWithLookups, VerifierConstraintFolderWithLookups};
-use p3_commit::{PeriodicColumns, Pcs, PolynomialSpace};
+use p3_batch_stark::folder::{
+    ProverConstraintFolderWithLookups, VerifierConstraintFolderWithLookups,
+};
+use p3_commit::{Pcs, PeriodicColumns, PolynomialSpace};
 use p3_field::coset::TwoAdicMultiplicativeCoset;
 use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing, PrimeField32, TwoAdicField};
 use p3_fri::{FriParameters, FriShape, PcsShape, fold_schedule};
@@ -158,7 +160,9 @@ pub fn proven_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
 
 fn fresh_rng(randomness: Randomness, proof_idx: usize) -> StdRng {
     match randomness {
-        Randomness::DeterministicFixture(s) => StdRng::seed_from_u64(s.wrapping_add(proof_idx as u64)),
+        Randomness::DeterministicFixture(s) => {
+            StdRng::seed_from_u64(s.wrapping_add(proof_idx as u64))
+        }
         #[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
         Randomness::FreshOs => {
             use rand::RngExt;
@@ -206,7 +210,12 @@ pub struct Exported {
 
 fn ef_json(e: EF) -> Value {
     let coeffs: &[F] = e.as_basis_coefficients_slice();
-    json!(coeffs.iter().map(|c| c.as_canonical_u32()).collect::<Vec<_>>())
+    json!(
+        coeffs
+            .iter()
+            .map(|c| c.as_canonical_u32())
+            .collect::<Vec<_>>()
+    )
 }
 
 /// Captures `air`'s symbolic constraints, checks all Solidity verifier invariants, proves and
@@ -249,8 +258,15 @@ fn run_with_parents<A: StarkAir>(
 
     // Shapes this verifier family supports; anything else is rejected before code generation.
     crate::aux_stark::check_aux_shape(air);
-    let aux = [air.num_aux_challenges(), air.aux_width(), air.num_challenge_values()];
-    assert!(aux[0] <= 8 && aux[1] <= 64 && aux[2] <= 64, "aux phase exceeds Solidity limits");
+    let aux = [
+        air.num_aux_challenges(),
+        air.aux_width(),
+        air.num_challenge_values(),
+    ];
+    assert!(
+        aux[0] <= 8 && aux[1] <= 64 && aux[2] <= 64,
+        "aux phase exceeds Solidity limits"
+    );
     let layout = aux_layout(air);
     let symbolic = capture_symbolic_constraints::<F, EF>(layout, |b| air.eval(b));
     let dag = Dag::build_with_ext(
@@ -259,11 +275,23 @@ fn run_with_parents<A: StarkAir>(
         symbolic.constraint_layout(),
     )
     .unwrap_or_else(|e| panic!("{e}"));
-    assert!(!dag.roots.is_empty(), "AIR must declare at least one constraint");
+    assert!(
+        !dag.roots.is_empty(),
+        "AIR must declare at least one constraint"
+    );
     let (max_aux, max_challenge, max_value) = dag.aux_reads();
-    assert!(max_aux.is_none_or(|c| c < aux[1]), "constraints read past the aux width");
-    assert!(max_challenge.is_none_or(|c| c < aux[0]), "constraints read past the aux challenges");
-    assert!(max_value.is_none_or(|c| c < aux[2]), "constraints read past the challenge values");
+    assert!(
+        max_aux.is_none_or(|c| c < aux[1]),
+        "constraints read past the aux width"
+    );
+    assert!(
+        max_challenge.is_none_or(|c| c < aux[0]),
+        "constraints read past the aux challenges"
+    );
+    assert!(
+        max_value.is_none_or(|c| c < aux[2]),
+        "constraints read past the challenge values"
+    );
     let constraints = AirConstraints::<F, EF>::evaluate(air, layout);
     assert!(
         constraints.check_next_row_reads().is_ok(),
@@ -274,7 +302,10 @@ fn run_with_parents<A: StarkAir>(
     assert!(dag.max_main_col().is_none_or(|c| c < air.width()));
     let periodic: Vec<Vec<F>> = air.periodic_columns().into_owned();
     for col in &periodic {
-        assert!(col.len().is_power_of_two() && col.len() <= n, "periodic period must divide N");
+        assert!(
+            col.len().is_power_of_two() && col.len() <= n,
+            "periodic period must divide N"
+        );
     }
 
     // Fail fast on every Solidity constructor invariant before proving or emitting code.
@@ -284,16 +315,31 @@ fn run_with_parents<A: StarkAir>(
     let log_zk_chunks = log_quotient_chunks + 1;
     let log_lde = log_n + 1 + args.fri.log_blowup;
     let final_h = args.fri.log_blowup + args.fri.log_final_poly_len;
-    assert!(log_n > 0 && air.width() > 0 && air.width() <= 4096, "unsupported trace shape");
-    assert!(air.num_public_values() <= 4096, "num_public_values exceeds 4096");
+    assert!(
+        log_n > 0 && air.width() > 0 && air.width() <= 4096,
+        "unsupported trace shape"
+    );
+    assert!(
+        air.num_public_values() <= 4096,
+        "num_public_values exceeds 4096"
+    );
     assert!(
         log_zk_chunks <= 3,
         "ZK quotient chunks ({}) exceed Solidity limit of 8 (degree > 4)",
         1 << log_zk_chunks
     );
-    assert!(log_n + log_zk_chunks <= 24, "log_height + log_zk_chunks exceeds 24");
-    assert!(args.fri.log_blowup > 0 && args.fri.num_queries > 0, "blowup and queries must be positive");
-    assert!(log_lde <= 24 && log_lde >= final_h, "LDE height out of Solidity bounds");
+    assert!(
+        log_n + log_zk_chunks <= 24,
+        "log_height + log_zk_chunks exceeds 24"
+    );
+    assert!(
+        args.fri.log_blowup > 0 && args.fri.num_queries > 0,
+        "blowup and queries must be positive"
+    );
+    assert!(
+        log_lde <= 24 && log_lde >= final_h,
+        "LDE height out of Solidity bounds"
+    );
     assert!(
         args.ood_pow_bits <= 30
             && args.fri.batch_pow_bits <= 30
@@ -341,7 +387,8 @@ fn run_with_parents<A: StarkAir>(
         let (trace, pis) = gen_trace(i);
         assert_eq!(trace.height(), n);
         let proof = crate::aux_stark::prove(&config, air, trace, &pis).expect("prove");
-        crate::aux_stark::verify(&config, air, &proof, &pis).expect("the verifier must accept an honest proof");
+        crate::aux_stark::verify(&config, air, &proof, &pis)
+            .expect("the verifier must accept an honest proof");
         let e = export_proof(args, air, &pinned, &config, &fri_params, &proof, &pis);
         if let Some(first) = exported.first() {
             let first: &Exported = first;
@@ -445,10 +492,25 @@ fn run_with_parents<A: StarkAir>(
         config.insert("aux_width".into(), json!(aux[1]));
         config.insert("num_challenge_values".into(), json!(aux[2]));
         let challenges = report["challenges"].as_object_mut().unwrap();
-        challenges.insert("aux".into(), json!(first.aux_challenges.iter().map(|&e| ef_json(e)).collect::<Vec<_>>()));
+        challenges.insert(
+            "aux".into(),
+            json!(
+                first
+                    .aux_challenges
+                    .iter()
+                    .map(|&e| ef_json(e))
+                    .collect::<Vec<_>>()
+            ),
+        );
         challenges.insert(
             "challenge_values".into(),
-            json!(first.challenge_values.iter().map(|&e| ef_json(e)).collect::<Vec<_>>()),
+            json!(
+                first
+                    .challenge_values
+                    .iter()
+                    .map(|&e| ef_json(e))
+                    .collect::<Vec<_>>()
+            ),
         );
     }
 
@@ -464,11 +526,17 @@ fn run_with_parents<A: StarkAir>(
             for (i, e) in exported.iter().enumerate() {
                 fs::write(dir.join(format!("proof_{i}.bin")), &e.bytes).expect("write proof");
             }
-            fs::write(dir.join("fixture.json"), serde_json::to_string_pretty(&report).unwrap())
-                .unwrap();
+            fs::write(
+                dir.join("fixture.json"),
+                serde_json::to_string_pretty(&report).unwrap(),
+            )
+            .unwrap();
             if args.write_layout {
-                fs::write(dir.join("layout.json"), serde_json::to_string(&first.layout).unwrap())
-                    .unwrap();
+                fs::write(
+                    dir.join("layout.json"),
+                    serde_json::to_string(&first.layout).unwrap(),
+                )
+                .unwrap();
             }
         }
         None if args.sol_out.is_none() => {
@@ -537,11 +605,16 @@ pub fn export_proof<A: StarkAir>(
     let k = pinned.num_chunks;
     let w = pinned.width;
     let [num_challenges, aux_width, num_values] = pinned.aux;
-    assert_eq!(proof.degree_bits, log_n + 1, "ZK doubles the committed trace");
+    assert_eq!(
+        proof.degree_bits,
+        log_n + 1,
+        "ZK doubles the committed trace"
+    );
 
     let trace_domain = natural_domain(pcs, 2 * n);
     let init_domain = natural_domain(pcs, n);
-    let quotient_domain = trace_domain.create_disjoint_domain((2 * n) << pinned.log_quotient_chunks);
+    let quotient_domain =
+        trace_domain.create_disjoint_domain((2 * n) << pinned.log_quotient_chunks);
     assert_eq!(quotient_domain.first_point(), F::GENERATOR);
     let chunk_domains = quotient_domain.split_domains(k);
 
@@ -553,7 +626,10 @@ pub fn export_proof<A: StarkAir>(
     assert_eq!(ov.quotient_chunks.len(), k);
     assert!(ov.quotient_chunks.iter().all(|c| c.len() == 5));
     assert_eq!(proof.commitments.aux.is_some(), aux_width > 0);
-    assert_eq!((ov.aux_local.len(), ov.aux_next.len()), (5 * aux_width, 5 * aux_width));
+    assert_eq!(
+        (ov.aux_local.len(), ov.aux_next.len()),
+        (5 * aux_width, 5 * aux_width)
+    );
 
     // Transcript seed, then the replay: aux challenges, alpha, zeta, and the opening argument under
     // the claims in the order UniStarkVerifier hands them to HidingFriVerifier.
@@ -575,7 +651,9 @@ pub fn export_proof<A: StarkAir>(
     let stark_seed = rec.0;
 
     let mut ch = config.initialise_challenger();
-    let mut t = crate::aux_stark::transcript::AuxVerifierTranscript::<Challenger, F, EF>::new(&mut ch, shape);
+    let mut t = crate::aux_stark::transcript::AuxVerifierTranscript::<Challenger, F, EF>::new(
+        &mut ch, shape,
+    );
     let aux_challenges = t.main_phase::<PcsCommitment>(proof.commitments.trace.clone(), pis);
     let alpha: EF = t
         .constraint_phase::<PcsCommitment>(proof.commitments.aux.clone())
@@ -584,10 +662,18 @@ pub fn export_proof<A: StarkAir>(
         .ood_phase::<PcsCommitment>(proof.commitments.quotient.clone(), proof.ood_pow_witness)
         .expect("ood phase");
     let zeta_next = init_domain.next_point(zeta).expect("two-adic next point");
-    let claims = crate::aux_stark::opening_claims::<StarkConfig>(proof, trace_domain, zeta, zeta_next);
+    let claims =
+        crate::aux_stark::opening_claims::<StarkConfig>(proof, trace_domain, zeta, zeta_next);
     // UniStarkVerifier hands every matrix to HidingFriVerifier on the trace-height domain.
-    assert!(claims.iter().flat_map(|c| &c.matrices).all(|m| m.domain.size() == 2 * n));
-    let opened = t.delegate(|c| <MyPcs as Pcs<EF, Challenger>>::verify(pcs, claims.clone(), &proof.opening_proof, c));
+    assert!(
+        claims
+            .iter()
+            .flat_map(|c| &c.matrices)
+            .all(|m| m.domain.size() == 2 * n)
+    );
+    let opened = t.delegate(|c| {
+        <MyPcs as Pcs<EF, Challenger>>::verify(pcs, claims.clone(), &proof.opening_proof, c)
+    });
     t.finish();
     opened.expect("the PCS accepts the claims in UniStarkVerifier's order");
 
@@ -606,7 +692,10 @@ pub fn export_proof<A: StarkAir>(
     }
     assert_eq!(s.sample_ef(), alpha, "alpha");
     s.observe(&commitment_root(&proof.commitments.quotient));
-    assert!(s.check_pow(args.ood_pow_bits, proof.ood_pow_witness), "ood PoW");
+    assert!(
+        s.check_pow(args.ood_pow_bits, proof.ood_pow_witness),
+        "ood PoW"
+    );
     assert_eq!(s.sample_ef(), zeta, "zeta");
     let pcs_state = s.chaining_state();
     // The PCS verifies from a fresh challenger seeded with the chaining state, exactly as
@@ -629,9 +718,13 @@ pub fn export_proof<A: StarkAir>(
     assert_eq!(is_transition, sels.is_transition);
 
     // Quotient recomposition: closed form against Plonky3's general formula.
-    let quotient = recompose_quotient_from_chunks::<StarkConfig>(&chunk_domains, &ov.quotient_chunks, zeta)
-        .expect("recompose");
-    assert_eq!(closed_form_quotient(zeta_n, log_n, &ov.quotient_chunks), quotient);
+    let quotient =
+        recompose_quotient_from_chunks::<StarkConfig>(&chunk_domains, &ov.quotient_chunks, zeta)
+            .expect("recompose");
+    assert_eq!(
+        closed_form_quotient(zeta_n, log_n, &ov.quotient_chunks),
+        quotient
+    );
 
     // Periodic columns: interpolant coefficients + Horner against Plonky3's evaluation.
     let periodic_vals: Vec<EF> = pinned
@@ -639,17 +732,26 @@ pub fn export_proof<A: StarkAir>(
         .iter()
         .map(|col| {
             let log_p = col.len().trailing_zeros() as usize;
-            eval_periodic(&periodic_coefficients(col), zeta.exp_power_of_2(log_n - log_p))
+            eval_periodic(
+                &periodic_coefficients(col),
+                zeta.exp_power_of_2(log_n - log_p),
+            )
         })
         .collect();
     if !pinned.periodic.is_empty() {
         let cols = PeriodicColumns::new(&pinned.periodic, n).expect("valid periodic columns");
-        assert_eq!(init_domain.evaluate_periodic_columns_at(cols, zeta), periodic_vals);
+        assert_eq!(
+            init_domain.evaluate_periodic_columns_at(cols, zeta),
+            periodic_vals
+        );
     }
 
     // The generated constraint fold must satisfy the same identity the Rust verifier checks.
-    let challenge_values =
-        if num_challenges == 0 { Vec::new() } else { air.challenge_values(pis, &aux_challenges) };
+    let challenge_values = if num_challenges == 0 {
+        Vec::new()
+    } else {
+        air.challenge_values(pis, &aux_challenges)
+    };
     assert_eq!(challenge_values.len(), num_values);
     let aux_local = ext_columns::<F, EF>(&ov.aux_local);
     let aux_next = ext_columns::<F, EF>(&ov.aux_next);

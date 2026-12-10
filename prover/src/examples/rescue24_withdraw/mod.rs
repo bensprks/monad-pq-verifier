@@ -25,10 +25,11 @@
 
 use std::borrow::Cow;
 
+use crate::aux_stark::prove;
 use crate::encoding::{ADDRESS_LIMBS, encode_address};
 use crate::rescue24::{
-    Consts, D, Digest, DomainTag, HINT_BYTES, RESCUE_ROUNDS, T, compress24, consts, pack_digest_lanes,
-    sponge_input, states,
+    Consts, D, Digest, DomainTag, HINT_BYTES, RESCUE_ROUNDS, T, compress24, consts,
+    pack_digest_lanes, sponge_input, states,
 };
 use crate::{Challenger, F, FriConfig, build_pcs, stark_wire};
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
@@ -36,7 +37,6 @@ use p3_field::{PrimeCharacteristicRing, PrimeField32};
 use p3_fri::fold_schedule;
 use p3_keccak::Keccak256Hash;
 use p3_matrix::dense::RowMajorMatrix;
-use crate::aux_stark::prove;
 use rand::rngs::StdRng;
 use rand::{CryptoRng, RngExt, SeedableRng};
 
@@ -99,7 +99,11 @@ pub fn compress(left: &Digest, right: &Digest, domain: Domain) -> Digest {
 }
 
 /// Returns a compression under one of this statement's domains and its exact on-chain hint frame.
-pub fn compress_with_hints(left: &Digest, right: &Digest, domain: Domain) -> (Digest, [u8; HINT_BYTES]) {
+pub fn compress_with_hints(
+    left: &Digest,
+    right: &Digest,
+    domain: Domain,
+) -> (Digest, [u8; HINT_BYTES]) {
     crate::rescue24::compress_with_hints(left, right, domain.tag())
 }
 
@@ -117,7 +121,10 @@ pub struct Rescue24WithdrawAir {
 
 impl Rescue24WithdrawAir {
     pub fn new(k: usize, log_n: usize) -> Self {
-        assert!(k > 0 && RESCUE_ROUNDS.is_multiple_of(k), "rounds-per-row must divide 8");
+        assert!(
+            k > 0 && RESCUE_ROUNDS.is_multiple_of(k),
+            "rounds-per-row must divide 8"
+        );
         let r = RESCUE_ROUNDS / k;
         let n = 1usize << log_n;
         assert!(
@@ -138,12 +145,29 @@ impl Rescue24WithdrawAir {
                     periodic.push((0..r).map(|j| c.d[j * k + i][a]).collect());
                 }
             }
-            periodic.push((0..r).map(|j| if j == r - 1 { F::ONE } else { F::ZERO }).collect());
-            periodic.push((0..r).map(|j| if j == 0 { F::ONE } else { F::ZERO }).collect());
+            periodic.push(
+                (0..r)
+                    .map(|j| if j == r - 1 { F::ONE } else { F::ZERO })
+                    .collect(),
+            );
+            periodic.push(
+                (0..r)
+                    .map(|j| if j == 0 { F::ONE } else { F::ZERO })
+                    .collect(),
+            );
         }
-        let s = Self { k, r, log_n, periodic: vec![] };
+        let s = Self {
+            k,
+            r,
+            log_n,
+            periodic: vec![],
+        };
         for row in s.one_hot_rows() {
-            periodic.push((0..n).map(|i| if i == row { F::ONE } else { F::ZERO }).collect());
+            periodic.push(
+                (0..n)
+                    .map(|i| if i == row { F::ONE } else { F::ZERO })
+                    .collect(),
+            );
         }
         Self { periodic, ..s }
     }
@@ -219,7 +243,11 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
         let (k, r) = (self.k, self.r);
         let main = builder.main();
         let pv: Vec<AB::Expr> = builder.public_values().iter().map(|&v| v.into()).collect();
-        let per: Vec<AB::Expr> = builder.periodic_values().iter().map(|&v| v.into()).collect();
+        let per: Vec<AB::Expr> = builder
+            .periodic_values()
+            .iter()
+            .map(|&v| v.into())
+            .collect();
         let local = main.current_slice();
         let next = main.next_slice();
         let col = |i: usize| -> AB::Expr { local[i].into() };
@@ -227,14 +255,30 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
         let cst = |v: F| -> AB::Expr { AB::Expr::from(v) };
 
         let c0 = |i: usize, a: usize| {
-            if r > 1 { per[i * T + a].clone() } else { cst(c.rc[2 * i][a]) }
+            if r > 1 {
+                per[i * T + a].clone()
+            } else {
+                cst(c.rc[2 * i][a])
+            }
         };
         let dd = |i: usize, a: usize| {
-            if r > 1 { per[(k + i) * T + a].clone() } else { cst(c.d[i][a]) }
+            if r > 1 {
+                per[(k + i) * T + a].clone()
+            } else {
+                cst(c.d[i][a])
+            }
         };
         let base = if r > 1 { 2 * k * T + 2 } else { 0 };
-        let last = if r > 1 { per[2 * k * T].clone() } else { AB::Expr::ONE };
-        let slot_start = if r > 1 { per[2 * k * T + 1].clone() } else { AB::Expr::ONE };
+        let last = if r > 1 {
+            per[2 * k * T].clone()
+        } else {
+            AB::Expr::ONE
+        };
+        let slot_start = if r > 1 {
+            per[2 * k * T + 1].clone()
+        } else {
+            AB::Expr::ONE
+        };
         let (e1, e2, e3, r29, r59, root_sel) = (
             per[base].clone(),
             per[base + 1].clone(),
@@ -249,8 +293,9 @@ impl<AB: AirBuilder<F = F>> Air<AB> for Rescue24WithdrawAir {
             let x3: Vec<AB::Expr> = (0..T).map(|a| col(self.x(i, a)).cube()).collect();
             for a in 0..T {
                 let lhs = (0..T).fold(c0(i, a), |acc, b| acc + x3[b].clone() * cst(c.m[a][b]));
-                let z = (0..T)
-                    .fold(-dd(i, a), |acc, b| acc + col(self.x(i + 1, b)) * cst(c.mi[a][b]));
+                let z = (0..T).fold(-dd(i, a), |acc, b| {
+                    acc + col(self.x(i + 1, b)) * cst(c.mi[a][b])
+                });
                 builder.assert_zero(lhs - z.cube());
             }
         }
@@ -461,8 +506,9 @@ pub fn prove_withdrawal(
     let mut seeds = [0; 32];
     rng.fill(&mut seeds);
     let (pcs, _) = build_pcs(&mut StdRng::from_seed(seeds), &PRODUCTION_FRI);
-    let config = stark_wire::StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
-        .with_ood_proof_of_work_bits(OOD_POW_BITS);
+    let config =
+        stark_wire::StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
+            .with_ood_proof_of_work_bits(OOD_POW_BITS);
     let proof = prove(&config, &air, trace, &inputs)
         .map_err(|error| WithdrawalError::ProvingFailed(format!("{error:?}")))?;
     let log_lde = LOG_TRACE_HEIGHT + 1 + PRODUCTION_FRI.log_blowup;
@@ -517,7 +563,12 @@ pub fn withdrawal_trace(
     ins[SLOT_P] = sponge_input(&witness.nullifier, &witness.secret, Domain::PublicKey.tag());
     let nh = compress24(c, &witness.nullifier, &tau, Domain::Nullifier.tag());
     let cp = compress24(c, &witness.change_precommitment, &vpl, Domain::Leaf.tag());
-    let p = compress24(c, &witness.nullifier, &witness.secret, Domain::PublicKey.tag());
+    let p = compress24(
+        c,
+        &witness.nullifier,
+        &witness.secret,
+        Domain::PublicKey.tag(),
+    );
     ins[SLOT_L] = sponge_input(&p, &vl, Domain::Leaf.tag());
     let mut node = compress24(c, &p, &vl, Domain::Leaf.tag());
     let mut root = [F::ZERO; D];
@@ -575,7 +626,8 @@ pub fn withdrawal_trace(
             if row_idx < AMOUNT_BITS {
                 let shift = AMOUNT_BITS - row_idx;
                 let mask = (1 << shift) - 1;
-                row[air.carry()] = fu((((amounts[1] & mask) + (amounts[2] & mask)) >> shift) as u32);
+                row[air.carry()] =
+                    fu((((amounts[1] & mask) + (amounts[2] & mask)) >> shift) as u32);
             }
         }
     }
@@ -592,9 +644,9 @@ pub fn withdrawal_trace(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::aux_stark::{prove, verify};
     use crate::{EF, MyPcs};
     use fixtures::rescue24_withdraw_trace;
-    use crate::aux_stark::{prove, verify};
     use p3_uni_stark::StarkConfig;
 
     type TestSC = StarkConfig<MyPcs, EF, Challenger>;
@@ -612,7 +664,8 @@ mod tests {
             query_pow_bits: 0,
         };
         let (pcs, _) = build_pcs(&mut rng, &fri);
-        TestSC::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {})).with_ood_proof_of_work_bits(0)
+        TestSC::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
+            .with_ood_proof_of_work_bits(0)
     }
 
     #[test]
@@ -659,7 +712,10 @@ mod tests {
             let rounds = proof.opening_proof.1.commit_phase_commits.len();
             let recorded = stark_wire::encode_stark_proof(&proof, TEST_QUERIES, rounds);
             let consumer_bytes = stark_wire::encode_stark_proof_bytes(&proof, TEST_QUERIES, rounds);
-            assert_eq!(consumer_bytes, recorded.bytes, "consumer and exporter proof bytes");
+            assert_eq!(
+                consumer_bytes, recorded.bytes,
+                "consumer and exporter proof bytes"
+            );
         }
     }
 
@@ -681,7 +737,10 @@ mod tests {
             assert!(rejects(&bad, &pis), "carry on row {row}");
         }
         pis[24] = F::from_u32(1 << LIMB);
-        assert!(rejects(&trace, &pis), "withdrawal limb outside the 30-bit range");
+        assert!(
+            rejects(&trace, &pis),
+            "withdrawal limb outside the 30-bit range"
+        );
     }
 
     #[test]
@@ -691,8 +750,11 @@ mod tests {
         let air = Rescue24WithdrawAir::new(1, 9);
         let w = air.width();
         let (trace, pis) = rescue24_withdraw_trace(&air, 1);
-        let rejects =
-            |t: &RowMajorMatrix<F>, p: &[F]| !check_all_constraints(&air, t, p, Some(1)).failures.is_empty();
+        let rejects = |t: &RowMajorMatrix<F>, p: &[F]| {
+            !check_all_constraints(&air, t, p, Some(1))
+                .failures
+                .is_empty()
+        };
 
         // 1. Value underflow (`w_hi > v_hi`, withdrawing more than note balance).
         let mut underflow_pis = pis.clone();
@@ -709,7 +771,10 @@ mod tests {
         // 3. Mutating change-note `label` (attempting to launder note label into change note).
         let mut bad_label = trace.clone();
         bad_label.values[SLOT_CP * 8 * w + air.x(0, D + 2)] += F::ONE;
-        assert!(rejects(&bad_label, &pis), "mutated change-note label must fail");
+        assert!(
+            rejects(&bad_label, &pis),
+            "mutated change-note label must fail"
+        );
 
         // 4. Non-zero capacity lane (lane 17) at slot start.
         let mut bad_cap = trace.clone();

@@ -22,10 +22,21 @@ use p3_symmetric::CryptographicHasher;
 
 /// Expressions nested deeper than this are bound to a local to keep EVM stack use bounded.
 const MAX_INLINE_DEPTH: usize = 4;
+/// Past this many named values the fold is emitted in "large" mode: values live at fixed scratch
+/// memory addresses instead of stack locals (solc's via-IR stack layout fails on functions with
+/// hundreds of live locals), and the field operations go through wrappers the optimizer does not
+/// inline (inlined at every use, they push the runtime past the 128 KiB code-size limit).
+const MAX_STACK_LOCALS: usize = 256;
+/// Start of the large-mode scratch area, past the few small arrays the verifier allocates before
+/// the fold; `_scratch` reverts if the free memory pointer is already beyond it.
+const SCRATCH_BASE: usize = 0x4000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Node {
-    Main { next: bool, col: usize },
+    Main {
+        next: bool,
+        col: usize,
+    },
     Public(usize),
     Periodic(usize),
     IsFirstRow,
@@ -33,7 +44,10 @@ pub enum Node {
     IsTransition,
     Const(u32),
     /// Aux (permutation) column, an extension element, at zeta or zeta * g.
-    Aux { next: bool, col: usize },
+    Aux {
+        next: bool,
+        col: usize,
+    },
     /// Aux-phase challenge.
     Challenge(usize),
     /// Verifier-computed challenge-dependent value.
@@ -65,7 +79,10 @@ pub struct Dag {
 
 impl Dag {
     pub fn build(constraints: &[SymbolicExpression<F>]) -> Result<Self, String> {
-        let layout = ConstraintLayout { base_indices: (0..constraints.len()).collect(), ext_indices: Vec::new() };
+        let layout = ConstraintLayout {
+            base_indices: (0..constraints.len()).collect(),
+            ext_indices: Vec::new(),
+        };
         Self::build_with_ext(constraints, &[], &layout)
     }
 
@@ -129,7 +146,10 @@ impl Dag {
             SymbolicExpr::Leaf(leaf) => match leaf {
                 ExtLeaf::Base(b) => return self.visit(b, memo),
                 ExtLeaf::ExtVariable(v) => match v.entry {
-                    ExtEntry::Permutation { offset } if offset <= 1 => Node::Aux { next: offset == 1, col: v.index },
+                    ExtEntry::Permutation { offset } if offset <= 1 => Node::Aux {
+                        next: offset == 1,
+                        col: v.index,
+                    },
                     ExtEntry::Permutation { offset } => {
                         return Err(format!("aux-trace row offset {offset} is not supported"));
                     }
@@ -145,16 +165,19 @@ impl Dag {
                     }
                 }
             },
-            SymbolicExpr::Add { x, y, .. } => {
-                Node::Add(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
-            }
-            SymbolicExpr::Sub { x, y, .. } => {
-                Node::Sub(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
-            }
+            SymbolicExpr::Add { x, y, .. } => Node::Add(
+                self.visit_ext_arc(x, memo, memo_ext)?,
+                self.visit_ext_arc(y, memo, memo_ext)?,
+            ),
+            SymbolicExpr::Sub { x, y, .. } => Node::Sub(
+                self.visit_ext_arc(x, memo, memo_ext)?,
+                self.visit_ext_arc(y, memo, memo_ext)?,
+            ),
             SymbolicExpr::Neg { x, .. } => Node::Neg(self.visit_ext_arc(x, memo, memo_ext)?),
-            SymbolicExpr::Mul { x, y, .. } => {
-                Node::Mul(self.visit_ext_arc(x, memo, memo_ext)?, self.visit_ext_arc(y, memo, memo_ext)?)
-            }
+            SymbolicExpr::Mul { x, y, .. } => Node::Mul(
+                self.visit_ext_arc(x, memo, memo_ext)?,
+                self.visit_ext_arc(y, memo, memo_ext)?,
+            ),
         };
         Ok(self.intern(node))
     }
@@ -163,9 +186,27 @@ impl Dag {
     pub fn aux_reads(&self) -> (Option<usize>, Option<usize>, Option<usize>) {
         let max = |f: &dyn Fn(&Node) -> Option<usize>| self.nodes.iter().filter_map(f).max();
         (
-            max(&|n| if let Node::Aux { col, .. } = n { Some(*col) } else { None }),
-            max(&|n| if let Node::Challenge(i) = n { Some(*i) } else { None }),
-            max(&|n| if let Node::ChallengeValue(i) = n { Some(*i) } else { None }),
+            max(&|n| {
+                if let Node::Aux { col, .. } = n {
+                    Some(*col)
+                } else {
+                    None
+                }
+            }),
+            max(&|n| {
+                if let Node::Challenge(i) = n {
+                    Some(*i)
+                } else {
+                    None
+                }
+            }),
+            max(&|n| {
+                if let Node::ChallengeValue(i) = n {
+                    Some(*i)
+                } else {
+                    None
+                }
+            }),
         )
     }
 
@@ -289,7 +330,13 @@ impl Dag {
     ///
     /// `aux` is `[num_aux_challenges, aux_width, num_challenge_values]`; it is encoded only when
     /// nonzero, so digests of AIRs without an aux phase are unchanged.
-    pub fn digest(&self, width: usize, num_public: usize, periodic: &[Vec<F>], aux: [usize; 3]) -> [u8; 32] {
+    pub fn digest(
+        &self,
+        width: usize,
+        num_public: usize,
+        periodic: &[Vec<F>],
+        aux: [usize; 3],
+    ) -> [u8; 32] {
         let mut b: Vec<u8> = b"monad-pq-verifier/air-dag/v1".to_vec();
         let u32be = |b: &mut Vec<u8>, x: usize| {
             b.extend_from_slice(&u32::try_from(x).expect("fits u32").to_be_bytes());
@@ -466,10 +513,11 @@ pub struct EmitParams<'a> {
 }
 
 fn hex(b: &[u8]) -> String {
-    b.iter().fold(String::with_capacity(2 * b.len()), |mut s, x| {
-        let _ = write!(s, "{x:02x}");
-        s
-    })
+    b.iter()
+        .fold(String::with_capacity(2 * b.len()), |mut s, x| {
+            let _ = write!(s, "{x:02x}");
+            s
+        })
 }
 
 fn lit(c: u32) -> String {
@@ -488,6 +536,50 @@ fn ext_lit(c: [u32; 5]) -> String {
     }
     format!("EF5.wrap({})", crate::hex_bytes(&word))
 }
+
+/// Scratch-memory accessors of the large fold.
+const MEMORY_ACCESS: &str = r#"
+    function _ld(uint256 at) private pure returns (uint256 v) {
+        assembly ("memory-safe") {
+            v := mload(at)
+        }
+    }
+
+    function _st(uint256 at, uint256 v) private pure {
+        assembly ("memory-safe") {
+            mstore(at, v)
+        }
+    }
+"#;
+
+/// Field operations of the large fold: the never-taken self-calls keep the optimizer from inlining
+/// them at every use.
+const LARGE_FOLD_OPS: &str = r#"// Never-taken self-calls keep the optimizer from inlining these at each of the fold's uses.
+function add(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return add(b, a);
+    return KoalaBear5.add(a, b);
+}
+
+function sub(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return sub(b, a);
+    return KoalaBear5.sub(a, b);
+}
+
+function mul(EF5 a, EF5 b) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return mul(b, a);
+    return KoalaBear5.mul(a, b);
+}
+
+function mulBase(EF5 a, uint256 s) pure returns (EF5) {
+    if (s == type(uint256).max) return mulBase(a, 0);
+    return KoalaBear5.mulBase(a, s);
+}
+
+function neg(EF5 a) pure returns (EF5) {
+    if (EF5.unwrap(a) == type(uint256).max) return neg(neg(a));
+    return KoalaBear5.neg(a);
+}
+"#;
 
 struct Emitter<'a> {
     dag: &'a Dag,
@@ -510,7 +602,12 @@ impl Emitter<'_> {
             Node::Sub(a, b) => self.binop(a, b, "sub"),
             Node::Mul(a, b) => self.binop(a, b, "mul"),
             Node::Neg(a) => match self.kind[a] {
-                Kind::Base => format!("addmod(0, {} - {}, {})", "KoalaBear5.P", self.expr(a), "KoalaBear5.P"),
+                Kind::Base => format!(
+                    "addmod(0, {} - {}, {})",
+                    "KoalaBear5.P",
+                    self.expr(a),
+                    "KoalaBear5.P"
+                ),
                 Kind::Ext => format!("{}.neg()", self.expr(a)),
             },
             _ => unreachable!("leaves are always bound to locals"),
@@ -528,11 +625,15 @@ impl Emitter<'_> {
         let (ka, kb) = (self.kind[a], self.kind[b]);
         let p = "KoalaBear5.P";
         match (ka, kb, op) {
-            (Kind::Base, Kind::Base, "add") => format!("addmod({}, {}, {p})", self.expr(a), self.expr(b)),
+            (Kind::Base, Kind::Base, "add") => {
+                format!("addmod({}, {}, {p})", self.expr(a), self.expr(b))
+            }
             (Kind::Base, Kind::Base, "sub") => {
                 format!("addmod({}, {p} - {}, {p})", self.expr(a), self.expr(b))
             }
-            (Kind::Base, Kind::Base, "mul") => format!("mulmod({}, {}, {p})", self.expr(a), self.expr(b)),
+            (Kind::Base, Kind::Base, "mul") => {
+                format!("mulmod({}, {}, {p})", self.expr(a), self.expr(b))
+            }
             (Kind::Ext, Kind::Base, "mul") => format!("{}.mulBase({})", self.expr(a), self.expr(b)),
             (Kind::Base, Kind::Ext, "mul") => format!("{}.mulBase({})", self.expr(b), self.expr(a)),
             _ => format!("{}.{op}({})", self.ext(a), self.ext(b)),
@@ -543,6 +644,30 @@ impl Emitter<'_> {
 /// Periodic interpolants with more coefficients are evaluated by `UniStarkVerifier._hornerPacked`
 /// over a packed constant instead of unrolled Horner steps, which would exceed the code-size limit.
 const UNROLLED_PERIODIC_COEFFS: usize = 16;
+
+/// Base contract, imports, `using` directive and constraint code; large folds add the out-of-line
+/// field operations.
+fn with_fold_ops<'b>(
+    base: &'b str,
+    imports: String,
+    (constraints, large): (String, bool),
+) -> (&'b str, String, &'static str, String) {
+    if large {
+        (
+            base,
+            format!("{imports}\n{LARGE_FOLD_OPS}"),
+            "    using {add, mul, mulBase, neg, sub} for EF5;\n\n",
+            constraints,
+        )
+    } else {
+        (
+            base,
+            imports,
+            "    using KoalaBear5 for EF5;\n\n",
+            constraints,
+        )
+    }
+}
 
 /// Emits the complete generated verifier contract for one AIR and configuration.
 pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
@@ -557,24 +682,37 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         let prefix = p.import_prefix;
         // `import_prefix` points at `src/`; `base_path` is relative to the repository root.
         let root = prefix.strip_suffix("src/").unwrap_or(prefix);
-        let path = if prefix == "./" { format!("./{base}.sol") } else { format!("{root}{base_path}") };
-        (base, format!("import {{{base}}} from \"{path}\";\n"), "", String::new())
+        let path = if prefix == "./" {
+            format!("./{base}.sol")
+        } else {
+            format!("{root}{base_path}")
+        };
+        (
+            base,
+            format!("import {{{base}}} from \"{path}\";\n"),
+            "",
+            String::new(),
+        )
     } else if let Some((hook, hook_path)) = p.hook_contract {
         let ip = p.import_prefix;
         let root = ip.strip_suffix("src/").unwrap_or(ip);
-        let path = if ip == "./" { format!("./{hook}.sol") } else { format!("{root}{hook_path}") };
+        let path = if ip == "./" {
+            format!("./{hook}.sol")
+        } else {
+            format!("{root}{hook_path}")
+        };
         let imports = format!(
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{{hook}}} from \"{path}\";\n"
         );
-        (hook, imports, "    using KoalaBear5 for EF5;\n\n", emit_constraints(dag, p))
+        with_fold_ops(hook, imports, emit_constraints(dag, p))
     } else {
         let ip = p.import_prefix;
         let imports = format!(
             "import {{EF5, KoalaBear5}} from \"{ip}fields/KoalaBear5.sol\";\n\
              import {{UniStarkVerifier}} from \"{ip}stark/UniStarkVerifier.sol\";\n"
         );
-        ("UniStarkVerifier", imports, "    using KoalaBear5 for EF5;\n\n", emit_constraints(dag, p))
+        with_fold_ops("UniStarkVerifier", imports, emit_constraints(dag, p))
     };
     assert!(
         p.aux[2] == 0 || p.hook_contract.is_some() || p.base_contract.is_some(),
@@ -669,7 +807,8 @@ contract {name} is {base} {{
     )
 }
 
-fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
+/// Emits `_evalConstraints`, and whether it uses the large mode (see [`MAX_STACK_LOCALS`]).
+fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     let n = dag.nodes.len();
     let mut kind = vec![Kind::Ext; n];
     let mut refs = vec![0usize; n];
@@ -700,21 +839,34 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
     let mut prologue = String::new();
     let mut shared = String::new();
     let mut periodic_used = vec![false; p.periodic.len()];
+    // Leaves read once up front: (node, Solidity type, initializer).
+    let mut leaves: Vec<(usize, &str, String)> = Vec::new();
     for (i, node) in dag.nodes.iter().enumerate() {
         if refs[i] == 0 {
             continue;
         }
         match *node {
             Node::Main { next, col } => {
-                let (name, base) = if next { (format!("n{col}"), "io.mainNext") } else { (format!("l{col}"), "io.mainLocal") };
-                let off = if col == 0 { base.to_string() } else { format!("{base} + {}", 20 * col) };
-                let _ = writeln!(prologue, "        EF5 {name} = KoalaBear5.readCalldataCanonicalLE({off});");
+                let (name, base) = if next {
+                    (format!("n{col}"), "io.mainNext")
+                } else {
+                    (format!("l{col}"), "io.mainLocal")
+                };
+                let off = if col == 0 {
+                    base.to_string()
+                } else {
+                    format!("{base} + {}", 20 * col)
+                };
+                leaves.push((
+                    i,
+                    "EF5",
+                    format!("KoalaBear5.readCalldataCanonicalLE({off})"),
+                ));
                 local[i] = Some(name);
             }
             Node::Public(idx) => {
-                let name = format!("pv{idx}");
-                let _ = writeln!(prologue, "        uint256 {name} = io.publicValues[{idx}];");
-                local[i] = Some(name);
+                leaves.push((i, "uint256", format!("io.publicValues[{idx}]")));
+                local[i] = Some(format!("pv{idx}"));
             }
             Node::Periodic(idx) => {
                 periodic_used[idx] = true;
@@ -724,16 +876,20 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             Node::IsLastRow => local[i] = Some("io.isLastRow".into()),
             Node::IsTransition => local[i] = Some("io.isTransition".into()),
             Node::Aux { next, col } => {
-                let (name, arr) = if next { (format!("an{col}"), "auxNext") } else { (format!("a{col}"), "auxLocal") };
-                let _ = writeln!(prologue, "        EF5 {name} = io.{arr}[{col}];");
+                let (name, arr) = if next {
+                    (format!("an{col}"), "auxNext")
+                } else {
+                    (format!("a{col}"), "auxLocal")
+                };
+                leaves.push((i, "EF5", format!("io.{arr}[{col}]")));
                 local[i] = Some(name);
             }
             Node::Challenge(idx) => {
-                let _ = writeln!(prologue, "        EF5 ch{idx} = io.challenges[{idx}];");
+                leaves.push((i, "EF5", format!("io.challenges[{idx}]")));
                 local[i] = Some(format!("ch{idx}"));
             }
             Node::ChallengeValue(idx) => {
-                let _ = writeln!(prologue, "        EF5 cv{idx} = io.challengeValues[{idx}];");
+                leaves.push((i, "EF5", format!("io.challengeValues[{idx}]")));
                 local[i] = Some(format!("cv{idx}"));
             }
             Node::Const(_) | Node::ExtConst(_) => {}
@@ -754,31 +910,71 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         local: vec![None; n],
         body: String::new(),
     };
+    // Each named value is a stack local, or in memory mode a scratch word at `m + 32 * slot`.
+    let in_memory = local
+        .iter()
+        .flatten()
+        .filter(|name| !name.starts_with("io."))
+        .count()
+        > MAX_STACK_LOCALS;
+    let mut slots = 0usize;
+    let scratch_base = SCRATCH_BASE + 64 * p.num_public_values;
+    let mut slot = || {
+        slots += 1;
+        format!("0x{:x}", scratch_base + 32 * (slots - 1))
+    };
+    let bind = |out: &mut String, at: Option<String>, name: &str, ty: &str, rhs: &str| -> String {
+        match at {
+            None => {
+                let _ = writeln!(out, "        {ty} {name} = {rhs};");
+                name.to_string()
+            }
+            Some(at) if ty == "EF5" => {
+                let _ = writeln!(out, "        _st({at}, EF5.unwrap({rhs}));");
+                format!("EF5.wrap(_ld({at}))")
+            }
+            Some(at) => {
+                let _ = writeln!(out, "        _st({at}, {rhs});");
+                format!("_ld({at})")
+            }
+        }
+    };
     // Leaves are named before any expression is rendered.
+    for (i, ty, rhs) in &leaves {
+        let at = in_memory.then(&mut slot);
+        em.local[*i] = Some(bind(
+            &mut prologue,
+            at,
+            local[*i].as_deref().unwrap(),
+            ty,
+            rhs,
+        ));
+    }
+    let mut periodic_at: Vec<Option<String>> = vec![None; p.periodic.len()];
     for (i, node) in dag.nodes.iter().enumerate() {
-        if matches!(
-            node,
-            Node::Main { .. }
-                | Node::Public(_)
-                | Node::Periodic(_)
-                | Node::IsFirstRow
-                | Node::IsLastRow
-                | Node::IsTransition
-                | Node::Aux { .. }
-                | Node::Challenge(_)
-                | Node::ChallengeValue(_)
-        ) {
-            em.local[i] = local[i].clone();
+        match *node {
+            Node::Periodic(idx) if in_memory => {
+                let at = periodic_at[idx].get_or_insert_with(&mut slot);
+                em.local[i] = Some(format!("EF5.wrap(_ld({at}))"));
+            }
+            Node::Periodic(_) | Node::IsFirstRow | Node::IsLastRow | Node::IsTransition => {
+                em.local[i] = local[i].clone()
+            }
+            _ => {}
         }
     }
     for (i, loc) in local.iter().enumerate() {
         if em.local[i].is_some() || loc.is_none() {
             continue;
         }
-        let ty = if em.kind[i] == Kind::Base { "uint256" } else { "EF5" };
+        let ty = if em.kind[i] == Kind::Base {
+            "uint256"
+        } else {
+            "EF5"
+        };
         let rhs = em.expr(i);
-        let _ = writeln!(shared, "        {ty} t{i} = {rhs};");
-        em.local[i] = loc.clone();
+        let at = in_memory.then(&mut slot);
+        em.local[i] = Some(bind(&mut shared, at, &format!("t{i}"), ty, &rhs));
     }
 
     let mut periodic_code = String::new();
@@ -786,38 +982,62 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
         if !periodic_used[idx] {
             continue;
         }
-        let coeffs = periodic_coefficients(col);
+        let mut code = String::new();
+        // Zero high-order coefficients contribute nothing to Horner's rule.
+        let mut coeffs = periodic_coefficients(col);
+        while coeffs.len() > 1 && coeffs.last() == Some(&F::ZERO) {
+            coeffs.pop();
+        }
         let log_period = col.len().trailing_zeros() as usize;
         let _ = writeln!(
-            periodic_code,
+            code,
             "        // Periodic column {idx} (period {}) at zeta^(N / {}): Horner over its interpolant's coefficients.",
             col.len(),
             col.len()
         );
         let y = format!("io.zetaPow2[{}]", p.log_trace_height - log_period);
         if coeffs.len() > UNROLLED_PERIODIC_COEFFS {
-            let packed: Vec<u8> = coeffs.iter().rev().flat_map(|c| c.as_canonical_u32().to_be_bytes()).collect();
+            let packed: Vec<u8> = coeffs
+                .iter()
+                .rev()
+                .flat_map(|c| c.as_canonical_u32().to_be_bytes())
+                .collect();
             let _ = writeln!(
-                periodic_code,
+                code,
                 "        EF5 per{idx} = _hornerPacked(\n            hex\"{}\",\n            {y}\n        );",
                 hex(&packed)
             );
-            continue;
-        }
-        let mut it = coeffs.iter().rev();
-        let first = it.next().expect("non-empty periodic column").as_canonical_u32();
-        let _ = writeln!(periodic_code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
-        if coeffs.len() > 1 {
-            let _ = writeln!(periodic_code, "        {{");
-            let _ = writeln!(periodic_code, "            EF5 y = {y};");
-            for c in it {
-                let _ = writeln!(
-                    periodic_code,
-                    "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
-                    lit(c.as_canonical_u32())
-                );
+        } else {
+            let mut it = coeffs.iter().rev();
+            let first = it
+                .next()
+                .expect("non-empty periodic column")
+                .as_canonical_u32();
+            let _ = writeln!(code, "        EF5 per{idx} = EF5.wrap({});", lit(first));
+            if coeffs.len() > 1 {
+                let _ = writeln!(code, "        {{");
+                let _ = writeln!(code, "            EF5 y = {y};");
+                for c in it {
+                    let _ = writeln!(
+                        code,
+                        "            per{idx} = per{idx}.mul(y).add(EF5.wrap({}));",
+                        lit(c.as_canonical_u32())
+                    );
+                }
+                let _ = writeln!(code, "        }}");
             }
-            let _ = writeln!(periodic_code, "        }}");
+        }
+        match &periodic_at[idx] {
+            // Scoped so that only the scratch word outlives the evaluation.
+            Some(at) => {
+                let _ = writeln!(code, "        _st({at}, EF5.unwrap(per{idx}));");
+                let _ = writeln!(periodic_code, "        {{");
+                for line in code.lines() {
+                    let _ = writeln!(periodic_code, "    {line}");
+                }
+                let _ = writeln!(periodic_code, "        }}");
+            }
+            None => periodic_code.push_str(&code),
         }
     }
 
@@ -830,18 +1050,53 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> String {
             let _ = writeln!(fold, "        acc = acc.mul(alpha).add({e});");
         }
     }
-    em.body = format!("{prologue}{periodic_code}{shared}");
+    // In memory mode the scratch area is allocated before anything is stored in it.
+    em.body = if in_memory {
+        format!("        _scratch();\n{prologue}{periodic_code}{shared}")
+    } else {
+        format!("{prologue}{periodic_code}{shared}")
+    };
 
-    let alpha_bind = if dag.roots.len() > 1 { "        EF5 alpha = io.alpha;\n" } else { "" };
+    let alpha_bind = if dag.roots.len() > 1 {
+        "        EF5 alpha = io.alpha;\n"
+    } else {
+        ""
+    };
 
-    format!(
+    // Large folds have expressions wider than forge fmt's line limit; leave them as generated.
+    let (fmt_off, fmt_on) = if in_memory {
+        (
+            "    // forgefmt: disable-start\n",
+            "    // forgefmt: disable-end\n",
+        )
+    } else {
+        ("", "")
+    };
+    let helpers = if in_memory {
+        let end = scratch_base + 32 * slots;
+        format!(
+            r#"
+    /// @dev Claims `[{scratch_base:#x}, {end:#x})` for the fold's values.
+    function _scratch() private pure {{
+        assembly ("memory-safe") {{
+            if gt(mload(0x40), {scratch_base:#x}) {{ revert(0, 0) }}
+            mstore(0x40, {end:#x})
+        }}
+    }}
+{MEMORY_ACCESS}"#
+        )
+    } else {
+        String::new()
+    };
+    let code = format!(
         r#"
-    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
+{fmt_off}    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
 {body}{alpha_bind}{fold}    }}
-"#,
+{fmt_on}{helpers}"#,
         body = em.body,
-    )
+    );
+    (code, in_memory)
 }
 
 #[cfg(test)]
@@ -974,7 +1229,12 @@ mod tests {
         let p1 = vec![F::from_u32(9)];
         assert_eq!(periodic_coefficients(&p1), p1);
 
-        let p4 = vec![F::from_u32(1), F::from_u32(2), F::from_u32(3), F::from_u32(5)];
+        let p4 = vec![
+            F::from_u32(1),
+            F::from_u32(2),
+            F::from_u32(3),
+            F::from_u32(5),
+        ];
         let coeffs = periodic_coefficients(&p4);
         let g = F::two_adic_generator(2);
         for (i, &expected) in p4.iter().enumerate() {
@@ -990,7 +1250,10 @@ mod tests {
         let c1 = l0 + k(1);
         let d_ab = Dag::build(&[c0.clone(), c1.clone()]).unwrap();
         let d_ba = Dag::build(&[c1, c0]).unwrap();
-        assert_ne!(d_ab.digest(1, 0, &[], [0; 3]), d_ba.digest(1, 0, &[], [0; 3]));
+        assert_ne!(
+            d_ab.digest(1, 0, &[], [0; 3]),
+            d_ba.digest(1, 0, &[], [0; 3])
+        );
         assert_ne!(
             d_ab.digest(1, 0, &[vec![F::ONE]], [0; 3]),
             d_ab.digest(1, 0, &[vec![F::from_u32(2)]], [0; 3])

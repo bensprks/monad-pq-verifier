@@ -6,7 +6,8 @@ use p3_air::{Air, RowWindow};
 use p3_batch_stark::folder::VerifierConstraintFolderWithLookups;
 use p3_challenger::GrindingChallenger;
 use p3_commit::{
-    CommitmentOpening, MatrixOpening, Pcs, PeriodicColumns, PointOpening, PolynomialSpace, UnivariateStarkPcs,
+    CommitmentOpening, MatrixOpening, Pcs, PeriodicColumns, PointOpening, PolynomialSpace,
+    UnivariateStarkPcs,
 };
 use p3_field::{BasedVectorSpace, Field, PrimeCharacteristicRing};
 use p3_matrix::dense::RowMajorMatrixView;
@@ -72,8 +73,8 @@ where
     let ext_trace_domain = pcs.natural_domain_for_degree(degree << is_zk);
 
     let layout = aux_layout(air);
-    let log_chunks =
-        AirConstraints::<Val<SC>, SC::Challenge>::evaluate(air, layout).log_num_quotient_chunks(trace_domain, is_zk);
+    let log_chunks = AirConstraints::<Val<SC>, SC::Challenge>::evaluate(air, layout)
+        .log_num_quotient_chunks(trace_domain, is_zk);
     let num_chunks = 1usize << (log_chunks + is_zk);
 
     if ov.trace_local.len() != w
@@ -102,7 +103,10 @@ where
         num_challenge_values: air.num_challenge_values(),
     };
     let mut challenger = config.initialise_challenger();
-    let mut t = AuxVerifierTranscript::<SC::Challenger, Val<SC>, SC::Challenge>::new(&mut challenger, shape);
+    let mut t = AuxVerifierTranscript::<SC::Challenger, Val<SC>, SC::Challenge>::new(
+        &mut challenger,
+        shape,
+    );
     let challenges = t.main_phase::<Com<SC>>(proof.commitments.trace.clone(), public_values);
     let alpha = t
         .constraint_phase::<Com<SC>>(proof.commitments.aux.clone())
@@ -112,7 +116,8 @@ where
         .map_err(AuxVerificationError::Transcript)?;
     let zeta_next = trace_domain.next_point(zeta).expect("two-adic next point");
 
-    let quotient_domain = ext_trace_domain.create_disjoint_domain(1 << (proof.degree_bits + log_chunks));
+    let quotient_domain =
+        ext_trace_domain.create_disjoint_domain(1 << (proof.degree_bits + log_chunks));
     let chunk_domains = quotient_domain.split_domains(num_chunks);
     let claims = opening_claims::<SC>(proof, ext_trace_domain, zeta, zeta_next);
     let opened = t.delegate(|ch| pcs.verify(claims, &proof.opening_proof, ch));
@@ -226,7 +231,10 @@ where
     let zeros = vec![SC::Challenge::ZERO; air.width()];
     let next = ov.trace_next.as_deref().unwrap_or(&zeros);
     let empty: [SC::Challenge; 0] = [];
-    let preprocessed = VerticalPair::new(RowMajorMatrixView::new(&empty, 0), RowMajorMatrixView::new(&empty, 0));
+    let preprocessed = VerticalPair::new(
+        RowMajorMatrixView::new(&empty, 0),
+        RowMajorMatrixView::new(&empty, 0),
+    );
     let inner = VerifierConstraintFolder {
         main: VerticalPair::new(
             RowMajorMatrixView::new_row(&ov.trace_local),
