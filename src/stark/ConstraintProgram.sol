@@ -131,16 +131,16 @@ library ConstraintProgram {
         _store(s, 0, io.isFirstRow);
         _store(s, 1, io.isLastRow);
         _store(s, 2, io.isTransition);
-        uint256 at = (_row(_row(s + 96, io.mainLocal, width), io.mainNext, nextWidth) - s) >> 5;
+        uint256 pos = (_row(_row(s + 96, io.mainLocal, width), io.mainNext, nextWidth) - s) >> 5;
         uint256[] memory pv = io.publicValues;
         for (uint256 i = 0; i < pv.length; ++i) {
-            _store(s, at++, EF5.wrap(pv[i]));
+            _store(s, pos++, EF5.wrap(pv[i]));
         }
-        at = _copy(s, at, periodic);
-        at = _copy(s, at, io.auxLocal);
-        at = _copy(s, at, io.auxNext);
-        at = _copy(s, at, io.challenges);
-        _copy(s, at, io.challengeValues);
+        pos = _copy(s, pos, periodic);
+        pos = _copy(s, pos, io.auxLocal);
+        pos = _copy(s, pos, io.auxNext);
+        pos = _copy(s, pos, io.challenges);
+        _copy(s, pos, io.challengeValues);
     }
 
     /// @dev `LIN` at `ip` (first word `w`). The constant and the unit terms (registers and products, each
@@ -265,10 +265,10 @@ library ConstraintProgram {
         }
     }
 
-    function _copy(uint256 s, uint256 at, EF5[] memory src) private pure returns (uint256) {
+    function _copy(uint256 s, uint256 pos, EF5[] memory src) private pure returns (uint256) {
         for (uint256 i = 0; i < src.length; ++i) {
-            _store(s, at++, src[i]);
+            _store(s, pos++, src[i]);
         }
-        return at;
+        return pos;
     }
 }
