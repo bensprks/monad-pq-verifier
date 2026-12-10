@@ -15,6 +15,11 @@ use crate::F;
 /// Number of public values: the digest as 16 limbs.
 pub const NUM_PUBLIC: usize = 16;
 
+/// Width of each public limb. The chip pins the digest's final words only modulo `2^32` (their
+/// limbs are added, never decomposed), so a verifier must reject public limbs `>= 2^16`. The
+/// exported verifier does ([`crate::codegen::EmitParams::public_value_bits`]).
+pub const PUBLIC_VALUE_BITS: u32 = 16;
+
 /// `H_in` FIFO column of digest word `k`.
 fn digest_col(k: usize) -> usize {
     if k < 4 {

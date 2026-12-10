@@ -79,6 +79,12 @@ contract Sha256BlocksStarkVerifier is UniStarkVerifier {
     // forgefmt: disable-start
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {
+        uint256[] memory pv = io.publicValues;
+        uint256 bits;
+        for (uint256 i = 0; i < pv.length; ++i) {
+            bits |= pv[i];
+        }
+        if (bits >> 16 != 0) revert PublicValueOutOfRange();
         _scratch();
         EF5[] memory per = _periodic(io);
         _st(0x5400, EF5.unwrap(KoalaBear5.readCalldataCanonicalLE(io.mainLocal)));
@@ -835,6 +841,9 @@ contract Sha256BlocksStarkVerifier is UniStarkVerifier {
         acc = acc.mul(alpha).add(io.isLastRow.mul(EF5.wrap(_ld(0x6e40)).sub(EF5.wrap(_ld(0x7880)))));
     }
     // forgefmt: disable-end
+
+    /// @dev 0xb709ef09
+    error PublicValueOutOfRange();
 
     // forgefmt: disable-start
     /// @dev The periodic columns at zeta (unused ones stay zero).
