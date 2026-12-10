@@ -32,14 +32,13 @@ use p3_challenger::GrindingChallenger;
 use p3_commit::{Pcs, PolynomialSpace, UnivariateStarkPcs};
 use p3_field::{BasedVectorSpace, PackedFieldExtension, PackedValue, PrimeCharacteristicRing};
 use p3_matrix::Matrix;
-use p3_matrix::bitrev::BitReversibleMatrix;
 use p3_matrix::dense::{RowMajorMatrix, RowMajorMatrixView};
 use p3_maybe_rayon::prelude::*;
 use p3_uni_stark::{
     AirConstraints, Com, Domain, PackedChallenge, PackedVal, PcsProverError,
     ProverConstraintFolder, ProvingError, StarkGenericConfig, Val,
 };
-use p3_util::log2_strict_usize;
+use p3_util::{log2_strict_usize, reverse_bits_len};
 
 use super::transcript::{AuxProverTranscript, AuxStarkShape};
 use super::{AuxAir, AuxCommitments, AuxOpenedValues, AuxProof, aux_layout, check_aux_shape};
@@ -405,20 +404,27 @@ pub fn merged_quotient_lde<SC: StarkGenericConfig>(
             .iter()
             .all(|c| c.height() == height && c.width() >= ext_degree)
     );
-    let random = if SC::Pcs::ZK {
-        // Upstream's randomizer, read back as its LDE. Its commitment is discarded unopened.
+    let log_height = log2_strict_usize(height);
+    // Upstream's randomizer. Its commitment is discarded unopened, but building it draws `R` and
+    // the tree's salts in upstream's order, which the proof's later salts depend on.
+    let random_data = if SC::Pcs::ZK {
         let (_, data) = pcs
             .get_opt_randomization_poly_commitment(core::iter::once(ext_trace_domain))?
             .expect("a zero-knowledge PCS has a randomizer");
-        let lde_domain = ext_trace_domain.create_disjoint_domain(height);
-        let natural = pcs
-            .get_evaluations_on_domain_no_random(&data, 0, lde_domain)
-            .to_row_major_matrix();
-        assert_eq!(natural.height(), height, "randomizer LDE height");
-        Some(natural.bit_reverse_rows().to_row_major_matrix())
+        Some(data)
     } else {
         None
     };
+    // On `g K` this is a natural-order view of the committed (bit-reversed) LDE: no copy, no DFT.
+    let random = random_data.as_ref().map(|data| {
+        let view = pcs.get_evaluations_on_domain_no_random(
+            data,
+            0,
+            ext_trace_domain.create_disjoint_domain(height),
+        );
+        assert_eq!(view.height(), height, "randomizer LDE height");
+        view
+    });
     let random_width = random.as_ref().map_or(0, |r| r.width());
     let width = num_chunks * ext_degree + random_width;
     let mut values = Val::<SC>::zero_vec(width * height);
@@ -431,8 +437,13 @@ pub fn merged_quotient_lde<SC: StarkGenericConfig>(
                 out[i * ext_degree..(i + 1) * ext_degree].copy_from_slice(src);
             }
             if let Some(r) = &random {
-                out[num_chunks * ext_degree..]
-                    .copy_from_slice(&r.values[row * random_width..(row + 1) * random_width]);
+                let natural = reverse_bits_len(row, log_height);
+                for (o, v) in out[num_chunks * ext_degree..]
+                    .iter_mut()
+                    .zip(r.row(natural).expect("row in range"))
+                {
+                    *o = v;
+                }
             }
         });
     Ok(RowMajorMatrix::new(values, width))

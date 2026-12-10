@@ -81,14 +81,26 @@ library TargetSumXmssRef {
         pure
         returns (bool)
     {
-        if (sig.length != 32 * (1 + p.v + p.h) || ep >= 1 << p.h) return false;
-        (uint256[] memory x, bool ok) = encode(p, seed, ep, word(sig, 0), message);
-        if (!ok) return false;
+        (bytes32 computed, bool ok) = computeRoot(p, seed, ep, message, sig);
+        return ok && computed == root;
+    }
+
+    /// @dev The root `sig` implies for `(seed, ep, message)`, and whether `sig` is well formed and
+    ///      its digest meets the target sum.
+    function computeRoot(Params memory p, bytes32 seed, uint256 ep, bytes32 message, bytes memory sig)
+        internal
+        pure
+        returns (bytes32 cur, bool ok)
+    {
+        if (sig.length != 32 * (1 + p.v + p.h) || ep >= 1 << p.h) return (bytes32(0), false);
+        uint256[] memory x;
+        (x, ok) = encode(p, seed, ep, word(sig, 0), message);
+        if (!ok) return (bytes32(0), false);
         bytes32[] memory pk = new bytes32[](p.v);
         for (uint256 i = 0; i < p.v; ++i) {
             pk[i] = chain(seed, ep, i, x[i], (1 << p.b) - 1 - x[i], word(sig, 1 + i));
         }
-        bytes32 cur = leaf(seed, ep, pk);
+        cur = leaf(seed, ep, pk);
         for (uint256 l = 0; l < p.h; ++l) {
             bytes32 sib = word(sig, 1 + p.v + l);
             bool right = (ep >> l) & 1 == 1;
@@ -96,7 +108,6 @@ library TargetSumXmssRef {
                 abi.encodePacked(seed, tweakTree(l + 1, ep >> (l + 1)), right ? sib : cur, right ? cur : sib)
             );
         }
-        return cur == root;
     }
 
     function derive(string memory label, bytes32 master) internal pure returns (bytes32) {
