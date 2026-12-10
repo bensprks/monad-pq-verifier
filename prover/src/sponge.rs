@@ -75,7 +75,11 @@ impl ByteSponge {
     /// The 32-byte chaining value a fresh `KeccakSponge` must start from to continue this
     /// transcript, valid right after a sample (the input buffer then holds only the digest).
     pub fn chaining_state(&self) -> [u8; 32] {
-        assert_eq!(self.input.len(), 32, "chaining state is only defined right after a sample");
+        assert_eq!(
+            self.input.len(),
+            32,
+            "chaining state is only defined right after a sample"
+        );
         self.input.as_slice().try_into().unwrap()
     }
 }

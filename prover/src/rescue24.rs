@@ -83,9 +83,12 @@ pub fn matvec(m: &[[F; T]; T], x: &[F; T]) -> [F; T] {
 }
 
 fn invert_mds(mut a: [[F; T]; T]) -> [[F; T]; T] {
-    let mut inv: [[F; T]; T] = core::array::from_fn(|i| core::array::from_fn(|j| if i == j { F::ONE } else { F::ZERO }));
+    let mut inv: [[F; T]; T] =
+        core::array::from_fn(|i| core::array::from_fn(|j| if i == j { F::ONE } else { F::ZERO }));
     for col in 0..T {
-        let piv = (col..T).find(|&r| a[r][col] != F::ZERO).expect("invertible MDS");
+        let piv = (col..T)
+            .find(|&r| a[r][col] != F::ZERO)
+            .expect("invertible MDS");
         a.swap(col, piv);
         inv.swap(col, piv);
         let s = a[col][col].inverse();
@@ -113,7 +116,8 @@ pub fn consts() -> &'static Consts {
     static CONSTS: OnceLock<Consts> = OnceLock::new();
     CONSTS.get_or_init(|| {
         let f = F::from_u32;
-        let m: [[F; T]; T] = core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
+        let m: [[F; T]; T] =
+            core::array::from_fn(|a| core::array::from_fn(|b| f(RESCUE_MDS[a][b])));
         let mi = invert_mds(m);
         let rc: [[F; T]; 2 * ROUNDS] =
             core::array::from_fn(|r| core::array::from_fn(|a| f(RESCUE_RC[r][a])));
@@ -194,7 +198,11 @@ pub fn compress(left: &Digest, right: &Digest, domain_tag: DomainTag) -> Digest 
 }
 
 /// Returns a compression and its exact 768-byte on-chain hint frame.
-pub fn compress_with_hints(left: &Digest, right: &Digest, domain_tag: DomainTag) -> (Digest, [u8; HINT_BYTES]) {
+pub fn compress_with_hints(
+    left: &Digest,
+    right: &Digest,
+    domain_tag: DomainTag,
+) -> (Digest, [u8; HINT_BYTES]) {
     let c = consts();
     let mut state = sponge_input(left, right, domain_tag);
     let mut hints = [0; HINT_BYTES];
@@ -217,12 +225,14 @@ mod tests {
     fn digest_and_hints_match_solidity_vector() {
         use p3_symmetric::CryptographicHasher;
         let left = [
-            0x30, 0x40, 0x4c, 0xfb, 0x62, 0x5d, 0xc4, 0xae, 0x76, 0xa1, 0x01, 0x76, 0x6b, 0xf9, 0x07, 0x03,
-            0x6b, 0xf6, 0x10, 0x15, 0x01, 0xf6, 0x9a, 0x88, 0x1b, 0x65, 0xda, 0x02, 0x77, 0x2a, 0x27, 0x75,
+            0x30, 0x40, 0x4c, 0xfb, 0x62, 0x5d, 0xc4, 0xae, 0x76, 0xa1, 0x01, 0x76, 0x6b, 0xf9,
+            0x07, 0x03, 0x6b, 0xf6, 0x10, 0x15, 0x01, 0xf6, 0x9a, 0x88, 0x1b, 0x65, 0xda, 0x02,
+            0x77, 0x2a, 0x27, 0x75,
         ];
         let right = [
-            0x6f, 0x94, 0x21, 0xa6, 0x27, 0x02, 0x19, 0xdb, 0x51, 0x77, 0x94, 0x1d, 0x3c, 0x9d, 0xfd, 0x9c,
-            0x05, 0x6d, 0x1a, 0xe8, 0x6d, 0xd4, 0x5b, 0x0a, 0x79, 0xfa, 0xfd, 0x0b, 0x60, 0xf1, 0xf7, 0xd6,
+            0x6f, 0x94, 0x21, 0xa6, 0x27, 0x02, 0x19, 0xdb, 0x51, 0x77, 0x94, 0x1d, 0x3c, 0x9d,
+            0xfd, 0x9c, 0x05, 0x6d, 0x1a, 0xe8, 0x6d, 0xd4, 0x5b, 0x0a, 0x79, 0xfa, 0xfd, 0x0b,
+            0x60, 0xf1, 0xf7, 0xd6,
         ];
         let left_lanes = decode_digest(left).unwrap();
         let right_lanes = decode_digest(right).unwrap();
@@ -238,9 +248,9 @@ mod tests {
         assert_eq!(
             encode_digest(&digest),
             [
-                0x57, 0x7a, 0xb3, 0x84, 0x4b, 0x80, 0xe9, 0x8e, 0x62, 0xef, 0x85, 0xa7, 0x14, 0x0f, 0x75,
-                0x3d, 0x66, 0xff, 0x87, 0xdc, 0x1a, 0x4f, 0xaa, 0x4a, 0x5d, 0x20, 0x4b, 0xaa, 0x0a, 0xff,
-                0x47, 0xef
+                0x57, 0x7a, 0xb3, 0x84, 0x4b, 0x80, 0xe9, 0x8e, 0x62, 0xef, 0x85, 0xa7, 0x14, 0x0f,
+                0x75, 0x3d, 0x66, 0xff, 0x87, 0xdc, 0x1a, 0x4f, 0xaa, 0x4a, 0x5d, 0x20, 0x4b, 0xaa,
+                0x0a, 0xff, 0x47, 0xef
             ]
         );
         assert_eq!(
@@ -259,7 +269,11 @@ mod tests {
             assert_eq!(out[a].as_canonical_u32(), RESCUE_TEST_VECTOR[a], "lane {a}");
             for b in 0..T {
                 let v = (0..T).fold(F::ZERO, |acc, j| acc + c.m[a][j] * c.mi[j][b]);
-                assert_eq!(v, if a == b { F::ONE } else { F::ZERO }, "M * M^-1 ({a},{b})");
+                assert_eq!(
+                    v,
+                    if a == b { F::ONE } else { F::ZERO },
+                    "M * M^-1 ({a},{b})"
+                );
             }
         }
     }
@@ -276,5 +290,4 @@ mod tests {
             assert_eq!(y.exp_u64(RESCUE_BETA).cube(), y);
         }
     }
-
 }

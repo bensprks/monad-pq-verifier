@@ -60,7 +60,10 @@ pub fn fibonacci_trace(a: u32, b: u32, n: usize) -> (RowMajorMatrix<F>, Vec<F>) 
         (l, r) = (r, l + r);
     }
     let x = values[2 * n - 1];
-    (RowMajorMatrix::new(values, 2), vec![F::from_u32(a), F::from_u32(b), x])
+    (
+        RowMajorMatrix::new(values, 2),
+        vec![F::from_u32(a), F::from_u32(b), x],
+    )
 }
 
 /// Period-4 constants exposed to `CubicMixAir` as its one periodic column.
@@ -130,7 +133,10 @@ impl<AB: AirBuilder<F = F>> Air<AB> for CubicMixAir {
             let expected = cube + s[(i + 1) % 4].clone() + c.clone() * step;
             transition.assert_eq(next[i], expected);
         }
-        transition.assert_eq(next[5], acc.clone() + s[0].clone() * s[1].clone() - periodic);
+        transition.assert_eq(
+            next[5],
+            acc.clone() + s[0].clone() * s[1].clone() - periodic,
+        );
 
         let mut last = builder.when_last_row();
         last.assert_eq(s[3].clone(), p2);

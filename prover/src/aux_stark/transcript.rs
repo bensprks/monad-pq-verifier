@@ -26,8 +26,8 @@
 use std::marker::PhantomData;
 
 use p3_challenger::fs::{
-    DomainSeparator, FieldToFieldCodec, FieldUnit, Hierarchy, Interaction, InteractionPattern, Kind, Length,
-    ProverState, VerifierState,
+    DomainSeparator, FieldToFieldCodec, FieldUnit, Hierarchy, Interaction, InteractionPattern,
+    Kind, Length, ProverState, VerifierState,
 };
 use p3_challenger::{CanObserve, CanSample, CanSampleBits, GrindingChallenger};
 use p3_field::{ExtensionField, PrimeField64};
@@ -145,7 +145,9 @@ impl AuxStarkShape {
 
     /// `p3_uni_stark::StarkShape::domain_separator`'s instance label (no preprocessed columns)
     /// followed by the aux width and the challenge-value count, under [`STARK_NAME`].
-    pub fn domain_separator<F: PrimeField64, EF: ExtensionField<F>>(&self) -> DomainSeparator<Alphabet<F>> {
+    pub fn domain_separator<F: PrimeField64, EF: ExtensionField<F>>(
+        &self,
+    ) -> DomainSeparator<Alphabet<F>> {
         let mut separator = DomainSeparator::new(VERSION, STARK_NAME, self.pattern::<F, EF>());
         for value in [
             self.log_ext_degree,
@@ -193,14 +195,18 @@ where
     where
         C: CanObserve<Com>,
     {
-        self.state.observe_opaque(TRACE_COMMITMENT, trace_commitment);
+        self.state
+            .observe_opaque(TRACE_COMMITMENT, trace_commitment);
         self.state
             .add_public_scalars::<F, FieldToFieldCodec<F>>(PUBLIC_VALUES, public_values);
         if !self.shape.has_aux() {
             return Vec::new();
         }
         self.state
-            .challenge_extensions::<F, EF, FieldToFieldCodec<F>>(AUX_CHALLENGES, self.shape.num_aux_challenges)
+            .challenge_extensions::<F, EF, FieldToFieldCodec<F>>(
+                AUX_CHALLENGES,
+                self.shape.num_aux_challenges,
+            )
             .into_iter()
             .map(|c| c.into_inner())
             .collect()
@@ -228,7 +234,8 @@ where
     where
         C: CanObserve<Com>,
     {
-        self.state.observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
+        self.state
+            .observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
         let witness = if self.shape.ood_pow_bits > 0 {
             self.state.observe_pow(OOD_POW, self.shape.ood_pow_bits)
         } else {
@@ -242,7 +249,8 @@ where
     }
 
     pub fn delegate<R>(&mut self, run: impl FnOnce(&mut C) -> R) -> R {
-        self.state.begin_protocol::<OpeningArgument>(OPENING_ARGUMENT);
+        self.state
+            .begin_protocol::<OpeningArgument>(OPENING_ARGUMENT);
         let output = run(self.state.challenger_mut());
         self.state.end_protocol::<OpeningArgument>(OPENING_ARGUMENT);
         output
@@ -253,7 +261,10 @@ where
     }
 
     pub fn finish(self) {
-        assert!(self.state.finalize().is_empty(), "the proof carries every value itself");
+        assert!(
+            self.state.finalize().is_empty(),
+            "the proof carries every value itself"
+        );
     }
 }
 
@@ -289,20 +300,27 @@ where
     where
         C: CanObserve<Com>,
     {
-        self.state.observe_opaque(TRACE_COMMITMENT, trace_commitment);
+        self.state
+            .observe_opaque(TRACE_COMMITMENT, trace_commitment);
         self.state
             .observe_public_scalars::<F, FieldToFieldCodec<F>>(PUBLIC_VALUES, public_values);
         if !self.shape.has_aux() {
             return Vec::new();
         }
         self.state
-            .challenge_extensions::<F, EF, FieldToFieldCodec<F>>(AUX_CHALLENGES, self.shape.num_aux_challenges)
+            .challenge_extensions::<F, EF, FieldToFieldCodec<F>>(
+                AUX_CHALLENGES,
+                self.shape.num_aux_challenges,
+            )
             .into_iter()
             .map(|c| c.into_inner())
             .collect()
     }
 
-    pub fn constraint_phase<Com: Clone>(&mut self, aux_commitment: Option<Com>) -> Result<EF, TranscriptFailure>
+    pub fn constraint_phase<Com: Clone>(
+        &mut self,
+        aux_commitment: Option<Com>,
+    ) -> Result<EF, TranscriptFailure>
     where
         C: CanObserve<Com>,
     {
@@ -322,11 +340,16 @@ where
             .into_inner())
     }
 
-    pub fn ood_phase<Com: Clone>(&mut self, quotient_commitment: Com, witness: F) -> Result<EF, TranscriptFailure>
+    pub fn ood_phase<Com: Clone>(
+        &mut self,
+        quotient_commitment: Com,
+        witness: F,
+    ) -> Result<EF, TranscriptFailure>
     where
         C: CanObserve<Com>,
     {
-        self.state.observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
+        self.state
+            .observe_opaque(QUOTIENT_COMMITMENT, quotient_commitment);
         if self.shape.ood_pow_bits > 0 {
             self.state
                 .observe_pow(OOD_POW, self.shape.ood_pow_bits, witness)
@@ -342,7 +365,8 @@ where
     }
 
     pub fn delegate<R>(&mut self, run: impl FnOnce(&mut C) -> R) -> R {
-        self.state.begin_protocol::<OpeningArgument>(OPENING_ARGUMENT);
+        self.state
+            .begin_protocol::<OpeningArgument>(OPENING_ARGUMENT);
         let output = run(self.state.challenger_mut());
         self.state.end_protocol::<OpeningArgument>(OPENING_ARGUMENT);
         output

@@ -69,13 +69,26 @@ mod tests {
     #[test]
     fn encode_limbs_roundtrip_and_rejects_invalid() {
         let m30 = (1u32 << 30) - 1;
-        assert_eq!(raw(encode_limbs((1u64 << 60) - 1, 30, 2).unwrap()), [m30, m30]);
+        assert_eq!(
+            raw(encode_limbs((1u64 << 60) - 1, 30, 2).unwrap()),
+            [m30, m30]
+        );
         assert!(encode_limbs(1u64 << 60, 30, 2).is_none());
         assert_eq!(raw(encode_limbs(u64::MAX, 30, 3).unwrap()), [m30, m30, 0xf]);
-        assert_eq!(raw(encode_limbs(0x0123_4567_89ab_cdef, 16, 4).unwrap()), [0xcdef, 0x89ab, 0x4567, 0x0123]);
+        assert_eq!(
+            raw(encode_limbs(0x0123_4567_89ab_cdef, 16, 4).unwrap()),
+            [0xcdef, 0x89ab, 0x4567, 0x0123]
+        );
         assert_eq!(raw(encode_limbs(42, 30, 4).unwrap()), [42, 0, 0, 0]);
         assert_eq!(raw(encode_limbs(1, 1, 1).unwrap()), [1]);
-        for (v, b, n) in [(0, 0, 1), (0, 31, 1), (0, 30, 0), (0, 16, 16), (0, 30, usize::MAX), (2, 1, 1)] {
+        for (v, b, n) in [
+            (0, 0, 1),
+            (0, 31, 1),
+            (0, 30, 0),
+            (0, 16, 16),
+            (0, 30, usize::MAX),
+            (2, 1, 1),
+        ] {
             assert!(encode_limbs(v, b, n).is_none());
         }
     }
@@ -84,8 +97,9 @@ mod tests {
     fn reduce_word_canonical_and_idempotent() {
         let p = F::ORDER_U32;
         let canon = [
-            0x30, 0x40, 0x4c, 0xfb, 0x62, 0x5d, 0xc4, 0xae, 0x76, 0xa1, 0x01, 0x76, 0x6b, 0xf9, 0x07, 0x03,
-            0x6b, 0xf6, 0x10, 0x15, 0x01, 0xf6, 0x9a, 0x88, 0x1b, 0x65, 0xda, 0x02, 0x77, 0x2a, 0x27, 0x75,
+            0x30, 0x40, 0x4c, 0xfb, 0x62, 0x5d, 0xc4, 0xae, 0x76, 0xa1, 0x01, 0x76, 0x6b, 0xf9,
+            0x07, 0x03, 0x6b, 0xf6, 0x10, 0x15, 0x01, 0xf6, 0x9a, 0x88, 0x1b, 0x65, 0xda, 0x02,
+            0x77, 0x2a, 0x27, 0x75,
         ];
         assert_eq!(reduce_word(&canon), decode_digest(canon).unwrap());
         let lanes = [p, p + 1, 2 * p - 1, u32::MAX, 0, p - 1, p + 42, 0x8000_0000];

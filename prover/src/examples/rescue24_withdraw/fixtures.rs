@@ -8,12 +8,12 @@ const BATCH_SIZE: usize = 64;
 
 /// Fixed test recipient addresses bound into proof 0 (EOA) and proof 1 (V2 rollover pool).
 pub const TEST_RECIPIENT_0: [u8; 20] = [
-    0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
-    0x11, 0x11, 0x01,
+    0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+    0x11, 0x11, 0x11, 0x01,
 ];
 pub const TEST_RECIPIENT_1: [u8; 20] = [
-    0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
-    0x22, 0x22, 0x02,
+    0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22,
+    0x22, 0x22, 0x22, 0x02,
 ];
 
 /// Deterministic note witness for one deposit in the shared epoch-0 test batch.
@@ -118,7 +118,10 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
         }
     }
 
-    let leaf_index = path_bits.iter().rev().fold(0, |index, &bit| (index << 1) | bit);
+    let leaf_index = path_bits
+        .iter()
+        .rev()
+        .fold(0, |index, &bit| (index << 1) | bit);
     let amount = |lo, hi| u64::from(lo) | (u64::from(hi) << LIMB);
     WithdrawalWitness {
         nullifier: note.nn,
@@ -134,7 +137,11 @@ pub fn withdrawal_fixture(proof_idx: usize) -> WithdrawalWitness {
 }
 
 /// Builds the trace for the exporter’s deterministic fixtures.
-pub fn rescue24_withdraw_trace(air: &Rescue24WithdrawAir, proof_idx: usize) -> (RowMajorMatrix<F>, Vec<F>) {
-    let (trace, inputs) = withdrawal_trace(air, &withdrawal_fixture(proof_idx)).expect("valid fixture");
+pub fn rescue24_withdraw_trace(
+    air: &Rescue24WithdrawAir,
+    proof_idx: usize,
+) -> (RowMajorMatrix<F>, Vec<F>) {
+    let (trace, inputs) =
+        withdrawal_trace(air, &withdrawal_fixture(proof_idx)).expect("valid fixture");
     (trace, inputs.to_vec())
 }

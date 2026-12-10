@@ -17,11 +17,18 @@ pub struct StarkProofWire {
 /// Wire format: roots (trace, quotient, then aux if any), the OOD PoW witness, the openings
 /// (trace at `zeta` [and `zeta * g`], the quotient matrix at `zeta` as chunks then randomizer,
 /// aux at `zeta` and `zeta * g`), then the PCS opening proof.
-pub fn encode_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> StarkProofWire {
+pub fn encode_stark_proof(
+    proof: &AuxProof<StarkConfig>,
+    num_queries: usize,
+    num_rounds: usize,
+) -> StarkProofWire {
     let mut encoder = ProofEncoder::recording();
     let pcs_offset = append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
     let num_roots = 2 + usize::from(proof.commitments.aux.is_some());
-    let pcs_commitments = encoder.bytes[..32 * num_roots].chunks_exact(32).map(hex_bytes).collect();
+    let pcs_commitments = encoder.bytes[..32 * num_roots]
+        .chunks_exact(32)
+        .map(hex_bytes)
+        .collect();
     let diagnostics = encoder.diagnostics.unwrap();
     StarkProofWire {
         bytes: encoder.bytes,
@@ -33,7 +40,11 @@ pub fn encode_stark_proof(proof: &AuxProof<StarkConfig>, num_queries: usize, num
 }
 
 /// Uses the same serializer as the fixture exporter without recording diagnostic metadata.
-pub fn encode_stark_proof_bytes(proof: &AuxProof<StarkConfig>, num_queries: usize, num_rounds: usize) -> Vec<u8> {
+pub fn encode_stark_proof_bytes(
+    proof: &AuxProof<StarkConfig>,
+    num_queries: usize,
+    num_rounds: usize,
+) -> Vec<u8> {
     let mut encoder = ProofEncoder::default();
     append_stark_proof(&mut encoder, proof, num_queries, num_rounds);
     encoder.bytes
@@ -48,7 +59,10 @@ fn append_stark_proof(
     let ov = &proof.opened_values;
     let c = &proof.commitments;
     // Flat proof: commitments (PCS order), OOD PoW witness, opened values, then the PCS opening proof.
-    let mut roots = vec![("trace_commitment", &c.trace), ("quotient_commitment", &c.quotient)];
+    let mut roots = vec![
+        ("trace_commitment", &c.trace),
+        ("quotient_commitment", &c.quotient),
+    ];
     if let Some(aux) = &c.aux {
         roots.push(("aux_commitment", aux));
     }
@@ -66,7 +80,11 @@ fn append_stark_proof(
     if let Some(next) = &ov.trace_next {
         write_opening(encoder, "opened_trace_next", next);
     }
-    write_opening(encoder, "opened_quotient", ov.quotient_chunks.iter().flatten());
+    write_opening(
+        encoder,
+        "opened_quotient",
+        ov.quotient_chunks.iter().flatten(),
+    );
     write_opening(encoder, "opened_random", random);
     if c.aux.is_some() {
         write_opening(encoder, "opened_aux_local", &ov.aux_local);
@@ -74,11 +92,21 @@ fn append_stark_proof(
     }
 
     let pcs_offset = encoder.bytes.len();
-    append_pcs_proof(encoder, &proof.opening_proof, num_queries, num_rounds, "pcs_");
+    append_pcs_proof(
+        encoder,
+        &proof.opening_proof,
+        num_queries,
+        num_rounds,
+        "pcs_",
+    );
     pcs_offset
 }
 
-fn write_opening<'a>(encoder: &mut ProofEncoder, name: &str, values: impl IntoIterator<Item = &'a EF>) {
+fn write_opening<'a>(
+    encoder: &mut ProofEncoder,
+    name: &str,
+    values: impl IntoIterator<Item = &'a EF>,
+) {
     let start = encoder.bytes.len();
     for &value in values {
         encoder.extension(value);
