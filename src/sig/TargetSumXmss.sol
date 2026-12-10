@@ -24,7 +24,13 @@ pragma solidity ^0.8.30;
 ///      Security (Corollary 2 of the paper, with the Table 1 random-oracle and quantum-random-oracle
 ///      bounds inverted through its Parameter Requirements 2 and 3, 256-bit hashes, seed and rho,
 ///      signer attempts K <= 2^16, q_s <= 2^h signatures): W16_H10 ~226-bit classical / ~98-bit
-///      quantum, W16_H14 ~222-bit classical / ~94-bit quantum.
+///      quantum, W16_H14 ~222-bit classical / ~94-bit quantum. Fewer chains shorten the v*b-bit message
+///      digest, which then bounds both levels (eq. 13): W16_V40_* ~157 / ~75, W16_V32_* ~125 / ~59.
+///      Every chain and tree hash stays a full 32-byte Keccak-256 output.
+///
+///      Encoded form (`verifyEncoded`, `TargetSumXmssVerifier`): public key
+///      `keccak256(publicSeed || root)` and signature `publicSeed || root || leafIndex || rho || y || path`,
+///      all 32-byte big-endian words, exact length 32 * (4 + v + h).
 library TargetSumXmss {
     /// @notice Packed parameter set `b | v << 8 | T << 24 | h << 40`; build it with `params`.
     type Params is uint256;
@@ -36,6 +42,18 @@ library TargetSumXmss {
     Params internal constant W16_H10 = Params.wrap(4 | (64 << 8) | (512 << 24) | (10 << 40));
     /// @notice w = 16, 64 chains, T = 512, 2^14 leaves; 2,528-byte signatures.
     Params internal constant W16_H14 = Params.wrap(4 | (64 << 8) | (512 << 24) | (14 << 40));
+    /// @notice w = 16, 40 chains (160-bit message digest), T = 332, 2^10 leaves; 1,632-byte signatures.
+    ///         268 verifier chain steps, ~133 signer attempts. ~157-bit classical / ~75-bit quantum.
+    Params internal constant W16_V40_H10 = Params.wrap(4 | (40 << 8) | (332 << 24) | (10 << 40));
+    /// @notice w = 16, 40 chains, T = 332, 2^14 leaves; 1,760-byte signatures. Same bit levels as
+    ///         W16_V40_H10.
+    Params internal constant W16_V40_H14 = Params.wrap(4 | (40 << 8) | (332 << 24) | (14 << 40));
+    /// @notice w = 16, 32 chains (128-bit message digest), T = 272, 2^10 leaves; 1,376-byte signatures.
+    ///         208 verifier chain steps, ~138 signer attempts. ~125-bit classical / ~59-bit quantum.
+    Params internal constant W16_V32_H10 = Params.wrap(4 | (32 << 8) | (272 << 24) | (10 << 40));
+    /// @notice w = 16, 32 chains, T = 272, 2^14 leaves; 1,504-byte signatures. Same bit levels as
+    ///         W16_V32_H10.
+    Params internal constant W16_V32_H14 = Params.wrap(4 | (32 << 8) | (272 << 24) | (14 << 40));
 
     /// @notice Packs and validates `b`-bit chunks, `v` chains, target `T` and tree height `h`.
     function params(uint256 chunkBits, uint256 chains, uint256 target, uint256 height)
@@ -77,6 +95,42 @@ library TargetSumXmss {
     function signatureLength(Params p) internal pure returns (uint256) {
         (, uint256 chains,, uint256 height) = unpack(p);
         return (1 + chains + height) << 5;
+    }
+
+    /// @notice Exact encoded signature length in bytes: 32 * (4 + v + h).
+    function encodedSignatureLength(Params p) internal pure returns (uint256) {
+        return signatureLength(p) + 0x60;
+    }
+
+    /// @notice The 32-byte public key `keccak256(publicSeed || root)` used by the encoded form.
+    function publicKey(bytes32 publicSeed, bytes32 root) internal pure returns (bytes32 key) {
+        assembly ("memory-safe") {
+            mstore(0x00, publicSeed)
+            mstore(0x20, root)
+            key := keccak256(0x00, 0x40)
+        }
+    }
+
+    /// @notice Verifies `encoded = publicSeed || root || leafIndex || signature` against `key`:
+    ///         returns `(true, leafIndex)` iff `keccak256(publicSeed || root) == key` and `signature`
+    ///         is valid under `leafIndex`, else `(false, 0)`. Never reverts on malformed input.
+    function verifyEncoded(Params p, bytes32 key, bytes32 message, bytes calldata encoded)
+        internal
+        pure
+        returns (bool valid, uint256 leafIndex)
+    {
+        if (encoded.length < 0x60) return (false, 0);
+        bytes32 publicSeed;
+        bytes32 root;
+        assembly ("memory-safe") {
+            publicSeed := calldataload(encoded.offset)
+            root := calldataload(add(encoded.offset, 0x20))
+            leafIndex := calldataload(add(encoded.offset, 0x40))
+        }
+        if (publicKey(publicSeed, root) == key && verify(p, publicSeed, root, leafIndex, message, encoded[0x60:])) {
+            return (true, leafIndex);
+        }
+        return (false, 0);
     }
 
     /// @notice Returns true iff `signature` is a valid signature of `message` under leaf `leafIndex`
