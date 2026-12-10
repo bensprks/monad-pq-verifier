@@ -197,6 +197,22 @@ pub struct Pinned {
     pub num_chunks: usize,
 }
 
+impl Pinned {
+    /// The register layout of the AIR's constraint program.
+    pub fn program_shape(&self) -> crate::codegen::program::Shape {
+        let [num_challenges, aux_width, num_challenge_values] = self.aux;
+        crate::codegen::program::Shape {
+            width: self.width,
+            opens_next: self.opens_next,
+            num_public: self.num_public,
+            num_periodic: self.periodic.len(),
+            aux_width,
+            num_challenges,
+            num_challenge_values,
+        }
+    }
+}
+
 /// One proof in `UniStarkVerifier`'s flat wire format, plus the PCS-level view of it.
 pub struct Exported {
     pub public_inputs: Vec<u32>,
@@ -795,7 +811,7 @@ pub fn export_proof<A: StarkAir>(
     let folded = pinned.dag.fold(&eval_inputs, alpha);
     assert_eq!(folded, quotient * z_h, "generated constraint fold");
     // Program mode runs the same DAG as bytecode; checked for every AIR, emitted or not.
-    let program = crate::codegen::program::encode(&pinned.dag);
+    let program = crate::codegen::program::encode(&pinned.dag, &pinned.program_shape());
     assert_eq!(
         crate::codegen::program::run(&program, &eval_inputs, alpha),
         folded,

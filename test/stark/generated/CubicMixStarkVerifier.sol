@@ -5,6 +5,7 @@ pragma solidity ^0.8.30;
 // Do not edit by hand: regenerate with the command in this contract's fixture.
 import {EF5, KoalaBear5} from "../../../src/fields/KoalaBear5.sol";
 import {UniStarkVerifier} from "../../../src/stark/UniStarkVerifier.sol";
+import {BasePolyEval} from "../../../src/stark/BasePolyEval.sol";
 
 /// @title CubicMixStarkVerifier
 /// @notice Uni-STARK verifier pinned to the AIR `CubicMixAir` (6 columns, 4 public values,
@@ -50,12 +51,14 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
 
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {
+        EF5[] memory per = _periodic(io);
         EF5 l0 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal);
         uint256 pv0 = io.publicValues[0];
         EF5 l1 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 20);
         uint256 pv1 = io.publicValues[1];
         EF5 l5 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 100);
         EF5 l4 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 80);
+        EF5 per0 = per[0];
         EF5 n0 = KoalaBear5.readCalldataCanonicalLE(io.mainNext);
         EF5 n1 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 20);
         EF5 l2 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 40);
@@ -65,14 +68,6 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
         EF5 n5 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 100);
         uint256 pv2 = io.publicValues[2];
         uint256 pv3 = io.publicValues[3];
-        // Periodic column 0 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-        EF5 per0 = EF5.wrap(0x207f3fff);
-        {
-            EF5 y = io.zetaPow2[4];
-            per0 = per0.mul(y).add(EF5.wrap(0x5f400000));
-            per0 = per0.mul(y).add(EF5.wrap(0x5e80c001));
-            per0 = per0.mul(y).add(EF5.wrap(0x1fc00003));
-        }
         EF5 t20 = n0.sub(l0.mul(l0).mul(l0).add(l1).add(l4));
         EF5 t30 = n1.sub(l1.mul(l1).mul(l1).add(l2).add(l4.mulBase(0x00000002)));
         EF5 t40 = n2.sub(l2.mul(l2).mul(l2).add(l3).add(l4.mulBase(0x00000003)));
@@ -90,5 +85,11 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
         acc = acc.mul(alpha).add(t56);
         acc = acc.mul(alpha).add(io.isLastRow.mul(l3.sub(EF5.wrap(pv2))));
         acc = acc.mul(alpha).add(io.isLastRow.mul(l5.sub(EF5.wrap(pv3))));
+    }
+
+    /// @dev The periodic columns at zeta (unused ones stay zero).
+    function _periodic(ConstraintInputs memory io) private pure returns (EF5[] memory per) {
+        per = new EF5[](1);
+        per[0] = BasePolyEval.horner(io.zetaPow2[4], hex"1fc000035e80c0015f400000207f3fff");
     }
 }
