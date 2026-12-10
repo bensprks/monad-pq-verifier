@@ -123,6 +123,10 @@ def main() -> None:
     for fp in fixture_paths:
         name = fp.parent.name
         fx = json.loads(fp.read_text(encoding="utf-8"))
+        # Fixtures committed as raw `.bin` keep their claims and proof next to `fixture.json`.
+        for key in ("claims", "proof"):
+            if key not in fx:
+                fx[key] = "0x" + (fp.parent / f"{key}.bin").read_bytes().hex()
         initcode = bytecode + encode_constructor(artifact, fx["config"])
         calldata = encode_verify_opening(selector, fx)
         rep = mb.measure(initcode, [calldata], mutations=0)

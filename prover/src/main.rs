@@ -26,6 +26,7 @@ struct Config {
     log_height: usize,
     widths: Vec<usize>,
     num_points: Vec<usize>,
+    point_sets: Vec<Vec<usize>>,
     groups: Vec<usize>,
     log_blowup: usize,
     max_log_arity: usize,
@@ -50,10 +51,24 @@ fn parse_args() -> Config {
         .split(',')
         .map(|s| s.parse().expect("width"))
         .collect();
-    let num_points: Vec<usize> = get("--points", "2,1")
-        .split(',')
-        .map(|s| s.parse().expect("points"))
-        .collect();
+    // `--point-sets` lists, per matrix, `:`-separated indices into `[zeta, zeta * g, zeta']` (`zeta'` an
+    // independent point); `--points n` is shorthand for the first `n` of `[zeta, zeta * g]`.
+    let point_sets: Vec<Vec<usize>> = match args.windows(2).find(|w| w[0] == "--point-sets").map(|w| w[1].as_str()) {
+        Some(sets) => sets
+            .split(',')
+            .map(|m| m.split(':').map(|i| i.parse().expect("point index")).collect())
+            .collect(),
+        None => get("--points", "2,1")
+            .split(',')
+            .map(|s| match s.parse::<usize>().expect("points") {
+                1 => vec![0],
+                2 => vec![0, 1],
+                _ => panic!("--points supports 1 or 2 opening points per matrix; use --point-sets"),
+            })
+            .collect(),
+    };
+    assert!(point_sets.iter().flatten().all(|&i| i < 3), "point indices must be 0, 1 or 2");
+    let num_points: Vec<usize> = point_sets.iter().map(Vec::len).collect();
     assert_eq!(widths.len(), num_points.len(), "widths and points count must match");
     let groups: Vec<usize> = match args.windows(2).find(|w| w[0] == "--groups").map(|w| w[1].as_str()) {
         Some(g) => g.split(',').map(|s| s.parse().expect("group")).collect(),
@@ -65,6 +80,7 @@ fn parse_args() -> Config {
         log_height: get("--log-height", "9").parse().unwrap(),
         widths,
         num_points,
+        point_sets,
         groups,
         log_blowup: get("--log-blowup", "3").parse().unwrap(),
         max_log_arity: get("--max-log-arity", "3").parse().unwrap(),
@@ -125,17 +141,15 @@ fn main() {
     let zeta: EF = point_challenger.sample();
     let g_step = F::two_adic_generator(cfg.log_height);
     let zeta_next = zeta * g_step;
+    let zeta_far: EF = point_challenger.sample();
+    let points = [zeta, zeta_next, zeta_far];
 
     let mut points_per_batch: Vec<Vec<Vec<EF>>> = Vec::with_capacity(cfg.groups.len());
     let mut p_idx = 0usize;
     for &g in &cfg.groups {
         let mut group_pts = Vec::with_capacity(g);
-        for &np in &cfg.num_points[p_idx..p_idx + g] {
-            group_pts.push(match np {
-                1 => vec![zeta],
-                2 => vec![zeta, zeta_next],
-                _ => panic!("only 1 or 2 opening points per matrix supported in exporter"),
-            });
+        for set in &cfg.point_sets[p_idx..p_idx + g] {
+            group_pts.push(set.iter().map(|&i| points[i]).collect());
         }
         points_per_batch.push(group_pts);
         p_idx += g;
