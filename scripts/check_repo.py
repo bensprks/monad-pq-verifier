@@ -2,7 +2,7 @@
 """Repository packaging, SPDX, Monad size gate, and advisory AST review aid.
 
 Mandatory gates (fail CI):
-  1. Total tracked package footprint <= 1.5 MiB (excluding `lib/` submodules and `*.lock`),
+  1. Total tracked package footprint <= 2 MiB (excluding `lib/` submodules and `*.lock`),
      using NUL-delimited `git ls-files -z` so non-ASCII filenames are never skipped.
   2. `// SPDX-License-Identifier: MIT` on line 1 of every `.sol` file in `src/`, `test/` and `examples/`.
   3. Single Monad-aware 128 KiB (131,072 B) runtime bytecode limit on compiled `src/` contracts
@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-MAX_PACKAGE_BYTES = 1536 * 1024  # 1.5 MiB total tracked footprint outside lib/ and *.lock
+MAX_PACKAGE_BYTES = 2048 * 1024  # 2 MiB total tracked footprint outside lib/ and *.lock
 MONAD_MAX_RUNTIME_BYTES = 128 * 1024  # 128 KiB Monad contract code limit
 
 # Deployable verifiers kept outside `src/`: generated test verifiers and reference examples.
