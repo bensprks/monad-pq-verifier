@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
-import {EF5, KoalaBear5, M48, PL48} from "../src/fields/KoalaBear5.sol";
+import {EF5, KoalaBear5, M48, M96, MASK_02, PL48} from "../src/fields/KoalaBear5.sol";
 
 /// @title KoalaBear5SymbolicTest
 /// @notice Halmos-compatible symbolic checks (`check_*`) proving canonical range checking
@@ -208,5 +208,28 @@ contract KoalaBear5SymbolicTest is Test {
             c0 + c5 + (bias - c8) < lim && c1 + c6 < lim && c2 + c7 + c8 + (bias - c5) < lim
                 && c3 + c8 + (bias - c6) < lim && c4 + (bias - c7) < lim
         );
+
+        // Even/odd 96-bit 9-MUL packed intermediate lane exactness (zero cross-lane carry or uint256 overflow).
+        uint256 a = EF5.unwrap(KoalaBear5.pack(a0, a1, a2, a3, a4));
+        uint256 b = EF5.unwrap(KoalaBear5.pack(b0, b1, b2, b3, b4));
+        uint256 ae = a & MASK_02;
+        uint256 ao = (a >> 48) & MASK_02;
+        uint256 be = b & MASK_02;
+        uint256 bo = (b >> 48) & MASK_02;
+        uint256 ee = ae * be;
+        uint256 oo = ao * bo;
+        uint256 eo = ae * bo + ao * be;
+        uint256 e4 = ae * b4 + uint256(a4) * be;
+        uint256 o4 = ao * b4 + uint256(a4) * bo;
+        uint256 c24 = ((ee >> 96) + oo) + ((e4 & M96) << 96);
+
+        assert((ee & M96) == c0);
+        assert((eo & M96) == c1);
+        assert((c24 & M96) == c2);
+        assert(((eo >> 96) & M96) == c3);
+        assert(((c24 >> 96) & M96) == c4);
+        assert((eo >> 192) + (o4 & M96) == c5);
+        assert((oo >> 192) + (e4 >> 96) == c6);
+        assert((o4 >> 96) == c7);
     }
 }

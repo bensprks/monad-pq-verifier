@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {EF5, KoalaBear5, M32, M48, PL48} from "../fields/KoalaBear5.sol";
+import {EF5, KoalaBear5, M32, M48, M96, MASK_02, PL48} from "../fields/KoalaBear5.sol";
 import {UniStarkVerifier} from "./UniStarkVerifier.sol";
 
 /// @title ConstraintProgram
@@ -43,9 +43,6 @@ library ConstraintProgram {
     uint256 internal constant VERSION = 2;
     uint256 private constant HEADER_BYTES = 17;
     uint256 private constant NONE = 0xffff;
-    // Coefficients 0 and 2 of a packed `EF5`, the second moved to bit 96 (`MASK_02 = M48 | M48 << 96`).
-    uint256 private constant MASK_02 = 0xffffffffffff000000000000ffffffffffff;
-    uint256 private constant M96 = 0xffffffffffffffffffffffff;
 
     /// @dev 0x22d55eab
     error InvalidProgram();
@@ -67,39 +64,41 @@ library ConstraintProgram {
             ip := add(prog, add(32, HEADER_BYTES))
         }
         KoalaBear5.storeMat(mat, io.alpha);
-        while (true) {
-            uint256 w;
-            assembly ("memory-safe") {
-                w := mload(ip)
-            }
-            uint256 op = w >> 248;
-            EF5 v;
-            if (op == 0x03) {
-                (v, ip) = _lin(s, ip, w);
-            } else if (op == 0x01) {
-                v = _reg(s, w >> 216).mul(_reg(s, w >> 200));
-                ip += 7;
-            } else if (op == 0x02) {
-                v = _reg(s, w >> 216).mulBase(EF5.unwrap(_reg(s, w >> 200)) & M48);
-                ip += 7;
-            } else if (op == 0x05) {
-                v = _reg(s, w >> 216);
-                ip += 5;
-            } else if (op == 0x04) {
-                v = _extConst(ip);
-                ip += 23;
-            } else if (op == 0x00) {
-                break;
-            } else {
-                // forge-lint: disable-next-line(require-revert-in-loop)
-                revert InvalidProgram();
-            }
-            uint256 dst = (w >> 232) & 0xffff;
-            if (dst == NONE) {
-                // forge-lint: disable-next-line(uninitialized-local)
-                acc = KoalaBear5.mulMat(mat, acc).add(v);
-            } else {
-                _store(s, dst, v);
+        unchecked {
+            while (true) {
+                uint256 w;
+                assembly ("memory-safe") {
+                    w := mload(ip)
+                }
+                uint256 op = w >> 248;
+                EF5 v;
+                if (op == 0x03) {
+                    (v, ip) = _lin(s, ip, w);
+                } else if (op == 0x01) {
+                    v = _reg(s, w >> 216).mul(_reg(s, w >> 200));
+                    ip += 7;
+                } else if (op == 0x02) {
+                    v = _reg(s, w >> 216).mulBase(EF5.unwrap(_reg(s, w >> 200)) & M48);
+                    ip += 7;
+                } else if (op == 0x05) {
+                    v = _reg(s, w >> 216);
+                    ip += 5;
+                } else if (op == 0x04) {
+                    v = _extConst(ip);
+                    ip += 23;
+                } else if (op == 0x00) {
+                    break;
+                } else {
+                    // forge-lint: disable-next-line(require-revert-in-loop)
+                    revert InvalidProgram();
+                }
+                uint256 dst = (w >> 232) & 0xffff;
+                if (dst == NONE) {
+                    // forge-lint: disable-next-line(uninitialized-local)
+                    acc = KoalaBear5.mulMat(mat, acc).add(v);
+                } else {
+                    _store(s, dst, v);
+                }
             }
         }
     }
@@ -140,8 +139,10 @@ library ConstraintProgram {
         _store(s, 2, io.isTransition);
         uint256 pos = (_row(_row(s + 96, io.mainLocal, width), io.mainNext, nextWidth) - s) >> 5;
         uint256[] memory pv = io.publicValues;
-        for (uint256 i = 0; i < pv.length; ++i) {
-            _store(s, pos++, EF5.wrap(pv[i]));
+        unchecked {
+            for (uint256 i = 0; i < pv.length; ++i) {
+                _store(s, pos++, EF5.wrap(pv[i]));
+            }
         }
         pos = _copy(s, pos, periodic);
         pos = _copy(s, pos, io.auxLocal);
@@ -273,8 +274,10 @@ library ConstraintProgram {
     }
 
     function _copy(uint256 s, uint256 pos, EF5[] memory src) private pure returns (uint256) {
-        for (uint256 i = 0; i < src.length; ++i) {
-            _store(s, pos++, src[i]);
+        unchecked {
+            for (uint256 i = 0; i < src.length; ++i) {
+                _store(s, pos++, src[i]);
+            }
         }
         return pos;
     }
