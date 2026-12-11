@@ -80,6 +80,9 @@ pub struct Args {
     /// 0.3 GiB instead of 4–8 GiB, which is what lets it run in a browser. `None` uses the stock
     /// `HidingFriPcs` prover, which holds every LDE. Both produce the same proof bytes.
     pub streaming: Option<Streaming>,
+    /// Bits every public value must fit in, checked by the generated verifier
+    /// ([`EmitParams::public_value_bits`]); `None` accepts any value `< P`.
+    pub public_value_bits: Option<u32>,
 }
 
 /// What [`run`] needs from an AIR: an [`AuxAir`] (an empty `impl` for AIRs without an aux phase)
@@ -447,6 +450,7 @@ fn run_with_parents<A: StarkAir>(
             base_contract,
             aux,
             hook_contract,
+            public_value_bits: args.public_value_bits,
         },
     );
 
