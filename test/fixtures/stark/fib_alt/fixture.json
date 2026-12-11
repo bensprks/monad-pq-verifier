@@ -2,18 +2,18 @@
   "air": "FibonacciAir",
   "challenges": {
     "alpha": [
-      1954205165,
-      942764476,
-      587954615,
-      612635566,
-      678560507
+      251543218,
+      541216919,
+      1613993943,
+      782396264,
+      382227422
     ],
     "zeta": [
-      1755459604,
-      398183852,
-      833484162,
-      2080718027,
-      891371451
+      1895807563,
+      1720998717,
+      1567008050,
+      1624859737,
+      148991429
     ]
   },
   "command": "monad-pq-stark --air fib --ood-pow 0 --query-pow 10 --seed 7 --contract-name FibonacciAltStarkVerifier",
@@ -44,18 +44,18 @@
     "trace_width": 2
   },
   "contract": "FibonacciAltStarkVerifier",
-  "field_layout_count": 1101,
+  "field_layout_count": 1197,
   "pcs": {
     "commitments": [
-      "0xec4199d68dd35a2757a13a50e56760a8f323c5f8227417eeac5a85f7af41eff2",
-      "0x80ada61ad7759ed223753d1e0561734a23e0974b8138d8e85545d5558daf18eb"
+      "0x69f3024c0184e196fcfb5e2115883a0d682ab90440547a741e628c87382ece63",
+      "0xa1e459acfe90708def03c025aeab85262666d77a07169f81fdb0dce2a12cee64"
     ],
-    "points": "0x71cb153c15b6283b96ccdb057f8901072a4fe76aecdb570498ad224c8bb1304476f6690a8683d65d",
+    "points": "0x67fd383502bd392ff229ba51dac4c66225571949eed33b4f081af4214007bc439855015aaf50b267",
     "proof_offset": 648,
-    "transcript_state": "0xa15e248b51b87e219f04306835213fbbfc053ccb31adf58217bbcdac68a23014"
+    "transcript_state": "0x3011a4c9e867c41098e7b2e408e16dc560d96459dd66a53266945b3d70ffba4b"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 8220,
+  "proof_bytes": 8316,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -101,7 +101,7 @@
     ],
     "pcs_fri_openings": [
       5432,
-      8220
+      8316
     ],
     "pcs_input_openings": [
       1108,

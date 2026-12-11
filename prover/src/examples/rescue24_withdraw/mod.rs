@@ -64,6 +64,19 @@ const PRODUCTION_FRI: FriConfig = FriConfig {
     commit_pow_bits: 20,
     query_pow_bits: 24,
 };
+/// Pinned 128-bit classical / >=64.4-bit concrete CMS19 QROM profile (`Rescue24Withdraw128Verifier`):
+/// `b = 11`, `21` queries, `f = 64` (2 arity-4 FRI rounds), `ood_pow = 0` (`deep0 = 133.5`b),
+/// `batch_pow = 24`, `commit_pow = 18`, `query_pow = 21`, 248-bit leaf salts (`SALT_ELEMS = 8`).
+const OOD_128_POW_BITS: usize = 0;
+pub const PRODUCTION_128_FRI: FriConfig = FriConfig {
+    log_blowup: 11,
+    log_final_poly_len: 6,
+    max_log_arity: 2,
+    num_queries: 21,
+    batch_pow_bits: 24,
+    commit_pow_bits: 18,
+    query_pow_bits: 21,
+};
 const TAU: [u32; D] = [1, 0, 0, 0, 0, 0, 0, 0];
 const DOMAIN_LEAF: u32 = 1;
 const DOMAIN_NODE: u32 = 2;
@@ -501,26 +514,45 @@ pub fn prove_withdrawal(
     witness: &WithdrawalWitness,
     rng: &mut impl CryptoRng,
 ) -> Result<WithdrawalProof, WithdrawalError> {
+    prove_withdrawal_with_profile(witness, rng, &PRODUCTION_FRI, OOD_POW_BITS)
+}
+
+/// Proves an actual note and Merkle path with the pinned 128-bit classical / >=64.5-bit concrete
+/// CMS19 QROM profile (`Rescue24Withdraw128Verifier`, 248-bit leaf salts).
+/// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
+pub fn prove_withdrawal_128(
+    witness: &WithdrawalWitness,
+    rng: &mut impl CryptoRng,
+) -> Result<WithdrawalProof, WithdrawalError> {
+    prove_withdrawal_with_profile(witness, rng, &PRODUCTION_128_FRI, OOD_128_POW_BITS)
+}
+
+fn prove_withdrawal_with_profile(
+    witness: &WithdrawalWitness,
+    rng: &mut impl CryptoRng,
+    fri: &FriConfig,
+    ood_pow_bits: usize,
+) -> Result<WithdrawalProof, WithdrawalError> {
     let air = Rescue24WithdrawAir::new(1, LOG_TRACE_HEIGHT);
     let (trace, inputs) = withdrawal_trace(&air, witness)?;
     let mut seeds = [0; 32];
     rng.fill(&mut seeds);
-    let (pcs, _) = build_pcs(&mut StdRng::from_seed(seeds), &PRODUCTION_FRI);
+    let (pcs, _) = build_pcs(&mut StdRng::from_seed(seeds), fri);
     let config =
         stark_wire::StarkConfig::new(pcs, Challenger::from_hasher(vec![], Keccak256Hash {}))
-            .with_ood_proof_of_work_bits(OOD_POW_BITS);
+            .with_ood_proof_of_work_bits(ood_pow_bits);
     let proof = prove(&config, &air, trace, &inputs)
         .map_err(|error| WithdrawalError::ProvingFailed(format!("{error:?}")))?;
-    let log_lde = LOG_TRACE_HEIGHT + 1 + PRODUCTION_FRI.log_blowup;
+    let log_lde = LOG_TRACE_HEIGHT + 1 + fri.log_blowup;
     let rounds = fold_schedule(
         &[log_lde],
-        PRODUCTION_FRI.log_blowup + PRODUCTION_FRI.log_final_poly_len,
-        PRODUCTION_FRI.max_log_arity,
+        fri.log_blowup + fri.log_final_poly_len,
+        fri.max_log_arity,
     )
     .len();
     Ok(WithdrawalProof {
         public_inputs: inputs.map(|lane| lane.as_canonical_u32()),
-        proof: stark_wire::encode_stark_proof_bytes(&proof, PRODUCTION_FRI.num_queries, rounds),
+        proof: stark_wire::encode_stark_proof_bytes(&proof, fri.num_queries, rounds),
     })
 }
 

@@ -2,43 +2,43 @@
   "air": "Rsa2048Air",
   "challenges": {
     "alpha": [
-      1664844256,
-      1647941119,
-      1212685142,
-      1139431797,
-      2074969884
+      2056884691,
+      1294441475,
+      1532564170,
+      1532882152,
+      40121425
     ],
     "aux": [
       [
-        982083694,
-        1385635176,
-        771032469,
-        230178741,
-        100479174
+        998842751,
+        1212174453,
+        870208021,
+        1194186510,
+        311880417
       ]
     ],
     "challenge_values": [
       [
-        1781544698,
-        1584887594,
-        1116532305,
-        1602723357,
-        2051697207
+        1945007104,
+        1400439942,
+        813550104,
+        592513571,
+        2047608460
       ],
       [
-        755211253,
-        1221449535,
-        2001906409,
-        1066132757,
-        511261804
+        1538125795,
+        1560445238,
+        537904387,
+        1833581033,
+        1691714380
       ]
     ],
     "zeta": [
-      1178924384,
-      675629699,
-      1600116323,
-      1359476638,
-      81029845
+      534611198,
+      1146783176,
+      180044544,
+      1754391094,
+      1015032595
     ]
   },
   "command": "monad-pq-stark --air rsa2048 --log-height 13 --log-blowup 1 --queries 2 --max-log-arity 3 --log-final-poly 2 --proofs 2 --seed 11 --contract-name Rsa2048StarkVerifier",
@@ -74,19 +74,19 @@
     "trace_width": 67
   },
   "contract": "Rsa2048StarkVerifier",
-  "field_layout_count": 1891,
+  "field_layout_count": 1933,
   "pcs": {
     "commitments": [
-      "0x3b575ed6b7afdb4b75d91bb88c6aa443cfbbda71f37ea60e31dae45bdf76f621",
-      "0xaaa739fc38a07407239584f59b9ba5779d581661b9d11faeb94d82a2450cdc12",
-      "0x6ab542791b6cfbb1b23f5422072f6df8b9f27257b6ab012024e3bc96a487a5bc"
+      "0xdf4d622c43163f5f1002f6c034d3cc0a4cf61277380ba52fcb27019cad475b3c",
+      "0x1f4a5d84d3d67e64640fbd223d00b317e45f1b0533c73b38ec7e6ccf232927ab",
+      "0x4c72a767356ccafd6e41e704259f8b700169e8ce61e0cc5d9ebb52370e519fed"
     ],
-    "points": "0xd7ca5a1b1d11d311e2d2bf5d8d63a94fbab1433c4eefd81b618c21598fbe7963238fcf71c80e0640",
+    "points": "0x037fc43c3863373e6e365e7ce8a836455ec10b28fd66d55b4af21c0b32450920fff85b4c8f646e5b",
     "proof_offset": 4480,
-    "transcript_state": "0xc34546acf74f2e7504d46ad5d107f79e5f5fd663a8454a834644f560f7bc9100"
+    "transcript_state": "0xb823411e767bd57cbc802b13e891e2368abb4300c45a85c81fdd84fefd2ef500"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 12154,
+  "proof_bytes": 12098,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -551,12 +551,12 @@
       5208
     ],
     "pcs_fri_openings": [
-      9202,
-      12154
+      9178,
+      12098
     ],
     "pcs_input_openings": [
       5212,
-      9202
+      9178
     ],
     "pcs_query_pow": [
       5208,

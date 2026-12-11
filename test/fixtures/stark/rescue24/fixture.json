@@ -2,18 +2,18 @@
   "air": "Rescue24WithdrawAir",
   "challenges": {
     "alpha": [
-      200445396,
-      644868149,
-      828454800,
-      2051343785,
-      81343923
+      338710481,
+      893874636,
+      292245156,
+      1762704098,
+      528123258
     ],
     "zeta": [
-      1100888195,
-      1723176607,
-      1289934973,
-      1514411210,
-      12561774
+      287554011,
+      1511775967,
+      1236818106,
+      1751992141,
+      1287030542
     ]
   },
   "command": "monad-pq-stark --air rescue24 --log-height 9 --log-blowup 1 --queries 2 --max-log-arity 3 --log-final-poly 2 --ood-pow 8 --batch-pow 8 --commit-pow 8 --query-pow 8 --proofs 2 --seed 12",
@@ -45,18 +45,18 @@
     "trace_width": 73
   },
   "contract": "Rescue24TestStarkVerifier",
-  "field_layout_count": 1532,
+  "field_layout_count": 1562,
   "pcs": {
     "commitments": [
-      "0x0736f1c79142b54239297d4501b3023e32c0248107ef7b3c9cf8f320b3280026",
-      "0x60fb7bf51b2412354a41d3124e4aac059549da744934a13455b32055ecf6d4a3"
+      "0xad921698f9393f628a07168a1c8a10b1202424f40c86ce657c3a3366bdfb44e5",
+      "0xf48d29dcf991ba74aa445108f248c23d9f8230fee1ec9d3a161a83aafc1e72d2"
     ],
-    "points": "0x0605bb7545c0f66bb757042e4aee0b0065a07d198205233582f2a273600d5c4b988a796966235b2a",
+    "points": "0x3173732c3cfc5c0ec31a66284d72806040ad5d25377d790de96a23576a5ea775f20fb71af928770e",
     "proof_offset": 3888,
-    "transcript_state": "0xae0ff5d2759dd22600bfad6eda4414cacce2d87de6b5969fc19e38831b2c2b00"
+    "transcript_state": "0xc8a0aba137d9c9834cb6870e686d474dc9b858ba5a1bdedf9123b9db03abd000"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 8410,
+  "proof_bytes": 8114,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -167,12 +167,12 @@
       4380
     ],
     "pcs_fri_openings": [
-      6772,
-      8410
+      6628,
+      8114
     ],
     "pcs_input_openings": [
       4384,
-      6772
+      6628
     ],
     "pcs_query_pow": [
       4380,

@@ -192,6 +192,76 @@ fn security_report(stark: &StarkSecurityParams, degree_bits: usize) -> SecurityR
     proven_security_report(&regime, &air, &shape, &[], &stark.grinding)
 }
 
+/// Uncapped round-by-round algebraic IOP soundness in bits (`-log2(eps_rbr)`), maximizing over
+/// UDR and Johnson-regime LDR without clamping at the 128-bit classical collision cap.
+///
+/// Needed for explicit QROM compilation ([CMS19, Theorem 8.6 & §8.5.1]), where the IOP term
+/// `6 * t^2 * eps_rbr` and the 256-bit hash collision term `24 * t^3 / 2^256` enter separately.
+pub fn rbr_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
+    air: &A,
+    log_height: usize,
+    fri: &FriConfig,
+    ood_pow_bits: usize,
+) -> f64 {
+    let mut stark = security_params(air, log_height, fri, ood_pow_bits);
+    stark.collision_resistance = 256;
+    let report = security_report(&stark, log_height + 1);
+    let aux = if air.num_aux_challenges() > 0 {
+        Some(
+            air.aux_soundness_bits(log_height)
+                .expect("an AIR with an aux phase must state the proven soundness of its argument"),
+        )
+    } else {
+        None
+    };
+    let bits = |r: &RegimeReport| {
+        let mut b = r.security_bits();
+        if let Some(aux_b) = aux {
+            let list_bits = match r.regime {
+                Regime::ListDecoding { m } => list_size_ldr_m(stark.fri_log_blowup, m).log2(),
+                _ => 0.0,
+            };
+            b = b.min(aux_b - list_bits);
+        }
+        b.max(0.0)
+    };
+    report.ldr.as_ref().map_or(0.0, bits).max(bits(&report.udr))
+}
+
+/// Concrete QROM soundness floor in bits under CMS19 Theorem 8.6 / §8.5.1 (ePrint 2019/834):
+/// `omega*_D <= 6 * (t^2 * eps_rbr + 4 * t^3 / 2^256)` for 32-byte Keccak-256 (`lambda = 256`).
+///
+/// Setting each term `<= 1` gives `min((rbr_bits - log2(6)) / 2, (256 - log2(24)) / 3)`.
+/// Reaching `>= 64.0` concrete QROM bits therefore requires `rbr_bits >= 130.59` bits.
+pub fn qrom_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
+    air: &A,
+    log_height: usize,
+    fri: &FriConfig,
+    ood_pow_bits: usize,
+) -> f64 {
+    let rbr = rbr_soundness_bits(air, log_height, fri, ood_pow_bits);
+    let iop_qrom = (rbr - 6.0_f64.log2()) * 0.5;
+    let hash_qrom = (256.0 - 24.0_f64.log2()) / 3.0;
+    iop_qrom.min(hash_qrom).max(0.0)
+}
+
+/// Salt-only QROM HVZK query bound `log2(q_vac)` where `q * sqrt(N_leaves * P^(-SALT_ELEMS)) = 1`,
+/// counting `num_input_trees` LDE trees of height `2^(log_height + 1 + log_blowup)` plus every FRI
+/// round tree.
+pub fn qrom_salt_hvzk_bits(log_height: usize, fri: &FriConfig, num_input_trees: usize) -> f64 {
+    let log_lde = log_height + 1 + fri.log_blowup;
+    let final_h = fri.log_blowup + fri.log_final_poly_len;
+    let schedule = fold_schedule(&[log_lde], final_h, fri.max_log_arity);
+    let mut leaves = (num_input_trees as f64) * (1u64 << log_lde) as f64;
+    let mut h = log_lde;
+    for la in schedule {
+        h -= la;
+        leaves += (1u64 << h) as f64;
+    }
+    let salt_bits = (crate::SALT_ELEMS as f64) * (F::ORDER_U32 as f64).log2();
+    0.5 * (salt_bits - leaves.log2())
+}
+
 /// Proven round-by-round soundness in bits: the STARK rounds ([`proven_security`]) and, with an
 /// aux phase, the AIR's challenge-dependent argument ([`AuxAir::aux_soundness_bits`]).
 ///
@@ -1065,5 +1135,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Concrete CMS19 QROM soundness (>= 64.0 bits) and 248-bit leaf salt HVZK bound (> 112 bits)
+    /// for the pinned `Rescue24Withdraw128Verifier` profile (`b=11, q=21, f=64, ood=0`).
+    #[test]
+    fn rescue24_128_meets_classical_128_and_concrete_qrom_64() {
+        use crate::examples::rescue24_withdraw::{
+            LOG_TRACE_HEIGHT, PRODUCTION_128_FRI, Rescue24WithdrawAir,
+        };
+        let air = Rescue24WithdrawAir::new(1, LOG_TRACE_HEIGHT);
+        let classical = proven_bits(&air, LOG_TRACE_HEIGHT, &PRODUCTION_128_FRI, 0);
+        let rbr = super::rbr_soundness_bits(&air, LOG_TRACE_HEIGHT, &PRODUCTION_128_FRI, 0);
+        let qrom = super::qrom_soundness_bits(&air, LOG_TRACE_HEIGHT, &PRODUCTION_128_FRI, 0);
+        let salt_qrom = super::qrom_salt_hvzk_bits(LOG_TRACE_HEIGHT, &PRODUCTION_128_FRI, 2);
+        assert_eq!(classical, 128, "classical={classical}");
+        assert!(rbr >= 131.0, "uncapped RBR={rbr:.2} must exceed 131.0 bits");
+        assert!(qrom >= 64.0, "concrete CMS19 QROM={qrom:.2} must be >= 64.0 bits");
+        assert!(
+            salt_qrom >= 112.0,
+            "248-bit salt QROM HVZK={salt_qrom:.2} must be >= 112.0 bits"
+        );
     }
 }

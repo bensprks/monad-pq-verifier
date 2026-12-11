@@ -2,36 +2,36 @@
   "air": "BignumAir",
   "challenges": {
     "alpha": [
-      862324452,
-      1548462719,
-      1445168281,
-      269529820,
-      505314940
+      2032430642,
+      1979902696,
+      1071657169,
+      1630695019,
+      1429913159
     ],
     "aux": [
       [
-        234041230,
-        2000520571,
-        1151195356,
-        1381226552,
-        775913900
+        2099972100,
+        1523142637,
+        1069763577,
+        869483414,
+        781879134
       ]
     ],
     "challenge_values": [
       [
-        1875344001,
-        1391767365,
-        1898671445,
-        441406198,
-        39919242
+        1434224355,
+        983400270,
+        645459678,
+        2075524628,
+        359593074
       ]
     ],
     "zeta": [
-      889452907,
-      1902630750,
-      539623082,
-      2088439518,
-      380160144
+      582486467,
+      1630168954,
+      1993265308,
+      275809337,
+      1285470460
     ]
   },
   "command": "monad-pq-stark --air bignum --log-height 6 --proofs 2 --seed 42",
@@ -65,19 +65,19 @@
     "trace_width": 5
   },
   "contract": "BignumStarkVerifier",
-  "field_layout_count": 1905,
+  "field_layout_count": 2025,
   "pcs": {
     "commitments": [
-      "0xc3cf4f6db2c56921fbda3b9c7c0b8a0326a381cb07b2d19610499908eb05e2ed",
-      "0x41e739d3a76ec7945ee4f2b73c1ca330626db8169af5085d12927702449eaed1",
-      "0x1c93a8a4908cb497698581d2889539b925b353ed5911b788aa197b3c24175388"
+      "0xcef8233b6b3c10d0c26ff74bcd3b2046cfc8eaa13a84296dcb06939c50428d88",
+      "0x93367281e40e8a66e3f36eb734564d9acb1c06b5cee7f529c0400cd1e398c023",
+      "0xf4602db8fa22e90a4da9cb69e9879d2c841ee9d14b6f96e5aed172f0a4c1da05"
     ],
-    "points": "0xcf512246851f67165c572a635b0a142a0b15534735227676cc6b00156dbfe3683e88627ec2ac7b4f",
+    "points": "0x64f40356fe77233e9665837af1b0dc6d5ca98d09a0c8a24ac9191e0ea95cf8566d4d9f2904ab8406",
     "proof_offset": 2000,
-    "transcript_state": "0x1848b423a41f4a1716a8c890fc7b0ede2029feaaf167d75e3503f96bc80d5f00"
+    "transcript_state": "0xbc6f0018b9866e744c9eb8fc9070843976ced09ce12a677aa2b809c3b4562400"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 12078,
+  "proof_bytes": 12878,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -168,12 +168,12 @@
       2656
     ],
     "pcs_fri_openings": [
-      9418,
-      12078
+      9994,
+      12878
     ],
     "pcs_input_openings": [
       2660,
-      9418
+      9994
     ],
     "pcs_query_pow": [
       2656,

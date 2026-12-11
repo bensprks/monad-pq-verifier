@@ -2,18 +2,18 @@
   "air": "Sha256BlocksAir",
   "challenges": {
     "alpha": [
-      513064763,
-      831060205,
-      352853303,
-      2092078172,
-      972679598
+      1241086712,
+      854901694,
+      1523507979,
+      399859521,
+      883152800
     ],
     "zeta": [
-      882168110,
-      258859254,
-      1482293920,
-      848558018,
-      1896734032
+      1804666973,
+      2093153439,
+      645284730,
+      271352278,
+      1196407099
     ]
   },
   "command": "monad-pq-stark --air sha256 --blocks 2 --log-height 9 --seed 42",
@@ -45,18 +45,18 @@
     "trace_width": 137
   },
   "contract": "Sha256BlocksStarkVerifier",
-  "field_layout_count": 4112,
+  "field_layout_count": 4232,
   "pcs": {
     "commitments": [
-      "0x1320fc1c6b97e392f9e890c99680f5eb478929a8bf0d16e380f0747072776399",
-      "0x1702c8246a728b1d2cb28a412422a2ab31d5bcc68e9bc5c659c138cfc6fd2f38"
+      "0xcf3d55b7620e0591053d6153d5c4f62b46d05b0d5ea98f59e28e6e3ef20c0242",
+      "0x9677f004cf92856e2341edd627794d016010cc218d6b593cd4fb81bd307fb591"
     ],
-    "points": "0x6a62022c290ae63757cae776cf280c4b5f7e1c3d97223c1ce3bbd16839c99671029a083a5bb25433",
+    "points": "0xd8472c4fde0c8326e1697851e5c7657aab0f4145fe5b5671ef9f82412f24d524c80bf34cd90d6544",
     "proof_offset": 6448,
-    "transcript_state": "0x7ad09eca2a4d4b78f10ddd503293f7c2d85a02a08f6de0f63494d12e60323200"
+    "transcript_state": "0xf359c685573c25c1c74fb93b902c81d6a676437a7cc2fc9feb91085d17521d00"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 23082,
+  "proof_bytes": 22858,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -114,12 +114,12 @@
       6940
     ],
     "pcs_fri_openings": [
-      17636,
-      23082
+      17444,
+      22858
     ],
     "pcs_input_openings": [
       6944,
-      17636
+      17444
     ],
     "pcs_query_pow": [
       6940,

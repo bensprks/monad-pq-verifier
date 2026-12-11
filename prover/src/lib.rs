@@ -39,8 +39,10 @@ pub type ByteHash = Keccak256Hash;
 pub type FieldHash = SerializingHasher<ByteHash>;
 pub type Compress = CompressionFunctionFromHasher<ByteHash, 2, 32>;
 
-/// 5 KoalaBear elements = 155 bits of salt per Merkle leaf.
-pub const SALT_ELEMS: usize = 5;
+/// 8 KoalaBear elements = 248 bits (32 bytes) of salt per Merkle leaf.
+/// Keeps the QROM HVZK salt distinguishing term `q * sqrt(N_leaves * P^-8)` negligible well past
+/// 2^110 quantum queries (vs ~2^66 with 5 elements).
+pub const SALT_ELEMS: usize = 8;
 /// At least `EF::DIMENSION = 5` random codewords per hiding commitment.
 pub const RANDOM_CODEWORDS: usize = 5;
 

@@ -164,7 +164,7 @@ impl Bench {
             "stream" => BenchProver::Stream(streaming),
             p => return Err(format!("unknown prover `{p}`")),
         };
-        let side_pow = get("side_pow", None)?;
+        let side_pow = get("side_pow", Some(0))?;
         Ok(Self {
             air: SyntheticAir {
                 width: get("width", None)?,
@@ -177,11 +177,11 @@ impl Bench {
                 log_final_poly_len: get("log_final_poly_len", Some(3))?,
                 max_log_arity: get("max_log_arity", Some(3))?,
                 num_queries: get("queries", None)?,
-                batch_pow_bits: side_pow,
+                batch_pow_bits: get("batch_pow", Some(side_pow as u64))?,
                 commit_pow_bits: get("commit_pow", None)?,
                 query_pow_bits: get("query_pow", None)?,
             },
-            ood_pow_bits: side_pow,
+            ood_pow_bits: get("ood_pow", Some(side_pow as u64))?,
             seed: get("seed", Some(1))? as u64,
             prover,
         })

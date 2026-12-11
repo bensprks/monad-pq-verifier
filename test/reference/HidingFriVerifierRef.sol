@@ -22,8 +22,8 @@ contract HidingFriVerifierRef is IPcsVerifier {
     using KoalaBear5Ref for EF5Ref;
 
     uint256 private constant P = KoalaBear5Ref.P;
-    uint256 private constant SALT_ELEMS = 5; // 155 bits of leaf salt
-    uint256 private constant SALT_BYTES = 20; // SALT_ELEMS * 4 bytes
+    uint256 private constant SALT_ELEMS = 8; // 248 bits of leaf salt
+    uint256 private constant SALT_BYTES = 32; // SALT_ELEMS * 4 bytes
     uint256 private constant RANDOM_CODEWORDS = 5; // EF5Ref dimension
 
     // Exact KoalaBear inverse constants for Plonky3 `fold_row` (arities 2, 4, 8).
