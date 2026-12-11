@@ -204,7 +204,7 @@ pub fn limb_of_signs<E: Algebra<F>>(v: &[E]) -> E {
 }
 
 /// Limbs of a word given `u_i = 2 s_i`, where `s_i` is the output sign of bit `i`.
-fn limbs_of_doubled_signs<E: Algebra<F>>(u: &[E]) -> [E; 2] {
+fn limbs_of_doubled_signs<E: Algebra<F>>(u: &[E; 32]) -> [E; 2] {
     let quarter = F::from_u32(4).inverse();
     let half_ffff = F::from_u32(0xffff) * F::TWO.inverse();
     let limb = |v: &[E]| {
@@ -219,41 +219,36 @@ fn limbs_of_doubled_signs<E: Algebra<F>>(u: &[E]) -> [E; 2] {
     [limb(&u[..16]), limb(&u[16..])]
 }
 
-fn word_limbs<E: Algebra<F>>(s: &[E]) -> [E; 2] {
+fn word_limbs<E: Algebra<F>>(s: &[E; 32]) -> [E; 2] {
     [limb_of_signs(&s[..16]), limb_of_signs(&s[16..])]
 }
 
 /// Limbs of `ROTR(x, r1) ^ ROTR(x, r2) ^ (ROTR or SHR)(x, r3)` from the signs of `x`.
-fn xor3_limbs<E: Algebra<F>>(s: &[E], r1: usize, r2: usize, r3: usize, shr3: bool) -> [E; 2] {
-    let v: Vec<E> = (0..32)
-        .map(|i| {
-            let p = s[(i + r1) % 32].clone() * s[(i + r2) % 32].clone();
-            if !shr3 {
-                p * s[(i + r3) % 32].clone()
-            } else if i + r3 < 32 {
-                p * s[i + r3].clone()
-            } else {
-                p
-            }
-        })
-        .collect();
+fn xor3_limbs<E: Algebra<F>>(s: &[E; 32], r1: usize, r2: usize, r3: usize, shr3: bool) -> [E; 2] {
+    let v: [E; 32] = core::array::from_fn(|i| {
+        let p = s[(i + r1) % 32].clone() * s[(i + r2) % 32].clone();
+        if !shr3 {
+            p * s[(i + r3) % 32].clone()
+        } else if i + r3 < 32 {
+            p * s[i + r3].clone()
+        } else {
+            p
+        }
+    });
     word_limbs(&v)
 }
 
-fn ch_limbs<E: Algebra<F>>(e: &[E], f: &[E], g: &[E]) -> [E; 2] {
-    let u: Vec<E> = (0..32)
-        .map(|i| (f[i].clone() + g[i].clone()) + e[i].clone() * (g[i].clone() - f[i].clone()))
-        .collect();
+fn ch_limbs<E: Algebra<F>>(e: &[E; 32], f: &[E; 32], g: &[E; 32]) -> [E; 2] {
+    let u: [E; 32] = core::array::from_fn(|i| {
+        (f[i].clone() + g[i].clone()) + e[i].clone() * (g[i].clone() - f[i].clone())
+    });
     limbs_of_doubled_signs(&u)
 }
 
-fn maj_limbs<E: Algebra<F>>(a: &[E], b: &[E], cc: &[E]) -> [E; 2] {
-    let u: Vec<E> = (0..32)
-        .map(|i| {
-            a[i].clone() + b[i].clone() + cc[i].clone()
-                - a[i].clone() * b[i].clone() * cc[i].clone()
-        })
-        .collect();
+fn maj_limbs<E: Algebra<F>>(a: &[E; 32], b: &[E; 32], cc: &[E; 32]) -> [E; 2] {
+    let u: [E; 32] = core::array::from_fn(|i| {
+        a[i].clone() + b[i].clone() + cc[i].clone() - a[i].clone() * b[i].clone() * cc[i].clone()
+    });
     limbs_of_doubled_signs(&u)
 }
 
@@ -281,10 +276,10 @@ pub fn eval<AB: AirBuilder<F = F>>(
         None => x,
     };
 
-    let lx: Vec<E<AB>> = (0..32).map(|i| l(X + i)).collect();
-    let ly: Vec<E<AB>> = (0..32).map(|i| l(Y + i)).collect();
-    let nx: Vec<E<AB>> = (0..32).map(|i| n(X + i)).collect();
-    let ny: Vec<E<AB>> = (0..32).map(|i| n(Y + i)).collect();
+    let lx: [E<AB>; 32] = core::array::from_fn(|i| l(X + i));
+    let ly: [E<AB>; 32] = core::array::from_fn(|i| l(Y + i));
+    let nx: [E<AB>; 32] = core::array::from_fn(|i| n(X + i));
+    let ny: [E<AB>; 32] = core::array::from_fn(|i| n(Y + i));
 
     // Signs and carries are range-checked on every row.
     for i in 0..64 {

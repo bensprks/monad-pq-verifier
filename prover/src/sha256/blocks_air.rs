@@ -78,15 +78,17 @@ impl BaseAir<F> for Sha256BlocksAir {
 impl<AB: AirBuilder<F = F>> Air<AB> for Sha256BlocksAir {
     fn eval(&self, builder: &mut AB) {
         let main = builder.main();
-        let local = main.current_slice().to_vec();
-        let next = main.next_slice().to_vec();
-        let pis: Vec<AB::Expr> = builder.public_values().iter().map(|&v| v.into()).collect();
-        let per: Vec<AB::Expr> = builder
-            .periodic_values()
-            .iter()
-            .map(|&v| v.into())
-            .collect();
-        chip::eval(builder, &local, &next, &Selectors::from_periodic(&per));
+        let local = main.current_slice();
+        let next = main.next_slice();
+        let pis: [AB::Expr; NUM_PUBLIC] = {
+            let p = builder.public_values();
+            core::array::from_fn(|i| p[i].into())
+        };
+        let per: [AB::Expr; chip::NUM_PERIODIC] = {
+            let p = builder.periodic_values();
+            core::array::from_fn(|i| p[i].into())
+        };
+        chip::eval(builder, local, next, &Selectors::from_periodic(&per));
 
         let iv = chip::iv_fifo();
         let mut first = builder.when_first_row();
@@ -288,13 +290,12 @@ mod phased_host {
     impl<AB: AirBuilder<F = F>> Air<AB> for PhasedHost {
         fn eval(&self, builder: &mut AB) {
             let main = builder.main();
-            let local = main.current_slice().to_vec();
-            let next = main.next_slice().to_vec();
-            let per: Vec<AB::Expr> = builder
-                .periodic_values()
-                .iter()
-                .map(|&v| v.into())
-                .collect();
+            let local = main.current_slice();
+            let next = main.next_slice();
+            let per: [AB::Expr; chip::NUM_PERIODIC] = {
+                let p = builder.periodic_values();
+                core::array::from_fn(|i| p[i].into())
+            };
             let on: AB::Expr = local[ON].into();
             builder.assert_bool(on.clone());
             let row_sel = Selectors::from_periodic(&per).sel;
@@ -309,7 +310,7 @@ mod phased_host {
                 last: per[PER_LAST].clone(),
                 on: Some(on),
             };
-            chip::eval(builder, &local, &next, &s);
+            chip::eval(builder, local, next, &s);
 
             // Nothing wraps into the first SHA row, so the host pins its state.
             let iv = chip::iv_fifo();
