@@ -4,7 +4,7 @@ Hash-based zero-knowledge STARK primitives for Monad.
 
 Proofs use Plonky3 `HidingFriPcs` over KoalaBear⁵ with standard 32-byte Keccak-256 commitments and Fiat–Shamir transcripts—no elliptic curves, no pairings, no trusted setup. Application state can use Athena Consortium's unmodified `RESCUE(p, 24, 8)` true capacity-8 sponge, verified on chain.
 
-**Status:** v0.2.0 is a reference release for integration and benchmarking. The verifiers are tested against Plonky3 proofs and include fuzz, mutation, and symbolic arithmetic checks. **This code has not been audited.**
+**Status:** v0.3.0 is a reference release for integration and benchmarking. The verifiers are tested against Plonky3 proofs and include fuzz, mutation, and symbolic arithmetic checks. **This code has not been audited.**
 
 ## At a glance
 
@@ -40,7 +40,7 @@ Applications such as privacy pools `forge install` this library and own their st
 ## Install
 
 ```bash
-forge install bensprks/monad-pq-zk@v0.2.0
+forge install bensprks/monad-pq-zk@v0.3.0
 ```
 
 The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust consumers, `monad_pq_prover` exposes the `HidingFriPcs` prover configuration, the Rescue-24 hash and AIR helpers, public-input encodings, raw proof serialization (`stark_wire`), the Solidity verifier generator (`stark_gen`, with an optional challenge phase for lookups), and SHA-256 and RSA-2048 chips (`sha256`, `rsa2048`) for DKIM email statements.
