@@ -19,13 +19,19 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde_json::{Map, Value, json};
 
+pub mod air_check;
+pub mod aux_stark;
 pub mod codegen;
 pub mod encoding;
 pub mod examples;
 pub mod rescue24;
+pub mod rsa2048;
+pub mod sha256;
 pub mod sponge;
 pub mod stark_gen;
 pub mod stark_wire;
+pub mod stream;
+pub mod synthetic;
 
 pub type F = KoalaBear;
 pub type EF = QuinticTrinomialExtensionField<F>;
@@ -100,7 +106,8 @@ pub struct SeedRecorder(pub Vec<u8>);
 
 impl CanObserve<F> for SeedRecorder {
     fn observe(&mut self, value: F) {
-        self.0.extend_from_slice(&value.to_unique_u32().to_le_bytes());
+        self.0
+            .extend_from_slice(&value.to_unique_u32().to_le_bytes());
     }
 }
 

@@ -351,7 +351,7 @@ abstract contract HidingFriCore {
     /// @dev Builds `T[16t + w] = g^(w * 16^t)` for `t < ceil(h / 4)`, `w < 16`, where `g` generates the
     ///      order-`2^h` subgroup. `g^(16^t) = g_{h - 4t}` because Plonky3's two-adic generators satisfy
     ///      `g_{k-1} = g_k^2`, so `g^e = prod_t T[16t + nibble_t(e)]` for every `e < 2^h` (`_powG`).
-    function _buildPowTable(uint256 h) private pure returns (uint256 tbl) {
+    function _buildPowTable(uint256 h) internal pure returns (uint256 tbl) {
         uint256 nt = (h + 3) >> 2;
         assembly ("memory-safe") {
             tbl := mload(0x40)
@@ -463,12 +463,16 @@ abstract contract HidingFriCore {
     ///      (`R * value`): claimed values and rows are used as raw Montgomery words, so no per-element
     ///      conversion is needed and FRI leaves can be rebuilt from `qs.val` byte for byte.
     ///      With `a_p = alpha^(off_p)`, `S_p = a_p * sum_i alpha^i p_i(z_p)`, `B_b(x) = sum_i alpha^i row_b(x)[i]`
-    ///      and `1 / (z_p - x) = -Q_p(x) / D_p(x)` (`KoalaBear5.linearInverseCoeffs`; `D_p` has base-field
-    ///      coefficients), point `p` of batch `b` contributes
-    ///      `(S_p - a_p B_b(x)) / (z_p - x) = (B_b(x) V_p(x) + U_p(x)) / D_p(x)`, `V_p = a_p Q_p`, `U_p = -S_p Q_p`.
-    ///      `U_p` and `V_p` are computed once per point; per query this costs one base-field `D_p(x)` (all
-    ///      inverted in one batch), lazy wide sums of `U_p` and `V_p` at `x` scaled by `1 / D_p(x)`, and one
-    ///      extension multiplication per batch.
+    ///      and `1 / (z - x) = -Q_z(x) / D_z(x)` (`KoalaBear5.linearInverseCoeffs`; `D_z` has base-field
+    ///      coefficients), point `p` of batch `b` contributes `(S_p - a_p B_b(x)) / (z_p - x)`. The (batch, point)
+    ///      pairs are grouped by distinct point `z` (exact equality of the packed canonical EF5 word), and the
+    ///      terms sharing `z` share the denominator, so with `S_z = sum_(z_p = z) S_p` and
+    ///      `A_(b,z) = sum_(p in b, z_p = z) a_p` the reduced opening is the same field element
+    ///      `ro(x) = sum_z (U_z(x) + sum_b B_b(x) V_(b,z)(x)) / D_z(x)`, `U_z = -S_z Q_z`, `V_(b,z) = A_(b,z) Q_z`.
+    ///      `Q_z`, `D_z` and `U_z` are computed once per distinct point and `V_(b,z)` once per (batch, distinct
+    ///      point); per query this costs one base-field `D_z(x)` per distinct point (all inverted in one batch),
+    ///      lazy wide sums of `U_z` and `V_(b,z)` at `x` scaled by `1 / D_z(x)`, and one extension
+    ///      multiplication per batch. A uni-STARK opening has two distinct points (`zeta`, `zeta * g`).
     function _computeReducedOpenings(
         EF5 alpha,
         EF5[] memory openZ,
@@ -477,10 +481,9 @@ abstract contract HidingFriCore {
         Queries memory qs,
         uint256[] memory rowBase,
         uint256[] memory rowStride
-    ) private view {
+    ) internal view {
         uint256 nq = numQueries;
         uint256 nb = numBatches;
-        uint256 nPts = totalOpenPoints;
 
         uint256 maxW = 0;
         for (uint256 b = 0; b < nb;) {
@@ -502,41 +505,18 @@ abstract contract HidingFriCore {
         KoalaBear5.storeMat(matAlpha, alpha);
         EF5 alphaMaxW = KoalaBear5.storePowersWide(matAlpha, wide, maxW);
 
-        // Per opening point: packed `D_p` coefficients and, at `uv + 640 p`, the wide `U_p` (k = 0..4) then
-        // `V_p` (k = 0..4) coefficients.
-        uint256[] memory dCoef = new uint256[](nPts);
-        uint256 uv;
-        assembly ("memory-safe") {
-            uv := mload(0x40)
-            mstore(0x40, add(uv, mul(nPts, 640)))
-        }
-        {
-            uint256 ptIdx = 0;
-            EF5 a = KoalaBear5.ONE;
-            for (uint256 b = 0; b < nb;) {
-                uint256 pubW = _publicWidth(b);
-                uint256 np = _batchPoints(b);
-                for (uint256 p = 0; p < np;) {
-                    // sum_i alpha^i p_i(z_p) over the public then the random-codeword values (Horner).
-                    EF5 s =
-                        KoalaBear5.hornerMatCalldataLE(matAlpha, randValOff[ptIdx], RANDOM_CODEWORDS, KoalaBear5.ZERO);
-                    s = KoalaBear5.hornerMatCalldataLE(matAlpha, claimValOff[ptIdx], pubW, s);
-                    dCoef[ptIdx] = _storeDeepCoeffs(uv + 640 * ptIdx, openZ[ptIdx], a, s);
-                    a = a.mul(_wideAlphaPow(wide, pubW + RANDOM_CODEWORDS, maxW, alphaMaxW));
-                    unchecked {
-                        ++ptIdx;
-                        ++p;
-                    }
-                }
-                unchecked {
-                    ++b;
-                }
-            }
-        }
+        (
+            uint256 nZ,
+            uint256[] memory entZ,
+            uint256[] memory entEnd,
+            uint256[] memory dCoef,
+            uint256 uCoef,
+            uint256 vCoef
+        ) = _groupOpenings(openZ, claimValOff, randValOff, matAlpha, wide, maxW, alphaMaxW);
 
-        // `x_q` and every `1 / D_p(x_q)` (one batched base-field inversion).
+        // `x_q` and every `1 / D_z(x_q)` (one batched base-field inversion).
         uint256[] memory xs = new uint256[](nq);
-        uint256[] memory dInv = new uint256[](nq * nPts);
+        uint256[] memory dInv = new uint256[](nq * nZ);
         {
             uint256 tbl = qs.powTable;
             uint256[] memory rev = qs.rev;
@@ -545,10 +525,10 @@ abstract contract HidingFriCore {
                 uint256 x = mulmod(KoalaBear5.GENERATOR, _powG(tbl, rev[j]), P);
                 xs[j] = x;
                 assembly ("memory-safe") {
-                    let out := add(dInv, shl(5, add(mul(j, nPts), 1)))
+                    let out := add(dInv, shl(5, add(mul(j, nZ), 1)))
                     let dc := add(dCoef, 0x20)
-                    for { let p := 0 } lt(p, nPts) { p := add(p, 1) } {
-                        let d := mload(add(dc, shl(5, p)))
+                    for { let z := 0 } lt(z, nZ) { z := add(z, 1) } {
+                        let d := mload(add(dc, shl(5, z)))
                         // D(x) = x^5 + d4 x^4 + ... + d0 by Horner; partial sums `< 2P` feed MULMOD directly.
                         let v := add(x, shr(192, d))
                         v := add(mulmod(v, x, P), and(shr(144, d), M48))
@@ -556,20 +536,28 @@ abstract contract HidingFriCore {
                         v := add(mulmod(v, x, P), and(shr(48, d), M48))
                         v := addmod(mulmod(v, x, P), and(d, M48), P)
                         zero := or(zero, iszero(v))
-                        mstore(add(out, shl(5, p)), v)
+                        mstore(add(out, shl(5, z)), v)
                     }
                 }
                 unchecked {
                     ++j;
                 }
             }
-            // `D_p(x) = 0` iff `x == z_p`.
+            // `D_z(x) = 0` iff `x == z`; every opening point is some distinct `z`.
             if (zero) _revertInvalidProof();
             KoalaBear5.batchInvBase(dInv);
         }
 
-        // ro = sum_b B_b(x) * sum_(p in b) V_p(x) / D_p(x) + sum_p U_p(x) / D_p(x). Wide lanes sum at most
-        // `5 * totalOpenPoints <= 5 * 16 * 255` products `< 2^62`, so they stay `< 2^77`.
+        // Per query: `t_(z,k) = x^k / D_z(x)` (k = 0..4) into `tz + 160 z`, then
+        // ro = sum_b B_b(x) * sum_(z in b) V_(b,z)(x) / D_z(x) + sum_z U_z(x) / D_z(x).
+        // Every `t` is `< P` and every stored wide coefficient lane is canonical, so each product is `< 2^62`.
+        // A `U` lane sums `5 * nZ <= 5 * totalOpenPoints <= 5 * 16 * 255 < 2^15` products, a `V` lane
+        // `5 * (distinct points of one batch) <= 5 * 255 < 2^11`, so all lanes stay `< 2^77 < 2^85`: no carries.
+        uint256 tz;
+        assembly ("memory-safe") {
+            tz := mload(0x40)
+            mstore(0x40, add(tz, mul(nZ, 160)))
+        }
         uint256[] memory slot = qs.slot;
         EF5[] memory val = qs.val;
         for (uint256 j = 0; j < nq;) {
@@ -577,55 +565,153 @@ abstract contract HidingFriCore {
             uint256 rowOff = slot[j];
             uint256 ua = 0;
             uint256 ub = 0;
-            EF5 ro = KoalaBear5.ZERO;
-            uint256 ptIdx = 0;
+            assembly ("memory-safe") {
+                let ip := add(dInv, shl(5, add(mul(j, nZ), 1)))
+                for { let z := 0 } lt(z, nZ) { z := add(z, 1) } {
+                    let t := mload(add(ip, shl(5, z)))
+                    let c := add(uCoef, mul(z, 320))
+                    let tp := add(tz, mul(z, 160))
+                    mstore(tp, t)
+                    ua := add(ua, mul(t, mload(c)))
+                    ub := add(ub, mul(t, mload(add(c, 0x20))))
+                    t := mulmod(t, x, P)
+                    mstore(add(tp, 0x20), t)
+                    ua := add(ua, mul(t, mload(add(c, 0x40))))
+                    ub := add(ub, mul(t, mload(add(c, 0x60))))
+                    t := mulmod(t, x, P)
+                    mstore(add(tp, 0x40), t)
+                    ua := add(ua, mul(t, mload(add(c, 0x80))))
+                    ub := add(ub, mul(t, mload(add(c, 0xa0))))
+                    t := mulmod(t, x, P)
+                    mstore(add(tp, 0x60), t)
+                    ua := add(ua, mul(t, mload(add(c, 0xc0))))
+                    ub := add(ub, mul(t, mload(add(c, 0xe0))))
+                    t := mulmod(t, x, P)
+                    mstore(add(tp, 0x80), t)
+                    ua := add(ua, mul(t, mload(add(c, 0x100))))
+                    ub := add(ub, mul(t, mload(add(c, 0x120))))
+                }
+            }
+            EF5 ro = KoalaBear5.fromWide(ua, ub);
+            uint256 e = 0;
             for (uint256 b = 0; b < nb;) {
-                uint256 fullW = _publicWidth(b) + RANDOM_CODEWORDS;
-                uint256 ptEnd = ptIdx + _batchPoints(b);
+                uint256 eEnd = entEnd[b];
                 uint256 va = 0;
                 uint256 vb = 0;
                 assembly ("memory-safe") {
-                    let ip := add(dInv, shl(5, add(mul(j, nPts), 1)))
-                    for { let p := ptIdx } lt(p, ptEnd) { p := add(p, 1) } {
-                        let t := mload(add(ip, shl(5, p))) // x^k / D_p(x), k = 0..4
-                        let c := add(uv, mul(p, 640))
-                        ua := add(ua, mul(t, mload(c)))
-                        ub := add(ub, mul(t, mload(add(c, 0x20))))
-                        va := add(va, mul(t, mload(add(c, 0x140))))
-                        vb := add(vb, mul(t, mload(add(c, 0x160))))
-                        t := mulmod(t, x, P)
-                        ua := add(ua, mul(t, mload(add(c, 0x40))))
-                        ub := add(ub, mul(t, mload(add(c, 0x60))))
-                        va := add(va, mul(t, mload(add(c, 0x180))))
-                        vb := add(vb, mul(t, mload(add(c, 0x1a0))))
-                        t := mulmod(t, x, P)
-                        ua := add(ua, mul(t, mload(add(c, 0x80))))
-                        ub := add(ub, mul(t, mload(add(c, 0xa0))))
-                        va := add(va, mul(t, mload(add(c, 0x1c0))))
-                        vb := add(vb, mul(t, mload(add(c, 0x1e0))))
-                        t := mulmod(t, x, P)
-                        ua := add(ua, mul(t, mload(add(c, 0xc0))))
-                        ub := add(ub, mul(t, mload(add(c, 0xe0))))
-                        va := add(va, mul(t, mload(add(c, 0x200))))
-                        vb := add(vb, mul(t, mload(add(c, 0x220))))
-                        t := mulmod(t, x, P)
-                        ua := add(ua, mul(t, mload(add(c, 0x100))))
-                        ub := add(ub, mul(t, mload(add(c, 0x120))))
-                        va := add(va, mul(t, mload(add(c, 0x240))))
-                        vb := add(vb, mul(t, mload(add(c, 0x260))))
+                    let ez := add(entZ, 0x20)
+                    for {} lt(e, eEnd) { e := add(e, 1) } {
+                        let tp := add(tz, mul(mload(add(ez, shl(5, e))), 160))
+                        let c := add(vCoef, mul(e, 320))
+                        let t := mload(tp)
+                        va := add(va, mul(t, mload(c)))
+                        vb := add(vb, mul(t, mload(add(c, 0x20))))
+                        t := mload(add(tp, 0x20))
+                        va := add(va, mul(t, mload(add(c, 0x40))))
+                        vb := add(vb, mul(t, mload(add(c, 0x60))))
+                        t := mload(add(tp, 0x40))
+                        va := add(va, mul(t, mload(add(c, 0x80))))
+                        vb := add(vb, mul(t, mload(add(c, 0xa0))))
+                        t := mload(add(tp, 0x60))
+                        va := add(va, mul(t, mload(add(c, 0xc0))))
+                        vb := add(vb, mul(t, mload(add(c, 0xe0))))
+                        t := mload(add(tp, 0x80))
+                        va := add(va, mul(t, mload(add(c, 0x100))))
+                        vb := add(vb, mul(t, mload(add(c, 0x120))))
                     }
                 }
-                EF5 rowDot = KoalaBear5.dotWideCalldataLE(wide, rowBase[b] + rowOff * rowStride[b], fullW);
+                EF5 rowDot = KoalaBear5.dotWideCalldataLE(
+                    wide, rowBase[b] + rowOff * rowStride[b], _publicWidth(b) + RANDOM_CODEWORDS
+                );
                 ro = ro.add(rowDot.mul(KoalaBear5.fromWide(va, vb)));
-                ptIdx = ptEnd;
                 unchecked {
                     ++b;
                 }
             }
-            val[j] = ro.add(KoalaBear5.fromWide(ua, ub));
+            val[j] = ro;
             unchecked {
                 ++j;
             }
+        }
+    }
+
+    /// @dev Groups the (batch, point) openings by distinct point. Returns the `nZ` distinct points' packed `D_z`
+    ///      coefficients (`dCoef`) and wide `U_z` coefficients (k = 0..4, at `uCoef + 320 z`), and per batch `b`
+    ///      the entries `[entEnd[b - 1], entEnd[b])`, one per distinct point the batch opens at: its point index
+    ///      `entZ[e]` and wide `V_(b,z)` coefficients (at `vCoef + 320 e`). See `_computeReducedOpenings`.
+    function _groupOpenings(
+        EF5[] memory openZ,
+        uint256[] memory claimValOff,
+        uint256[] memory randValOff,
+        uint256 matAlpha,
+        uint256 wide,
+        uint256 maxW,
+        EF5 alphaMaxW
+    )
+        private
+        view
+        returns (
+            uint256 nZ,
+            uint256[] memory entZ,
+            uint256[] memory entEnd,
+            uint256[] memory dCoef,
+            uint256 uCoef,
+            uint256 vCoef
+        )
+    {
+        uint256 nb = numBatches;
+        entEnd = new uint256[](nb);
+        uint256 nE = 0;
+        {
+            uint256 nPts = totalOpenPoints;
+            EF5[] memory zs = new EF5[](nPts);
+            entZ = new uint256[](nPts);
+            EF5[] memory sumS = new EF5[](nPts);
+            EF5[] memory entA = new EF5[](nPts);
+            uint256 ptIdx = 0;
+            EF5 a = KoalaBear5.ONE;
+            for (uint256 b = 0; b < nb;) {
+                uint256 pubW = _publicWidth(b);
+                uint256 np = _batchPoints(b);
+                uint256 eStart = nE;
+                for (uint256 p = 0; p < np;) {
+                    // sum_i alpha^i p_i(z_p) over the public then the random-codeword values (Horner).
+                    EF5 s =
+                        KoalaBear5.hornerMatCalldataLE(matAlpha, randValOff[ptIdx], RANDOM_CODEWORDS, KoalaBear5.ZERO);
+                    s = KoalaBear5.hornerMatCalldataLE(matAlpha, claimValOff[ptIdx], pubW, s);
+                    // Group by the full packed EF5 word; callers pass canonical points, so equal words are
+                    // exactly equal points (a non-canonical duplicate would only stay ungrouped).
+                    uint256 zw = EF5.unwrap(openZ[ptIdx]);
+                    uint256 zi = 0;
+                    while (zi < nZ && EF5.unwrap(zs[zi]) != zw) {
+                        ++zi;
+                    }
+                    if (zi == nZ) {
+                        zs[zi] = EF5.wrap(zw);
+                        ++nZ;
+                    }
+                    sumS[zi] = sumS[zi].add(a.mul(s));
+                    uint256 e = eStart;
+                    while (e < nE && entZ[e] != zi) {
+                        ++e;
+                    }
+                    if (e == nE) {
+                        entZ[e] = zi;
+                        ++nE;
+                    }
+                    entA[e] = entA[e].add(a);
+                    a = a.mul(_wideAlphaPow(wide, pubW + RANDOM_CODEWORDS, maxW, alphaMaxW));
+                    unchecked {
+                        ++ptIdx;
+                        ++p;
+                    }
+                }
+                entEnd[b] = nE;
+                unchecked {
+                    ++b;
+                }
+            }
+            (dCoef, uCoef, vCoef) = _storeDeepCoeffs(zs, sumS, entZ, entA, nZ, nE);
         }
     }
 
@@ -641,25 +727,46 @@ abstract contract HidingFriCore {
         return KoalaBear5.fromWide(w0, w1);
     }
 
-    /// @dev Stores the wide `U_p = -S_p Q_p` and `V_p = a_p Q_p` coefficients (k = 0..4, `q_4 = 1`) of point `z`
-    ///      at `ptr` (see `_computeReducedOpenings`), with `S_p = a_p * s`, and returns the packed `D_p`.
-    function _storeDeepCoeffs(uint256 ptr, EF5 z, EF5 a, EF5 s) private pure returns (uint256 d) {
-        EF5 q0;
-        EF5 q1;
-        EF5 q2;
-        EF5 q3;
-        (q0, q1, q2, q3, d) = KoalaBear5.linearInverseCoeffs(z);
-        EF5 ns = a.mul(s).neg();
-        KoalaBear5.storeWide(ptr, ns.mul(q0));
-        KoalaBear5.storeWide(ptr + 0x40, ns.mul(q1));
-        KoalaBear5.storeWide(ptr + 0x80, ns.mul(q2));
-        KoalaBear5.storeWide(ptr + 0xc0, ns.mul(q3));
-        KoalaBear5.storeWide(ptr + 0x100, ns);
-        KoalaBear5.storeWide(ptr + 0x140, a.mul(q0));
-        KoalaBear5.storeWide(ptr + 0x180, a.mul(q1));
-        KoalaBear5.storeWide(ptr + 0x1c0, a.mul(q2));
-        KoalaBear5.storeWide(ptr + 0x200, a.mul(q3));
-        KoalaBear5.storeWide(ptr + 0x240, a);
+    /// @dev Per distinct point `zs[z]` (`z < nZ`): one `linearInverseCoeffs`, the packed `D_z` and the wide
+    ///      `U_z = -S_z Q_z`; per entry `e < nE` (at point `entZ[e]`): the wide `V_e = A_e Q_(entZ[e])`
+    ///      (see `_computeReducedOpenings`).
+    function _storeDeepCoeffs(
+        EF5[] memory zs,
+        EF5[] memory sumS,
+        uint256[] memory entZ,
+        EF5[] memory entA,
+        uint256 nZ,
+        uint256 nE
+    ) private pure returns (uint256[] memory dCoef, uint256 uCoef, uint256 vCoef) {
+        dCoef = new uint256[](nZ);
+        assembly ("memory-safe") {
+            uCoef := mload(0x40)
+            vCoef := add(uCoef, mul(nZ, 320))
+            mstore(0x40, add(vCoef, mul(nE, 320)))
+        }
+        for (uint256 z = 0; z < nZ;) {
+            (EF5 q0, EF5 q1, EF5 q2, EF5 q3, uint256 d) = KoalaBear5.linearInverseCoeffs(zs[z]);
+            dCoef[z] = d;
+            _storeScaledQ(uCoef + 320 * z, sumS[z].neg(), q0, q1, q2, q3);
+            for (uint256 e = 0; e < nE;) {
+                if (entZ[e] == z) _storeScaledQ(vCoef + 320 * e, entA[e], q0, q1, q2, q3);
+                unchecked {
+                    ++e;
+                }
+            }
+            unchecked {
+                ++z;
+            }
+        }
+    }
+
+    /// @dev Stores the wide coefficients (k = 0..4) of `c * Q`, `Q = x^4 + q3 x^3 + q2 x^2 + q1 x + q0`, at `ptr`.
+    function _storeScaledQ(uint256 ptr, EF5 c, EF5 q0, EF5 q1, EF5 q2, EF5 q3) private pure {
+        KoalaBear5.storeWide(ptr, c.mul(q0));
+        KoalaBear5.storeWide(ptr + 0x40, c.mul(q1));
+        KoalaBear5.storeWide(ptr + 0x80, c.mul(q2));
+        KoalaBear5.storeWide(ptr + 0xc0, c.mul(q3));
+        KoalaBear5.storeWide(ptr + 0x100, c);
     }
 
     function _verifyFriRounds(

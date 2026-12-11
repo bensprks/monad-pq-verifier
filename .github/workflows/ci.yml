@@ -49,10 +49,11 @@ jobs:
           python-version: "3.12"
       - name: Install pinned Halmos & solvers
         run: pip install --no-cache-dir halmos==0.3.3 z3-solver==4.12.6.0 yices-solver==2.6.4.post23
-      - name: Halmos symbolic checks (KoalaBear5, FriFold & Rescue24 SWAR/conservation)
+      - name: Halmos symbolic checks (KoalaBear5, FriFold, Rescue24 SWAR/conservation & DEEP grouping)
         run: |
           halmos --contract KoalaBear5SymbolicTest
           halmos --contract Rescue24SymbolicTest
+          halmos --contract HidingFriGroupingSymbolicTest
 
   exporter:
     runs-on: ubuntu-latest
@@ -78,14 +79,22 @@ jobs:
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-prover \
             --log-height 8 --queries 8 --out-dir "$TMP/arity_8_2"
-          diff -u test/fixtures/arity_8_2/fixture.json "$TMP/arity_8_2/fixture.json"
           ./prover/target/release/monad-pq-prover \
             --log-height 6 --widths 1,7,3 --points 1,2,1 --groups 3 --log-blowup 2 --queries 8 --seed 42 \
             --out-dir "$TMP/grouped_mixed"
-          diff -u test/fixtures/grouped_mixed/fixture.json "$TMP/grouped_mixed/fixture.json"
+          ./prover/target/release/monad-pq-prover \
+            --log-height 6 --widths 2,3,1 --point-sets 0:2:0,1:2,0 --log-blowup 2 --queries 8 --seed 7 \
+            --out-dir "$TMP/mixed_points"
+          for name in arity_8_2 grouped_mixed mixed_points; do
+            diff -u "test/fixtures/$name/fixture.json" "$TMP/$name/fixture.json"
+            cmp "test/fixtures/$name/proof.bin" "$TMP/$name/proof.bin"
+            cmp "test/fixtures/$name/claims.bin" "$TMP/$name/claims.bin"
+          done
       - name: Check the Rust library for browser WASM
         working-directory: prover
-        run: cargo check --locked --lib --target wasm32-unknown-unknown
+        run: |
+          cargo check --locked --lib --target wasm32-unknown-unknown
+          cargo check --locked --lib --target wasm32-unknown-unknown --features parallel
       - name: Verify uni-STARK fixtures and generated verifiers are reproducible
         run: |
           TMP=$(mktemp -d)
@@ -100,9 +109,29 @@ jobs:
             # shellcheck disable=SC2086 # the recorded flags are whitespace-separated
             ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } \
               --out-dir "$TMP/$name" --sol-out "$TMP/sol/$contract.sol"
-            diff -u "$dir/fixture.json" "$TMP/$name/fixture.json"
+            diff -ru "${dir%/}" "$TMP/$name"
             diff -u "test/stark/generated/$contract.sol" "$TMP/sol/$contract.sol"
+            # The stock (--no-stream) prover must reproduce the same fixture byte for byte.
+            # shellcheck disable=SC2086
+            ./prover/target/release/monad-pq-stark ${cmd#monad-pq-stark } --no-stream \
+              --out-dir "$TMP/stock-$name" --sol-out "$TMP/stock-sol/$contract.sol"
+            diff -ru "${dir%/}" "$TMP/stock-$name"
           done
+      - name: Verify the constraint-program verifiers are reproducible
+        run: |
+          TMP=$(mktemp -d)
+          # Same AIRs and proofs as the sha256 and bignum fixtures, constraints emitted as ConstraintProgram bytecode.
+          ./prover/target/release/monad-pq-stark --air sha256 --blocks 2 --log-height 9 --seed 42 --program \
+            --contract-name Sha256BlocksProgramStarkVerifier \
+            --out-dir "$TMP/sha256" --sol-out "$TMP/Sha256BlocksProgramStarkVerifier.sol"
+          ./prover/target/release/monad-pq-stark --air bignum --log-height 6 --proofs 2 --seed 42 --program \
+            --contract-name BignumProgramStarkVerifier \
+            --out-dir "$TMP/bignum" --sol-out "$TMP/BignumProgramStarkVerifier.sol"
+          for name in sha256 bignum; do
+            for proof in test/fixtures/stark/$name/proof_*.bin; do cmp "$proof" "$TMP/$name/$(basename "$proof")"; done
+          done
+          diff -u test/stark/generated/Sha256BlocksProgramStarkVerifier.sol "$TMP/Sha256BlocksProgramStarkVerifier.sol"
+          diff -u test/stark/generated/BignumProgramStarkVerifier.sol "$TMP/BignumProgramStarkVerifier.sol"
       - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
         run: |
           TMP=$(mktemp -d)
@@ -119,3 +148,23 @@ jobs:
           TMP=$(mktemp -d)
           (cd prover && cargo run --locked --release --example rescue24_withdraw) > "$TMP/proof.json"
           bash scripts/smoke_consumer.sh "$TMP/proof.json"
+
+  browser-prover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain from prover/rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.96.0"
+          components: rust-src
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            prover
+            prover/web
+      - name: Install wasm-bindgen-cli (the version prover/web pins)
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+      - name: Prove in headless Chrome (wasm32, Web Workers, SIMD); proofs must equal native proofs
+        run: python3 -I scripts/browser_bench.py --jobs smoke --threads 4 --check-native

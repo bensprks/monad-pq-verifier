@@ -51,13 +51,13 @@ contract HidingFriVerifierTest is Test {
     }
 
     function _loadFixture(string memory path) private returns (Fixture memory f) {
-        string memory json = vm.readFile(path);
+        string memory json = vm.readFile(string.concat(path, "fixture.json"));
 
         f.verifier = new HidingFriVerifier(_config(json));
         f.transcriptState = json.readBytes32(".transcript_state");
         f.commitments = json.readBytes32Array(".commitments");
-        f.claims = json.readBytes(".claims");
-        f.proof = json.readBytes(".proof");
+        f.claims = vm.readFileBinary(string.concat(path, "claims.bin"));
+        f.proof = vm.readFileBinary(string.concat(path, "proof.bin"));
 
         uint256[] memory r;
         r = json.readUintArray(".sections.random_openings");
@@ -88,17 +88,17 @@ contract HidingFriVerifierTest is Test {
     }
 
     function test_AcceptsPlonky3Proof_Arities8And2_MultiBatch_AllPow() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
     function test_AcceptsPlonky3Proof_Arities4And2_ZeroBatchCommitPow() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
     }
 
     function test_RejectsMutationInEveryProofSection() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_8_2/");
 
         // 1. Wrong transcript state
         vm.expectRevert();
@@ -174,7 +174,7 @@ contract HidingFriVerifierTest is Test {
     }
 
     function test_RejectsNonZeroPowWitnessWhenBudgetIsZero() public {
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
         // batch_pow_bits == 0: setting batch witness to 1 must revert even though 1 < P.
         bytes memory badProof = bytes.concat(f.proof);
         badProof[f.secBatchPow[0]] = 0x01;
@@ -186,7 +186,7 @@ contract HidingFriVerifierTest is Test {
     ///         `D_p(x_q) == 0` in `_computeReducedOpenings` and must revert with `InvalidProof()`.
     function test_RejectsClaimPointEqualToQueriedLdePoint() public {
         string memory json = vm.readFile("test/fixtures/arity_4_2/fixture.json");
-        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/arity_4_2/");
 
         // Replay the transcript of `arity_4_2` (1 batch, 2 points, 12 public cols, 0 batch/commit PoW)
         // to recover `indices[0]` and its coset evaluation point `x_0 = 3 * g_11^rev(indices[0])`.
@@ -240,7 +240,7 @@ contract HidingFriVerifierTest is Test {
     /// @notice Verifies a multi-matrix commitment grouping mixed widths (`[1, 7, 3]`) and mixed
     ///         opening counts (`[1, 2, 1]`) under a single Merkle root (`matricesPerCommitment = [3]`).
     function test_AcceptsMixedWidthGroupedCommitment() public {
-        Fixture memory f = _loadFixture("test/fixtures/grouped_mixed/fixture.json");
+        Fixture memory f = _loadFixture("test/fixtures/grouped_mixed/");
         f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
 
         // Wrong commitment count (0 or 2 instead of 1) must revert with InvalidProof().
@@ -251,6 +251,78 @@ contract HidingFriVerifierTest is Test {
         two[1] = f.commitments[0];
         vm.expectRevert(IPcsVerifier.InvalidProof.selector);
         f.verifier.verifyOpening(f.transcriptState, two, f.claims, f.proof);
+    }
+
+    /// @dev Little-endian 4-byte field element at `off` replaced by `(v + delta) mod P` (stays canonical).
+    function _bumpLE(bytes memory buf, uint256 off, uint256 delta) private pure returns (bytes memory out) {
+        out = bytes.concat(buf);
+        uint256 v = uint256(uint8(out[off])) | (uint256(uint8(out[off + 1])) << 8)
+            | (uint256(uint8(out[off + 2])) << 16) | (uint256(uint8(out[off + 3])) << 24);
+        v = (v + delta) % KoalaBear5.P;
+        for (uint256 t = 0; t < 4; ++t) {
+            out[off + t] = bytes1(uint8(v >> (8 * t)));
+        }
+    }
+
+    /// @dev `buf` with the 20 bytes at `dst` overwritten by the 20 bytes at `src`.
+    function _copy20(bytes memory buf, uint256 dst, uint256 src) private pure returns (bytes memory out) {
+        out = bytes.concat(buf);
+        for (uint256 t = 0; t < 20; ++t) {
+            out[dst + t] = buf[src + t];
+        }
+    }
+
+    /// @notice Matrices of widths `[2, 3, 1]` opened at `{zeta, zeta', zeta}`, `{zeta * g, zeta'}` and `{zeta}`
+    ///         (three distinct points over six (matrix, point) pairs, one point repeated inside a matrix). The
+    ///         opening verifies, and every structured change to an opened point, claimed value or random-codeword
+    ///         value is rejected, including moving a pair to another point's group or splitting it off its group.
+    function test_AcceptsMixedOpeningPointsAndRejectsOpenedValueMutations() public {
+        Fixture memory f = _loadFixture("test/fixtures/mixed_points/");
+        f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, f.proof);
+
+        // Claims: per matrix, per point, the 20-byte point then `width * 20` bytes of values.
+        uint256[6] memory widthOf = [uint256(2), 2, 2, 3, 3, 1];
+        uint256[6] memory ptOff;
+        uint256 off = 0;
+        for (uint256 i = 0; i < 6; ++i) {
+            ptOff[i] = off;
+            off += 20 + widthOf[i] * 20;
+        }
+        assertEq(off, f.claims.length);
+        // Pairs 0, 2 and 5 open at zeta, 1 and 4 at zeta', 3 at zeta * g.
+        assertEq(keccak256(_slice(f.claims, ptOff[0], 20)), keccak256(_slice(f.claims, ptOff[2], 20)));
+        assertEq(keccak256(_slice(f.claims, ptOff[0], 20)), keccak256(_slice(f.claims, ptOff[5], 20)));
+        assertEq(keccak256(_slice(f.claims, ptOff[1], 20)), keccak256(_slice(f.claims, ptOff[4], 20)));
+
+        // Opened points are not absorbed by the transcript, so these reach the reduced openings directly; a wrong
+        // reduced opening is caught when its first FRI leaf is rebuilt (`InvalidMerkleProof`) or at the final check.
+        bytes[] memory badClaims = new bytes[](10);
+        badClaims[0] = _copy20(f.claims, ptOff[2], ptOff[1]); // repeated zeta -> zeta' (joins another group)
+        badClaims[1] = _copy20(f.claims, ptOff[3], ptOff[0]); // zeta * g -> zeta (joins the zeta group)
+        badClaims[2] = _copy20(f.claims, ptOff[4], ptOff[3]); // zeta' -> zeta * g
+        badClaims[3] = _bumpLE(f.claims, ptOff[5] + 16, 1); // zeta -> zeta + X^4 (splits off its group)
+        for (uint256 i = 0; i < 6; ++i) {
+            badClaims[4 + i] = _bumpLE(f.claims, ptOff[i], 1); // every pair's point, lowest limb + 1
+        }
+        for (uint256 i = 0; i < badClaims.length; ++i) {
+            vm.expectRevert();
+            f.verifier.verifyOpening(f.transcriptState, f.commitments, badClaims[i], f.proof);
+        }
+
+        // Every pair's first and last claimed value, and first and last random-codeword value.
+        for (uint256 i = 0; i < 6; ++i) {
+            vm.expectRevert();
+            f.verifier.verifyOpening(f.transcriptState, f.commitments, _bumpLE(f.claims, ptOff[i] + 20, 1), f.proof);
+            vm.expectRevert();
+            f.verifier
+                .verifyOpening(
+                    f.transcriptState, f.commitments, _bumpLE(f.claims, ptOff[i] + widthOf[i] * 20 + 16, 1), f.proof
+                );
+            vm.expectRevert();
+            f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, _bumpLE(f.proof, i * 100, 1));
+            vm.expectRevert();
+            f.verifier.verifyOpening(f.transcriptState, f.commitments, f.claims, _bumpLE(f.proof, i * 100 + 96, 1));
+        }
     }
 
     /// @notice Verifies `HidingFriCore` constructor rejects invalid `matricesPerCommitment` and PoW > 30.

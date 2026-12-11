@@ -1,0 +1,195 @@
+{
+  "air": "BignumAir",
+  "challenges": {
+    "alpha": [
+      862324452,
+      1548462719,
+      1445168281,
+      269529820,
+      505314940
+    ],
+    "aux": [
+      [
+        234041230,
+        2000520571,
+        1151195356,
+        1381226552,
+        775913900
+      ]
+    ],
+    "challenge_values": [
+      [
+        1875344001,
+        1391767365,
+        1898671445,
+        441406198,
+        39919242
+      ]
+    ],
+    "zeta": [
+      889452907,
+      1902630750,
+      539623082,
+      2088439518,
+      380160144
+    ]
+  },
+  "command": "monad-pq-stark --air bignum --log-height 6 --proofs 2 --seed 42",
+  "config": {
+    "air_digest": "0x6690117dbcf7586201068fad9dd1df995ea4e9760f554c43f509376aba15616c",
+    "aux_width": 4,
+    "batch_pow_bits": 8,
+    "commit_pow_bits": 8,
+    "fri_seed": "0xd4feff2ba050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007540940a170b47682d263f52715ffd0e3d863e413d41b94249fd8d3651027e2d9084626f5721f028de159e2100000000a0ffff5fe0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07",
+    "log_arities": [
+      3,
+      2
+    ],
+    "log_blowup": 2,
+    "log_final_poly_len": 2,
+    "log_num_quotient_chunks": 3,
+    "log_trace_height": 6,
+    "max_log_arity": 3,
+    "num_aux_challenges": 1,
+    "num_challenge_values": 1,
+    "num_constraints": 9,
+    "num_periodic_columns": 0,
+    "num_public_values": 16,
+    "num_queries": 8,
+    "num_quotient_chunks": 8,
+    "ood_pow_bits": 8,
+    "opens_next_row": true,
+    "pcs_seed": "0x8cfeff73a050985f7366190cf0e01d0f6917ff1600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003fa99540215d905de2c8191c73a7a00bf05c4d0f49005b35faa8af04e698d518b2772b4d2bd0cb531bc00f640000000057ffff28e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000f8fdfe07",
+    "query_pow_bits": 8,
+    "stark_seed": "0x43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f190705ed237a2b7a2f543780a448c6531f394194333e4f15ff3000000000000000000000000000000000000000000000000000000000000000002dbb2f5186bcfc79234f065cfcd63403ee2f0f11573fcf272dca64512d69b151e6bf061941c0e03e0d93c371000000000fffff70e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000f6ffff09e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f000000000000000000000000e0efff1f0000000000000000f8ffff07e0efff1f0000000000000000fafdfe05",
+    "trace_width": 5
+  },
+  "contract": "BignumStarkVerifier",
+  "field_layout_count": 1905,
+  "pcs": {
+    "commitments": [
+      "0xc3cf4f6db2c56921fbda3b9c7c0b8a0326a381cb07b2d19610499908eb05e2ed",
+      "0x41e739d3a76ec7945ee4f2b73c1ca330626db8169af5085d12927702449eaed1",
+      "0x1c93a8a4908cb497698581d2889539b925b353ed5911b788aa197b3c24175388"
+    ],
+    "points": "0xcf512246851f67165c572a635b0a142a0b15534735227676cc6b00156dbfe3683e88627ec2ac7b4f",
+    "proof_offset": 2000,
+    "transcript_state": "0x1848b423a41f4a1716a8c890fc7b0ede2029feaaf167d75e3503f96bc80d5f00"
+  },
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "proof_bytes": 12078,
+  "proofs": [
+    {
+      "file": "proof_0.bin",
+      "public_inputs": [
+        1593,
+        831,
+        2047,
+        507,
+        719,
+        487,
+        715,
+        269,
+        1821,
+        205,
+        805,
+        1923,
+        857,
+        403,
+        1869,
+        2047
+      ]
+    },
+    {
+      "file": "proof_1.bin",
+      "public_inputs": [
+        1627,
+        317,
+        1977,
+        435,
+        1285,
+        277,
+        649,
+        1033,
+        1299,
+        1155,
+        1317,
+        649,
+        987,
+        1305,
+        391,
+        2047
+      ]
+    }
+  ],
+  "sections": {
+    "aux_commitment": [
+      64,
+      96
+    ],
+    "ood_pow": [
+      96,
+      100
+    ],
+    "opened_aux_local": [
+      1200,
+      1600
+    ],
+    "opened_aux_next": [
+      1600,
+      2000
+    ],
+    "opened_quotient": [
+      300,
+      1100
+    ],
+    "opened_random": [
+      1100,
+      1200
+    ],
+    "opened_trace_local": [
+      100,
+      200
+    ],
+    "opened_trace_next": [
+      200,
+      300
+    ],
+    "pcs_batch_pow": [
+      2500,
+      2504
+    ],
+    "pcs_commit_phase": [
+      2504,
+      2576
+    ],
+    "pcs_final_poly": [
+      2576,
+      2656
+    ],
+    "pcs_fri_openings": [
+      9418,
+      12078
+    ],
+    "pcs_input_openings": [
+      2660,
+      9418
+    ],
+    "pcs_query_pow": [
+      2656,
+      2660
+    ],
+    "pcs_random_openings": [
+      2000,
+      2500
+    ],
+    "quotient_commitment": [
+      32,
+      64
+    ],
+    "trace_commitment": [
+      0,
+      32
+    ]
+  }
+}

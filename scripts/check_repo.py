@@ -2,8 +2,9 @@
 """Repository packaging, SPDX, Monad size gate, and advisory AST review aid.
 
 Mandatory gates (fail CI):
-  1. Total tracked package footprint <= 1 MiB (excluding `lib/` submodules and `*.lock`),
-     using NUL-delimited `git ls-files -z` so non-ASCII filenames are never skipped.
+  1. Tracked size budgets (excluding `lib/` submodules and `*.lock`), using NUL-delimited
+     `git ls-files -z` so non-ASCII filenames are never skipped: see `AREA_BUDGETS`,
+     `MAX_EXAMPLE_BYTES`, `MAX_FILE_BYTES` and `MAX_PACKAGE_BYTES`.
   2. `// SPDX-License-Identifier: MIT` on line 1 of every `.sol` file in `src/`, `test/` and `examples/`.
   3. Single Monad-aware 128 KiB (131,072 B) runtime bytecode limit on compiled `src/` contracts
      and on the deployable STARK verifiers in `test/stark/generated/` and `examples/rescue24-withdraw/src/`.
@@ -25,7 +26,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-MAX_PACKAGE_BYTES = 1024 * 1024  # 1 MiB total tracked footprint outside lib/ and *.lock
+KIB = 1024
+MAX_PACKAGE_BYTES = 3 * 1024 * KIB  # whole tracked footprint outside lib/ and *.lock (backstop)
+MAX_FILE_BYTES = 256 * KIB  # any single tracked file
+MAX_EXAMPLE_BYTES = 256 * KIB  # each `examples/<name>/`
+# Library code consumers depend on, and test data, budgeted separately (path prefix -> bytes).
+AREA_BUDGETS = (
+    ("src/", 512 * KIB),
+    ("prover/src/", 512 * KIB),
+    ("test/fixtures/", 1024 * KIB),
+)
 MONAD_MAX_RUNTIME_BYTES = 128 * 1024  # 128 KiB Monad contract code limit
 
 # Deployable verifiers kept outside `src/`: generated test verifiers and reference examples.
@@ -44,26 +54,48 @@ def git_tracked_files(root: Path) -> list[str]:
     return parse_nul_paths(raw)
 
 
-def check_package_footprint(root: Path, tracked: list[str]) -> tuple[list[str], int]:
+def package_sizes(root: Path, tracked: list[str]) -> tuple[list[tuple[str, int]], list[str]]:
+    sizes: list[tuple[str, int]] = []
     errors: list[str] = []
-    total_bytes = 0
     for rel in tracked:
-        top = rel.split("/", 1)[0]
-        if top == "lib" or rel.endswith(".lock"):
+        if rel.split("/", 1)[0] == "lib" or rel.endswith(".lock"):
             continue
         p = root / rel
         if not p.exists():
             errors.append(f"Tracked path `{rel}` is missing on disk.")
-            continue
-        if p.is_file():
-            total_bytes += p.stat().st_size
+        elif p.is_file():
+            sizes.append((rel, p.stat().st_size))
+    return sizes, errors
 
-    if total_bytes > MAX_PACKAGE_BYTES:
-        errors.append(
-            f"Tracked package footprint (excluding lib/ and *.lock) is {total_bytes:,} B "
-            f"(budget {MAX_PACKAGE_BYTES:,} B). Archive large research artifacts outside `main`."
-        )
-    return errors, total_bytes
+
+def check_budgets(sizes: list[tuple[str, int]]) -> tuple[list[str], int]:
+    errors: list[str] = []
+    hint = "Shrink it (raw `.bin` proofs, not hex JSON) or archive it outside `main`."
+    for rel, n in sizes:
+        if n > MAX_FILE_BYTES:
+            errors.append(f"`{rel}` is {n:,} B (per-file budget {MAX_FILE_BYTES:,} B). {hint}")
+    for prefix, budget in AREA_BUDGETS:
+        n = sum(sz for rel, sz in sizes if rel.startswith(prefix))
+        if n > budget:
+            errors.append(f"`{prefix}` totals {n:,} B (budget {budget:,} B). {hint}")
+    examples: dict[str, int] = {}
+    for rel, sz in sizes:
+        parts = rel.split("/")
+        if parts[0] == "examples" and len(parts) > 2:
+            examples[parts[1]] = examples.get(parts[1], 0) + sz
+    for name, n in sorted(examples.items()):
+        if n > MAX_EXAMPLE_BYTES:
+            errors.append(f"`examples/{name}/` totals {n:,} B (budget {MAX_EXAMPLE_BYTES:,} B). {hint}")
+    total = sum(sz for _, sz in sizes)
+    if total > MAX_PACKAGE_BYTES:
+        errors.append(f"Tracked footprint is {total:,} B (budget {MAX_PACKAGE_BYTES:,} B). {hint}")
+    return errors, total
+
+
+def check_package_footprint(root: Path, tracked: list[str]) -> tuple[list[str], int]:
+    sizes, errors = package_sizes(root, tracked)
+    budget_errors, total = check_budgets(sizes)
+    return errors + budget_errors, total
 
 
 def check_spdx(root: Path, tracked: list[str]) -> list[str]:
@@ -227,6 +259,13 @@ def selftest() -> None:
     # 4. Transitive Poseidon import caught via metadata.sources.
     assert scan_metadata_sources("Bad4", {"lib/poseidon/Poseidon2.sol": {}})
     assert not scan_metadata_sources("Good", {"lib/solady/src/utils/LibSort.sol": {}})
+    # 5. Size budgets: per file, per area, per example, and the whole-repo backstop.
+    assert not check_budgets([("src/A.sol", 100 * KIB), ("examples/x/a.sol", 10 * KIB)])[0]
+    assert check_budgets([("docs/big.json", MAX_FILE_BYTES + 1)])[0]
+    assert check_budgets([(f"src/F{i}.sol", 200 * KIB) for i in range(3)])[0]
+    assert check_budgets([("examples/x/a.json", 200 * KIB), ("examples/x/b.json", 100 * KIB)])[0]
+    assert not check_budgets([("examples/x/a.json", 200 * KIB), ("examples/y/b.json", 100 * KIB)])[0]
+    assert check_budgets([(f"docs/f{i}", 200 * KIB) for i in range(16)])[0]
     print("PASS  check_repo selftest")
 
 

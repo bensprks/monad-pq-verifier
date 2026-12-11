@@ -1,19 +1,31 @@
 //! Plonky3 uni-STARK (`HidingFriPcs`, KoalaBear^5, Keccak-256) exporter and constraint compiler.
 //!
 //! Thin CLI wrapper around [`monad_pq_prover::stark_gen`] for the built-in differential-test AIRs
-//! (`fib`, `mix`, `bool`) and the reference withdrawal AIR (`rescue24`).
+//! (`fib`, `mix`, `bool`, `sha256`), the challenge-phase test AIRs (`logup`, `bignum`, `rsa2048`)
+//! and the reference withdrawal AIR (`rescue24`).
+//!
+//! Proving uses the streaming PCS (`monad_pq_prover::stream`) by default. `--no-stream` selects the
+//! stock `HidingFriPcs` prover, which holds every LDE in memory. Both produce the same proofs and
+//! fixtures.
 
 mod airs;
+mod aux_airs;
 
 use std::env;
 use std::path::PathBuf;
 
 use airs::{BoolAir, CubicMixAir, FibonacciAir, bool_trace, cubic_mix_trace, fibonacci_trace};
+use aux_airs::{BignumAir, LogupAir, bignum_trace, logup_trace};
 use monad_pq_prover::FriConfig;
 use monad_pq_prover::examples::rescue24_withdraw::{
     Rescue24WithdrawAir, fixtures::rescue24_withdraw_trace,
 };
-use monad_pq_prover::stark_gen::{Args, Randomness, run};
+use monad_pq_prover::rsa2048::{self, air::Rsa2048Air};
+use monad_pq_prover::sha256::blocks_air::{
+    PUBLIC_VALUE_BITS, Sha256BlocksAir, demo_blocks, sha256_blocks_trace,
+};
+use monad_pq_prover::stark_gen::{Args, Randomness, run, run_with_hook};
+use monad_pq_prover::stream::Streaming;
 
 fn parse_args() -> Args {
     let argv: Vec<String> = env::args().skip(1).collect();
@@ -28,7 +40,11 @@ fn parse_args() -> Args {
             .parse()
             .unwrap_or_else(|_| panic!("{flag} expects an integer"))
     };
-    let opt_path = |flag: &str| argv.windows(2).find(|w| w[0] == flag).map(|w| PathBuf::from(&w[1]));
+    let opt_path = |flag: &str| {
+        argv.windows(2)
+            .find(|w| w[0] == flag)
+            .map(|w| PathBuf::from(&w[1]))
+    };
     let seed = argv
         .windows(2)
         .find(|w| w[0] == "--seed")
@@ -38,16 +54,23 @@ fn parse_args() -> Args {
         "fib" => "FibonacciStarkVerifier",
         "mix" => "CubicMixStarkVerifier",
         "bool" => "BoolStarkVerifier",
+        "logup" => "LogupStarkVerifier",
+        "bignum" => "BignumStarkVerifier",
+        "rsa2048" => "Rsa2048StarkVerifier",
         "rescue24" => "Rescue24TestStarkVerifier",
-        other => panic!("unknown --air {other} (expected fib, mix, bool or rescue24)"),
+        "sha256" => "Sha256BlocksStarkVerifier",
+        other => panic!(
+            "unknown --air {other} (expected fib, mix, bool, sha256, logup, bignum, rsa2048 or rescue24)"
+        ),
     };
+    let public_value_bits = (air == "sha256").then_some(PUBLIC_VALUE_BITS);
     // Regeneration command recorded in the fixture; output paths are left to the caller.
     let mut command = vec!["monad-pq-stark".to_string()];
     let mut it = argv.iter();
     while let Some(a) = it.next() {
         if a == "--out-dir" || a == "--sol-out" {
             it.next();
-        } else if a != "--write-layout" {
+        } else if a != "--write-layout" && a != "--no-stream" {
             command.push(a.clone());
         }
     }
@@ -70,13 +93,21 @@ fn parse_args() -> Args {
         sol_out: opt_path("--sol-out"),
         out_dir: opt_path("--out-dir"),
         write_layout: argv.iter().any(|a| a == "--write-layout"),
+        program: argv.iter().any(|a| a == "--program"),
         air,
         command: command.join(" "),
+        streaming: (!argv.iter().any(|a| a == "--no-stream")).then(Streaming::default),
+        public_value_bits,
     }
 }
 
 fn main() {
     let args = parse_args();
+    let argv: Vec<String> = env::args().collect();
+    let blocks: usize = argv
+        .windows(2)
+        .find(|w| w[0] == "--blocks")
+        .map_or(1, |w| w[1].parse().expect("--blocks expects an integer"));
     let n = 1usize << args.log_height;
     match args.air.as_str() {
         "fib" => run(&args, &FibonacciAir, "FibonacciAir", None, |i| {
@@ -86,9 +117,57 @@ fn main() {
             let b = 1 + 4 * i as u32;
             cubic_mix_trace([b, b + 1, b + 2, b + 3], n)
         }),
-        "bool" => run(&args, &BoolAir, "BoolAir", None, |i| bool_trace(1 + i as u32, n)),
+        "bool" => run(&args, &BoolAir, "BoolAir", None, |i| {
+            bool_trace(1 + i as u32, n)
+        }),
+        "sha256" => run(
+            &args,
+            &Sha256BlocksAir::new(),
+            "Sha256BlocksAir",
+            None,
+            |i| sha256_blocks_trace(args.log_height, &demo_blocks(blocks, i as u64)),
+        ),
+        "logup" => run(&args, &LogupAir::new(), "LogupAir", None, |i| {
+            logup_trace(1 + i as u32, n)
+        }),
+        "bignum" => run_with_hook(
+            &args,
+            &BignumAir,
+            "BignumAir",
+            (
+                "BignumChallengeValues",
+                "test/stark/BignumChallengeValues.sol",
+            ),
+            |i| bignum_trace(1 + i as u32, n),
+        ),
+        "rsa2048" => {
+            assert_eq!(
+                args.log_height,
+                rsa2048::air::LOG_HEIGHT,
+                "--air rsa2048 requires --log-height 13"
+            );
+            run_with_hook(
+                &args,
+                &Rsa2048Air::new(),
+                "Rsa2048Air",
+                (
+                    "Rsa2048ChallengeValues",
+                    "test/stark/Rsa2048ChallengeValues.sol",
+                ),
+                |i| {
+                    let (n, s, digest) = rsa2048::test_vector(i % rsa2048::num_test_vectors());
+                    (
+                        rsa2048::air::main_trace(n, s),
+                        rsa2048::air::public_inputs(n, &digest),
+                    )
+                },
+            );
+        }
         "rescue24" => {
-            assert_eq!(args.log_height, 9, "--air rescue24 requires --log-height 9 (2^9 = 512 rows)");
+            assert_eq!(
+                args.log_height, 9,
+                "--air rescue24 requires --log-height 9 (2^9 = 512 rows)"
+            );
             let air = Rescue24WithdrawAir::new(1, args.log_height);
             run(
                 &args,

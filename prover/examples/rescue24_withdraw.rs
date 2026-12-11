@@ -1,7 +1,9 @@
 //! Prove a public demo note through the consumer API and output its public statement.
 
+use monad_pq_prover::examples::rescue24_withdraw::{
+    fixtures::withdrawal_fixture, prove_withdrawal,
+};
 use monad_pq_prover::hex_bytes;
-use monad_pq_prover::examples::rescue24_withdraw::{fixtures::withdrawal_fixture, prove_withdrawal};
 use serde_json::json;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

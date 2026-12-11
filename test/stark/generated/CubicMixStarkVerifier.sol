@@ -5,6 +5,7 @@ pragma solidity ^0.8.30;
 // Do not edit by hand: regenerate with the command in this contract's fixture.
 import {EF5, KoalaBear5} from "../../../src/fields/KoalaBear5.sol";
 import {UniStarkVerifier} from "../../../src/stark/UniStarkVerifier.sol";
+import {BasePolyEval} from "../../../src/stark/BasePolyEval.sol";
 
 /// @title CubicMixStarkVerifier
 /// @notice Uni-STARK verifier pinned to the AIR `CubicMixAir` (6 columns, 4 public values,
@@ -38,24 +39,26 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
         p.logArities[0] = 3;
         p.logArities[1] = 2;
         p.pcsSeed =
-            hex"e2fdff1da050985f7366190cf0e01d0f6917ff160000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c26a1d3c3d95e44294f7286a2358925caa30f6549211676dba24384413b5576c790a82060568ce7a15e9056a00000000aefeff51e0efff1f0000000000000000faffff05e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05";
+            hex"bcfeff43a050985f7366190cf0e01d0f6917ff16000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000094d3f56abe526d40276e5f5735ff384a3599dc4aae93d0517d9f7e01d45b192ab4a4d34a0904a675aa6924550000000088ffff77e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fcffff03e0efff1f0000000000000000feffff01e0efff1f0000000000000000fafdfe05";
         p.friSeed =
             hex"d4feff2ba050985f7366190c2dffff520000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007540940a170b47682d263f52715ffd0e3d863e413d41b94249fd8d3651027e2d9084626f5721f028de159e2100000000a0ffff5fe0efff1f0000000000000000fcffff03e0efff1f0000000000000000faffff05e0efff1f0000000000000000faffff05e0efff1f0000000000000000f8fdfe07";
     }
 
-    /// @dev `p3-uni-stark` transcript domain-separator seed (`StarkShape::domain_separator`).
+    /// @dev Transcript domain-separator seed (`AuxStarkShape::domain_separator`).
     function _starkSeed() internal pure override returns (bytes memory) {
-        return hex"73feff0ca050985f57582128d8d41727f86f190729ffff5600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000be6a3c40a41d555b61ff731e8e66ac70fc028c037581630945df6e3aa0145b5fae57dc50aee2c050f6b63609000000003fffff40e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000f4ffff0be0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f0000000000000000fcfdfe03";
+        return hex"43feff3cc8641f3775a8350a53561b2c5b5a27245358212cd8d41727f86f190705ed237a2b7a2f543780a448c6531f394194333e4f15ff3000000000000000000000000000000000000000000000000000000000000000002336e55bce1c5831236b735c091897756361771b3d2fe042696fd316658b9f192bb2cc53014f1f7d90e7386f000000000fffff70e0efff1f0000000000000000f2ffff0de0efff1f0000000000000000f4ffff0be0efff1f0000000000000000f4ffff0be0efff1f000000000000000000000000e0efff1f0000000000000000feffff01e0efff1f0000000000000000f0ffff0fe0efff1f0000000000000000feffff01e0efff1f000000000000000000000000e0efff1f000000000000000000000000e0efff1f0000000000000000fcfdfe03";
     }
 
     /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {
+        EF5[] memory per = _periodic(io);
         EF5 l0 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal);
         uint256 pv0 = io.publicValues[0];
         EF5 l1 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 20);
         uint256 pv1 = io.publicValues[1];
         EF5 l5 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 100);
         EF5 l4 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 80);
+        EF5 per0 = per[0];
         EF5 n0 = KoalaBear5.readCalldataCanonicalLE(io.mainNext);
         EF5 n1 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 20);
         EF5 l2 = KoalaBear5.readCalldataCanonicalLE(io.mainLocal + 40);
@@ -65,14 +68,6 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
         EF5 n5 = KoalaBear5.readCalldataCanonicalLE(io.mainNext + 100);
         uint256 pv2 = io.publicValues[2];
         uint256 pv3 = io.publicValues[3];
-        // Periodic column 0 (period 4) at zeta^(N / 4): Horner over its interpolant's coefficients.
-        EF5 per0 = EF5.wrap(0x207f3fff);
-        {
-            EF5 y = io.zetaPow2[4];
-            per0 = per0.mul(y).add(EF5.wrap(0x5f400000));
-            per0 = per0.mul(y).add(EF5.wrap(0x5e80c001));
-            per0 = per0.mul(y).add(EF5.wrap(0x1fc00003));
-        }
         EF5 t20 = n0.sub(l0.mul(l0).mul(l0).add(l1).add(l4));
         EF5 t30 = n1.sub(l1.mul(l1).mul(l1).add(l2).add(l4.mulBase(0x00000002)));
         EF5 t40 = n2.sub(l2.mul(l2).mul(l2).add(l3).add(l4.mulBase(0x00000003)));
@@ -90,5 +85,11 @@ contract CubicMixStarkVerifier is UniStarkVerifier {
         acc = acc.mul(alpha).add(t56);
         acc = acc.mul(alpha).add(io.isLastRow.mul(l3.sub(EF5.wrap(pv2))));
         acc = acc.mul(alpha).add(io.isLastRow.mul(l5.sub(EF5.wrap(pv3))));
+    }
+
+    /// @dev The periodic columns at zeta (unused ones stay zero).
+    function _periodic(ConstraintInputs memory io) private pure returns (EF5[] memory per) {
+        per = new EF5[](1);
+        per[0] = BasePolyEval.horner(io.zetaPow2[4], hex"1fc000035e80c0015f400000207f3fff");
     }
 }
