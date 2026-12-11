@@ -510,6 +510,30 @@ pub struct EmitParams<'a> {
     /// overrides `_challengeValues`. The generated contract inherits it and still emits the
     /// constraints. Required when the AIR has challenge-dependent values.
     pub hook_contract: Option<(&'a str, &'a str)>,
+    /// When set, the generated `_evalConstraints` first reverts with `PublicValueOutOfRange`
+    /// unless every public value is below `2^bits` (for public values that are limbs).
+    pub public_value_bits: Option<u32>,
+}
+
+/// The public-value range check [`EmitParams::public_value_bits`] asks for, and its error.
+fn public_value_check(bits: Option<u32>) -> (String, &'static str) {
+    let Some(bits) = bits else {
+        return (String::new(), "");
+    };
+    assert!((1..31).contains(&bits), "public values are < P < 2^31");
+    let check = format!(
+        "        uint256[] memory pv = io.publicValues;
+        uint256 bits;
+        for (uint256 i = 0; i < pv.length; ++i) {{
+            bits |= pv[i];
+        }}
+        if (bits >> {bits} != 0) revert PublicValueOutOfRange();
+"
+    );
+    (
+        check,
+        "\n    /// @dev 0xb709ef09\n    error PublicValueOutOfRange();\n",
+    )
 }
 
 fn hex(b: &[u8]) -> String {
@@ -679,6 +703,10 @@ pub fn emit_contract(dag: &Dag, p: &EmitParams<'_>) -> String {
         .collect::<String>();
 
     let (base, imports, using, constraints) = if let Some((base, base_path)) = p.base_contract {
+        assert!(
+            p.public_value_bits.is_none(),
+            "a base contract supplies its own _evalConstraints"
+        );
         let prefix = p.import_prefix;
         // `import_prefix` points at `src/`; `base_path` is relative to the repository root.
         let root = prefix.strip_suffix("src/").unwrap_or(prefix);
@@ -1088,12 +1116,13 @@ fn emit_constraints(dag: &Dag, p: &EmitParams<'_>) -> (String, bool) {
     } else {
         String::new()
     };
+    let (check, error) = public_value_check(p.public_value_bits);
     let code = format!(
         r#"
 {fmt_off}    /// @dev Folds the AIR's constraints at zeta with alpha in Plonky3 evaluation order.
     function _evalConstraints(ConstraintInputs memory io) internal pure override returns (EF5 acc) {{
-{body}{alpha_bind}{fold}    }}
-{fmt_on}{helpers}"#,
+{check}{body}{alpha_bind}{fold}    }}
+{fmt_on}{error}{helpers}"#,
         body = em.body,
     );
     (code, in_memory)
@@ -1142,6 +1171,7 @@ mod tests {
                 base_contract: None,
                 aux: [0; 3],
                 hook_contract: None,
+                public_value_bits: None,
             },
         )
     }

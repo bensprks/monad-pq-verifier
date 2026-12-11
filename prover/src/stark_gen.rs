@@ -74,6 +74,9 @@ pub struct Args {
     pub out_dir: Option<PathBuf>,
     pub write_layout: bool,
     pub command: String,
+    /// Bits every public value must fit in, checked by the generated verifier
+    /// ([`EmitParams::public_value_bits`]); `None` accepts any value `< P`.
+    pub public_value_bits: Option<u32>,
 }
 
 /// What [`run`] needs from an AIR: an [`AuxAir`] (an empty `impl` for AIRs without an aux phase)
@@ -428,6 +431,7 @@ fn run_with_parents<A: StarkAir>(
             base_contract,
             aux,
             hook_contract,
+            public_value_bits: args.public_value_bits,
         },
     );
 
