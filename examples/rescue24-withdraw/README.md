@@ -7,7 +7,7 @@ A privacy-pool withdrawal statement built only from the core primitives. It show
 | Statement | 36 Rescue-24 compressions: nullifier, change note, note opening and a depth-32 Merkle path, plus 60-bit value conservation |
 | Circuit | `Rescue24WithdrawAir`, 73 columns × 512 rows (`prover/src/examples/rescue24_withdraw`) |
 | Verifier | `Rescue24Withdraw100Verifier`, 85.4 KB runtime, 100.98-bit proven classical soundness |
-| Measured on local Monad | 47.7–48.0 KB proofs, 2.85M charged gas |
+| Measured on local Monad | 45.1–48.3 KB proofs, 2.77M charged gas (20 proofs) |
 
 ## Verify
 

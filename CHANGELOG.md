@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (v0.2.0)
+## v0.2.0
 
 v0.2.0 adds SHA-256 and RSA-2048 chips for DKIM email statements, a STARK challenge phase, cheaper openings and a streaming prover. The proof format and every `configHash` change (`CONFIG_DOMAIN` v2).
 
