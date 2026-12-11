@@ -457,20 +457,6 @@ abstract contract UniStarkVerifier is HidingFriCore, IStarkVerifier {
         q = KoalaBear5.mulX(q).add(KoalaBear5.readCalldataCanonicalLE(off));
     }
 
-    /// @dev Horner evaluation at `y` of a polynomial with canonical (`< P`) base-field coefficients
-    ///      packed as 4-byte big-endian words, highest degree first. Generated code uses it for
-    ///      periodic columns with long periods.
-    function _hornerPacked(bytes memory coeffs, EF5 y) internal pure returns (EF5 acc) {
-        uint256 n = coeffs.length / 4;
-        for (uint256 i = 0; i < n; ++i) {
-            uint256 c;
-            assembly ("memory-safe") {
-                c := shr(224, mload(add(add(coeffs, 32), mul(i, 4))))
-            }
-            acc = acc.mul(y).add(EF5.wrap(c));
-        }
-    }
-
     /// @dev Transcript domain-separator seed of the pinned shape (`AuxStarkShape`).
     function _starkSeed() internal pure virtual returns (bytes memory);
 

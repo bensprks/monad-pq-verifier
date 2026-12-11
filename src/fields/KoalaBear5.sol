@@ -20,6 +20,9 @@ uint256 constant BS16 = 0x0000ffff0000ffff_0000ffff0000ffff_0000ffff0000ffff_000
 // word 0 = c0 | c1 << 85 | c2 << 170, word 1 = c3 | c4 << 128.
 uint256 constant M85 = 0x1fffffffffffffffffffff; // 2^85 - 1
 uint256 constant M128 = 0xffffffffffffffffffffffffffffffff;
+// Even/odd 96-bit lane layout: lanes 0 and 2 of a packed EF5 (bits [0, 47] and [96, 143]).
+uint256 constant MASK_02 = 0xffffffffffff000000000000ffffffffffff;
+uint256 constant M96 = 0xffffffffffffffffffffffff;
 
 /// @title KoalaBear5
 /// @notice Minimal, gas-optimized KoalaBear (p = 2^31 - 2^24 + 1) and quintic extension arithmetic
@@ -712,18 +715,35 @@ library KoalaBear5 {
     }
 
     /// @notice Extension multiplication in F_p[X] / (X^5 + X^2 - 1), lazy-reduced (one MOD per lane).
+    /// @dev Splits `a` and `b` by parity into 96-bit-spaced blocks `ae = a0 + a2*2^96`,
+    ///      `ao = a1 + a3*2^96`, `a4` (and `be, bo, b4`), reducing 25 scalar products to 9 EVM `MUL`s.
+    ///      Every product lane is `<= 4*(P-1)^2 < 2^64` (top lane `<= 2*(P-1)^2 < 2^63 < 2^64`, so
+    ///      bits `[192, 255]` never overflow `uint256`), `c4 <= 5*(P-1)^2 < 2^65 < 2^96`, and
+    ///      `BIAS = P << 40 > 4*(P-1)^2 >= max(c5, c6, c7, c8)` prevents underflow on subtractions.
     function mul(EF5 a, EF5 b) internal pure returns (EF5 r) {
         assembly ("memory-safe") {
-            let a0 := and(a, M48)
-            let a1 := and(shr(48, a), M48)
-            let a2 := and(shr(96, a), M48)
-            let a3 := and(shr(144, a), M48)
+            let ae := and(a, MASK_02)
+            let ao := and(shr(48, a), MASK_02)
             let a4 := shr(192, a)
-            let b0 := and(b, M48)
-            let b1 := and(shr(48, b), M48)
-            let b2 := and(shr(96, b), M48)
-            let b3 := and(shr(144, b), M48)
+            let be := and(b, MASK_02)
+            let bo := and(shr(48, b), MASK_02)
             let b4 := shr(192, b)
+
+            // 9 block products (stride 96 represents X^2):
+            //   ee = (c0,   ee2,  ee4)   oo = (oo2, oo4, oo6)   eo = (c1, c3, eo5)
+            //   e4 = (e4_4, e4_6, 0)     o4 = (o4_5, c7, 0)     c8 = a4*b4
+            let ee := mul(ae, be)
+            let oo := mul(ao, bo)
+            let eo := add(mul(ae, bo), mul(ao, be))
+            let e4 := add(mul(ae, b4), mul(a4, be))
+            let o4 := add(mul(ao, b4), mul(a4, bo))
+            let c8 := mul(a4, b4)
+
+            let c5 := add(shr(192, eo), and(o4, M96))
+            let c6 := add(shr(192, oo), shr(96, e4))
+            let c7 := shr(96, o4)
+            // Lanes 0 and 1 hold c2 = ee2 + oo2 and c4 = ee4 + oo4 + e4_4; lane 2 stays oo6 < 2^62.
+            let c24 := add(add(shr(96, ee), oo), shl(96, and(e4, M96)))
 
             // X^5 = 1 - X^2 =>
             //   r0 = c0 + c5 - c8
@@ -731,43 +751,11 @@ library KoalaBear5 {
             //   r2 = c2 - c5 + c7 + c8
             //   r3 = c3 - c6 + c8
             //   r4 = c4 - c7
-            let c8 := mul(a4, b4)
-            let c5 := add(add(mul(a1, b4), mul(a2, b3)), add(mul(a3, b2), mul(a4, b1)))
-            r := mod(add(add(mul(a0, b0), c5), sub(BIAS, c8)), P)
-
-            let c7 := add(mul(a3, b4), mul(a4, b3))
-            r := or(
-                r,
-                shl(96, mod(add(add(add(mul(a0, b2), mul(a1, b1)), add(mul(a2, b0), c7)), add(c8, sub(BIAS, c5))), P))
-            )
-
-            let c6 := add(add(mul(a2, b4), mul(a3, b3)), mul(a4, b2))
-            r := or(r, shl(48, mod(add(add(mul(a0, b1), mul(a1, b0)), c6), P)))
-
-            r := or(
-                r,
-                shl(
-                    144,
-                    mod(
-                        add(add(add(mul(a0, b3), mul(a1, b2)), add(mul(a2, b1), mul(a3, b0))), add(c8, sub(BIAS, c6))),
-                        P
-                    )
-                )
-            )
-
-            r := or(
-                r,
-                shl(
-                    192,
-                    mod(
-                        add(
-                            add(add(mul(a0, b4), mul(a1, b3)), add(mul(a2, b2), mul(a3, b1))),
-                            add(mul(a4, b0), sub(BIAS, c7))
-                        ),
-                        P
-                    )
-                )
-            )
+            r := mod(add(add(and(ee, M96), c5), sub(BIAS, c8)), P)
+            r := or(r, shl(48, mod(add(and(eo, M96), c6), P)))
+            r := or(r, shl(96, mod(add(add(and(c24, M96), add(c7, c8)), sub(BIAS, c5)), P)))
+            r := or(r, shl(144, mod(add(and(shr(96, eo), M96), add(c8, sub(BIAS, c6))), P)))
+            r := or(r, shl(192, mod(add(and(shr(96, c24), M96), sub(BIAS, c7)), P)))
         }
     }
 
