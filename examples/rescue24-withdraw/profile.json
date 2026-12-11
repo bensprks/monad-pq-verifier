@@ -1,6 +1,6 @@
 {
   "profile": "rescue24-withdraw-100",
-  "release": "0.2.0",
+  "release": "0.3.0",
   "contract": "Rescue24Withdraw100Verifier",
   "config_hash": "0x5bce718298ae4a7e6f38a23e8038bf4ebcea4708e8f2f5ed3aeedf69a9369aec",
   "air_digest": "0x0df308841fab6b33c110224e44c80a1221f638bbe8b76f7e67c461f7791f5dae",

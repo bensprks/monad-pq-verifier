@@ -9,7 +9,7 @@ How to add the verifier to a Foundry project, deploy and call it, generate proof
 Requires [Foundry](https://book.getfoundry.sh/) ≥ 1.9.0.
 
 ```bash
-forge install bensprks/monad-pq-zk@v0.2.0
+forge install bensprks/monad-pq-zk@v0.3.0
 ```
 
 Your `foundry.toml` needs Solidity ≥ 0.8.30 and `via_ir = true`. Without `via_ir` the verifier fails to compile with "stack too deep".
@@ -143,7 +143,7 @@ cargo run --release --bin monad-pq-stark -- --air fib --proofs 2 --seed 42 \
 Pin the Rust dependency to the same tag as the Solidity package. Release CI uses Rust 1.96.0, pinned in [`prover/rust-toolchain.toml`](../prover/rust-toolchain.toml), with Plonky3 revision `0d80373`.
 
 ```toml
-monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.2.0" }
+monad-pq-prover = { git = "https://github.com/bensprks/monad-pq-zk", tag = "v0.3.0" }
 ```
 
 `monad_pq_prover::rescue24` provides `DomainTag`, `compress`, `compress_with_hints`, `encode_digest`, `decode_digest`, and the AIR-building constants and helpers (`T`, `D`, `ROUNDS`, `BETA`, `P_U32`, `Consts`, `consts`, `states`, `sponge_input`, `RESCUE_TEST_VECTOR`). `monad_pq_prover::encoding` (`encode_address`, `encode_limbs`, `reduce_word`) matches `PublicInputs`. The reference example lives in `monad_pq_prover::examples::rescue24_withdraw`.

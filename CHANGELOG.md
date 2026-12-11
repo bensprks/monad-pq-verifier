@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
+
+v0.3.0 upgrades Merkle leaf salts to 248 bits (`SALT_ELEMS = 8`), adds explicit concrete CMS19 QROM soundness and salt HVZK helpers, and ships the pinned 128-bit classical / 64.46-bit concrete QROM `Rescue24Withdraw128Verifier`. The proof format and every `configHash` change (`CONFIG_DOMAIN` v3).
 
 - Upgrade Merkle leaf salts in `HidingFriCore` and `monad-pq-prover` from 5 → **8 KoalaBear elements** (`SALT_ELEMS = 8`, 248 bits / 32 bytes per leaf), lifting the QROM salt HVZK distinguishing floor from `~2^66` to `> 2^112` quantum queries; bump `UniStarkVerifier` `CONFIG_DOMAIN` and `AUX_DOMAIN` to `v3`.
 - Add concrete CMS19 Theorem 8.6 / §8.5.1 QROM soundness (`rbr_soundness_bits`, `qrom_soundness_bits`) and salt HVZK (`qrom_salt_hvzk_bits`) helpers to `monad_pq_prover::stark_gen`.
