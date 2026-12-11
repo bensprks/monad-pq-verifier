@@ -208,28 +208,135 @@ contract KoalaBear5SymbolicTest is Test {
             c0 + c5 + (bias - c8) < lim && c1 + c6 < lim && c2 + c7 + c8 + (bias - c5) < lim
                 && c3 + c8 + (bias - c6) < lim && c4 + (bias - c7) < lim
         );
+    }
 
-        // Even/odd 96-bit 9-MUL packed intermediate lane exactness (zero cross-lane carry or uint256 overflow).
+    // `KoalaBear5.mul` kernel exactness, composed by substituting equal uint256 values: `split` (canonical
+    // `a` => `ae = a0 + (a2 << 96)`, ...) -> `shift` (`<< 96` = `* 2^96`) -> `blockProduct` / `blockScalar` (each
+    // block MUL and sum, mod 2^256, is a lane form in `p_ij = a_i * b_j`) -> `productBound` (`p_ij <= (P-1)^2`)
+    // -> `laneExtract` (masks and shifts recover `c0..c7` with no carry or wrap). The `* 2^96` form lets the
+    // solver normalize products as polynomials; the `<< 96` form times out.
+
+    /// @notice Proves the parity split of a canonical packed EF5 into 96-bit-spaced blocks.
+    function check_mulKernel_split(uint32 a0, uint32 a1, uint32 a2, uint32 a3, uint32 a4) public pure {
+        vm.assume(a0 < P && a1 < P && a2 < P && a3 < P && a4 < P);
         uint256 a = EF5.unwrap(KoalaBear5.pack(a0, a1, a2, a3, a4));
-        uint256 b = EF5.unwrap(KoalaBear5.pack(b0, b1, b2, b3, b4));
-        uint256 ae = a & MASK_02;
-        uint256 ao = (a >> 48) & MASK_02;
-        uint256 be = b & MASK_02;
-        uint256 bo = (b >> 48) & MASK_02;
-        uint256 ee = ae * be;
-        uint256 oo = ao * bo;
-        uint256 eo = ae * bo + ao * be;
-        uint256 e4 = ae * b4 + uint256(a4) * be;
-        uint256 o4 = ao * b4 + uint256(a4) * bo;
-        uint256 c24 = ((ee >> 96) + oo) + ((e4 & M96) << 96);
+        unchecked {
+            assert((a & MASK_02) == uint256(a0) + (uint256(a2) << 96));
+            assert(((a >> 48) & MASK_02) == uint256(a1) + (uint256(a3) << 96));
+            assert((a >> 192) == a4);
+        }
+    }
 
-        assert((ee & M96) == c0);
-        assert((eo & M96) == c1);
-        assert((c24 & M96) == c2);
-        assert(((eo >> 96) & M96) == c3);
-        assert(((c24 >> 96) & M96) == c4);
-        assert((eo >> 192) + (o4 & M96) == c5);
-        assert((oo >> 192) + (e4 >> 96) == c6);
-        assert((o4 >> 96) == c7);
+    /// @notice Proves `x << 96 == x * K` and `x << 192 == x * K * K` (K = 2^96) for all `x`, mod 2^256.
+    function check_mulKernel_shift(uint256 x, uint256 k) public pure {
+        vm.assume(k == 1 << 96);
+        unchecked {
+            assert((x << 96) == x * k);
+            assert((x << 192) == x * k * k);
+        }
+    }
+
+    /// @notice Proves the EVM product of two blocks `x0 + x2 * K` and `y0 + y2 * K` (K = 2^96), and the sum
+    ///         of two such products, is the lane form of the block convolution, mod 2^256 for all inputs.
+    function check_mulKernel_blockProduct(
+        uint256 x0,
+        uint256 x2,
+        uint256 y0,
+        uint256 y2,
+        uint256 u0,
+        uint256 u2,
+        uint256 v0,
+        uint256 v2,
+        uint256 k
+    ) public pure {
+        vm.assume(k == 1 << 96);
+        unchecked {
+            uint256 xy = (x0 + x2 * k) * (y0 + y2 * k);
+            assert(xy == x0 * y0 + (x0 * y2 + x2 * y0) * k + x2 * y2 * k * k);
+            uint256 uv = (u0 + u2 * k) * (v0 + v2 * k);
+            assert(
+                xy + uv
+                    == (x0 * y0 + u0 * v0) + (x0 * y2 + x2 * y0 + u0 * v2 + u2 * v0) * k + (x2 * y2 + u2 * v2) * k * k
+            );
+        }
+    }
+
+    /// @notice Proves the EVM product of a block `x0 + x2 * K` (K = 2^96) with a scalar, in either operand
+    ///         order, and the sum of two such products, is the lane form, mod 2^256 for all inputs.
+    function check_mulKernel_blockScalar(
+        uint256 x0,
+        uint256 x2,
+        uint256 s,
+        uint256 y0,
+        uint256 y2,
+        uint256 t,
+        uint256 k
+    ) public pure {
+        vm.assume(k == 1 << 96);
+        unchecked {
+            assert((x0 + x2 * k) * s + t * (y0 + y2 * k) == (x0 * s + t * y0) + (x2 * s + t * y2) * k);
+        }
+    }
+
+    /// @notice Proves every scalar product of canonical base-field elements is at most `(P-1)^2 < 2^62`.
+    function check_mulKernel_productBound(uint32 x, uint32 y) public pure {
+        vm.assume(x < P && y < P);
+        unchecked {
+            assert(uint256(x) * y <= (P - 1) * (P - 1));
+        }
+    }
+
+    /// @notice Proves the kernel's lane extraction recovers `c0..c7` exactly from the lane forms of the
+    ///         block products, for all products `pij = a_i * b_j <= (P-1)^2`.
+    function check_mulKernel_laneExtract(
+        uint256 p00,
+        uint256 p01,
+        uint256 p02,
+        uint256 p03,
+        uint256 p04,
+        uint256 p10,
+        uint256 p11,
+        uint256 p12,
+        uint256 p13,
+        uint256 p14,
+        uint256 p20,
+        uint256 p21,
+        uint256 p22,
+        uint256 p23,
+        uint256 p24,
+        uint256 p30,
+        uint256 p31,
+        uint256 p32,
+        uint256 p33,
+        uint256 p34,
+        uint256 p40,
+        uint256 p41,
+        uint256 p42,
+        uint256 p43
+    ) public pure {
+        uint256 q = (P - 1) * (P - 1);
+        vm.assume(p00 <= q && p01 <= q && p02 <= q && p03 <= q && p04 <= q);
+        vm.assume(p10 <= q && p11 <= q && p12 <= q && p13 <= q && p14 <= q);
+        vm.assume(p20 <= q && p21 <= q && p22 <= q && p23 <= q && p24 <= q);
+        vm.assume(p30 <= q && p31 <= q && p32 <= q && p33 <= q && p34 <= q);
+        vm.assume(p40 <= q && p41 <= q && p42 <= q && p43 <= q);
+        unchecked {
+            // Lane forms of `ae*be`, `ao*bo`, `ae*bo + ao*be`, `ae*b4 + a4*be`, `ao*b4 + a4*bo`.
+            uint256 ee = p00 + ((p02 + p20) << 96) + (p22 << 192);
+            uint256 oo = p11 + ((p13 + p31) << 96) + (p33 << 192);
+            uint256 eo = (p01 + p10) + ((p03 + p21 + p12 + p30) << 96) + ((p23 + p32) << 192);
+            uint256 e4 = (p04 + p40) + ((p24 + p42) << 96);
+            uint256 o4 = (p14 + p41) + ((p34 + p43) << 96);
+            // Kernel extraction, as in `KoalaBear5.mul`.
+            uint256 c24 = ((ee >> 96) + oo) + ((e4 & M96) << 96);
+            assert((ee & M96) == p00);
+            assert((eo & M96) == p01 + p10);
+            assert((c24 & M96) == p02 + p11 + p20);
+            assert(((eo >> 96) & M96) == p03 + p12 + p21 + p30);
+            assert(((c24 >> 96) & M96) == p04 + p13 + p22 + p31 + p40);
+            assert((eo >> 192) + (o4 & M96) == p14 + p23 + p32 + p41);
+            assert((oo >> 192) + (e4 >> 96) == p24 + p33 + p42);
+            assert((o4 >> 96) == p34 + p43);
+        }
     }
 }
