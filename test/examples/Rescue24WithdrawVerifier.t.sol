@@ -10,6 +10,7 @@ import {PublicInputs} from "../../src/stark/PublicInputs.sol";
 import {Rescue24PublicInputs} from "../../examples/rescue24-withdraw/src/Rescue24PublicInputs.sol";
 import {Rescue24WithdrawVerifier} from "../../examples/rescue24-withdraw/src/Rescue24WithdrawVerifier.sol";
 import {Rescue24Withdraw100Verifier} from "../../examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol";
+import {Rescue24Withdraw128Verifier} from "../../examples/rescue24-withdraw/src/Rescue24Withdraw128Verifier.sol";
 import {Rescue24TestStarkVerifier} from "../stark/generated/Rescue24TestStarkVerifier.sol";
 
 /// @dev Minimal concrete subclass to exercise `Rescue24WithdrawVerifier`'s constructor invariants and helper.
@@ -39,10 +40,12 @@ contract Rescue24WithdrawVerifierTest is Test {
 
     Rescue24TestStarkVerifier private verifier;
     Rescue24Withdraw100Verifier private verifier100;
+    Rescue24Withdraw128Verifier private verifier128;
 
     function setUp() public {
         verifier = new Rescue24TestStarkVerifier();
         verifier100 = new Rescue24Withdraw100Verifier();
+        verifier128 = new Rescue24Withdraw128Verifier();
     }
 
     function test_AcceptsPlonky3ProofsAndRecipientEncoding() public view {
@@ -215,6 +218,42 @@ contract Rescue24WithdrawVerifierTest is Test {
         (, uint32[] memory pis, bytes memory testProof) = _load(FIXTURE);
         vm.expectRevert();
         verifier100.verify(pis, testProof);
+    }
+
+    function test_Production128BitQromVerifierPinsConfigAndRejectsTestProof() public {
+        assertEq(verifier128.logTraceHeight(), 9);
+        assertEq(verifier128.traceWidth(), 73);
+        assertEq(verifier128.numPublicValues(), 32);
+        assertEq(verifier128.logBlowup(), 11);
+        assertEq(verifier128.logFinalPolyLen(), 6);
+        assertEq(verifier128.numQueries(), 21);
+        assertEq(verifier128.oodPowBits(), 0);
+        assertEq(verifier128.batchPowBits(), 24);
+        assertEq(verifier128.commitPowBits(), 18);
+        assertEq(verifier128.queryPowBits(), 21);
+        assertTrue(verifier128.configHash() != bytes32(0));
+        assertTrue(verifier128.configHash() != verifier.configHash());
+        assertTrue(verifier128.configHash() != verifier100.configHash());
+
+        (, uint32[] memory pis, bytes memory testProof) = _load(FIXTURE);
+        vm.expectRevert();
+        verifier128.verify(pis, testProof);
+    }
+
+    function test_RejectsNonCanonical248BitLeafSaltInInputAndFriOpenings() public {
+        (string memory json, uint32[] memory pis, bytes memory proof) = _load(FIXTURE);
+        // Input opening leaf layout for trace matrix (73 public + 5 random = 78 elems = 312 B, then 8 salt elems = 32 B).
+        uint256 inOff = _section(json, "pcs_input_openings")[0];
+        for (uint256 s = 0; s < 8; ++s) {
+            vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+            verifier.verify(pis, _addPLE(proof, inOff + 78 * 4 + s * 4));
+        }
+        // FRI round 0 opening entry layout (arity 8 -> 7 sibling EF5s = 140 B, then 8 salt elems = 32 B).
+        uint256 friOff = _section(json, "pcs_fri_openings")[0];
+        for (uint256 s = 0; s < 8; ++s) {
+            vm.expectRevert(KoalaBear5.NonCanonicalFieldElement.selector);
+            verifier.verify(pis, _addPLE(proof, friOff + 7 * 20 + s * 4));
+        }
     }
 
     function test_RejectsWrongRescue24ConstructorShape() public {

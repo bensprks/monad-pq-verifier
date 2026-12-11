@@ -54,10 +54,10 @@ abstract contract UniStarkVerifier is HidingFriCore, IStarkVerifier {
 
     /// @dev Domain separator of `configHash`, versioned with the proof format.
     bytes32 private constant CONFIG_DOMAIN = keccak256(
-        "monad-pq-verifier/UniStarkVerifier/v2 monad-pq-zk/uni-stark-merged-quotient ZK HidingFriPcs KoalaBear5 Keccak-256"
+        "monad-pq-verifier/UniStarkVerifier/v3 monad-pq-zk/uni-stark-merged-quotient ZK HidingFriPcs KoalaBear5 Keccak-256 salt8"
     );
     /// @dev Extends `configHash` for verifiers with an aux phase.
-    bytes32 private constant AUX_DOMAIN = keccak256("monad-pq-verifier/UniStarkVerifier/aux/v2");
+    bytes32 private constant AUX_DOMAIN = keccak256("monad-pq-verifier/UniStarkVerifier/aux/v3");
 
     struct StarkParams {
         uint256 logTraceHeight; // log2 N, trace rows before the zero-knowledge doubling

@@ -10,15 +10,15 @@ Proofs use Plonky3 `HidingFriPcs` over KoalaBear⁵ with standard 32-byte Keccak
 
 Measured on local Monad with charged gas including calldata. The benchmark rejected every mutation it tested.
 
-| | **Reference withdrawal** ([example](examples/rescue24-withdraw)) | Standalone PCS (`HidingFriVerifier`, 100-bit) | Standalone PCS (`HidingFriVerifier`, 128-bit) |
-|---|---:|---:|---:|
-| Scope | Full withdrawal (36 Rescue-24 sponges, 60-bit conservation, recipient binding) | Opening only (2^13 × 96+20 benchmark) | Opening only (2^13 × 96+20 benchmark) |
-| Classical proof soundness | **100.98 bits** | 100 bits | 127.3 bits |
-| Proof size | **45.1–48.3 KB** | 76.4–80.5 KB | 100.6–102.7 KB |
-| Gas on Monad | **2.77M** | 3.97M | 5.04M |
-| Gas spread across proofs | **2.8%** | 2.4% | 1.1% |
-| Contract runtime *(128 KiB cap)* | **85.4 KB** | 32.4 KB | 32.4 KB |
-| Browser proving time | PENDING | PENDING | PENDING |
+| | **Reference withdrawal 128b / ≥64b QROM** ([example](examples/rescue24-withdraw)) | Reference withdrawal 100b ([example](examples/rescue24-withdraw)) | Standalone PCS (`HidingFriVerifier`, 100-bit) | Standalone PCS (`HidingFriVerifier`, 128-bit) |
+|---|---:|---:|---:|---:|
+| Scope | Full withdrawal (36 Rescue-24 sponges, 60-bit conservation, recipient binding, 248-bit leaf salt) | Same statement, 100-bit profile (248-bit leaf salt) | Opening only (2^13 × 96+20 benchmark, `v0.2.0`) | Opening only (2^13 × 96+20 benchmark, `v0.2.0`) |
+| Classical / CMS19 QROM soundness | **128.0 / 64.46 bits** (`131.5` RBR) | 100.98 / 49.20 bits | 100 / ~49 bits | 127.3 / ~62 bits |
+| Proof size | **59.5 KB** (`b = 11`) / `61.5 KB` (`b = 10`) | 48.8 KB | 76.4–80.5 KB | 100.6–102.7 KB |
+| Gas on Monad | **3.32M** (`b = 11`) | **2.78M** | 3.97M | 5.04M |
+| Gas spread across proofs | **0.50%** | **0.30%** | 2.4% | 1.1% |
+| Contract runtime *(128 KiB cap)* | **85.4 KB** | **85.4 KB** | 32.4 KB | 32.4 KB |
+| Browser proving (4t Chromium, measured) | **3.57 s / 138 MiB** (`b = 11`) · **1.23 s / 75 MiB** (`b = 10`) | **3.83 s / 138 MiB** | — | — |
 
 The classical soundness figures use proven Johnson-regime bounds. See the [security model](docs/RESEARCH.md#5-explicit-security-model) for the scope of the proof guarantees, the QROM estimates, and the application hash assumptions.
 
@@ -51,7 +51,7 @@ The release profile pins Solidity 0.8.30, Prague, and `via_ir = true`. For Rust 
 |---|---|
 | [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | Deploy, verify, encode public inputs, generate proofs, run tests & benchmarks, repo layout |
 | [Reference withdrawal](examples/rescue24-withdraw) | Example statement, its pinned profile, and what a pool must still handle |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiments 01–25, security model, why each alternative was kept or eliminated |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiments 01–26, security model, why each alternative was kept or eliminated |
 
 ## License
 

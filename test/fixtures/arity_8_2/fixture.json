@@ -1,8 +1,8 @@
 {
   "claims_bytes": 860,
   "commitments": [
-    "0xa3d8fb04ecbe161bc4d41641ccefe793650cc7407cadc56ad2bfc7655f15b0dc",
-    "0x4800f97a57bee4144b7cf9b1c672772c92d3e3b2e9360654a7bb5a64f0a9acf1"
+    "0x49d67403e395ef71a01b4de308ef5c2134bb7d33ebedd0958f422169fde7bb50",
+    "0xcd0bb7db12b75172ee8cfc23ffe822202094a53080de391d3e33e3166718ce8f"
   ],
   "config": {
     "batch_pow_bits": 8,
@@ -34,8 +34,8 @@
     ],
     "query_pow_bits": 8
   },
-  "proof_bytes": 11258,
-  "proof_layout_count": 1172,
+  "proof_bytes": 10970,
+  "proof_layout_count": 1292,
   "sections": {
     "batch_pow": [
       300,
@@ -50,12 +50,12 @@
       492
     ],
     "fri_openings": [
-      6068,
-      11258
+      5876,
+      10970
     ],
     "input_openings": [
       496,
-      6068
+      5876
     ],
     "query_pow": [
       492,

@@ -1,0 +1,38 @@
+{
+  "profile": "rescue24-withdraw-128",
+  "release": "0.3.0-dev",
+  "contract": "Rescue24Withdraw128Verifier",
+  "config_hash": "0xf38c302732024f9e35851e5ae12f8eff9879f8b0222063d9783d27ec3c9bdc21",
+  "air_digest": "0x0df308841fab6b33c110224e44c80a1221f638bbe8b76f7e67c461f7791f5dae",
+  "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
+  "field_modulus": "0x7f000001",
+  "salt_elems": 8,
+  "trace_rows": 512,
+  "trace_width": 73,
+  "public_values": 32,
+  "merkle_depth": 32,
+  "max_amount_base_units": "1152921504606846975",
+  "compression_hint_bytes": 768,
+  "security": {
+    "classical_proven_bits": 128,
+    "rbr_uncapped_bits": 131.5,
+    "qrom_cms19_concrete_bits": 64.46,
+    "qrom_salt_hvzk_bits": 112.8
+  },
+  "fri": {
+    "log_blowup": 11,
+    "queries": 21,
+    "log_final_poly": 6,
+    "log_arities": [2, 2],
+    "batch_pow_bits": 24,
+    "commit_pow_bits": 18,
+    "query_pow_bits": 21,
+    "ood_pow_bits": 0
+  },
+  "solidity": {
+    "solc": "0.8.30",
+    "evm_version": "prague",
+    "via_ir": true,
+    "optimizer_runs": 1000000
+  }
+}

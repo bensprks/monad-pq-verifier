@@ -2,18 +2,18 @@
   "air": "CubicMixAir",
   "challenges": {
     "alpha": [
-      21614720,
-      1723628798,
-      287177035,
-      626968371,
-      911063856
+      943917306,
+      1863092665,
+      938093562,
+      1367054886,
+      1396762901
     ],
     "zeta": [
-      840948798,
-      1064259300,
-      860656326,
-      762538004,
-      580995964
+      8294500,
+      540422028,
+      335100378,
+      296722791,
+      368626189
     ]
   },
   "command": "monad-pq-stark --air mix --proofs 2 --seed 42",
@@ -44,18 +44,18 @@
     "trace_width": 6
   },
   "contract": "CubicMixStarkVerifier",
-  "field_layout_count": 1433,
+  "field_layout_count": 1529,
   "pcs": {
     "commitments": [
-      "0xe94dada465fa5342370e0755c9b61c1f29fed54dc0c7df69a6f13ccddc0f8796",
-      "0x4cd9bf9b80cf730ee2f5945cdbe0b6f368155884a663d6a71fc7e64054063156"
+      "0xccf5bae7b37f2feb784e90b16e0d57066723a08db60ccc7e7ce010aa639a93cb",
+      "0x534fdcf431fcf8363fe82bfe404f2e3fbc2ae2a71a24c7f3aac1f7cdeded9193"
     ],
-    "points": "0xed33f62d85a5217b8a0a980ec1f36163a2cc31182ed2b5009e87e936a062e63740b5c1599ddfbf2b",
+    "points": "0xfae0000572c4114d5a06bd7d1370594996d7b53d0184201369606522aa22df499d3c7b63f0edd347",
     "proof_offset": 1208,
-    "transcript_state": "0x5b8275e06096bf37a2a14b7c2d736814334c92c63f6f4ee4b21fdc3e4b98e100"
+    "transcript_state": "0x0ebe199e465c33f195f8ca0d11afa16713f939da20362f8c007e90641eaa6800"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 9644,
+  "proof_bytes": 10028,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -110,12 +110,12 @@
       1664
     ],
     "pcs_fri_openings": [
-      6824,
-      9644
+      7016,
+      10028
     ],
     "pcs_input_openings": [
       1668,
-      6824
+      7016
     ],
     "pcs_query_pow": [
       1664,

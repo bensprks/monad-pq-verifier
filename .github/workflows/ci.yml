@@ -132,17 +132,23 @@ jobs:
           done
           diff -u test/stark/generated/Sha256BlocksProgramStarkVerifier.sol "$TMP/Sha256BlocksProgramStarkVerifier.sol"
           diff -u test/stark/generated/BignumProgramStarkVerifier.sol "$TMP/BignumProgramStarkVerifier.sol"
-      - name: Reproduce and verify the reference Rescue-24 withdrawal profile on Monad
+      - name: Reproduce and verify the reference Rescue-24 withdrawal profiles on Monad
         run: |
           TMP=$(mktemp -d)
           ./prover/target/release/monad-pq-stark \
             --air rescue24 --log-height 9 --log-blowup 11 --queries 14 --max-log-arity 2 --log-final-poly 5 \
             --batch-pow 24 --commit-pow 20 --query-pow 24 --ood-pow 24 --proofs 2 --seed 42 \
             --contract-name Rescue24Withdraw100Verifier --import-prefix ./ \
-            --out-dir "$TMP" --sol-out "$TMP/Rescue24Withdraw100Verifier.sol"
+            --out-dir "$TMP/r24-100" --sol-out "$TMP/Rescue24Withdraw100Verifier.sol"
           cmp examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol "$TMP/Rescue24Withdraw100Verifier.sol"
-          forge build --deny warnings examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol src/pcs/HidingFriVerifier.sol
-          python3 -I scripts/bench_stark.py "$TMP"
+          ./prover/target/release/monad-pq-stark \
+            --air rescue24 --log-height 9 --log-blowup 11 --queries 21 --max-log-arity 2 --log-final-poly 6 \
+            --batch-pow 24 --commit-pow 18 --query-pow 21 --ood-pow 0 --proofs 2 --seed 42 \
+            --contract-name Rescue24Withdraw128Verifier --import-prefix ./ \
+            --out-dir "$TMP/r24-128" --sol-out "$TMP/Rescue24Withdraw128Verifier.sol"
+          cmp examples/rescue24-withdraw/src/Rescue24Withdraw128Verifier.sol "$TMP/Rescue24Withdraw128Verifier.sol"
+          forge build --deny warnings examples/rescue24-withdraw/src/Rescue24Withdraw100Verifier.sol examples/rescue24-withdraw/src/Rescue24Withdraw128Verifier.sol src/pcs/HidingFriVerifier.sol
+          python3 -I scripts/bench_stark.py "$TMP/r24-100" "$TMP/r24-128"
       - name: Install the library and verify a proof from the Rust consumer API
         run: |
           TMP=$(mktemp -d)

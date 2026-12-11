@@ -2,35 +2,35 @@
   "air": "LogupAir",
   "challenges": {
     "alpha": [
-      761440295,
-      1648878091,
-      1015153408,
-      1968536922,
-      2062652509
+      1520781516,
+      1702590680,
+      1567978256,
+      1987949005,
+      1388440756
     ],
     "aux": [
       [
-        1625062053,
-        6024933,
-        1613595789,
-        362178966,
-        229260414
+        1013907306,
+        783273262,
+        59847655,
+        694838883,
+        721511136
       ],
       [
-        1987065479,
-        1423129614,
-        1994346062,
-        453483850,
-        1153184154
+        1169768307,
+        21255025,
+        427277024,
+        1769741401,
+        1927568673
       ]
     ],
     "challenge_values": [],
     "zeta": [
-      1700147878,
-      1812090983,
-      1853341942,
-      1202658916,
-      1683166471
+      903278213,
+      2116818847,
+      994310756,
+      744045863,
+      578632246
     ]
   },
   "command": "monad-pq-stark --air logup --log-height 9 --proofs 2 --seed 42",
@@ -65,19 +65,19 @@
     "trace_width": 3
   },
   "contract": "LogupStarkVerifier",
-  "field_layout_count": 1880,
+  "field_layout_count": 2024,
   "pcs": {
     "commitments": [
-      "0xe9b4bfa2254bcfb57f34bd2b4b384fe956544e37aa9853b913ecdd89aaee064b",
-      "0x869c1ed0628fd5c4a335032e8e42b5cb23c80284ac1c9dd642e40b10b634c4a7",
-      "0xaa174d9ddf247c6d50cd71e007fc755f69808321ef21a3c6c78ec34f478640e5"
+      "0x1970dbbaea5c1284c0aba349a6cd9fc25dbbc9dcd5cb0247eee8f0bbc66c8a50",
+      "0xae9ea5e1cbdc998b7125b3f4e63dbfb8054e255a5611971ddce94d2136eea522",
+      "0x207138cea6688ef3de77f815f71c58eb5792da5dcf6f15434f59da224120bb0d"
     ],
-    "points": "0xd810bb5b12ef47145f245342c3c4802cb560c500dab3084c7c88e44a933c9c07680da2798792ef72",
+    "points": "0x221579711327ab6e741d89142abb9a7c96807a247c5eb062afa98f7bb3068b796e35d25638f9d41b",
     "proof_offset": 1260,
-    "transcript_state": "0xa47f7076794d3abf6453150747af1e64ee77c0f66c025067e55632a620131300"
+    "transcript_state": "0xeb18ab3013d7be62227d3a362c593d27bb43fa647e2c179f35d6ee850b24b500"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 16364,
+  "proof_bytes": 17260,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -130,12 +130,12 @@
       1852
     ],
     "pcs_fri_openings": [
-      10950,
-      16364
+      11430,
+      17260
     ],
     "pcs_input_openings": [
       1856,
-      10950
+      11430
     ],
     "pcs_query_pow": [
       1852,

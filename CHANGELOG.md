@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Upgrade Merkle leaf salts in `HidingFriCore` and `monad-pq-prover` from 5 → **8 KoalaBear elements** (`SALT_ELEMS = 8`, 248 bits / 32 bytes per leaf), lifting the QROM salt HVZK distinguishing floor from `~2^66` to `> 2^112` quantum queries; bump `UniStarkVerifier` `CONFIG_DOMAIN` and `AUX_DOMAIN` to `v3`.
+- Add concrete CMS19 Theorem 8.6 / §8.5.1 QROM soundness (`rbr_soundness_bits`, `qrom_soundness_bits`) and salt HVZK (`qrom_salt_hvzk_bits`) helpers to `monad_pq_prover::stark_gen`.
+- Add the pinned **128-bit classical / 64.46-bit concrete CMS19 QROM** reference withdrawal verifier `Rescue24Withdraw128Verifier` (`examples/rescue24-withdraw/profile-128.json`, `prove_withdrawal_128`, 59.5 KB / 3.32M Monad gas / 3.57 s browser; `b = 10` variant 1.23 s / 75 MiB).
+- Document Experiment 26 (`docs/RESEARCH.md` §19): primary-source audit of BEEP (ePrint 2026/2930) and Affine Combiners (ePrint 2026/2863), concrete CMS19 QROM soundness, and why `SALT_ELEMS = 8` + `ood_pow = 0` + `f = 64` on stock `HidingFriPcs` beats both on Monad gas and complexity.
+
 ## v0.2.0
 
 v0.2.0 adds SHA-256 and RSA-2048 chips for DKIM email statements, a STARK challenge phase, cheaper openings and a streaming prover. The proof format and every `configHash` change (`CONFIG_DOMAIN` v2).

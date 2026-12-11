@@ -2,18 +2,18 @@
   "air": "BoolAir",
   "challenges": {
     "alpha": [
-      44019892,
-      1731240583,
-      753704433,
-      837783657,
-      1217755557
+      2106117122,
+      1716258723,
+      1547089502,
+      454803066,
+      2075597288
     ],
     "zeta": [
-      1061205784,
-      512155322,
-      2039753948,
-      1234023085,
-      416968333
+      219685089,
+      85146790,
+      157379713,
+      1711445407,
+      2099727313
     ]
   },
   "command": "monad-pq-stark --air bool --proofs 2 --seed 42",
@@ -44,18 +44,18 @@
     "trace_width": 1
   },
   "contract": "BoolStarkVerifier",
-  "field_layout_count": 1053,
+  "field_layout_count": 1149,
   "pcs": {
     "commitments": [
-      "0x0e81be0969fa857133a3826b589051e925c9af61767577bef9b693cd750fb0ab",
-      "0x5f3384b43f5b08e68291bdf35b84c4d0959680f062dbdf5c4041682d28de90b9"
+      "0x03f63290f3ba52e53eb9194a1bb1b9cb68157ebab9d7ff28896ad6ca0fb119ac",
+      "0x7ad5cdf23ec4325a906039580b255f7f1717d9d4390afe3828d5294e0922bb6e"
     ],
-    "points": "0xf3907f0def3077534d81ed3dcd12bc1ec8f0e60559dc327c1cbd0f4817f6293de2670261bf00235d",
+    "points": "0x27f49a3ed610c51faa551743ec935f4615dab86efb0c2d3d98dc8806055fc8236670c80d7fb29b35",
     "proof_offset": 588,
-    "transcript_state": "0x4f9614a798da6e8dc98db2ad7f9c1341f9942cdc1e86debabf40b71889aad900"
+    "transcript_state": "0x7e575c8cc01754c4fd274bd16602959f09616c8105133ca68d1820e1c8586600"
   },
   "plonky3_rev": "0d803737b681774186cd283b1fd2d8e493655c82",
-  "proof_bytes": 7932,
+  "proof_bytes": 8572,
   "proofs": [
     {
       "file": "proof_0.bin",
@@ -96,12 +96,12 @@
       944
     ],
     "pcs_fri_openings": [
-      5240,
-      7932
+      5560,
+      8572
     ],
     "pcs_input_openings": [
       948,
-      5240
+      5560
     ],
     "pcs_query_pow": [
       944,

@@ -19,8 +19,8 @@ abstract contract HidingFriCore {
     using KoalaBear5 for EF5;
 
     uint256 private constant P = 0x7f000001; // KoalaBear5.P (a literal so inline assembly can use it)
-    uint256 private constant SALT_ELEMS = 5; // 155 bits of leaf salt
-    uint256 private constant SALT_BYTES = 20; // SALT_ELEMS * 4 bytes
+    uint256 private constant SALT_ELEMS = 8; // 248 bits of leaf salt (QROM HVZK salt floor > 2^110 queries)
+    uint256 private constant SALT_BYTES = 32; // SALT_ELEMS * 4 bytes
     uint256 private constant RANDOM_CODEWORDS = 5; // EF5 dimension
 
     /// @dev `g_3^t` (8th roots of unity) for t = 0..7, 32 bits each, t = 0 in the lowest bits.
@@ -783,7 +783,7 @@ abstract contract HidingFriCore {
         uint256[] memory slot = qs.slot;
         uint256[] memory rev = qs.rev;
         EF5[] memory val = qs.val;
-        // Row buffer (`8 * 20 + 20` bytes), `storeMat(beta^i)` for `1 <= i < 8`, and 8 butterfly outputs.
+        // Row buffer (`8 * 20 + 32` bytes), `storeMat(beta^i)` for `1 <= i < 8`, and 8 butterfly outputs.
         uint256 scratch;
         uint256 mats;
         uint256 cb;
