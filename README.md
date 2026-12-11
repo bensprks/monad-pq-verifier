@@ -17,7 +17,7 @@ Measured on local Monad with charged gas including calldata. The benchmark rejec
 | Proof size | **45.1–48.3 KB** | 76.4–80.5 KB | 100.6–102.7 KB |
 | Gas on Monad | **2.77M** | 3.97M | 5.04M |
 | Gas spread across proofs | **2.8%** | 2.4% | 1.1% |
-| Contract runtime *(128 KiB cap)* | **83.4 KB** | 32.4 KB | 32.4 KB |
+| Contract runtime *(128 KiB cap)* | **85.4 KB** | 32.4 KB | 32.4 KB |
 | Browser proving time | PENDING | PENDING | PENDING |
 
 The classical soundness figures use proven Johnson-regime bounds. See the [security model](docs/RESEARCH.md#5-explicit-security-model) for the scope of the proof guarantees, the QROM estimates, and the application hash assumptions.
