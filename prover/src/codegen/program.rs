@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Dag, EvalInputs, Node};
+use super::{Dag, EvalInputs, Kind, Node};
 use crate::{EF, F};
 use p3_field::{BasedVectorSpace, PrimeCharacteristicRing, PrimeField32};
 
@@ -778,7 +778,7 @@ pub fn run(prog: &Program, inp: &EvalInputs<'_>, alpha: EF) -> EF {
             }
             LIN => {
                 let mult = read_u16(code, pc + 3);
-                let n: Vec<usize> = (0..6).map(|k| usize::from(code[pc + 5 + k])).collect();
+                let n: [usize; 6] = core::array::from_fn(|k| usize::from(code[pc + 5 + k]));
                 let mut v = base(read_u32(code, pc + 11));
                 let mut at = pc + 15;
                 for k in 0..n[0] + n[1] {
@@ -847,6 +847,11 @@ pub enum ProgramError {
         pc: usize,
         reg: usize,
     },
+    /// `MUL_BASE` with an extension-field second operand (`run` reads only its base coordinate).
+    ExpectedBaseRegister {
+        pc: usize,
+        reg: usize,
+    },
     NonCanonicalConstant {
         pc: usize,
         value: u32,
@@ -859,9 +864,9 @@ pub enum ProgramError {
 
 /// Checks bytecode for what `ConstraintProgram.run` takes on trust, independently of [`encode`]:
 /// every register below the register count, every register written before it is read, every
-/// constant canonical, and every instruction inside the program, which ends with exactly one
-/// `END`. With `expected`, the header's leaf counts must also be that shape's. Returns the shape
-/// the header declares.
+/// `MUL_BASE` second operand holding a base-field value, every constant canonical, and every
+/// instruction inside the program, which ends with exactly one `END`. With `expected`, the
+/// header's leaf counts must also be that shape's. Returns the shape the header declares.
 pub fn validate(code: &[u8], expected: Option<&Shape>) -> Result<Shape, ProgramError> {
     use ProgramError::*;
     if code.len() <= HEADER_BYTES {
@@ -890,8 +895,12 @@ pub fn validate(code: &[u8], expected: Option<&Shape>) -> Result<Shape, ProgramE
     if expected.is_some_and(|e| *e != shape) {
         return Err(Header("leaf counts differ from the expected shape"));
     }
-    let mut written = vec![false; num_slots];
-    written[..shape.num_leaves()].fill(true);
+    let mut kinds: Vec<Option<Kind>> = vec![None; num_slots];
+    kinds[..shape.num_leaves()].fill(Some(Kind::Ext));
+    let pub_start = 3 + shape.width + shape.next_width();
+    kinds[pub_start..pub_start + shape.num_public].fill(Some(Kind::Base));
+    let mut reads = Vec::new();
+    let mut consts = Vec::new();
     let mut pc = HEADER_BYTES;
     loop {
         let op = *code.get(pc).ok_or(Truncated { pc })?;
@@ -917,8 +926,8 @@ pub fn validate(code: &[u8], expected: Option<&Shape>) -> Result<Shape, ProgramE
             return Err(Truncated { pc });
         }
         let u16_at = |at: usize| read_u16(code, at);
-        let mut reads = Vec::new();
-        let mut consts = Vec::new();
+        reads.clear();
+        consts.clear();
         match op {
             MUL | MUL_BASE => reads.extend([u16_at(pc + 3), u16_at(pc + 5)]),
             MOV => reads.push(u16_at(pc + 3)),
@@ -954,18 +963,26 @@ pub fn validate(code: &[u8], expected: Option<&Shape>) -> Result<Shape, ProgramE
         if let Some(&value) = consts.iter().find(|&&c| c >= F::ORDER_U32) {
             return Err(NonCanonicalConstant { pc, value });
         }
-        for reg in reads {
-            match written.get(reg) {
+        for &reg in &reads {
+            match kinds.get(reg) {
                 None => return Err(RegisterOutOfRange { pc, reg }),
-                Some(false) => return Err(ReadBeforeWrite { pc, reg }),
-                Some(true) => {}
+                Some(None) => return Err(ReadBeforeWrite { pc, reg }),
+                Some(Some(_)) => {}
             }
         }
+        if op == MUL_BASE && kinds[reads[1]] != Some(Kind::Base) {
+            return Err(ExpectedBaseRegister { pc, reg: reads[1] });
+        }
+        let dst_kind = if op == EXT_CONST || reads.iter().any(|&r| kinds[r] != Some(Kind::Base)) {
+            Kind::Ext
+        } else {
+            Kind::Base
+        };
         let dst = u16_at(pc + 1);
         if dst != FOLD {
-            *written
+            *kinds
                 .get_mut(dst)
-                .ok_or(RegisterOutOfRange { pc, reg: dst })? = true;
+                .ok_or(RegisterOutOfRange { pc, reg: dst })? = Some(dst_kind);
         }
         pc += len;
     }
@@ -1249,6 +1266,63 @@ mod tests {
         assert_eq!(at(&|p| p.truncate(e + 10)), Truncated { pc: e });
         assert_eq!(at(&|p| p.push(0)), TrailingBytes { pc: e + 24 });
         assert_eq!(at(&|p| p[e] = 0x06), UnknownOpcode { pc: e, op: 0x06 });
+        // MUL_BASE requires a base-field second operand (leaf or derived temporary).
+        assert_eq!(
+            at(&|p| p[m] = MUL_BASE),
+            ExpectedBaseRegister { pc: m, reg: 3 }
+        );
+        // Header with 1 public value (r4) and 2 temporaries (r5, r6): Base propagates through
+        // LIN, MOV, MUL, MUL_BASE; Ext from EXT_CONST or any Ext operand rejects MUL_BASE.
+        let pub_header = {
+            let mut h = vec![VERSION];
+            for c in [1u16, 0, 1, 0, 0, 0, 0, 7] {
+                h.extend(c.to_be_bytes());
+            }
+            h
+        };
+        let lin_base = vec![LIN, 0, 5, 0xff, 0xff, 1, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 4];
+        let mov_base = vec![MOV, 0, 6, 0, 5];
+        let mul_bb = vec![MUL, 0, 5, 0, 4, 0, 6];
+        let mulb_bb = vec![MUL_BASE, 0, 6, 0, 5, 0, 4];
+        let mulb_eb = vec![MUL_BASE, 0, 5, 0, 3, 0, 6];
+        assert!(
+            validate(
+                &program(
+                    pub_header.clone(),
+                    &[&lin_base, &mov_base, &mul_bb, &mulb_bb, &mulb_eb]
+                ),
+                None
+            )
+            .is_ok()
+        );
+        // r5 now holds an Ext value (`r3 * r6`); using r5 as MUL_BASE's second operand fails.
+        let bad_mulb = vec![MUL_BASE, 0xff, 0xff, 0, 3, 0, 5];
+        let pc_bad = HEADER_BYTES
+            + lin_base.len()
+            + mov_base.len()
+            + mul_bb.len()
+            + mulb_bb.len()
+            + mulb_eb.len();
+        assert_eq!(
+            validate(
+                &program(
+                    pub_header.clone(),
+                    &[&lin_base, &mov_base, &mul_bb, &mulb_bb, &mulb_eb, &bad_mulb]
+                ),
+                None
+            ),
+            Err(ExpectedBaseRegister { pc: pc_bad, reg: 5 })
+        );
+        // EXT_CONST writes Ext, so it is also rejected as MUL_BASE's second operand.
+        let mut ext_r5 = ext.clone();
+        ext_r5[1..3].copy_from_slice(&5u16.to_be_bytes());
+        assert_eq!(
+            validate(&program(pub_header, &[&ext_r5, &bad_mulb]), None),
+            Err(ExpectedBaseRegister {
+                pc: HEADER_BYTES + ext_r5.len(),
+                reg: 5
+            })
+        );
         // Header: version, next width, register count, shape.
         assert!(matches!(at(&|p| p[0] = 1), Header(_)));
         assert!(matches!(at(&|p| p[4] = 2), Header(_)));
