@@ -139,7 +139,7 @@ contract HidingFriGroupingTest is Test {
     /// @dev `pool` distinct random points; each pair takes `pool[assign]`, so points repeat across and within batches.
     function _case(uint256 seed) private pure returns (Case memory c) {
         uint256 nb = 1 + _rand(seed, 1) % 4;
-        uint256 poolSize = 1 + _rand(seed, 2) % 3;
+        uint256 poolSize = 1 + _rand(seed, 2) % 12;
         uint256 nq = 1 + _rand(seed, 3) % 4;
         c.widths = new uint256[](nb);
         c.points = new uint256[](nb);

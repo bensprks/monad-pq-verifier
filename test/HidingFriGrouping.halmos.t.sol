@@ -11,7 +11,7 @@ import {ReducedOpeningsHarness} from "./HidingFriGrouping.t.sol";
 ///         exhaustive equivalence with the per-(batch, point) reference over every equality pattern of the opening
 ///         points on small layouts, and the lane bounds of its lazy wide sums.
 /// @dev Run with `halmos --contract HidingFriGroupingSymbolicTest`. In the equivalence checks the symbolic inputs
-///      are the point selectors and one limb index `l`: each pair's point is `base + sel * X^l`, `sel < 3`, chosen by
+///      are the point selectors and one limb index `l`: each pair's point is `base + sel * X^l`, `sel < 4`, chosen by
 ///      branching, so Halmos enumerates every equal/unequal pattern (shared across batches, repeated inside a batch,
 ///      all distinct) for points that differ in any single limb, with concrete arithmetic on each path. Grouping
 ///      depends on the points only through these equalities; the algebra it relies on (`a/d + b/d = (a + b)/d`)
@@ -97,7 +97,7 @@ contract HidingFriGroupingSymbolicTest is Test {
         );
     }
 
-    /// @dev Point `base + sel * X^l` (`sel < 3`, `l < 5`), chosen by branching so each path is concrete.
+    /// @dev Point `base + sel * X^l` (`sel < 4`, `l < 5`), chosen by branching so each path is concrete.
     function _point(uint8 sel, uint8 l) private pure returns (EF5) {
         EF5 base = _ef(900);
         uint256 shift;
@@ -108,7 +108,8 @@ contract HidingFriGroupingSymbolicTest is Test {
         else shift = 192;
         if (sel == 0) return base;
         if (sel == 1) return base.add(EF5.wrap(uint256(1) << shift));
-        return base.add(EF5.wrap(uint256(2) << shift));
+        if (sel == 2) return base.add(EF5.wrap(uint256(2) << shift));
+        return base.add(EF5.wrap(uint256(3) << shift));
     }
 
     function _pow(EF5 a, uint256 e) private pure returns (EF5 r) {
@@ -173,8 +174,11 @@ contract HidingFriGroupingSymbolicTest is Test {
         }
         vm.assume(l < 5);
         EF5[] memory openZ = new EF5[](sel.length);
+        // Restricted growth strings give one representative per equality partition.
+        uint8 next;
         for (uint256 p = 0; p < sel.length; ++p) {
-            vm.assume(sel[p] < 3);
+            vm.assume(sel[p] <= next);
+            if (sel[p] == next) ++next;
             openZ[p] = _point(sel[p], l);
         }
         EF5 alpha = _ef(1);
@@ -188,7 +192,7 @@ contract HidingFriGroupingSymbolicTest is Test {
         assert(EF5.unwrap(got[0]) == EF5.unwrap(want));
     }
 
-    /// @notice Two batches, three pairs `[z_a, z_b] [z_c]`: all 27 point patterns, each limb.
+    /// @notice Two batches, three pairs `[z_a, z_b] [z_c]`: all 5 partitions, each limb.
     function check_groupedMatchesPerPair_21(uint8 s0, uint8 s1, uint8 s2, uint8 l) public view {
         uint8[] memory sel = new uint8[](3);
         (sel[0], sel[1], sel[2]) = (s0, s1, s2);
@@ -202,7 +206,7 @@ contract HidingFriGroupingSymbolicTest is Test {
         _checkLayout(h3, _arr1(2), _arr1(3), sel, l);
     }
 
-    /// @notice Three batches, four pairs `[z_a] [z_b, z_c] [z_d]`: all 81 point patterns, each limb.
+    /// @notice Three batches, four pairs `[z_a] [z_b, z_c] [z_d]`: all 15 partitions, each limb.
     function check_groupedMatchesPerPair_121(uint8 s0, uint8 s1, uint8 s2, uint8 s3, uint8 l) public view {
         uint256[] memory w = new uint256[](3);
         uint256[] memory np = new uint256[](3);

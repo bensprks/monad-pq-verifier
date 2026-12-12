@@ -128,7 +128,12 @@ class Node:
         try:
             self.rpc("eth_call", {"from": self.sender, "to": to, "data": "0x" + data.hex()}, "latest")
             return True
-        except RpcError:
+        except RpcError as exc:
+            err = json.loads(str(exc))
+            data = err.get("data", "")
+            if (err.get("code") != 3 or not err.get("message", "").startswith("execution reverted")
+                    or not isinstance(data, str) or data.lower().startswith("0x4e487b71")):
+                raise
             return False
 
     def transact(self, to: str, data: bytes, headroom_pct: float = 0.0) -> dict:
@@ -183,12 +188,17 @@ def noncanonical_mutations(data: bytes, layout: list, limit: Optional[int] = Non
         off, size, mod = f["offset"], f["size"], f["modulus"]
         if isinstance(mod, str):
             mod = int(mod, 0)
-        x = int.from_bytes(data[off:off + size], "big")
+        endian = f.get("endian", "big")
+        if size <= 0 or off < 0 or off + size > len(data) or mod <= 1:
+            raise ValueError(f"invalid field layout: {f}")
+        x = int.from_bytes(data[off:off + size], endian)
+        if x >= mod:
+            raise ValueError(f"noncanonical source element at {off}")
         y = x + mod
         if y >= 1 << (8 * size):
             continue
         out = bytearray(data)
-        out[off:off + size] = y.to_bytes(size, "big")
+        out[off:off + size] = y.to_bytes(size, endian)
         yield bytes(out)
         produced += 1
         if limit is not None and produced >= limit:
@@ -201,6 +211,7 @@ def measure(
     *,
     headroom_pct: float = 0.0,
     mutations: int = 0,
+    proof_offset: int = 0,
     field_layout: Optional[list] = None,
     noncanonical_limit: Optional[int] = None,
 ) -> dict:
@@ -212,10 +223,14 @@ def measure(
                 raise RuntimeError(f"valid proof {i} rejected")
 
         first = proofs[0]
-        mut_rej = sum(1 for m in random_mutations(first, mutations) if not node.call_ok(addr, m))
+        if mutations < 0 or proof_offset < 0 or (mutations and proof_offset >= len(first)):
+            raise ValueError("invalid mutation range")
+        mut_rej = sum(1 for m in random_mutations(first, mutations, proof_offset) if not node.call_ok(addr, m))
         nc = None
-        if field_layout:
+        if field_layout is not None:
             variants = list(noncanonical_mutations(first, field_layout, noncanonical_limit))
+            if not variants or (noncanonical_limit is not None and noncanonical_limit <= 0):
+                raise ValueError("empty noncanonical mutation campaign")
             nc = {"tried": len(variants), "rejected": sum(1 for v in variants if not node.call_ok(addr, v))}
 
         runs = []
@@ -255,6 +270,11 @@ def measure(
 
 
 def selftest() -> int:
+    p = 0x7f000001
+    for order in ("little", "big"):
+        layout = [dict(offset=1, size=4, modulus=p, endian=order)]
+        assert list(noncanonical_mutations(b"x"+(7).to_bytes(4, order), layout)) == [b"x"+(7+p).to_bytes(4, order)]
+
     rng = random.Random(1)
     sink = runtime_to_initcode(bytes([0x00]))
     data_100k = bytes(rng.randrange(1, 256) for _ in range(100 * 1024))
@@ -302,7 +322,8 @@ def main(argv=None) -> int:
     p.add_argument("--calldata-dir", help="directory of *.hex proof files")
     p.add_argument("--headroom-pct", type=float, default=0.0)
     p.add_argument("--mutations", type=int, default=32)
-    p.add_argument("--field-layout", help="JSON list of {offset, size, modulus} for non-canonical x+p checks")
+    p.add_argument("--proof-offset", type=int, default=0, help="skip ABI prefix for byte flips")
+    p.add_argument("--field-layout", help="JSON list of {offset (absolute), size, modulus, endian (little or big)} for non-canonical x+p checks")
     p.add_argument("--noncanonical-limit", type=int, default=None)
     args = p.parse_args(argv)
 
@@ -329,10 +350,11 @@ def main(argv=None) -> int:
         headroom_pct=args.headroom_pct,
         mutations=args.mutations,
         field_layout=layout,
+        proof_offset=args.proof_offset,
         noncanonical_limit=args.noncanonical_limit,
     )
     print(json.dumps(report, indent=2))
-    return 0
+    return int(any(v and v["tried"] != v["rejected"] for v in (report["mutations"], report["noncanonical"])))
 
 
 if __name__ == "__main__":

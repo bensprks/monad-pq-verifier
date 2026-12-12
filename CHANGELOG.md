@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Enforce single-use private openings on `StreamHidingFriPcs`, bind blowup and random-column configuration on `StreamHidingData`, and redact `StreamData` debug output.
+- Add `database_game_estimate` for multi-target QROM budget accounting and `docs/ASSURANCE.md` documenting open extraction and simulator obligations.
+- Replace the unsuffixed example `prove_withdrawal` helper with explicit `prove_withdrawal_100` and `prove_withdrawal_128`.
+- Harden Halmos (`scripts/check_halmos.py`) and Monad mutation tooling (`scripts/monad_bench.py`), and expand grouping and SWAR symbolic checks.
+
+
 ## v0.3.0
 
 v0.3.0 upgrades Merkle leaf salts to 248 bits (`SALT_ELEMS = 8`), adds explicit concrete CMS19 QROM soundness and salt HVZK helpers, and ships the pinned 128-bit classical / 64.46-bit concrete QROM `Rescue24Withdraw128Verifier`. The proof format and every `configHash` change (`CONFIG_DOMAIN` v3).

@@ -195,7 +195,7 @@ fn security_report(stark: &StarkSecurityParams, degree_bits: usize) -> SecurityR
 /// Uncapped round-by-round algebraic IOP soundness in bits (`-log2(eps_rbr)`), maximizing over
 /// UDR and Johnson-regime LDR without clamping at the 128-bit classical collision cap.
 ///
-/// Needed for explicit QROM compilation ([CMS19, Theorem 8.6 & §8.5.1]), where the IOP term
+/// Input to conditional database-game estimates ([CMS19, Theorem 8.6 & §8.5.1]), where the IOP term
 /// `6 * t^2 * eps_rbr` and the 256-bit hash collision term `24 * t^3 / 2^256` enter separately.
 pub fn rbr_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     air: &A,
@@ -228,11 +228,39 @@ pub fn rbr_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     report.ldr.as_ref().map_or(0.0, bits).max(bits(&report.udr))
 }
 
-/// Concrete QROM soundness floor in bits under CMS19 Theorem 8.6 / §8.5.1 (ePrint 2019/834):
-/// `omega*_D <= 6 * (t^2 * eps_rbr + 4 * t^3 / 2^256)` for 32-byte Keccak-256 (`lambda = 256`).
-///
-/// Setting each term `<= 1` gives `min((rbr_bits - log2(6)) / 2, (256 - log2(24)) / 3)`.
-/// Reaching `>= 64.0` concrete QROM bits therefore requires `rbr_bits >= 130.59` bits.
+/// Evaluate the two CMS19 database-game terms for a given per-instance query budget
+/// (log2), union bounded over targets. Conditional model only. Does not include the
+/// oracle-game conversion, extraction, or verifier expansion. See docs/ASSURANCE.md.
+pub fn database_game_estimate(rbr: f64, log_queries: f64, targets: u64) -> f64 {
+    assert!(
+        rbr.is_finite()
+            && rbr >= 0.0
+            && log_queries.is_finite()
+            && log_queries >= 0.0
+            && targets > 0
+    );
+    let algebra = 6.0 * (2.0_f64).powf(2.0 * log_queries - rbr);
+    let collision = 24.0 * (2.0_f64).powf(3.0 * log_queries - 256.0);
+    ((algebra + collision) * targets as f64).min(1.0)
+}
+
+#[test]
+fn database_terms_and_union() {
+    assert_eq!(database_game_estimate(128.0, 0.0, 1), 6.0 * 2f64.powi(-128));
+    assert_eq!(
+        database_game_estimate(256.0, 80.0, 2),
+        48.0 * 2f64.powi(-16)
+    );
+    assert_eq!(database_game_estimate(132.0, 64.0, 1), 0.375);
+    assert_eq!(database_game_estimate(132.0, 64.0, 3), 1.0);
+    assert_eq!(
+        database_game_estimate(220.0, 32.0, 1),
+        6.0 * 2f64.powi(-156) + 24.0 * 2f64.powi(-160)
+    );
+}
+
+/// Log2 query threshold where either individual CMS19 database-game term reaches one.
+/// Conditional model only—not a standalone failure exponent or knowledge bound.
 pub fn qrom_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     air: &A,
     log_height: usize,
@@ -1137,10 +1165,10 @@ mod tests {
         }
     }
 
-    /// Concrete CMS19 QROM soundness (>= 64.0 bits) and 248-bit leaf salt HVZK bound (> 112 bits)
+    /// CMS19 database query scale (>= 64.0 bits) and 248-bit leaf salt HVZK bound (> 112 bits)
     /// for the pinned `Rescue24Withdraw128Verifier` profile (`b=11, q=21, f=64, ood=0`).
     #[test]
-    fn rescue24_128_meets_classical_128_and_concrete_qrom_64() {
+    fn rescue24_128_meets_classical_128_and_database_scale_64() {
         use crate::examples::rescue24_withdraw::{
             LOG_TRACE_HEIGHT, PRODUCTION_128_FRI, Rescue24WithdrawAir,
         };
@@ -1151,7 +1179,10 @@ mod tests {
         let salt_qrom = super::qrom_salt_hvzk_bits(LOG_TRACE_HEIGHT, &PRODUCTION_128_FRI, 2);
         assert_eq!(classical, 128, "classical={classical}");
         assert!(rbr >= 131.0, "uncapped RBR={rbr:.2} must exceed 131.0 bits");
-        assert!(qrom >= 64.0, "concrete CMS19 QROM={qrom:.2} must be >= 64.0 bits");
+        assert!(
+            qrom >= 64.0,
+            "database scale={qrom:.2} must be >= 64.0 bits"
+        );
         assert!(
             salt_qrom >= 112.0,
             "248-bit salt QROM HVZK={salt_qrom:.2} must be >= 112.0 bits"

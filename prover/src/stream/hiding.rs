@@ -2,6 +2,7 @@
 //! applied to coefficients.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use chacha20::ChaCha12Rng;
 use p3_commit::{
@@ -26,15 +27,18 @@ type Cap = p3_symmetric::MerkleCap<F, [u8; 32]>;
 
 #[derive(Debug)]
 pub struct StreamHidingFriPcs {
-    pub inner: StreamFriPcs,
+    inner: StreamFriPcs,
     num_random_codewords: usize,
     rng: Mutex<ChaCha12Rng>,
 }
 
 #[derive(Debug)]
 pub struct StreamHidingData {
-    pub inner: StreamData,
+    inner: StreamData,
     preprocessed: bool,
+    opened: AtomicBool,
+    log_blowup: usize,
+    random_columns: usize,
 }
 
 /// Cloning forks the mask keystream as `HidingFriPcs` does.
@@ -99,10 +103,13 @@ impl StreamHidingFriPcs {
             / 2
     }
 
-    fn wrap(inner: StreamData, preprocessed: bool) -> StreamHidingData {
+    fn wrap(&self, inner: StreamData, preprocessed: bool) -> StreamHidingData {
         StreamHidingData {
             inner,
             preprocessed,
+            opened: AtomicBool::new(false),
+            log_blowup: self.inner.fri.log_blowup,
+            random_columns: self.num_random_codewords,
         }
     }
 
@@ -241,7 +248,7 @@ impl StreamHidingFriPcs {
         let (cap, data) = self
             .inner
             .commit_coeffs(vec![RowMajorMatrix::new(values, width)], log_height);
-        Ok((cap, Self::wrap(data, false)))
+        Ok((cap, self.wrap(data, false)))
     }
 }
 
@@ -276,7 +283,7 @@ impl Pcs<EF, Challenger> for StreamHidingFriPcs {
             })
             .collect();
         let (cap, data) = Pcs::<EF, Challenger>::commit(&self.inner, randomized)?;
-        Ok((cap, Self::wrap(data, false)))
+        Ok((cap, self.wrap(data, false)))
     }
 
     fn open(
@@ -327,7 +334,7 @@ impl UnivariateStarkPcs<EF, Challenger> for StreamHidingFriPcs {
             })
             .collect();
         let (cap, data) = Pcs::<EF, Challenger>::commit(&self.inner, padded)?;
-        Ok((cap, Self::wrap(data, true)))
+        Ok((cap, self.wrap(data, true)))
     }
 
     fn commit_quotient(
@@ -344,7 +351,7 @@ impl UnivariateStarkPcs<EF, Challenger> for StreamHidingFriPcs {
             self.check_hiding_budget(self.lde_mask_height(1 << log_height), DIM, 1)?;
         }
         let (cap, data) = self.inner.commit_coeffs(coeffs, log_height);
-        Ok((cap, Self::wrap(data, false)))
+        Ok((cap, self.wrap(data, false)))
     }
 
     fn get_quotient_ldes(
@@ -406,6 +413,14 @@ impl UnivariateStarkPcs<EF, Challenger> for StreamHidingFriPcs {
                 preprocessed_commitment == Some(round_idx),
                 "preprocessing index must identify public preprocessing data"
             );
+            assert_eq!(
+                round.prover_data.log_blowup, self.inner.fri.log_blowup,
+                "commitment blowup mismatch"
+            );
+            assert_eq!(
+                round.prover_data.random_columns, self.num_random_codewords,
+                "random column mismatch"
+            );
             let data = &round.prover_data.inner;
             assert_eq!(data.polys.len(), round.points.len());
             for (matrix_idx, points) in round.points.iter().enumerate() {
@@ -422,6 +437,16 @@ impl UnivariateStarkPcs<EF, Challenger> for StreamHidingFriPcs {
                     DIM,
                     points.len(),
                 )?;
+            }
+        }
+        // Consume before delegating, including duplicates and concurrent calls. Never
+        // refund a mask budget on a downstream error. No other data is published here.
+        for round in &rounds {
+            if !round.prover_data.preprocessed {
+                assert!(
+                    !round.prover_data.opened.swap(true, Ordering::Relaxed),
+                    "private commitment already opened"
+                );
             }
         }
         let rounds = rounds
@@ -478,7 +503,7 @@ impl UnivariateStarkPcs<EF, Challenger> for StreamHidingFriPcs {
             })
             .collect::<Vec<_>>();
         let (cap, data) = Pcs::<EF, Challenger>::commit(&self.inner, random)?;
-        Ok(Some((cap, Self::wrap(data, false))))
+        Ok(Some((cap, self.wrap(data, false))))
     }
 
     fn build_periodic_lde_table(

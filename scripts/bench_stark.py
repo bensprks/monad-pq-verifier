@@ -306,7 +306,7 @@ def main() -> int:
         r = bench_fixture(d, args, sel_verify, sel_open, pcs_artifact)
         results.append(r)
         rej = r["rejection"]
-        ok = all(v["tried"] == v["rejected"] for v in rej.values())
+        ok = rej["noncanonical_x_plus_p"]["tried"] > 0 and all(v["tried"] == v["rejected"] for v in rej.values())
         failed |= not ok
         rej_str = " · ".join(f"{v['rejected']}/{v['tried']}" for v in rej.values())
         split = r["split_first_proof"]

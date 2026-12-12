@@ -49,7 +49,6 @@ pub struct StreamMmcs {
 
 /// What a streaming commitment keeps: the coefficients, where each block's salts start in the
 /// keystream, and the digest levels from `keep` up.
-#[derive(Debug)]
 pub struct StreamData {
     /// Per matrix, `c'` with leaf `i` of the LDE equal to `c'(ω_N^{rev(i)})` (row-wise).
     pub polys: Vec<RowMajorMatrix<F>>,
@@ -61,6 +60,12 @@ pub struct StreamData {
     salt_pos: Vec<Vec<u128>>,
     /// `levels[l - keep]`: the digests `l` levels above the leaves.
     levels: Vec<Vec<Digest>>,
+}
+
+impl std::fmt::Debug for StreamData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StreamData").finish_non_exhaustive()
+    }
 }
 
 impl StreamData {

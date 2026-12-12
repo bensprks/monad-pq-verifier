@@ -1,17 +1,17 @@
 # Reference example: Rescue-24 withdrawal
 
-A privacy-pool withdrawal statement built only from the core primitives. It shows how an application defines a circuit, generates and pins its verifier, encodes public inputs, and proves in Rust. Applications such as Quantum Pools define their own statements. This one is a working reference and the benchmark for the whole stack.
+A privacy-pool withdrawal statement built only from the core primitives. It shows how an application defines a circuit, generates and pins its verifier, encodes public inputs, and proves in Rust.
 
 | | |
 |---|---|
 | Statement | 36 Rescue-24 compressions: nullifier, change note, note opening and a depth-32 Merkle path, plus 60-bit value conservation |
 | Circuit | `Rescue24WithdrawAir`, 73 columns × 512 rows (`prover/src/examples/rescue24_withdraw`) |
-| 100-bit verifier | `Rescue24Withdraw100Verifier` ([profile](profile.json)), 85.4 KB runtime, 100.98-bit classical (~49.2b CMS19 QROM), 248-bit leaf salt, 48.8 KB proofs, **2.78M** charged gas (0.30% spread), 3.83 s browser (4t Chromium, 138 MiB) |
-| **128-bit / ≥64b QROM verifier** | `Rescue24Withdraw128Verifier` ([profile-128](profile-128.json)), 85.4 KB runtime, **128-bit classical / 64.46-bit concrete CMS19 QROM** (`131.5` RBR), 248-bit leaf salt (`> 2^112` QROM HVZK salt floor), **59.5 KB** proofs, **3.32M** charged gas (0.50% spread), **3.57 s** browser (4t Chromium, 138 MiB; `b = 10` variant proves in **1.23 s / 75 MiB** at 61.5 KB) |
+| 100-bit verifier | `Rescue24Withdraw100Verifier` ([profile](profile.json)), 85.4 KB runtime, 100.98-bit classical (~49.2-bit modeled QROM), 248-bit leaf salt, 48.8 KB proofs, **2.78M** charged gas (0.30% spread), 3.83 s browser (4t Chromium, 138 MiB) |
+| **128-bit verifier** | `Rescue24Withdraw128Verifier` ([profile-128](profile-128.json)), 85.4 KB runtime, **128-bit classical / [64.45-bit modeled QROM](../../docs/ASSURANCE.md)** (`131.5` RBR), 248-bit leaf salt (`> 2^112` salt-only threshold), **59.5 KB** proofs, **3.32M** charged gas (0.50% spread), **3.57 s** browser (4t Chromium, 138 MiB; `b = 10` variant proves in **1.23 s / 75 MiB** at 61.5 KB) |
 
 ## Verify
 
-Deploy `Rescue24Withdraw128Verifier` (for ≥128-bit classical / ≥64-bit QROM) or `Rescue24Withdraw100Verifier` and pin its address in the pool. The [profile-128](profile-128.json) and [profile](profile.json) files record each verifier's expected `configHash()`, AIR digest, proof parameters, and compiler settings. Use `Rescue24PublicInputs` from the pool to construct the verified statement from its own root and the amount and recipient it will pay:
+Deploy `Rescue24Withdraw128Verifier` (for ≥128-bit classical) or `Rescue24Withdraw100Verifier` and pin its address in the pool. The [profile-128](profile-128.json) and [profile](profile.json) files record each verifier's expected `configHash()`, AIR digest, proof parameters, and compiler settings. Use `Rescue24PublicInputs` from the pool to construct the verified statement from its own root and the amount and recipient it will pay:
 
 ```solidity
 uint32[] memory inputs = Rescue24PublicInputs.encode(root, nullifier, changeNote, amount, recipient);
@@ -30,7 +30,7 @@ Create a note with `precommitment = C(nullifierSecret, noteSecret, DOMAIN_PK)` a
 
 ## Prove
 
-Build a `WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount and recipient. Pass it to `prove_withdrawal` with an RNG seeded from fresh secret entropy. The result holds the canonical `public_inputs` and packed `proof` bytes; `root()`, `nullifier()` and `change_note()` return the digests in Solidity `bytes32` order.
+Build a `WithdrawalWitness` with the private note, change precommitment, leaf index, siblings from leaf to root, amount and recipient. Use `prove_withdrawal_128` for the 128-bit verifier or `prove_withdrawal_100` for the 100-bit verifier. Seed the RNG with fresh secret entropy. The result holds the canonical `public_inputs` and packed `proof` bytes; `root()`, `nullifier()` and `change_note()` return the digests in Solidity `bytes32` order.
 
 ```bash
 cd prover

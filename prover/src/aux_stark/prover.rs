@@ -19,7 +19,7 @@
 //! - The chunks' own random columns are dropped. They only mask the FRI batch combination, and
 //!   the matrix keeps `R`'s `num_random_codewords >= DIMENSION` random codewords for that, besides
 //!   `R` itself, whose `zeta` value is public but which is otherwise uniform.
-//! - Each column is still an independent polynomial; a query reveals one row of each, as before
+//! - Columns are polynomials with correlated balancing masks; a query reveals one row of each, as before
 //!   (one salted leaf instead of two). The per-column hiding budget is unchanged
 //!   (`commit_ldes` checks it).
 //! - Soundness: `R` is sampled independently of every challenge and bound before `zeta` as before;

@@ -128,3 +128,60 @@ fn dkim_width_matches_stock() {
         7,
     );
 }
+
+#[test]
+fn single_use_private_openings() {
+    use crate::{EF, F};
+    use p3_commit::{OpeningRequest, Pcs, UnivariateStarkPcs};
+    use p3_field::PrimeCharacteristicRing;
+    use p3_matrix::dense::RowMajorMatrix;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    let make = |b| {
+        build_stream_pcs(
+            &mut StdRng::seed_from_u64(11),
+            &fri(b, 2, 0),
+            Streaming::default(),
+        )
+        .0
+    };
+    let pcs = make(2);
+    let input = || {
+        [(
+            pcs.natural_domain_for_degree(256),
+            RowMajorMatrix::new(vec![F::ONE; 128], 1),
+        )]
+    };
+    let private = || pcs.commit(input()).unwrap().1;
+    let request = |data| OpeningRequest {
+        prover_data: data,
+        points: vec![vec![EF::from_u8(7)]],
+    };
+    let data = private();
+    assert!(!format!("{data:?}").contains("seed"));
+    assert!(
+        catch_unwind(AssertUnwindSafe(
+            || make(3).open(vec![request(&data)], &mut challenger())
+        ))
+        .is_err()
+    );
+    let open = || pcs.open(vec![request(&data)], &mut challenger()).unwrap();
+    std::thread::scope(|s| {
+        let a = s.spawn(open);
+        let b = s.spawn(open);
+        assert_ne!(a.join().is_ok(), b.join().is_ok());
+    });
+    assert!(catch_unwind(AssertUnwindSafe(open)).is_err());
+    let duplicate = private();
+    assert!(
+        catch_unwind(AssertUnwindSafe(|| pcs.open(
+            vec![request(&duplicate), request(&duplicate)],
+            &mut challenger()
+        )))
+        .is_err()
+    );
+    let public = pcs.commit_preprocessing(input()).unwrap().1;
+    for _ in 0..2 {
+        pcs.open_with_preprocessing(vec![request(&public)], &mut challenger(), Some(0))
+            .unwrap();
+    }
+}
