@@ -19,7 +19,19 @@ contract Rescue24SymbolicTest is Test {
         return ((word >> (32 * i)) & 0xffffffff) < P;
     }
 
-    /// @notice Proves 24 accumulated 3-lane 85-bit SWAR products plus round constants never bleed
+    /// @notice Inductive packed addition for unrelated products, including the initial constant.
+    function check_independentAccumulation(uint72 a, uint72 b, uint72 c, uint64 x, uint64 y, uint64 z) public pure {
+        uint256 bound = (P - 1) + 23 * (P - 1) * (P - 1);
+        vm.assume(a <= bound && b <= bound && c <= bound);
+        vm.assume(x <= (P - 1) * (P - 1) && y <= (P - 1) * (P - 1) && z <= (P - 1) * (P - 1));
+        uint256 acc = uint256(a) | (uint256(b) << 85) | (uint256(c) << 170);
+        acc += uint256(x) | (uint256(y) << 85) | (uint256(z) << 170);
+        assert((acc & M85) == uint256(a) + x);
+        assert(((acc >> 85) & M85) == uint256(b) + y);
+        assert((acc >> 170) == uint256(c) + z);
+    }
+
+    /// @notice Proves 24 identical accumulated 3-lane 85-bit SWAR products plus round constants never bleed
     ///         between lanes and match exact scalar arithmetic mod `P` on all canonical inputs.
     function check_rescue24_swar85_matvec_exact(
         uint32 v,

@@ -37,7 +37,7 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 | Candidate | Experiment(s) | Measured / Audited Result | Verdict |
 |---|---|---|---|
-| **Plonky3 `HidingFriPcs` over `KoalaBear⁵` + Keccak-256** | 02, 04, 10 | **Chosen.** Full statistical ZK, proven Johnson-regime soundness, **105–117 KB / ~6.6–9.1M gas** at 100 proven bits and **137–152 KB / ~10.3–11.7M gas** at 128 proven bits (with fold grinding) on a narrow Keccak AIR; <1–8 s in browser. | **Selected** |
+| **Plonky3 `HidingFriPcs` over `KoalaBear⁵` + Keccak-256** | 02, 04, 10 | **Chosen.** Hiding masks with open simulator obligations, proven Johnson-regime soundness, **105–117 KB / ~6.6–9.1M gas** at 100 proven bits and **137–152 KB / ~10.3–11.7M gas** at 128 proven bits (with fold grinding) on a narrow Keccak AIR; <1–8 s in browser. | **Selected** |
 | **Plonky3 `HidingWhirPcs` (ePrint 2026/391)** | 03, 11 | Plain WHIR is fast/small on Monad (2.2–7.1M gas), *but* adding proven full ZK breaks the budget: Plonky3's implementation has no complete proven bound (`0–8` bits on `KoalaBear⁵`), smaller masks (`ell_zk = 3–4`, rate 1/2–1/4) make proofs **1.35–2.6× larger**, and even Theorem 10.2's tighter one-mask-code protocol lands at **≥240 KB (9.6M floor)** at `2^16` and **458–563 KB (18–22M floor)** at `2^21`. | **Dropped for v1** *(revisit if `leanPCS` solves compact ZK)* |
 | **Binary fields & Flock (`GF(2^192)` + Monad LUTs)** | 02, 04, 07 | Flock proved 20 chained Keccak perms in 98 KB / 0.96 s without ZK, *but*: (1) `GF(2^192)` mul with Monad memory LUTs still costs **1,717 gas** (3,224 tower) because lookup opcodes—not memory—dominate; (2) Flock's linear-time verifier costs **12.1B gas** and needs >64 MiB RAM (>8 MiB cap); (3) **no proven ZK binary-field PCS exists** (`ePrint 2026/391` fails in char 2; Binius64 is 96-bit & non-succinct). | **Dropped for v1** *(CLMUL precompile candidate only if a succinct ZK binary PCS emerges)* |
 | **SmallWood+ (ePrint 2026/2880)** | 06 | Longfellow-style verifier evaluates circuit wiring in `GF(2^128)` → **≥120M gas** wiring floor for 20 Keccak perms (≥43M for 1 SHA-256). No public code, no Solidity verifier, no QROM analysis. | **Killed** |
@@ -58,19 +58,20 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 
 ## 5. Explicit Security Model
 
-| Property | Mechanism | Classical (Proven / Modeled) | Quantum (QROM) |
+| Property | Mechanism | Classical (Proven / Modeled) | Quantum estimates (see [limits](ASSURANCE.md)) |
 |---|---|---:|---:|
-| **Proof Soundness (`HidingFriPcs`, `100` profile)** | Plonky3 `HidingFriPcs`, `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 compiled) | ~49–50 bits ([CMS19, Thm 8.6 & §8.5.1](https://eprint.iacr.org/2019/834.pdf)) |
-| **Proof Soundness (`HidingFriPcs`, `128` profile)** | Same + fold-round grinding | ≥128 bits IOP (128.0 compiled; 131.5 uncapped RBR in `Rescue24Withdraw128Verifier`) | **64.46 bits concrete CMS19 floor** (`6·t²·ε_rbr + 24·t³/2²⁵⁶ ≤ 1`, Keccak BHT cap `83.74` bits) |
-| **Proof Soundness (Rescue-24 withdrawal, `100` / `128`)** | Pinned 73-column AIR and Johnson-regime FRI bound, standard 32-byte Keccak-256 commitments and transcript | `100.98` bits (`Rescue24Withdraw100Verifier`) / **`128.0` bits** (`131.5` RBR, `Rescue24Withdraw128Verifier`) | `49.2` bits / **`64.46` bits** concrete CMS19 §8.5.1 floor |
+| **Proof Soundness (`HidingFriPcs`, `100` profile)** | Plonky3 `HidingFriPcs`, `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 capped) | ~49–50 bits ([CMS19, Thm 8.6 & §8.5.1](https://eprint.iacr.org/2019/834.pdf)) |
+| **Proof Soundness (`HidingFriPcs`, `128` profile)** | Same + fold-round grinding | ≥128 bits IOP (128.0 capped; 131.5 uncapped RBR in `Rescue24Withdraw128Verifier`) | 64.45 modeled log₂ queries |
+| **Proof Soundness (Rescue-24 withdrawal, `100` / `128`)** | Pinned 73-column AIR and Johnson-regime FRI bound, standard 32-byte Keccak-256 commitments and transcript | `100.98` bits (`Rescue24Withdraw100Verifier`) / **`128.0` bits** (`131.5` RBR, `Rescue24Withdraw128Verifier`) | `49.2` bits / **`64.45` bits** modeled log₂ queries |
 | **Proof Soundness (LeanZK, modeled `100`/`128` profiles)** | Plonky3 `p3-security` Johnson bound over proxy AIRs (unconstrained lookup stand-ins); outer `IStarkVerifier` must enforce `ood_pow_bits`, live LogUp constraints, and `Z_S` boundaries to inherit | Modeled ≥100 / ≥128 bits | Modeled ~50 / ~64 bits |
-| **Zero-Knowledge (`HidingFriPcs`, `SALT_ELEMS = 8`)** | 2× trace randomization, 5 random codewords, randomizer poly, **248-bit (32 B) salted Keccak leaves**, OS CSPRNG | Statistical HVZK (classical ROM; compiled salted-Merkle/FS proof still an open pre-audit item, §13) + 256-bit preimage | Salt-only QROM bound `q·√(N_leaves·P⁻⁸) ≈ q·2⁻¹¹²·⁸` (`< 2⁻⁴⁸` at `2⁶⁴` quantum queries; upgraded from `SALT_ELEMS = 5` / `~2⁶⁶·³` in Experiment 26, §19) |
+| **Zero-Knowledge (`HidingFriPcs`, `SALT_ELEMS = 8`)** | 2× trace randomization, 5 random codewords, randomizer poly, **248-bit (32 B) salted Keccak leaves**, OS CSPRNG | HVZK under review (classical ROM, compiled salted-Merkle/FS proof still an open pre-audit item, §13) + 256-bit preimage | Salt-only QROM bound `q·√(N_leaves·P⁻⁸) ≈ q·2⁻¹¹²·⁸` (`< 2⁻⁴⁸` at `2⁶⁴` quantum queries; upgraded from `SALT_ELEMS = 5` / `~2⁶⁶·³` in Experiment 26, §19) |
 | **Zero-Knowledge (LeanZK candidate, §6)** | Last `r_T = 2(Q + 2·ext)` trace rows random (`≥ 2(Q + ext)` required), `d` quotient chunks with telescoping masks (`r_q = 2(Q + ext) ≥ Q + ext`), one full-degree randomizer `R` (`α ∉ F_p`), 155-bit salted Keccak leaves | **Candidate only** (draft ROM proof archived at [`LEANZK_HVZK.md`](https://github.com/bensprks/monad-pq-zk/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md); external cryptographic review pending) | Same 155-bit salt QROM caveat as `HidingFriPcs`; external review pending |
 | **Long-Lived State (Keccak design)** | Keccak-256 notes, nullifiers, and 4-ary Merkle trees | 128-bit generic collision / 256-bit generic preimage | ~85-bit generic collision / ~128-bit generic preimage |
 | **Long-Lived State (Rescue-24 withdrawal)** | Domain-separated Rescue-24 notes, nullifiers, and binary Merkle trees | The 8-lane digest gives a generic collision estimate of about 124 bits. The application assumes the Rescue-24 hash is secure. | The proof-system QROM estimate does not establish the security of the application hash or the privacy of the whole pool. |
 | **Canonical Encodings** | Explicit `x < P` on every 4-byte field element, Merkle leaf, and PoW witness + exact `calldatasize()` check | Prevents transcript malleability | Same |
 
-**Migration & safety model for immutable apps (e.g. Quantum Pools):** In the Keccak design, the on-chain note format is independent of the proving system. The Rescue-24 profile uses a distinct note format and tree. Immutable v1 pools can pair opt-in v2 migration with a per-epoch withdrawal cap and a one-way emergency `freezeToRecoveryOnly` circuit breaker (permanently disabling ZK withdrawals while leaving public depositor recovery open—zero admin steal capability).
+**Integration boundary.** The example fixes a hash and statement format.
+Application developers must specify their own migration and recovery rules.
 
 ---
 
@@ -564,23 +565,23 @@ with `DOMAIN_LEAF = 1`, `DOMAIN_NODE = 2`, `DOMAIN_NH = 3`, `DOMAIN_PK = 4` (`~2
 | **128-bit pair total (`B = 64`)** | **5.03M** (`b11 q20`) | 4.25M | 4.87M |
 | Verifier / Pool bytecode | **77.1 KB / 26.5 KB** | 107.1 KB / 16.9 KB | 64.3 KB / 23.4 KB |
 
-**Selection:** Adopt unmodified Athena **`RESCUE(p, 24, 8)` true capacity-8 sponge** + **`Rescue24HintedSwar` batched `L0 → L1` deposits** on canonical **`HidingFriPcs` / `UniStarkVerifier`** (100% Keccak-256 PCS & Fiat–Shamir, proven Johnson bounds, statistical ZK) as the v1 privacy-pool reference architecture, with a V1→V2 shielded rollover path.
+**Selection:** Adopt unmodified Athena **`RESCUE(p, 24, 8)` true capacity-8 sponge** + **`Rescue24HintedSwar` batched `L0 → L1` deposits** on canonical **`HidingFriPcs` / `UniStarkVerifier`** (100% Keccak-256 PCS & Fiat–Shamir, proven Johnson bounds, hiding masks) as the v1 privacy-pool reference architecture. A shielded rollover requires downstream implementation.
 
 *v1 production hardening (shipped in `src/`):* `Rescue24WithdrawVerifier` extends the Experiment 25 AIR from `70` → **`73` columns** (`164` constraints) with full 60-bit integer value conservation (3 simultaneous 30-bit accumulators + bit-carry chain, symbolically verified in `test/Rescue24.halmos.t.sol`) and **`32` public inputs** (binding the 160-bit recipient address as `6 × 27-bit` limbs). Measured on `anvil --network monad`, `Rescue24Withdraw100Verifier` (`83,535 B` runtime) verifies `59.6–60.6 KB` proofs at **`3.80M` max charged gas** (`0.66%` spread).
 
 ---
 
-## 19. Experiment 26: BEEP (2026/2930), Affine Combiners (2026/2863), 248-bit Leaf Salt & Concrete QROM Soundness
+## 19. Experiment 26: BEEP (2026/2930), Affine Combiners (2026/2863), 248-bit Leaf Salt & Conditional QROM Estimates
 
-Evaluates whether pairing `v0.2.0` (`HidingFriPcs` over `KoalaBear⁵` + 32-byte Keccak-256) with **BEEP** (Bloemen–Garreta, ePrint [2026/2930](https://eprint.iacr.org/2026/2930)), **Affine Combiners** (Chiesa–Weissenberg–Yogev–Zheng, ePrint [2026/2863](https://eprint.iacr.org/2026/2863)), and **248-bit leaf salts (`SALT_ELEMS = 8`)** beats stock `v0.2.0` at **≥128 proven classical bits and a strict ≥64.0-bit concrete QROM floor** on `Rescue24WithdrawAir` (`2⁹ × 73`, 36 sponges, 8 quotient chunks, 206 batched functions) and the `quantum-pools` 2-tree shape (`2⁹ × 74`, 64 sponges, 208 batched functions).
+Evaluates whether pairing `v0.2.0` (`HidingFriPcs` over `KoalaBear⁵` + 32-byte Keccak-256) with **BEEP** (Bloemen–Garreta, ePrint [2026/2930](https://eprint.iacr.org/2026/2930)), **Affine Combiners** (Chiesa–Weissenberg–Yogev–Zheng, ePrint [2026/2863](https://eprint.iacr.org/2026/2863)), and **248-bit leaf salts (`SALT_ELEMS = 8`)** beats stock `v0.2.0` on the reference `Rescue24WithdrawAir` (`2⁹ × 73`, 36 sponges, 8 quotient chunks, 206 batched functions), using the proven classical bound and a conditional query estimate.
 
 ### 19.1 Primary-Source Theorem & Concrete-Constant Audit
 
-1. **Concrete QROM Soundness Floor ([CMS19](https://eprint.iacr.org/2019/834), Theorem 8.6 & §8.5.1):**
-   For a BCS-compiled IOP with round-by-round algebraic error `ε_rbr` and `λ`-bit random oracle (`λ = 256` for 32-byte Keccak-256), CMS19 §8.5.1 proves `ω*_D(G_BCS, t) ≤ 6·(t²·ε_rbr + 4·t³/2^256)` (with PoW grinding `2^(-b)` multiplying `ε_i`, so Grover halves `b → b/2` alongside the quadratic IOP loss). Requiring each term `≤ 1` yields the concrete QROM floor:
+1. **Individual database query thresholds ([CMS19](https://eprint.iacr.org/2019/834), Theorem 8.6 & §8.5.1):**
+   For sensitivity analysis we evaluate the database-game expression `6·t²·ε_rbr + 24·t³/2^256`. Each term reaches one at its own threshold. The smaller log₂ threshold is
    $$\lambda_{\mathrm{QROM}} = \min\!\left(\frac{-\log_2(\varepsilon_{\mathrm{rbr}}) - \log_2 6}{2},\; \frac{256 - \log_2 24}{3}\right) = \min\!\left(\frac{\text{RBR} - 2.585}{2},\; 83.74\right)\text{ bits.}$$
-   Clearing **≥ 64.0 concrete QROM bits** therefore requires uncapped **`RBR ≥ 130.59` bits** on every round (`prover/src/stark_gen.rs::qrom_soundness_bits`).
-2. **248-bit Leaf Salt (`SALT_ELEMS = 8`) Fixes the QROM Salt HVZK Gap:**
+   Clearing **≥ 64.0 modeled log₂ queries** therefore requires uncapped **`RBR ≥ 130.59` bits** on every round (`prover/src/stark_gen.rs::qrom_soundness_bits`).
+2. **248-bit Leaf Salt (`SALT_ELEMS = 8`) Reduces one hiding term:**
    At `SALT_ELEMS = 5` (`P⁵ ≈ 2^154.94`) and `b = 11` (`N_leaves ≈ 2^22.3` across input + FRI trees), the salt-only QROM HVZK distinguishing bound `q · √(N_leaves · P⁻⁵) ≈ q · 2⁻⁶⁶·³` is already `~0.20` at `q = 2⁶⁴` quantum queries. Increasing `SALT_ELEMS` from `5 → 8` (`P⁸ ≈ 2^247.91`, 32 B/leaf) lifts this bound to **`q · 2⁻¹¹²·⁸`** (`< 2⁻⁴⁸` at `q = 2⁶⁴`) for `+1,008–1,104 B` (`+18k–45k` gas) and keeps 100% stock Plonky3 `MerkleTreeHidingMmcs` compatibility. *(Note: the compiled salted-Merkle/Fiat–Shamir HVZK proof remains an open pre-audit item, §13.)*
 3. **ePrint 2026/2863 (Affine Combiners — Concrete, Non-Asymptotic):**
    Theorem 4.10 (eq. (4.13)) gives an explicit finite MCA bound with 1-coordinate agreement loss (`s = 1`) for any `(m, D, B)` satisfying interpolation inequality (4.5) and `B² > n(d + 1)`:
@@ -597,15 +598,15 @@ Two stock-`v0.2.0` parameter findings changed the baseline dramatically:
 
 All Monad gas figures below are measured on `anvil --network monad` (3 proofs each, `gas_limit` billing, `32/32` byte flips, `32/32` `PI+1`, `32/32` `x+p`, and `16/16` non-canonical 248-bit leaf salts rejected); browser figures are medians of 3 runs in 4-thread headless Chromium (`wasm32 + simd128`, byte-identical to native). Affine/BEEP EVM execution deltas are **estimates** from measured `KoalaBear⁵` kernel costs (`725` gas/mul × `16` muls/query for query-dependent affine batch weights `W_u(x)`).
 
-| Candidate (`Rescue24WithdrawAir` `2⁹ × 73` & `quantum-pools` `2⁹ × 74`) | Label | Classical / CMS19 QROM | QROM Salt HVZK | Proof (B) | Monad Charged Gas (spread) | Browser 4t (`73c` / `74c`) | Peak WASM RAM |
+| Candidate (`Rescue24WithdrawAir` `2⁹ × 73`) | Label | Classical / modeled log₂ queries | QROM Salt HVZK | Proof (B) | Monad Charged Gas (spread) | Browser 4t | Peak WASM RAM |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **`v0.2.0` `100`b** (`b11 q14 f32`, `s=5`, `pow 24/24/20/24`) | measured | 100.98b / 49.20b | 66.3b | 47,834 | 2.77M (0.51%) | 3.96 s / — | 132 MiB |
-| **`v0.2.0` `100`b + `SALT=8`** (`Rescue24Withdraw100Verifier`) | measured | 100.98b / 49.20b | 112.8b | 48,834 | 2.78M (0.30%) | 3.83 s / — | 138 MiB |
-| **Adopted: `v0.2.0` + `SALT=8` `128`b (`b11 q21 f64`, `pow 0/24/18/21`)** (`Rescue24Withdraw128Verifier`, `85.4 KB` runtime) | **measured** | **128.0b / 64.46b** (`131.5` RBR) | **112.8b** | **59,468** | **3.32M (0.50%)** | **3.57 s / 2.70 s** | **138 MiB** |
-| **Adopted fast-browser: `v0.2.0` + `SALT=8` `128`b (`b10 q23 f64`, `pow 0/22/16/21`)** | measured (PCS+browser) | **128.0b / 64.46b** (`131.5` RBR) | **113.3b** | **61,500** | **~3.42M** *(PCS `1.71M` + STARK `0.70M`)* | **1.23 s / 1.22 s** | **75 MiB** |
-| **Exp 26: Pure `2026/2863` Affine + `SALT=8`** (`b11 q21 f67`, `pow 0/0/0/21`) | estimate + browser proxy | 128.0b / 64.4b | 112.8b | ~59,528 (+60 B) | ~3.53M (**+210k worse**) | ~2.41 s / — | 132 MiB |
-| **Exp 26: `2026/2863` Batch + BEEP-FRI (`2026/2930`) + `SALT=8`** (`b11 q20 f64`, `pow 0/0/0/22`) | estimate | 128.0b / 64.4b | 112.8b | ~57,684 (-1.8 KB) | ~3.64M (**+320k worse**) | ~2.4 s / — | 132 MiB |
+| **`v0.2.0` `100`b** (`b11 q14 f32`, `s=5`, `pow 24/24/20/24`) | measured | 100.98b / 49.20b | 66.3b | 47,834 | 2.77M (0.51%) | 3.96 s | 132 MiB |
+| **`v0.2.0` `100`b + `SALT=8`** (`Rescue24Withdraw100Verifier`) | measured | 100.98b / 49.20b | 112.8b | 48,834 | 2.78M (0.30%) | 3.83 s | 138 MiB |
+| **Adopted: `v0.2.0` + `SALT=8` `128`b (`b11 q21 f64`, `pow 0/24/18/21`)** (`Rescue24Withdraw128Verifier`, `85.4 KB` runtime) | **measured** | **128.0b / 64.45b** (`131.5` RBR) | **112.8b** | **59,468** | **3.32M (0.50%)** | **3.57 s** | **138 MiB** |
+| **Alternate fast-browser: `v0.2.0` + `SALT=8` `128`b (`b10 q23 f64`, `pow 0/22/16/21`)** | measured (PCS+browser) | **128.0b / 64.15b** (`130.885` RBR) | **113.3b** | **61,500** | **~3.42M** *(PCS `1.71M` + STARK `0.70M`)* | **1.23 s** | **75 MiB** |
+| **Exp 26: Pure `2026/2863` Affine + `SALT=8`** (`b11 q21 f67`, `pow 0/0/0/21`) | estimate + browser proxy | 128.0b / 64.4b | 112.8b | ~59,528 (+60 B) | ~3.53M (**+210k worse**) | ~2.41 s | 132 MiB |
+| **Exp 26: `2026/2863` Batch + BEEP-FRI (`2026/2930`) + `SALT=8`** (`b11 q20 f64`, `pow 0/0/0/22`) | estimate | 128.0b / 64.4b | 112.8b | ~57,684 (-1.8 KB) | ~3.64M (**+320k worse**) | ~2.4 s | 132 MiB |
 
 **Verdict (Clean Subset Adopted):**
-- **Drop BEEP (`2026/2930`) and Affine Combiners (`2026/2863`) for `KoalaBear⁵` FRI:** Both lose on Monad gas (`+210k` to `+320k`) and break stock Plonky3 `HidingFriPcs` compatibility while saving `< 1 s` on an already sub-3.6 s (or 1.22 s at `b = 10`) browser proof. (Both remain strong candidates if a future v2 switches to a sumcheck-based PCS like WHIR/Ligerito over a 128-bit field.)
-- **Adopt `SALT_ELEMS = 8` (248-bit leaf salt, `CONFIG_DOMAIN` v3) + `Rescue24Withdraw128Verifier`:** Delivers **128 proven classical bits**, **64.46 concrete CMS19 QROM bits**, and a **`> 2^112` QROM salt HVZK bound** on 100% stock Plonky3 `HidingFriPcs`, at **59.5 KB / 3.32M Monad gas / 2.70–3.57 s browser** (`b = 11`) or **61.5 KB / ~3.42M gas / 1.22–1.23 s / 75 MiB RAM** (`b = 10`).
+- **Drop BEEP (`2026/2930`) and Affine Combiners (`2026/2863`) for `KoalaBear⁵` FRI:** Both lose on Monad gas (`+210k` to `+320k`) and break stock Plonky3 `HidingFriPcs` compatibility while saving `< 1 s` on an already sub-3.6 s (or 1.23 s at `b = 10`) browser proof. (Both remain strong candidates if a future v2 switches to a sumcheck-based PCS like WHIR/Ligerito over a 128-bit field.)
+- The shipped b11/q21 profile has 128 capped classical bits and a modeled database threshold of 64.45 log₂ queries. The b10 experiment has a different threshold and proof size. See the [assurance review](ASSURANCE.md) before interpreting either.

@@ -15,9 +15,9 @@
   "compression_hint_bytes": 768,
   "security": {
     "classical_proven_bits": 128,
-    "rbr_uncapped_bits": 131.5,
-    "qrom_cms19_concrete_bits": 64.46,
-    "qrom_salt_hvzk_bits": 112.8
+    "rbr_uncapped_bits": 131.482,
+    "database_individual_term_log2_queries": 64.4485,
+    "salt_only_log2_queries": 112.8
   },
   "fri": {
     "log_blowup": 11,

@@ -64,7 +64,7 @@ const PRODUCTION_FRI: FriConfig = FriConfig {
     commit_pow_bits: 20,
     query_pow_bits: 24,
 };
-/// Pinned 128-bit classical / >=64.4-bit concrete CMS19 QROM profile (`Rescue24Withdraw128Verifier`):
+/// Pinned 128-bit classical profile (`Rescue24Withdraw128Verifier`):
 /// `b = 11`, `21` queries, `f = 64` (2 arity-4 FRI rounds), `ood_pow = 0` (`deep0 = 133.5`b),
 /// `batch_pow = 24`, `commit_pow = 18`, `query_pow = 21`, 248-bit leaf salts (`SALT_ELEMS = 8`).
 const OOD_128_POW_BITS: usize = 0;
@@ -508,17 +508,23 @@ impl WithdrawalProof {
     }
 }
 
+/// Legacy 100-bit entry point. New code should explicitly select the verifier profile.
+#[deprecated(
+    note = "choose prove_withdrawal_100 or prove_withdrawal_128 to match the verifier"
+)]
+pub use prove_withdrawal_100 as prove_withdrawal;
+
 /// Proves an actual note and Merkle path with the pinned 100-bit profile.
 /// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
-pub fn prove_withdrawal(
+pub fn prove_withdrawal_100(
     witness: &WithdrawalWitness,
     rng: &mut impl CryptoRng,
 ) -> Result<WithdrawalProof, WithdrawalError> {
     prove_withdrawal_with_profile(witness, rng, &PRODUCTION_FRI, OOD_POW_BITS)
 }
 
-/// Proves an actual note and Merkle path with the pinned 128-bit classical / >=64.5-bit concrete
-/// CMS19 QROM profile (`Rescue24Withdraw128Verifier`, 248-bit leaf salts).
+/// Proves an actual note and Merkle path with the pinned 128-bit classical profile
+/// (`Rescue24Withdraw128Verifier`, 248-bit leaf salts).
 /// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
 pub fn prove_withdrawal_128(
     witness: &WithdrawalWitness,

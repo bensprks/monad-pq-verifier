@@ -13,12 +13,14 @@ Measured on local Monad with charged gas including calldata. The benchmark rejec
 | | **Reference withdrawal 128-bit** | Reference withdrawal 100-bit | Standalone PCS, 100-bit | Standalone PCS, 128-bit |
 |---|---:|---:|---:|---:|
 | Scope | Full withdrawal, 36 Rescue-24 sponges | Full withdrawal, 36 Rescue-24 sponges | Opening only, 2^13 × 96+20 | Opening only, 2^13 × 96+20 |
-| Classical / QROM soundness | **128 / 64.5 bits** | 101 / 49.2 bits | 100 / ~49 bits | 127.3 / ~62 bits |
-| Proof size | **61.5 KB** | 48.8 KB | 76.4–80.5 KB | 100.6–102.7 KB |
-| Gas on Monad | **3.44M** | **2.78M** | 3.97M | 5.04M |
-| Gas spread across proofs | **1.32%** | **0.30%** | 2.4% | 1.1% |
+| Classical bits / modeled log₂ queries | **128 / 64.45** | 101 / 49.2 bits | 100 / ~49 bits | 127.3 / ~62 bits |
+| Proof size | **59.5 KB** | 48.8 KB | 76.4–80.5 KB | 100.6–102.7 KB |
+| Gas on Monad | **3.32M** | **2.78M** | 3.97M | 5.04M |
+| Gas spread across proofs | **0.50%** | **0.30%** | 2.4% | 1.1% |
 | Contract runtime | **85.4 KB** | **85.4 KB** | 32.4 KB | 32.4 KB |
-| Browser proving, 4t Chrome | **1.23 s · 75 MiB** | **3.83 s · 138 MiB** | — | — |
+| Browser proving, 4t Chrome | **3.57 s · 138 MiB** | **3.83 s · 138 MiB** | — | — |
+
+The shipped 128-bit example uses b11/q21. The b10/q23 browser experiment reached 1.23 s at 75 MiB with a 61.5 KB proof. The quantum column gives individual database-term thresholds. The [assurance review](docs/ASSURANCE.md) explains their limits and the open extraction and privacy obligations.
 
 The classical soundness figures use proven Johnson-regime bounds. See the [security model](docs/RESEARCH.md#5-explicit-security-model) for the scope of the proof guarantees, the QROM estimates, and the application hash assumptions.
 

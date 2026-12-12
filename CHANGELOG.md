@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+The [assurance review](docs/ASSURANCE.md) supersedes historical claims about concrete quantum security and statistical privacy. The 128-bit profile now names the two query scales explicitly. Streaming commitment internals are private and private data is single-use. Choose `prove_withdrawal_100` or `prove_withdrawal_128` explicitly. The deprecated unsuffixed example alias keeps its old 100-bit behavior.
+
+
 ## v0.3.0
 
 v0.3.0 upgrades Merkle leaf salts to 248 bits (`SALT_ELEMS = 8`), adds explicit concrete CMS19 QROM soundness and salt HVZK helpers, and ships the pinned 128-bit classical / 64.46-bit concrete QROM `Rescue24Withdraw128Verifier`. The proof format and every `configHash` change (`CONFIG_DOMAIN` v3).
