@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-The [assurance review](docs/ASSURANCE.md) supersedes historical claims about concrete quantum security and statistical privacy. The 128-bit profile now names the two query scales explicitly. Streaming commitment internals are private and private data is single-use. Choose `prove_withdrawal_100` or `prove_withdrawal_128` explicitly. The deprecated unsuffixed example alias keeps its old 100-bit behavior.
+- Enforce single-use private openings on `StreamHidingFriPcs`, bind blowup and random-column configuration on `StreamHidingData`, and redact `StreamData` debug output.
+- Add `database_game_estimate` for multi-target QROM budget accounting and `docs/ASSURANCE.md` documenting open extraction and simulator obligations.
+- Replace the unsuffixed example `prove_withdrawal` helper with explicit `prove_withdrawal_100` and `prove_withdrawal_128`.
+- Harden Halmos (`scripts/check_halmos.py`) and Monad mutation tooling (`scripts/monad_bench.py`), and expand grouping and SWAR symbolic checks.
 
 
 ## v0.3.0

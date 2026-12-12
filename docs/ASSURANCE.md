@@ -2,7 +2,7 @@
 
 The review covers the no-aux reference withdrawal path in this tree with Plonky3
 [0d80373](https://github.com/Plonky3/Plonky3/tree/0d803737b681774186cd283b1fd2d8e493655c82).
-Treat the estimates here as conditional. Production authorization and privacy are open.
+The estimates below are conditional; adaptive knowledge extraction and the compiled HVZK simulator remain open.
 
 ## Relation and games
 
@@ -116,4 +116,3 @@ one concrete query per path. The arithmetic checks include independent bounded
 partial sums. Repeated-product and replicated-lane tests remain special cases.
 The carry and limb lemmas assume the stated bit/row relations. The full
 compiler, native prover, EVM and random oracle are outside these lemmas.
-Use independent cryptographic review before any custody deployment.

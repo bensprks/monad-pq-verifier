@@ -6,8 +6,8 @@ A privacy-pool withdrawal statement built only from the core primitives. It show
 |---|---|
 | Statement | 36 Rescue-24 compressions: nullifier, change note, note opening and a depth-32 Merkle path, plus 60-bit value conservation |
 | Circuit | `Rescue24WithdrawAir`, 73 columns × 512 rows (`prover/src/examples/rescue24_withdraw`) |
-| 100-bit verifier | `Rescue24Withdraw100Verifier` ([profile](profile.json)), 85.4 KB runtime, 100.98-bit classical (~49.2 modeled log₂ queries), 248-bit leaf salt, 48.8 KB proofs, **2.78M** charged gas (0.30% spread), 3.83 s browser (4t Chromium, 138 MiB) |
-| **128-bit verifier** | `Rescue24Withdraw128Verifier` ([profile-128](profile-128.json)), 85.4 KB runtime, **128-bit classical / [64.45 modeled log₂ queries](../../docs/ASSURANCE.md)** (`131.5` RBR), 248-bit leaf salt (`> 2^112` salt-only query scale), **59.5 KB** proofs, **3.32M** charged gas (0.50% spread), **3.57 s** browser (4t Chromium, 138 MiB; `b = 10` variant proves in **1.23 s / 75 MiB** at 61.5 KB) |
+| 100-bit verifier | `Rescue24Withdraw100Verifier` ([profile](profile.json)), 85.4 KB runtime, 100.98-bit classical (~49.2-bit modeled QROM), 248-bit leaf salt, 48.8 KB proofs, **2.78M** charged gas (0.30% spread), 3.83 s browser (4t Chromium, 138 MiB) |
+| **128-bit verifier** | `Rescue24Withdraw128Verifier` ([profile-128](profile-128.json)), 85.4 KB runtime, **128-bit classical / [64.45-bit modeled QROM](../../docs/ASSURANCE.md)** (`131.5` RBR), 248-bit leaf salt (`> 2^112` salt-only threshold), **59.5 KB** proofs, **3.32M** charged gas (0.50% spread), **3.57 s** browser (4t Chromium, 138 MiB; `b = 10` variant proves in **1.23 s / 75 MiB** at 61.5 KB) |
 
 ## Verify
 

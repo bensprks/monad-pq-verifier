@@ -61,8 +61,8 @@ Verified against `category-labs/monad` (`616b743`) and `anvil --network monad` (
 | Property | Mechanism | Classical (Proven / Modeled) | Quantum estimates (see [limits](ASSURANCE.md)) |
 |---|---|---:|---:|
 | **Proof Soundness (`HidingFriPcs`, `100` profile)** | Plonky3 `HidingFriPcs`, `KoalaBear⁵` (`\|F\| ≈ 2^155`), Johnson bound (`DKT26`/`BCHKS25`), Keccak-256 | ≥100 bits IOP (100.0 capped) | ~49–50 bits ([CMS19, Thm 8.6 & §8.5.1](https://eprint.iacr.org/2019/834.pdf)) |
-| **Proof Soundness (`HidingFriPcs`, `128` profile)** | Same + fold-round grinding | ≥128 bits IOP (128.0 capped; 131.5 uncapped RBR in `Rescue24Withdraw128Verifier`) | 64.45 modeled log₂ queries |
-| **Proof Soundness (Rescue-24 withdrawal, `100` / `128`)** | Pinned 73-column AIR and Johnson-regime FRI bound, standard 32-byte Keccak-256 commitments and transcript | `100.98` bits (`Rescue24Withdraw100Verifier`) / **`128.0` bits** (`131.5` RBR, `Rescue24Withdraw128Verifier`) | `49.2` bits / **`64.45` bits** modeled log₂ queries |
+| **Proof Soundness (`HidingFriPcs`, `128` profile)** | Same + fold-round grinding | ≥128 bits IOP (128.0 capped; 131.5 uncapped RBR in `Rescue24Withdraw128Verifier`) | 64.45 bits (modeled QROM) |
+| **Proof Soundness (Rescue-24 withdrawal, `100` / `128`)** | Pinned 73-column AIR and Johnson-regime FRI bound, standard 32-byte Keccak-256 commitments and transcript | `100.98` bits (`Rescue24Withdraw100Verifier`) / **`128.0` bits** (`131.5` RBR, `Rescue24Withdraw128Verifier`) | `49.2` bits / **`64.45` bits** (modeled QROM) |
 | **Proof Soundness (LeanZK, modeled `100`/`128` profiles)** | Plonky3 `p3-security` Johnson bound over proxy AIRs (unconstrained lookup stand-ins); outer `IStarkVerifier` must enforce `ood_pow_bits`, live LogUp constraints, and `Z_S` boundaries to inherit | Modeled ≥100 / ≥128 bits | Modeled ~50 / ~64 bits |
 | **Zero-Knowledge (`HidingFriPcs`, `SALT_ELEMS = 8`)** | 2× trace randomization, 5 random codewords, randomizer poly, **248-bit (32 B) salted Keccak leaves**, OS CSPRNG | HVZK under review (classical ROM, compiled salted-Merkle/FS proof still an open pre-audit item, §13) + 256-bit preimage | Salt-only QROM bound `q·√(N_leaves·P⁻⁸) ≈ q·2⁻¹¹²·⁸` (`< 2⁻⁴⁸` at `2⁶⁴` quantum queries; upgraded from `SALT_ELEMS = 5` / `~2⁶⁶·³` in Experiment 26, §19) |
 | **Zero-Knowledge (LeanZK candidate, §6)** | Last `r_T = 2(Q + 2·ext)` trace rows random (`≥ 2(Q + ext)` required), `d` quotient chunks with telescoping masks (`r_q = 2(Q + ext) ≥ Q + ext`), one full-degree randomizer `R` (`α ∉ F_p`), 155-bit salted Keccak leaves | **Candidate only** (draft ROM proof archived at [`LEANZK_HVZK.md`](https://github.com/bensprks/monad-pq-zk/blob/research-archive-leanzk-docs/docs/LEANZK_HVZK.md); external cryptographic review pending) | Same 155-bit salt QROM caveat as `HidingFriPcs`; external review pending |
@@ -580,7 +580,7 @@ Evaluates whether pairing `v0.2.0` (`HidingFriPcs` over `KoalaBear⁵` + 32-byte
 1. **Individual database query thresholds ([CMS19](https://eprint.iacr.org/2019/834), Theorem 8.6 & §8.5.1):**
    For sensitivity analysis we evaluate the database-game expression `6·t²·ε_rbr + 24·t³/2^256`. Each term reaches one at its own threshold. The smaller log₂ threshold is
    $$\lambda_{\mathrm{QROM}} = \min\!\left(\frac{-\log_2(\varepsilon_{\mathrm{rbr}}) - \log_2 6}{2},\; \frac{256 - \log_2 24}{3}\right) = \min\!\left(\frac{\text{RBR} - 2.585}{2},\; 83.74\right)\text{ bits.}$$
-   Clearing **≥ 64.0 modeled log₂ queries** therefore requires uncapped **`RBR ≥ 130.59` bits** on every round (`prover/src/stark_gen.rs::qrom_soundness_bits`).
+   Clearing **≥ 64.0 modeled QROM bits** therefore requires uncapped **`RBR ≥ 130.59` bits** on every round (`prover/src/stark_gen.rs::qrom_soundness_bits`).
 2. **248-bit Leaf Salt (`SALT_ELEMS = 8`) Reduces one hiding term:**
    At `SALT_ELEMS = 5` (`P⁵ ≈ 2^154.94`) and `b = 11` (`N_leaves ≈ 2^22.3` across input + FRI trees), the salt-only QROM HVZK distinguishing bound `q · √(N_leaves · P⁻⁵) ≈ q · 2⁻⁶⁶·³` is already `~0.20` at `q = 2⁶⁴` quantum queries. Increasing `SALT_ELEMS` from `5 → 8` (`P⁸ ≈ 2^247.91`, 32 B/leaf) lifts this bound to **`q · 2⁻¹¹²·⁸`** (`< 2⁻⁴⁸` at `q = 2⁶⁴`) for `+1,008–1,104 B` (`+18k–45k` gas) and keeps 100% stock Plonky3 `MerkleTreeHidingMmcs` compatibility. *(Note: the compiled salted-Merkle/Fiat–Shamir HVZK proof remains an open pre-audit item, §13.)*
 3. **ePrint 2026/2863 (Affine Combiners — Concrete, Non-Asymptotic):**
@@ -598,7 +598,7 @@ Two stock-`v0.2.0` parameter findings changed the baseline dramatically:
 
 All Monad gas figures below are measured on `anvil --network monad` (3 proofs each, `gas_limit` billing, `32/32` byte flips, `32/32` `PI+1`, `32/32` `x+p`, and `16/16` non-canonical 248-bit leaf salts rejected); browser figures are medians of 3 runs in 4-thread headless Chromium (`wasm32 + simd128`, byte-identical to native). Affine/BEEP EVM execution deltas are **estimates** from measured `KoalaBear⁵` kernel costs (`725` gas/mul × `16` muls/query for query-dependent affine batch weights `W_u(x)`).
 
-| Candidate (`Rescue24WithdrawAir` `2⁹ × 73`) | Label | Classical / modeled log₂ queries | QROM Salt HVZK | Proof (B) | Monad Charged Gas (spread) | Browser 4t | Peak WASM RAM |
+| Candidate (`Rescue24WithdrawAir` `2⁹ × 73`) | Label | Classical / QROM (modeled) | QROM Salt HVZK | Proof (B) | Monad Charged Gas (spread) | Browser 4t | Peak WASM RAM |
 |---|---|---:|---:|---:|---:|---:|---:|
 | **`v0.2.0` `100`b** (`b11 q14 f32`, `s=5`, `pow 24/24/20/24`) | measured | 100.98b / 49.20b | 66.3b | 47,834 | 2.77M (0.51%) | 3.96 s | 132 MiB |
 | **`v0.2.0` `100`b + `SALT=8`** (`Rescue24Withdraw100Verifier`) | measured | 100.98b / 49.20b | 112.8b | 48,834 | 2.78M (0.30%) | 3.83 s | 138 MiB |

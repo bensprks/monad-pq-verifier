@@ -508,12 +508,6 @@ impl WithdrawalProof {
     }
 }
 
-/// Legacy 100-bit entry point. New code should explicitly select the verifier profile.
-#[deprecated(
-    note = "choose prove_withdrawal_100 or prove_withdrawal_128 to match the verifier"
-)]
-pub use prove_withdrawal_100 as prove_withdrawal;
-
 /// Proves an actual note and Merkle path with the pinned 100-bit profile.
 /// Source `rng` from fresh secret entropy. The pool must authenticate the computed root.
 pub fn prove_withdrawal_100(

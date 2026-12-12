@@ -259,8 +259,8 @@ fn database_terms_and_union() {
     );
 }
 
-/// Historical API name. Returns the log2 query count where either individual
-/// database term reaches one. Neither a failure exponent nor a knowledge bound.
+/// Log2 query threshold where either individual CMS19 database-game term reaches one.
+/// Conditional model only—not a standalone failure exponent or knowledge bound.
 pub fn qrom_soundness_bits<A: AuxAir<F, EF> + Air<SymbolicAirBuilder<F, EF>>>(
     air: &A,
     log_height: usize,
